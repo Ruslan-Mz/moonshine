@@ -194,9 +194,12 @@ import Testing
     world.task("Due tomorrow", line: line, due: W.date(2026, 10, 1, 0, 0))
     world.task("Flagged", line: line, flagged: true)
     world.task("Planned Friday", line: line, planned: W.date(2026, 10, 2))
+    world.task(
+      "Deferred today, planned Friday", line: line, planned: W.date(2026, 10, 2),
+      defer: W.date(2026, 9, 30, 8))
     let items = try detail(violin, world).nextActions
-    #expect(items.map(\.isToday) == [true, true, false, true, false, false, false])
-    #expect(items.map(\.isUrgent) == [false, false, false, true, false, false, false])
+    #expect(items.map(\.isToday) == [true, true, false, true, false, false, false, false])
+    #expect(items.map(\.isUrgent) == [false, false, false, true, false, false, false, false])
   }
 
   // MARK: Completions

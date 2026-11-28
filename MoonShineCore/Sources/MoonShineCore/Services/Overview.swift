@@ -248,8 +248,8 @@ public struct LineDetailItem: Hashable, Sendable {
   public let project: Project?
   /// Planned, else defer, else due (effective dates): where Week places it.
   public let placement: Date?
-  /// A date puts it on Today's list: planned before the day ends, deferred to today, or due by
-  /// the day's end; the rule of `Overview.today()`, flags aside.
+  /// A date puts it on Today's list: planned before the day ends, deferred to today without a
+  /// planned date, or due by the day's end; the rule of `Overview.today()`, flags aside.
   public let isToday: Bool
   /// Only a real due date before the day ends makes it urgent.
   public let isUrgent: Bool
@@ -380,15 +380,17 @@ public struct Overview: Sendable {
     }
   }
 
-  /// Why a task is on the day's list; Line detail reads the same rule.
+  /// Why a task is on the day's list; Line detail reads the same rule. The planned date is the
+  /// stronger intent: a defer date counts only without one (owner, 2026-11-28, S4-TD).
   private func todayReasons(_ task: TaskItem, _ day: Horizon) -> Set<TodayReason> {
     var reasons: Set<TodayReason> = []
     if let due = task.effectiveDueAt, due < day.end { reasons.insert(.due) }
     if task.flagged { reasons.insert(.flagged) }
-    if let deferUntil = task.effectiveDeferUntil, day.contains(deferUntil) {
+    if let planned = task.effectivePlannedAt {
+      if planned < day.end { reasons.insert(.planned) }
+    } else if let deferUntil = task.effectiveDeferUntil, day.contains(deferUntil) {
       reasons.insert(.deferred)
     }
-    if let planned = task.effectivePlannedAt, planned < day.end { reasons.insert(.planned) }
     return reasons
   }
 
