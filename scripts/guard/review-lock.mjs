@@ -65,18 +65,26 @@ export function sleepWatch(everyMs = 10_000, wall = Date.now, mono = () => Numbe
   };
 }
 
-/// A sign of life for a session waiting on a review (P-GX, owner 2026-11-28): on an event, once
-/// `everyMs` has passed since the start or the last line, writes `review: <n> events`, counts only.
-/// A stream that stops writes nothing. The clock can be given for tests.
-export function heartbeat(write, everyMs = 300_000, now = () => Number(process.hrtime.bigint() / 1_000_000n)) {
-  let last = now();
+/// A sign of life for a session waiting on a review (P-GX, owner 2026-11-28; round 1): every
+/// `everyMs`, from its own timer, whether or not an event came, writes `review: <n> events · <m>
+/// min`, counts and minutes only, until stop(). { event(), stop() }; the clock and the timer can be
+/// given for tests.
+export function heartbeat(write, everyMs = 300_000, now = () => Number(process.hrtime.bigint() / 1_000_000n), timer = globalThis) {
+  const start = now();
   let events = 0;
+  let stopped = false;
+  const handle = timer.setInterval(() => {
+    if (stopped) return;
+    write(`review: ${events} events · ${Math.floor((now() - start) / 60_000)} min\n`);
+  }, everyMs);
+  handle?.unref?.();
   return {
     event() {
       events += 1;
-      if (now() - last < everyMs) return;
-      last = now();
-      write(`review: ${events} events\n`);
+    },
+    stop() {
+      stopped = true;
+      timer.clearInterval(handle);
     },
   };
 }

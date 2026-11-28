@@ -64,20 +64,30 @@ function setUp() {
     `echo "xcodegen $*" >> '${log}'\n/usr/bin/env > '${root}/env-xcodegen'\nmkdir -p MoonShine.xcodeproj\n[ -z "\${FAIL_XCODEGEN:-}" ]`,
   );
   // SLOW_XCODEBUILD: the build writes its pid and waits as a hung run does, in the same process.
+  // STUBBORN_XCODEBUILD: it ignores TERM and starts a grandchild that ignores it too, as a test host
+  // can (P-GX round 1). SLEEP_XCODEBUILD=<s>: it runs that long, then succeeds.
   stub(
     join(bin, "xcodebuild"),
-    `echo "xcodebuild $*" >> '${log}'\n/usr/bin/env > '${root}/env-xcodebuild'\nif [ -n "\${SLOW_XCODEBUILD:-}" ]; then echo $$ > '${root}/pid'; exec /bin/sleep 60; fi\n[ -z "\${FAIL_XCODEBUILD:-}" ] || exit "$FAIL_XCODEBUILD"`,
+    [
+      `echo "xcodebuild $*" >> '${log}'`,
+      `/usr/bin/env > '${root}/env-xcodebuild'`,
+      `if [ -n "\${STUBBORN_XCODEBUILD:-}" ]; then trap '' TERM; /bin/sleep 60 & echo $! > '${root}/grandchild'; echo $$ > '${root}/pid'; wait; exit 0; fi`,
+      `if [ -n "\${SLOW_XCODEBUILD:-}" ]; then echo $$ > '${root}/pid'; exec /bin/sleep 60; fi`,
+      `[ -z "\${SLEEP_XCODEBUILD:-}" ] || /bin/sleep "$SLEEP_XCODEBUILD"`,
+      `[ -z "\${FAIL_XCODEBUILD:-}" ] || exit "$FAIL_XCODEBUILD"`,
+    ].join("\n"),
   );
   stub(join(bin, "caffeinate"), `echo "caffeinate $*" >> '${log}'\nshift\nexec "$@"`);
   stub(join(bin, "xcrun"), `echo "xcrun $*" >> '${log}'`);
   return { root, repo, installed, bin, log, searchOnly: [] };
 }
 
-function run(work, args, { cwd = work.repo, env = {} } = {}) {
+function run(work, args, { cwd = work.repo, env = {}, timeout } = {}) {
   const result = spawnSync("/bin/sh", [join(work.installed, "xcbuild.sh"), ...args], {
     cwd,
     env: { PATH: `${work.bin}:/usr/bin:/bin`, HOME: work.root, ...env },
     encoding: "utf8",
+    timeout,
   });
   return { ...result, log: readFileSync(work.log, "utf8").split("\n").filter(Boolean) };
 }
@@ -412,13 +422,17 @@ function waitGone(pid) {
   return Date.now() - start;
 }
 
-function stubPid(work) {
-  return Number(readFileSync(join(work.root, "pid"), "utf8").trim());
+function stubPid(work, name = "pid") {
+  return Number(readFileSync(join(work.root, name), "utf8").trim());
 }
+
+// Bounds a run against what a broken one waits for (the stub's 60 s), well above a working one's.
+const brokenRunMs = 40_000;
 
 test("a build past the time limit stops with exit 5, one reason line, and nothing left running", () => {
   withWork((work) => {
-    const result = run(work, ["test"], { env: { SLOW_XCODEBUILD: "1", MOONSHINE_XCBUILD_TEST_LIMIT: "1" } });
+    const result = run(work, ["test"], { env: { SLOW_XCODEBUILD: "1", MOONSHINE_XCBUILD_TEST_LIMIT: "1" }, timeout: brokenRunMs });
+    assert.equal(result.error, undefined, "the run outlived its limit");
     assert.equal(result.status, 5, result.stderr);
     const reasons = result.stderr.split("\n").filter((line) => line.includes("time limit"));
     assert.deepEqual(reasons, [
@@ -452,31 +466,86 @@ for (const [name, env, status] of [
   });
 }
 
-test("a signal to the build stops the build's process group first", async () => {
-  await withWork(async (work) => {
-    const child = spawn("/bin/sh", [join(work.installed, "xcbuild.sh"), "test"], {
-      cwd: work.repo,
-      env: { PATH: `${work.bin}:/usr/bin:/bin`, HOME: work.root, SLOW_XCODEBUILD: "1" },
-      stdio: "ignore",
-    });
-    const closed = new Promise((resolve) => child.on("close", (code, signal) => resolve({ code, signal })));
+test("a build that ignores TERM, and its grandchild, are gone after the grace, with exit 5", () => {
+  withWork((work) => {
     const start = Date.now();
-    while (!existsSync(join(work.root, "pid")) && Date.now() - start < 15_000) await new Promise((resolve) => setTimeout(resolve, 100));
-    assert.ok(existsSync(join(work.root, "pid")), "the stub build never started");
-    child.kill("SIGTERM");
-    const { code } = await closed;
-    assert.equal(code, 143);
-    const waited = waitGone(stubPid(work));
-    console.log(`the stub was gone after ${waited} ms`);
-    assert.ok(gone(stubPid(work)), "the build's process outlived the signal");
+    const result = run(work, ["test"], { env: { STUBBORN_XCODEBUILD: "1", MOONSHINE_XCBUILD_TEST_LIMIT: "1" }, timeout: brokenRunMs });
+    const took = Date.now() - start;
+    console.log(`the stubborn build ended after ${took} ms`);
+    assert.equal(result.error, undefined, "the run outlived its limit and grace");
+    assert.equal(result.status, 5, result.stderr);
+    assert.ok(took >= 10_000, "it ended before the 10 s grace: TERM alone cannot end it");
+    for (const name of ["pid", "grandchild"]) {
+      const waited = waitGone(stubPid(work, name));
+      console.log(`${name} gone after ${waited} ms`);
+      assert.ok(gone(stubPid(work, name)), `the build's ${name} is still running`);
+    }
   });
 });
 
-for (const value of ["0", "-1", "abc", "1e3", "99999", "1800", "08", "010", " 5", "5 "]) {
+/// Starts `xcbuild test` on the slow stub; resolves once the stub build runs.
+async function startSlow(work, env = {}) {
+  const child = spawn("/bin/sh", [join(work.installed, "xcbuild.sh"), "test"], {
+    cwd: work.repo,
+    env: { PATH: `${work.bin}:/usr/bin:/bin`, HOME: work.root, SLOW_XCODEBUILD: "1", ...env },
+    stdio: "ignore",
+  });
+  const closed = new Promise((resolve) => child.on("close", (code, signal) => resolve({ code, signal })));
+  const start = Date.now();
+  while (!existsSync(join(work.root, "pid")) && Date.now() - start < 15_000) await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.ok(existsSync(join(work.root, "pid")), "the stub build never started");
+  return { child, closed };
+}
+
+/// The promise's value, or "timed out" after `ms`.
+function bounded(promise, ms) {
+  let timer;
+  return Promise.race([promise, new Promise((resolve) => (timer = setTimeout(() => resolve("timed out"), ms)))]).finally(() => clearTimeout(timer));
+}
+
+for (const [signal, code] of [
+  ["SIGTERM", 143],
+  ["SIGINT", 130],
+  ["SIGHUP", 129],
+  ["SIGQUIT", 131],
+]) {
+  test(`${signal} to the runner stops the build's process group first, then exits ${code}`, async () => {
+    await withWork(async (work) => {
+      const { child, closed } = await startSlow(work);
+      const start = Date.now();
+      child.kill(signal);
+      const ended = await bounded(closed, brokenRunMs);
+      console.log(`${signal}: the runner ended after ${Date.now() - start} ms`);
+      assert.notEqual(ended, "timed out", "the runner waited for the build to end by itself");
+      assert.equal(ended.code, code);
+      const waited = waitGone(stubPid(work));
+      console.log(`the stub was gone after ${waited} ms`);
+      assert.ok(gone(stubPid(work)), "the build's process outlived the signal");
+    });
+  });
+}
+
+// A runner killed outright cannot forward anything: the group's watch ends the build (round 1).
+test("SIGKILL to the runner still ends the build's process group", async () => {
+  await withWork(async (work) => {
+    const { child, closed } = await startSlow(work);
+    child.kill("SIGKILL");
+    const ended = await bounded(closed, brokenRunMs);
+    assert.notEqual(ended, "timed out");
+    assert.equal(ended.signal, "SIGKILL");
+    const waited = waitGone(stubPid(work));
+    console.log(`the stub was gone after ${waited} ms`);
+    assert.ok(gone(stubPid(work)), "the build outlived its killed runner");
+  });
+});
+
+// A value read loosely would be about 1 s, so the 2 s build would stop early with exit 5.
+for (const value of ["0", "-1", "abc", "01", "1e0", "0x1", "+1", "1.0", " 1", "1 ", "99999", "1800"]) {
   test(`a test limit of ${JSON.stringify(value)} is ignored: the build runs to its end`, () => {
     withWork((work) => {
-      const result = run(work, ["build"], { env: { MOONSHINE_XCBUILD_TEST_LIMIT: value } });
+      const result = run(work, ["build"], { env: { MOONSHINE_XCBUILD_TEST_LIMIT: value, SLEEP_XCODEBUILD: "2" } });
       assert.equal(result.status, 0, result.stderr);
+      assert.ok(!result.stderr.includes("time limit"), result.stderr);
     });
   });
 }
@@ -486,13 +555,11 @@ test("the runner alone: no command is a usage error, and a bad limit keeps 1800 
   const none = spawnSync(process.execPath, [runner], { encoding: "utf8" });
   assert.equal(none.status, 2);
   assert.ok(none.stderr.includes("usage"), none.stderr);
-  for (const value of ["08", "1e3", "0x10"]) {
-    const start = Date.now();
+  for (const value of ["01", "1e0", "0x1"]) {
     const result = spawnSync(process.execPath, [runner, "/bin/sleep", "2"], {
       env: { PATH: "/usr/bin:/bin", MOONSHINE_XCBUILD_TEST_LIMIT: value },
       encoding: "utf8",
     });
-    assert.equal(result.status, 0, `${value}: ${result.stderr}`);
-    assert.ok(Date.now() - start >= 1_900, `${value} stopped the run early`);
+    assert.equal(result.status, 0, `${value} stopped the run early: ${result.stderr}`);
   }
 });

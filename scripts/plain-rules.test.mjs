@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { environment, ok } from "./guard-fixture.mjs";
 import { changedLines, classify, readChanges } from "./guard/plain-rules.mjs";
@@ -935,9 +935,6 @@ test("S4-2a: its Core and test files compute plain; the rest stays risky for its
     "MoonShineCore/Tests/MoonShineCoreTests/LinesTests.swift",
     "MoonShineCore/Tests/MoonShineCoreTests/TestWorld.swift",
     "Apps/Mac/Tests/TodayScreenTests.swift",
-    // P-GX: the adapter tests are scanned, no longer risky by path.
-    "Adapters/Tests/OmniFocusAdapterTests/DemoDataGoldenTests.swift",
-    "Adapters/Tests/OmniFocusAdapterTests/OverviewSmokeTests.swift",
     "Apps/Mac/Sources/Lines/LinesFormat.swift",
     "Apps/Mac/Sources/Lines/LinesScreen.swift",
     "Apps/Mac/Sources/Lines/LinesView.swift",
@@ -965,6 +962,8 @@ test("S4-2a: its Core and test files compute plain; the rest stays risky for its
   assert.deepEqual(
     byPath.map(([path]) => path).sort(),
     [
+      "Adapters/Tests/OmniFocusAdapterTests/DemoDataGoldenTests.swift",
+      "Adapters/Tests/OmniFocusAdapterTests/OverviewSmokeTests.swift",
       "Apps/Mac/Sources/LineRemoval.swift",
       "scripts/plain-rules.test.mjs",
     ],
@@ -973,94 +972,29 @@ test("S4-2a: its Core and test files compute plain; the rest stays risky for its
   assert.equal(classify(changes, []).plain, false);
 });
 
-// P-GX (owner, 2026-11-28): the adapter tests get the app's test scan; the package's own modules
-// are plain imports there; the live sources stay risky everywhere.
-const adapterTest = "Adapters/Tests/ObsidianAdapterTests/ProbeTests.swift";
-const adapterTestText = [
-  "import Foundation",
-  "import MoonShineCore",
-  "import Testing",
-  "",
-  "@testable import ObsidianAdapter",
-  "",
-  "@Suite struct ProbeTests {",
-  "  @Test func counts() {",
-  "    #expect(Fields.count == 3)",
-  "  }",
-  "}",
-  "",
-].join("\n");
+// P-GX round 1 (owner, 2026-11-28): the adapter tests stay risky by path, as before P-GX. A line
+// scan cannot close what a test reaches through them: a path literal to the data folder, a walk up
+// from an unchanged global such as `fixtureURL`, or a bridge built with its default runner name no
+// token. Their scan moves to the usage period.
+for (const [name, text] of [
+  ["a changed number in an #expect", "#expect(Fields.count == 4)"],
+  ["the store at a literal path", 'let store = try SQLiteStore(path: "/Users/someone/Library/Application Support/MoonShine/MoonShine.sqlite")'],
+  ["a walk up from an unchanged global", 'let store = try SQLiteStore(path: fixtureURL.deletingLastPathComponent().appending(path: "../../../Library").path)'],
+  ["the bridge's default runner", "let bridge: OmniFocusBridge = .init(script: bridgeScript)"],
+  ["a wrapped bridge", "Wrapper(bridge: .init(script: bridgeScript, timeout: .seconds(5)))"],
+  ["the bridge from an extension", "Self(script: script)"],
+  ["the CLI's store removal", "try MoonShineImport.removeStore(at: MoonShineImport.storePath(base: base))"],
+]) {
+  test(`P-GX round 1: an adapter test stays risky by path: ${name}`, () => {
+    risky({}, { "Adapters/Tests/OmniFocusAdapterTests/ProbeTests.swift": `${text}\n` }, "a path outside the plain list");
+  });
+}
 
-test("P-GX: a changed number in an adapter test's #expect is plain, imports next to it too", () => {
-  plain({ [adapterTest]: adapterTestText }, { [adapterTest]: adapterTestText.replace("== 3", "== 4") });
-  plain({ [adapterTest]: adapterTestText }, { [adapterTest]: adapterTestText.replace("import Testing\n", "import Testing\nimport OmniFocusAdapter\n") });
-  for (const module of ["ObsidianAdapter", "OmniFocusAdapter", "CalendarAdapter", "SQLiteStore", "moonshine_import"]) {
-    plain({}, { [`Adapters/Tests/X/ProbeTests.swift`]: `@testable import ${module}\nimport ${module}\n` });
-  }
-});
-
-test("P-GX: the package's modules are plain imports only in the adapter tests", () => {
+test("P-GX round 1: the adapter modules stay risky imports outside the package", () => {
   risky({}, { "Apps/Mac/Tests/ProbeTests.swift": "@testable import CalendarAdapter\n" }, "an import");
   risky({}, { "MoonShineCore/Tests/MoonShineCoreTests/ProbeTests.swift": "import SQLiteStore\n" }, "an import");
   risky({}, { "Apps/Mac/Sources/Today/Probe.swift": "import OmniFocusAdapter\n" }, "an import");
 });
-
-for (const [line, kind] of [
-  ["import GRDB", "an import"],
-  ["import Yams", "an import"],
-  ["import Synchronization", "an import"],
-  ["let p = Process()", "process"],
-  ["let manager = FileManager.default", "storage"],
-  ["let session = URLSession.shared", "URL"],
-]) {
-  test(`P-GX: an adapter test stays risky for a process, file, network or other import: ${line}`, () => {
-    risky({}, { [adapterTest]: `${line}\n` }, kind);
-  });
-}
-
-test("P-GX: an instruction file under the adapter tests stays risky by path", () => {
-  risky({}, { "Adapters/Tests/OmniFocusAdapterTests/.claude/x.md": "x\n" }, "a path outside the plain list");
-  risky({}, { "Adapters/Tests/OmniFocusAdapterTests/Fixture.json": "{}\n" }, "a path outside the plain list");
-});
-
-for (const line of [
-  "let store = SystemEventStore()",
-  "let provider = EventKitCalendarProvider()",
-  "let provider = EventKitCalendarProvider.init()",
-  "let runner = ProcessScriptRunner()",
-  "let bridge = OmniFocusBridge(script: url)",
-  "let bridge = OmniFocusBridge.init(script: url, timeout: .seconds(5))",
-  "await MoonShineImport.main()",
-  "let base = try MoonShineImport.applicationSupport()",
-  "let bridge = MoonShineImport.bridge",
-  "try await MoonShineImport.incremental(minutes: 5)",
-  "try await MoonShineImport.probe()",
-  "try MoonShineImport.vault(at: folder, paths: false)",
-  "MoonShineImport.usage()",
-]) {
-  test(`P-GX: building a live source is risky, in an adapter test and elsewhere: ${line}`, () => {
-    risky({}, { [adapterTest]: `${line}\n` }, "live source");
-    risky({}, { "Apps/Mac/Tests/ProbeTests.swift": `${line}\n` }, "live source");
-  });
-}
-
-// `EventKitCalendarProvider` also holds the storage token `EventKit`; only the live kind is asked.
-test("P-GX: the provider with a fake store is no live source", () => {
-  const result = judge({}, { [adapterTest]: "let provider = EventKitCalendarProvider(store: store)\n" });
-  assert.ok(!result.reasons.some((reason) => reason.includes("live source")), result.reasons.join("; "));
-});
-
-for (const line of [
-  "OmniFocusBridge(script: script, runner: runner)",
-  "#expect(script.contains(OmniFocusBridge.bundleIdentifier))",
-  "#expect(MoonShineImport.describe(error) == \"x\")",
-  "try await MoonShineImport.full(runs: 1, base: base, bridge: bridge(runner))",
-  "let lines = try MoonShineImport.timingsLines(base: base)",
-]) {
-  test(`P-GX: a fake source, or a pure static of the CLI, passes: ${line}`, () => {
-    plain({}, { [adapterTest]: `${line}\n` });
-  });
-}
 
 // P-GX: the URL openers that check-vault-writes.mjs fails in Apps/, as AM's second layer (S4-5).
 for (const line of [
@@ -1135,4 +1069,32 @@ test("P-GX: a link target in angle brackets, or an autolink, in a String Catalog
   risky({}, { [catalog]: value("Read [the guide](<https://example.com>)") }, "URL");
   risky({}, { [catalog]: value("See <https://example.com>") }, "URL");
   plain({}, { [catalog]: value("Open <this> one") });
+});
+
+// P-GX round 1: an autolink of any scheme CommonMark allows, and a generic clause that is none.
+test("P-GX round 1: an autolink of another scheme is risky; a generic clause passes", () => {
+  risky({}, { "Apps/Mac/Sources/Today/Probe.swift": 'Text("Mail <mailto:someone@example.com>")\n' }, "URL");
+  plain({}, { "Apps/Mac/Sources/Today/Probe.swift": "func first<T: Equatable>(_ items: [T]) -> T? { items.first }\n" });
+  plain({}, { "Apps/Mac/Sources/Today/Probe.swift": "let pairs: Dictionary<String, Int> = [:]\n" });
+});
+
+// Lines with a long run of spaces where a pattern could match them more than one way: the link
+// target (round 1: 750 ms on 40,000 spaces) and the `.task` shapes, whose lookbehinds rescanned the
+// run at every position (minutes on 200,000). classify runs in a child bounded far above a linear
+// run, so a quadratic one fails here instead of holding CI.
+test("P-GX round 1: the link and .task patterns stay linear on a long run of spaces", () => {
+  const spaces = " ".repeat(200_000);
+  const lines = [`Text("](${spaces}x")`, `let a = (${spaces}x)`, `let b = OpenTarget${spaces}x`, `case ${spaces}x`];
+  const script = [
+    `import { classify } from ${JSON.stringify(pathToFileURL(join(repoRoot, "scripts/guard/plain-rules.mjs")).href)};`,
+    `const lines = ${JSON.stringify(lines)};`,
+    `const hunk = lines.map((text) => ({ kind: "+", text }));`,
+    `const change = { path: "Apps/Mac/Sources/Today/Probe.swift", oldMode: "100644", newMode: "100644", status: "M", binary: false, hunks: [hunk] };`,
+    `console.log(JSON.stringify(classify([change], [])));`,
+  ].join("\n");
+  const start = Date.now();
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", timeout: 30_000, maxBuffer: 1 << 24 });
+  console.log(`four lines of 200,000 spaces: ${Date.now() - start} ms`);
+  assert.equal(result.error?.code, undefined, "classify did not end within 30 s");
+  assert.deepEqual(JSON.parse(result.stdout), { plain: true, reasons: [] }, result.stderr);
 });

@@ -1,10 +1,13 @@
 // The last step of scripts/xcbuild.sh: runs xcodebuild (under caffeinate when the script found it)
 // in its own process group, within a time limit (P-GX, owner 2026-11-28: a test run sat for 4.5 h
-// after the lid closed and its test host lost the display). node's timers are monotonic, and on
-// macOS they do not advance while the Mac sleeps, so the limit counts awake minutes. Exit 5 is the
-// limit, decided by its own timer, never by the wall clock; otherwise the command's own status, or
-// 128 + n for a signal. A signal to the runner goes to the whole group first, and the runner exits
-// only after the command has. Installed next to xcbuild.sh, like the project check.
+// after the lid closed and its test host lost the display). node's timers are monotonic, so the
+// limit counts awake minutes if they stand still while the Mac sleeps, which is not yet seen on a
+// live sleep (the owner's live check). Exit 5 is the limit, decided by its own timer, never by the
+// wall clock; otherwise the command's own status, or 128 + n for a signal. A signal to the runner
+// (INT, TERM, HUP, QUIT) goes to the whole group first, and the runner exits only after the
+// command has. A runner killed outright cannot forward anything, so a watch in the group, which
+// waits on a pipe from the runner, ends the group when the pipe closes without the runner's last
+// word (round 1). Installed next to xcbuild.sh, like the project check.
 // Tests: node --test scripts/xcbuild.test.mjs
 import { spawn } from "node:child_process";
 import { constants } from "node:os";
@@ -21,7 +24,25 @@ if (!command) {
   process.exit(2);
 }
 
-const child = spawn(command, args, { detached: true, stdio: "inherit" });
+// The group's first process: it starts the watch in the background, closes the pipe for the
+// command and becomes the command. The watch ignores the signals the runner sends the group, and
+// leaves at the runner's `done`; on a closed pipe without it, it stops the group as the limit does.
+const watch = [
+  "( trap '' INT TERM HUP QUIT",
+  "  read -r word <&3 || word=",
+  '  [ "$word" = done ] && exit 0',
+  `  kill -TERM 0; /bin/sleep ${graceMs / 1000}; kill -KILL 0 ) < /dev/null > /dev/null 2>&1 &`,
+  "exec 3<&-",
+  'exec "$@"',
+].join("\n");
+const child = spawn("/bin/sh", ["-c", watch, "sh", command, ...args], {
+  detached: true,
+  stdio: ["inherit", "inherit", "inherit", "pipe"],
+});
+const pipe = child.stdio[3];
+pipe.on("error", () => {
+  // the watch is gone already
+});
 const group = (signal) => {
   try {
     process.kill(-child.pid, signal);
@@ -42,7 +63,7 @@ timers.push(
     stop("SIGTERM");
   }, runMs),
 );
-for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+for (const name of ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"]) {
   process.on(name, () => {
     stopping ??= name;
     stop(name);
@@ -63,5 +84,8 @@ child.on("exit", (code, signal) => {
     process.exit(5);
   }
   if (stopping) process.exit(128 + constants.signals[stopping]);
-  process.exit(code ?? 128 + constants.signals[signal]);
+  // The runner's last word, so the watch leaves what the build left running alone, as before P-GX.
+  const status = code ?? 128 + constants.signals[signal];
+  setTimeout(() => process.exit(status), 1_000);
+  pipe.end("done\n", () => process.exit(status));
 });

@@ -18,8 +18,6 @@ const plainPaths = [
   /^Apps\/Mac\/Resources\/Localizable\.xcstrings$/,
   /^Apps\/Mac\/Tests\/[^/]+\.swift$/,
   /^MoonShineCore\/Tests\/(?:[^/]+\/)*[^/]+\.swift$/,
-  // P-GX (owner, 2026-11-28): the adapter tests get the app's test scan, not a path verdict.
-  /^Adapters\/Tests\/(?:[^/]+\/)*[^/]+\.swift$/,
   /^MoonShineCore\/Sources\/MoonShineCore\/Services\/(?:Overview|Stats|Trace|DayLoad)\.swift$/,
   /^MoonShineCore\/Sources\/MoonShineFixtures\/[^/]+\.swift$/,
   /^fixtures\/(?:[^/]+\/)*(?:[^/]+\.(?:md|json|ya?ml|txt)|\.gitkeep)$/,
@@ -35,8 +33,9 @@ export const instructions = /(?:^|\/)(?:claude\.md|claude\.local\.md|\.claude|\.
 const toolConfig =
   /(?:^|\/)(?:\.prettierrc[^/]*|\.prettierignore|prettier\.config\.[^/]*|\.eslintrc[^/]*|eslint\.config\.[^/]*|package(?:-lock)?\.json|\.npmrc|\.nvmrc|[jt]sconfig[^/]*\.json|\.editorconfig|\.gitattributes|\.gitignore|node_modules)(?:\/|$)/i;
 
-const testPath = /^(?:Apps\/Mac\/Tests|MoonShineCore\/Tests|Adapters\/Tests)\//;
-const adapterTestPath = /^Adapters\/Tests\//;
+// The adapter tests stay risky by path (P-GX round 1, owner 2026-11-28): a line scan cannot close
+// what they reach, such as a path literal to the data folder or a bridge with its default runner.
+const testPath = /^(?:Apps\/Mac\/Tests|MoonShineCore\/Tests)\//;
 
 const names = (list) => list.join("|");
 // A whole word: `Process`, not `ProcessInfo`; `actor`, not `MainActor`.
@@ -55,22 +54,15 @@ const call = (list) => new RegExp(`\\.(?:${names(list)})\\s*\\(`);
 // another name passes; every plain pull request still has its full review (owner, 2026-11-11).
 const onModel = (list) => new RegExp(`(?<![A-Za-z0-9_])(?:model|appModel)\\s*\\.\\s*(?:${names(list)})(?![A-Za-z0-9_])`);
 
-// `](scheme:` or `](<scheme:`, the target of a markdown link, and an autolink `<scheme://`, also in
-// a String Catalog's values (P-GX: no other check reads a catalog's links).
-const markdownLink = /\]\(\s*<?\s*[A-Za-z][A-Za-z0-9+.-]*:|<[A-Za-z][A-Za-z0-9+.-]*:\/\//;
+// `](scheme:` or `](<scheme:`, the target of a markdown link, and an autolink `<scheme:…>` of any
+// scheme CommonMark allows (2 to 32 characters, then no space), also in a String Catalog's values
+// (P-GX: no other check reads a catalog's links). Each run of spaces has one way to match (round 1).
+const markdownLink = /\]\(\s*(?:<\s*)?[A-Za-z][A-Za-z0-9+.-]*:|<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]/;
 
 const modelActions = ["select", "refresh", "approveHeldRemoval", "chooseVault", "setSource", "setVaultBookmark", "closeStores"];
 
 // [kind, pattern, also in test files]
 const tokens = [
-  // P-GX (owner, 2026-11-28): the adapters' live entries, which a test must never reach (rule 5):
-  // the EventKit store, directly or through the provider's store-less init; the OmniFocus bridge's
-  // osascript runner, named or as the bridge's default (a call wrapped before `runner:` stays risky);
-  // and the CLI's entry point and the statics that read the real data folder, OmniFocus or a vault.
-  ["live source", word(["SystemEventStore", "ProcessScriptRunner"]), true],
-  ["live source", /(?<![A-Za-z0-9_])EventKitCalendarProvider\s*(?:\.init\s*)?\(\s*\)/, true],
-  ["live source", /(?<![A-Za-z0-9_])OmniFocusBridge\s*(?:\.init\s*)?\((?!.*(?<![A-Za-z0-9_])runner\s*:)/, true],
-  ["live source", /(?<![A-Za-z0-9_])MoonShineImport\s*\.\s*(?:main|applicationSupport|incremental|probe|vault|bridge|usage)(?![A-Za-z0-9_])/, true],
   ["concurrency", /(?<![A-Za-z0-9_])Task\s*[{(<.]/, true],
   ["concurrency", member(["task"]), true],
   ["concurrency", word(["async", "await"]), false],
@@ -134,9 +126,6 @@ const importModules = new Set([
 ]);
 // `import Synchronization` stays risky in tests too: a lock is concurrency (rule 2).
 const testableModules = new Set(["MoonShineCore", "MoonShineFixtures", "MoonShineMac"]);
-// The Adapters package's own modules, imported plain or @testable in its tests only (P-GX, owner
-// 2026-11-28): what a test reaches live through them is a "live source" token.
-const adapterModules = new Set(["ObsidianAdapter", "OmniFocusAdapter", "CalendarAdapter", "SQLiteStore", "moonshine_import"]);
 // An import statement, not the word in a comment or a string (#70; P-AM3, owner 2026-11-25): where
 // Swift may start one on a scanned line (its start, a lone CR, which ends a Swift line but not git's,
 // `;`, or the end of a block comment), after attributes and access modifiers (`public import`).
@@ -164,11 +153,13 @@ const conformance =
 // P-GX (owner, 2026-11-28): and an implicit member in expression position, right after `(`, `,`,
 // `[`, `: ` or `= `, where it is the app's `OpenTarget.task(_:)`: the modifier needs a view before it.
 // `.task(reload)` at a line's start is the modifier with a function and stays risky.
+// Each shape keeps what stands before `.task` in its first group, never in a lookbehind, which V8
+// tries at every position and which rescans a long run of spaces there (round 1, 2026-11-28).
 const taskNotModifier = [
-  /(?<=(?:[(,[]|[:=]\s)\s*)\.\s*task(?=\s*\()/g,
-  /\.\s*task(?=\s*\.)/g,
-  /(?<=(?<![A-Za-z0-9_])case\s+)\.\s*task(?=\s*\(\s*let(?![A-Za-z0-9_]))/g,
-  /(?<=(?<![A-Za-z0-9_])case\s+let\s+)\.\s*task(?=\s*\()/g,
+  /((?:[(,[]|[:=]\s)\s*)\.\s*task(?=\s*\()/g,
+  /()\.\s*task(?=\s*\.)/g,
+  /((?<![A-Za-z0-9_])case\s+)\.\s*task(?=\s*\(\s*let(?![A-Za-z0-9_]))/g,
+  /((?<![A-Za-z0-9_])case\s+let\s+)\.\s*task(?=\s*\()/g,
 ];
 // And `.task(` on a receiver named here, in the paths named with it (owner, 2026-11-16): the app's
 // type with a `task` case and the test helpers. A variable that shares one of these names passes;
@@ -178,16 +169,13 @@ const taskReceivers = [
   [/^Apps\/Mac\/(?:Sources|Tests)\//, ["OpenTarget"]],
   [testPath, ["world", "TestWorld"]],
   [/^MoonShineCore\/Tests\/MoonShineCoreTests\/DayLoadTests\.swift$/, ["RigaDay", "R"]],
-].map(([path, list]) => [path, new RegExp(`(?<=(?<![A-Za-z0-9_.])(?:${names(list)})\\s*)\\.\\s*task(?=\\s*\\()`, "g")]);
+].map(([path, list]) => [path, new RegExp(`((?<![A-Za-z0-9_.])(?:${names(list)})\\s*)\\.\\s*task(?=\\s*\\()`, "g")]);
 // In test files, `typealias X = Y` for one name `Y`, unless a token needs text after `Y`
-// (`Task {`, `Link(`, `Bundle(path:`, `URL(filePath:`, `NSAttributedString(url:`, `OmniFocusBridge(`), which the alias would hide. `Y` is still
+// (`Task {`, `Link(`, `Bundle(path:`, `URL(filePath:`, `NSAttributedString(url:`), which the alias would hide. `Y` is still
 // scanned. scripts/plain-rules.test.mjs reads these names from this file's patterns.
 const aliasOfOneName = /^(\s*(?:(?:public|package|internal|fileprivate|private)\s+)?)typealias(\s+[A-Za-z_]\w*\s*=\s*([A-Za-z_]\w*)\s*(?:\/\/.*)?)$/;
-const namesNeedingText = new Set([
-  "Task", "Link", "Bundle", "URL", "NSAttributedString", "AttributedString",
-  // P-GX: the live sources and UIApplication's opener.
-  "EventKitCalendarProvider", "OmniFocusBridge", "MoonShineImport", "UIApplication",
-]);
+// P-GX: and UIApplication's opener.
+const namesNeedingText = new Set(["Task", "Link", "Bundle", "URL", "NSAttributedString", "AttributedString", "UIApplication"]);
 
 /// The line as the tokens scan it: P-AM's shapes taken out.
 function scanned(text, path, inTests) {
@@ -198,8 +186,8 @@ function scanned(text, path, inTests) {
     const allowed = list[2] === "class" ? items[0] === "Sendable" : items.includes("Sendable");
     if (allowed) line = list[1] + items.filter((item) => item !== "Sendable").join(", ") + list[4];
   }
-  for (const pattern of taskNotModifier) line = line.replace(pattern, ".task_");
-  for (const [where, pattern] of taskReceivers) if (where.test(path)) line = line.replace(pattern, ".task_");
+  for (const pattern of taskNotModifier) line = line.replace(pattern, "$1.task_");
+  for (const [where, pattern] of taskReceivers) if (where.test(path)) line = line.replace(pattern, "$1.task_");
   const alias = inTests && aliasOfOneName.exec(line);
   if (alias && !namesNeedingText.has(alias[3])) line = `${alias[1]}typealias_${alias[2]}`;
   return line;
@@ -214,8 +202,7 @@ function riskyToken(text, path) {
     const plainImport = /^\s*(@testable\s+)?import\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\/\/.*)?$/.exec(text);
     if (!plainImport) return "an import";
     const [, testable, module] = plainImport;
-    const ownAdapter = adapterTestPath.test(path) && adapterModules.has(module);
-    if (!ownAdapter && (testable ? !(inTests && testableModules.has(module)) : !importModules.has(module))) return "an import";
+    if (testable ? !(inTests && testableModules.has(module)) : !importModules.has(module)) return "an import";
   }
   const line = scanned(text, path, inTests);
   for (const [kind, pattern, inTestFiles] of tokens) {
