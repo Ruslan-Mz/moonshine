@@ -236,7 +236,7 @@ private struct MoreList: View {
   var body: some View {
     VStack(spacing: 0) {
       List(cards, selection: $selection) { card in
-        CardView(card: card, timeZone: timeZone)
+        CardView(card: card, timeZone: timeZone, isListRow: true)
       }
       .focused($isFocused)
       .defaultFocus($isFocused, true)
@@ -260,11 +260,13 @@ private struct MoreList: View {
 }
 
 /// A task: the checkbox and two lines of title, then its line, estimate and due date. In the
-/// tray: emoji, title and estimate on one line.
+/// tray: emoji, title and estimate on one line. In the popover's list it has no card of its own,
+/// so the List's selection shows and its text turns with it.
 private struct CardView: View {
   let card: WeekScreen.Card
   let timeZone: TimeZone
   var isCompact = false
+  var isListRow = false
   @Environment(\.locale) private var locale
   @Environment(\.openTarget) private var openTarget
 
@@ -294,8 +296,10 @@ private struct CardView: View {
     .padding(.horizontal, 8)
     .padding(.vertical, 6)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Tokens.card, in: RoundedRectangle(cornerRadius: 6))
-    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Tokens.cardBorder))
+    .background(isListRow ? Color.clear : Tokens.card, in: RoundedRectangle(cornerRadius: 6))
+    .overlay(
+      RoundedRectangle(cornerRadius: 6).strokeBorder(isListRow ? Color.clear : Tokens.cardBorder)
+    )
     .opacity(card.isCompleted ? 0.55 : 1)
     .opensOnDoubleClick(.task(card.id))
     .accessibilityElement(children: .combine)
