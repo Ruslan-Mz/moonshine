@@ -39,7 +39,18 @@ public struct LocalDay: Hashable, Comparable, Sendable, CustomStringConvertible 
 
   public var calendarMonth: CalendarMonth { CalendarMonth(valid: year, month) }
 
-  /// Local midnight to the next one: 23 or 25 hours on a daylight-saving day.
+  /// The calendar day before; nil before year 1.
+  public var previous: LocalDay? {
+    let calendar = Calendar.iso8601(in: .gmt)
+    guard
+      let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)),
+      let before = calendar.date(byAdding: .day, value: -1, to: noon)
+    else { return nil }
+    return LocalDay(containing: before, timeZone: .gmt)
+  }
+
+  /// The day's first instant to the next day's first one: 23 or 25 hours on a daylight-saving
+  /// day; nil for a day the zone skipped (Pacific/Apia 2011-12-30).
   public func interval(in timeZone: TimeZone) -> DateInterval? {
     // From noon, so a zone whose daylight-saving change skips midnight still ends the day at the
     // next day's first instant, not an hour into it.
@@ -51,7 +62,8 @@ public struct LocalDay: Hashable, Comparable, Sendable, CustomStringConvertible 
     else { return nil }
     let start = calendar.startOfDay(for: noon)
     let end = calendar.startOfDay(for: nextNoon)
-    guard end > start else { return nil }
+    // A skipped day's noon falls on the next day, and so does its start.
+    guard end > start, LocalDay(containing: start, timeZone: timeZone) == self else { return nil }
     return DateInterval(start: start, end: end)
   }
 

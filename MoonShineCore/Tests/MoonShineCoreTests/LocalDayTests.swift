@@ -47,6 +47,41 @@ import Testing
       LocalDay(containing: plain.start, timeZone: riga) == LocalDay(year: 2026, month: 11, day: 29))
   }
 
+  /// Samoa (2011-12-30), Kwajalein (1993-08-21) and Kiritimati (1994-12-31) skipped a day when
+  /// they crossed the date line; the days around it keep theirs.
+  @Test(arguments: [
+    ("Pacific/Apia", [2011, 12, 30]), ("Pacific/Kwajalein", [1993, 8, 21]),
+    ("Pacific/Kiritimati", [1994, 12, 31]),
+  ])
+  func aDayTheZoneSkippedHasNoInterval(_ zone: String, _ date: [Int]) throws {
+    let timeZone = try #require(TimeZone(identifier: zone))
+    let day = try #require(LocalDay(year: date[0], month: date[1], day: date[2]))
+    #expect(day.interval(in: timeZone) == nil)
+    let calendar = Calendar.iso8601(in: .gmt)
+    let noon = try #require(
+      calendar.date(from: DateComponents(year: date[0], month: date[1], day: date[2], hour: 12)))
+    for offset in [-1, 1] {
+      let other = try #require(calendar.date(byAdding: .day, value: offset, to: noon))
+      let parts = calendar.dateComponents([.year, .month, .day], from: other)
+      let neighbour = try #require(
+        LocalDay(year: parts.year!, month: parts.month!, day: parts.day!))
+      #expect(neighbour.interval(in: timeZone) != nil, "\(neighbour)")
+    }
+  }
+
+  @Test(arguments: [
+    ([2028, 3, 1], [2028, 2, 29]), ([2027, 3, 1], [2027, 2, 28]), ([2031, 1, 1], [2030, 12, 31]),
+    ([2031, 5, 1], [2031, 4, 30]), ([2031, 3, 4], [2031, 3, 3]),
+  ])
+  func theDayBeforeCrossesMonthsYearsAndLeapDays(_ day: [Int], _ before: [Int]) throws {
+    let local = try #require(LocalDay(year: day[0], month: day[1], day: day[2]))
+    #expect(local.previous == LocalDay(year: before[0], month: before[1], day: before[2]))
+  }
+
+  @Test func theFirstDayHasNoDayBefore() throws {
+    #expect(try #require(LocalDay(year: 1, month: 1, day: 1)).previous == nil)
+  }
+
   @Test func aMonthListsItsDays() {
     #expect(CalendarMonth(year: 2028, month: 2)?.days.count == 29)
     #expect(

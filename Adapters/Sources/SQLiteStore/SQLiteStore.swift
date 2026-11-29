@@ -132,6 +132,82 @@ public struct SQLiteStore: Store {
     }
   }
 
+  public func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
+    try await writer.read { db in
+      try TimeRecords.rows(db, TimeRecords.entries, in: days, value: TimeRecords.entry)
+    }
+  }
+
+  public func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
+    try await writer.read { db in
+      try TimeRecords.rows(db, TimeRecords.boundaries, in: days, value: TimeRecords.boundary)
+    }
+  }
+
+  /// One transaction, checked in `InMemoryStore.apply`'s order: a refusal thrown inside the
+  /// write rolls all of it back. Every row written logs one `changes` entry.
+  public func apply(_ change: TimeChange, at now: Date) async throws {
+    if let conflict = change.conflict { throw conflict }
+    guard !change.isEmpty else { return }
+    let at = now.millis
+    try await writer.write { db in
+      try Self.remove(change.removedEntries, from: TimeRecords.entries, db, at: at)
+      try Self.remove(change.removedBoundaries, from: TimeRecords.boundaries, db, at: at)
+      try Self.insert(change.insertedEntries, into: TimeRecords.entries, db, at: at) {
+        TimeEntryRecord($0, seq: $1, recordedAt: at)
+      }
+      try Self.insert(change.insertedBoundaries, into: TimeRecords.boundaries, db, at: at) {
+        DayBoundaryRecord($0, seq: $1, recordedAt: at)
+      }
+    }
+  }
+
+  static func remove<Value>(
+    _ ids: [EntityID<Value>], from table: String, _ db: Database, at: Millis
+  ) throws {
+    for id in ids {
+      try db.execute(
+        sql: "UPDATE \(table) SET removed_at = ? WHERE id = ? AND removed_at IS NULL",
+        arguments: [at, id.uuid])
+      guard db.changesCount == 1 else { throw TimeChangeRefused.notStored }
+      try log(table, id.uuid, "delete", db, at: at)
+    }
+  }
+
+  static func insert<Value, Record: PersistableRecord>(
+    _ inserts: [Identified<Value>], into table: String, _ db: Database, at: Millis,
+    record: (Identified<Value>, Int64) -> Record
+  ) throws where Value: TimeKeyed {
+    for insert in inserts {
+      let taken = try Bool.fetchOne(
+        db, sql: "SELECT EXISTS (SELECT 1 FROM \(table) WHERE id = ?)",
+        arguments: [insert.id.uuid])
+      if taken == true { throw TimeChangeRefused.idTaken }
+    }
+    for insert in inserts {
+      guard let key = insert.value.sourceKey else { continue }
+      let taken = try Bool.fetchOne(
+        db,
+        sql: """
+          SELECT EXISTS (
+            SELECT 1 FROM \(table) WHERE source_key = ? AND removed_at IS NULL)
+          """, arguments: [TimeRecords.text(key)])
+      if taken == true { throw TimeChangeRefused.sourceKeyTaken }
+    }
+    var seq = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(seq), 0) FROM \(table)") ?? 0
+    for insert in inserts {
+      seq += 1
+      try record(insert, seq).insert(db)
+      try log(table, insert.id.uuid, "insert", db, at: at)
+    }
+  }
+
+  static func log(_ table: String, _ id: UUID, _ op: String, _ db: Database, at: Millis) throws {
+    try db.execute(
+      sql: "INSERT INTO changes (at, entity_kind, entity_id, op) VALUES (?, ?, ?, ?)",
+      arguments: [at, table, id, op])
+  }
+
   // MARK: - Tested query functions
 
   static func load(_ db: Database, includeRemoved: Bool, fallback: TimeZone) throws

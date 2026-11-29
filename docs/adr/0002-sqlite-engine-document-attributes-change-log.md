@@ -42,6 +42,8 @@ MoonShine keeps a local cache of provider data (OmniFocus, Obsidian) and native 
 
 **Amendment (2026-11-01, owner; ADR-0010).** Sync starts in phase 3b, not phase 7: ADR-0010 chose CloudKit with the Mac as the only importer, and `docs/ROADMAP.md` puts the iPad and iPhone in 3b. The CRDT question is settled there, not in a new ADR.
 
+**Amendment (2026-11-29, owner; spec slice LT2a).** Time rows (`time_entry`, `day_boundary`) read back only through their Core constructors (`TimeEntry.validated`, `DayBoundary.validated`). A row that does not pass, or whose column holds the wrong type, is reported with its id and its problem's kind, never thrown: one damaged row must not fail the read of a month, and a writer can remove it by that id. The entity tables keep throwing on an unknown value. A time row's removal is soft (`removed_at`), and its id is never used again.
+
 ### Consequences
 
 - Good — one fast local engine; planning-board and timeline queries are indexed aggregates.

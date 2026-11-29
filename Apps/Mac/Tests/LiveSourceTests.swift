@@ -188,6 +188,15 @@ struct UnreadableStore: Store {
   func lastImportAttempt() async throws -> ImportRun? { try await inner.lastImportAttempt() }
   func workspace() async throws -> Workspace { try await inner.workspace() }
   func stored() async throws -> StoredWorkspace { try await inner.stored() }
+  func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
+    try await inner.timeEntries(in: days)
+  }
+  func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
+    try await inner.dayBoundaries(in: days)
+  }
+  func apply(_ change: TimeChange, at now: Date) async throws {
+    try await inner.apply(change, at: now)
+  }
 }
 
 /// A store that has committed once, but whose workspace cannot be read; with `gate`, the
@@ -215,6 +224,15 @@ struct HalfReadableStore: Store {
   func lastImportAttempt() async throws -> ImportRun? { nil }
   func workspace() async throws -> Workspace { throw Unreadable() }
   func stored() async throws -> StoredWorkspace { try await inner.stored() }
+  func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
+    try await inner.timeEntries(in: days)
+  }
+  func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
+    try await inner.dayBoundaries(in: days)
+  }
+  func apply(_ change: TimeChange, at now: Date) async throws {
+    try await inner.apply(change, at: now)
+  }
 }
 
 /// Records every read and write; `StandardSettings` must not reach it in a test host.
