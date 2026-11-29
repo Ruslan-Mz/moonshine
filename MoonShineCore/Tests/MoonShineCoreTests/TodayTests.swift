@@ -35,6 +35,35 @@ import Testing
     #expect(today.doneToday.map(\.task.title) == ["Done flagged"])
   }
 
+  /// The planned date is the stronger intent: a defer date today counts only without one
+  /// (owner, 2026-11-28, S4-TD).
+  @Test func aDeferDateTodayCountsOnlyWithoutAPlannedDate() {
+    var world = W()
+    let violin = LineAssignment.line(world.line("violin").id)
+    let deferToday = W.date(2026, 9, 30, 0)
+    let tomorrow = W.date(2026, 10, 1, 12)
+    world.task("Planned tomorrow", line: violin, planned: tomorrow, defer: deferToday)
+    world.task("No planned date", line: violin, defer: deferToday)
+    world.task("Planned today", line: violin, planned: W.date(2026, 9, 30, 18), defer: deferToday)
+    world.task(
+      "Due today", line: violin, planned: tomorrow, defer: deferToday,
+      due: W.date(2026, 9, 30, 20))
+    world.task("Flagged", line: violin, flagged: true, planned: tomorrow, defer: deferToday)
+    world.task("Inherited tomorrow", line: violin, defer: deferToday, inheritedPlanned: tomorrow)
+    world.task("Planned Monday", line: violin, planned: W.date(2026, 9, 28, 9), defer: deferToday)
+    let today = Overview(workspace: world.workspace, now: now).today()
+    let reasons = Dictionary(
+      today.items.map { ($0.task.title, $0.reasons) }, uniquingKeysWith: { first, _ in first })
+    #expect(
+      reasons == [
+        "No planned date": [.deferred], "Planned today": [.planned], "Due today": [.due],
+        "Flagged": [.flagged], "Planned Monday": [.planned],
+      ])
+    #expect(today.top.map(\.task.title) == ["Flagged"])
+    #expect(today.fromEarlier.map(\.task.title) == ["Planned Monday"])
+    #expect(today.fromEarlier.map(\.plannedDaysAgo) == [2])
+  }
+
   @Test func onlyARealDueDateIsUrgent() throws {
     var world = W()
     let violin = LineAssignment.line(world.line("violin").id)

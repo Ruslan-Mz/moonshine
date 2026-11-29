@@ -30,7 +30,7 @@ Right rail:
 
 ## Data (phase-1 spec)
 
-- Included: available tasks with effective planned or defer = today, flagged, or effective due ≤ today; and every task completed today (Done today).
+- Included: available tasks whose effective planned date is today or, without a planned date, whose effective defer date is today, flagged, or effective due ≤ today; and every task completed today (Done today). The planned date is the stronger intent, as in Week's placement `planned ?? defer ?? due`: a task planned tomorrow and deferred until today is not on Today (owner, 2026-11-28, S4-TD).
 - Grouping: by mapped line (task tag → project tag → project name → folder → Life ops).
 - Urgent styling: only for a **deadline** (a due date that counts under the deadline rule, `settings.md` § Deadlines) with effective due ≤ today. Any other due date is plain secondary text (`due 20:35`).
 - Est. sums: open tasks only.

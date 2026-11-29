@@ -1,15 +1,50 @@
 import MoonShineCore
 import SwiftUI
 
-/// `design/screens/week.md`, draft-2: the line strip, seven day columns and the No plan tray.
-/// Checkboxes show state only and write nothing; cards open nothing until S5-1b.
+/// `design/screens/week.md`, draft-2: the line strip, seven day columns and the No plan tray,
+/// with ‹ Today › and the View menu's Previous Week (⌘←), Next Week (⌘→) and Go to This Week
+/// (S5-1b). Checkboxes show state only and write nothing; a card opens its task in OmniFocus on a
+/// double-click or its accessibility action, through the opener.
 struct WeekView: View {
+  let overview: Overview
+  /// The shown week, held from the moment Week appears, so midnight cannot move it; nil only
+  /// until then (PR #77 round 1).
+  @State private var shown: ISOWeek?
+
+  var body: some View {
+    let screen = WeekScreen(overview, week: shown)
+    let stepper = WeekStepper(navigation: screen.navigation, shown: $shown)
+    WeekContent(screen: screen)
+      .toolbar {
+        ToolbarItem(placement: .navigation) {
+          ControlGroup {
+            Button {
+              stepper.step(by: -1)
+            } label: {
+              Label("Previous Week", systemImage: "chevron.left")
+            }
+            .help(Text("Previous week (⌘←)"))
+            .disabled(!stepper.canStep(by: -1))
+            Button("Today") { stepper.goToThisWeek() }
+              .disabled(stepper.isCurrent)
+            Button {
+              stepper.step(by: 1)
+            } label: {
+              Label("Next Week", systemImage: "chevron.right")
+            }
+            .help(Text("Next week (⌘→)"))
+            .disabled(!stepper.canStep(by: 1))
+          }
+        }
+      }
+      .focusedSceneValue(\.weekStepper, stepper)
+      .onAppear { stepper.hold() }
+  }
+}
+
+private struct WeekContent: View {
   let screen: WeekScreen
   @Environment(\.locale) private var locale
-
-  /// Seven columns need this much before the cards' titles wrap to nothing.
-  static let minimumWidth: CGFloat = 760
-  static let trayHeight: CGFloat = 188
 
   var body: some View {
     VStack(spacing: 0) {
@@ -25,7 +60,7 @@ struct WeekView: View {
       Divider()
       tray
     }
-    .frame(minWidth: Self.minimumWidth)
+    .frame(minWidth: WeekView.minimumWidth)
     .navigationTitle(Text("Week \(screen.week)"))
     .navigationSubtitle(Text("\(range) · ISO week"))
   }
@@ -41,7 +76,8 @@ struct WeekView: View {
       HStack(spacing: 16) {
         WeekSwatch(color: Tokens.rhythm, text: Text("Rhythm"))
         WeekSwatch(color: Tokens.progress, text: Text("Progress"))
-        legend
+        // A past week is whole, and a future one has not started.
+        if screen.isCurrent { legend }
         Spacer()
       }
       .font(.caption)
@@ -94,8 +130,14 @@ struct WeekView: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 8)
-    .frame(height: Self.trayHeight)
+    .frame(height: WeekView.trayHeight)
   }
+}
+
+extension WeekView {
+  /// Seven columns need this much before the cards' titles wrap to nothing.
+  static let minimumWidth: CGFloat = 760
+  static let trayHeight: CGFloat = 188
 }
 
 /// A day: weekday, date and summary, then its cards; today's column is tinted.
@@ -120,7 +162,13 @@ private struct DayColumn: View {
               Text("+ \(day.more.count) more")
             }
             .buttonStyle(.link)
-            .popover(isPresented: $showsMore) { moreList }
+            // Tab reaches it without Full Keyboard Access; ↵ or Space opens the popover.
+            .focusable()
+            .onKeyPress(keys: [.return, .space]) { _ in
+              showsMore = true
+              return .handled
+            }
+            .popover(isPresented: $showsMore) { MoreList(cards: day.more, timeZone: timeZone) }
           }
         }
         .padding(6)
@@ -174,28 +222,53 @@ private struct DayColumn: View {
     return terms.dropFirst().reduce(first) { Text("\($0) · \($1)") }
   }
 
-  /// The day's cards after the first six, in the same order.
-  private var moreList: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 6) {
-        ForEach(day.more) { card in
-          CardView(card: card, timeZone: timeZone)
-        }
+}
+
+/// The day's cards after the first six, in the same order: arrows select, ⌘↵ opens the selected
+/// task in OmniFocus, as everywhere (`design/principles.md`), and Esc closes.
+private struct MoreList: View {
+  let cards: [WeekScreen.Card]
+  let timeZone: TimeZone
+  @State private var selection: TaskItemID?
+  @FocusState private var isFocused: Bool
+  @Environment(\.openTarget) private var openTarget
+
+  var body: some View {
+    VStack(spacing: 0) {
+      List(cards, selection: $selection) { card in
+        CardView(card: card, timeZone: timeZone, isListRow: true)
       }
-      .padding(10)
+      .focused($isFocused)
+      .defaultFocus($isFocused, true)
+      Divider()
+      HStack {
+        Spacer()
+        Button("Open in OmniFocus") {
+          if let selection { openTarget(.task(selection)) }
+        }
+        .keyboardShortcut(OpenCommands.shortcut)
+        .disabled(selection == nil)
+      }
+      .padding(8)
     }
-    .frame(width: 260)
-    .frame(maxHeight: 420)
+    .frame(width: 280, height: 380)
+    .onAppear {
+      selection = cards.first?.id
+      isFocused = true
+    }
   }
 }
 
 /// A task: the checkbox and two lines of title, then its line, estimate and due date. In the
-/// tray: emoji, title and estimate on one line.
+/// tray: emoji, title and estimate on one line. In the popover's list it has no card of its own,
+/// so the List's selection shows and its text turns with it.
 private struct CardView: View {
   let card: WeekScreen.Card
   let timeZone: TimeZone
   var isCompact = false
+  var isListRow = false
   @Environment(\.locale) private var locale
+  @Environment(\.openTarget) private var openTarget
 
   var body: some View {
     Group {
@@ -223,10 +296,14 @@ private struct CardView: View {
     .padding(.horizontal, 8)
     .padding(.vertical, 6)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Tokens.card, in: RoundedRectangle(cornerRadius: 6))
-    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Tokens.cardBorder))
+    .background(isListRow ? Color.clear : Tokens.card, in: RoundedRectangle(cornerRadius: 6))
+    .overlay(
+      RoundedRectangle(cornerRadius: 6).strokeBorder(isListRow ? Color.clear : Tokens.cardBorder)
+    )
     .opacity(card.isCompleted ? 0.55 : 1)
+    .opensOnDoubleClick(.task(card.id))
     .accessibilityElement(children: .combine)
+    .accessibilityAction(named: Text("Open in OmniFocus")) { openTarget(.task(card.id)) }
   }
 
   private var facts: some View {
@@ -270,11 +347,11 @@ private struct StripCell: View {
           timeZone: screen.timeZone)
       } else {
         Series(
-          color: Tokens.rhythm, applies: cell.hasRhythm, count: cell.thisWeek.rhythm,
-          average: cell.average.rhythm, kind: .rhythm)
+          color: Tokens.rhythm, applies: cell.hasRhythm, count: cell.thisWeek?.rhythm,
+          average: cell.average?.rhythm, kind: .rhythm)
         Series(
-          color: Tokens.progress, applies: cell.hasProgress, count: cell.thisWeek.progress,
-          average: cell.average.progress, kind: .progress)
+          color: Tokens.progress, applies: cell.hasProgress, count: cell.thisWeek?.progress,
+          average: cell.average?.progress, kind: .progress)
       }
     }
     .font(.caption)
@@ -288,8 +365,11 @@ private struct Series: View {
 
   let color: Color
   let applies: Bool
-  let count: Int
-  let average: Double
+  /// Nil on a future week: the average only (owner, 2026-11-28).
+  let count: Int?
+  /// Nil when none of the four weeks before is known: no `avg`, and VoiceOver reads none
+  /// (owner, 2026-11-28, PR #77 round 1).
+  let average: Double?
   let kind: Kind
   @Environment(\.locale) private var locale
 
@@ -297,25 +377,34 @@ private struct Series: View {
     HStack(spacing: 4) {
       RoundedRectangle(cornerRadius: 1).fill(color).frame(width: 8, height: 8)
       if applies {
-        Text(verbatim: "\(count)").monospacedDigit()
-        Text("avg \(WeekFormat.average(average, locale: locale))")
-          .foregroundStyle(.secondary)
-          .monospacedDigit()
+        if let count { Text(verbatim: "\(count)").monospacedDigit() }
+        if let average {
+          Text("avg \(WeekFormat.average(average, locale: locale))")
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+        }
       } else {
         Text(verbatim: "—").foregroundStyle(.tertiary)
       }
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(label)
+    .accessibilityLabel(label ?? Text(verbatim: ""))
+    .accessibilityHidden(applies && count == nil && average == nil)
   }
 
-  private var label: Text {
-    let shown = WeekFormat.average(average, locale: locale)
-    switch (kind, applies) {
-    case (.rhythm, true): return Text("rhythm \(count), average \(shown)")
-    case (.progress, true): return Text("progress \(count), average \(shown)")
-    case (.rhythm, false): return Text("rhythm not applicable")
-    case (.progress, false): return Text("progress not applicable")
+  private var label: Text? {
+    let shown = average.map { WeekFormat.average($0, locale: locale) }
+    switch (kind, applies, count, shown) {
+    case (.rhythm, true, let count?, let shown?): return Text("rhythm \(count), average \(shown)")
+    case (.progress, true, let count?, let shown?):
+      return Text("progress \(count), average \(shown)")
+    case (.rhythm, true, let count?, nil): return Text("rhythm \(count)")
+    case (.progress, true, let count?, nil): return Text("progress \(count)")
+    case (.rhythm, true, nil, let shown?): return Text("rhythm average \(shown)")
+    case (.progress, true, nil, let shown?): return Text("progress average \(shown)")
+    case (_, true, nil, nil): return nil
+    case (.rhythm, false, _, _): return Text("rhythm not applicable")
+    case (.progress, false, _, _): return Text("progress not applicable")
     }
   }
 }
