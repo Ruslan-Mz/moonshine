@@ -6,7 +6,7 @@ The slice plans drafted with this revision are not committed: each slice's plan 
 
 **Goal:** MoonShine knows where the owner's time actually goes, from what he says, a timer, his watch and his workbook. It compares the days with the routine he set himself, and turns the result into plans with steps, effort levels and honest forecasts. During the day it tells him, in facts and only a few times, what is still open. Keyboard-first and calm, as in phase 1.
 
-**Gate:** phase 2 starts after phase 1 has been used for real for ≥ 2 weeks and its "done" link exists (`docs/ROADMAP.md:3`). With phase 1 ending ~2026-11-20 (`docs/specs/phase-1-see.md:3`), that is **not before ~2026-12-04**. R1 Quarterly review (deadline 2026-12-28) and the Month view are built in that usage period (`docs/ROADMAP.md:11`, `docs/specs/phase-1-see.md:28`); they are not this spec's P2-R1 and P2-R2, which are the routine slices. No phase-2 slice starts before this spec is merged into `docs/specs/` (CLAUDE.md rule 1).
+**Gate:** phase 2 starts after phase 1 has been used for real for ≥ 2 weeks and its "done" link exists (`docs/ROADMAP.md:3`). With phase 1 ending ~2026-11-20 (`docs/specs/phase-1-see.md:3`), that is **not before ~2026-12-04**. R1 Quarterly review (deadline 2026-12-28) and the Month view are built in that usage period (`docs/ROADMAP.md:11`, `docs/specs/phase-1-see.md:28`); they are not this spec's P2-R1 and P2-R2, which are the routine slices. No phase-2 slice starts before this spec is merged into `docs/specs/` (CLAUDE.md rule 1). X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) was in review, and the second checkout was free. Phase 2 slices run beside the week of use.
 
 ## Timebox (re-baselined from `docs/method/forecast.md`, on the order of question 1)
 
@@ -51,21 +51,15 @@ Both columns count the same way: the end is the start + N days, so 12-04 + 54 da
 **Timebox: until ~2027-01-27, with cut candidates 1–2 taken now** (owner, 2026-11-01; questions 1 and 2).
 
 - Revision 1 proposed ~01-15. The difference is real scope: the Health bridge, P2-R1, P2-R2 and P2-RV, and DC moving into the phase. F6, N1 and X6 come out. The four critic runs of revision 2 grew P2-R1, P2-R2 and H by about 220 raw lines.
-- **AP2 and LT3's configurability** (owner, 2026-11-01, § Decided) came after the arithmetic above: AP2 is about 120 raw lines, one day at the base pace; LT3's provider list, per-feature models and eval command are sized at LT3's planning. The timebox stays ~2027-01-27; the timebox review after LT4 decides whether that day comes from the cut list.
+- **AP2 and LT3's configurability** (owner, 2026-11-01, § Decided) came after the arithmetic above: AP2 is about 120 raw lines, one day at the base pace; LT3's provider list, per-feature models and eval command are sized at LT3's planning. The timebox stays ~2027-01-27; the timebox review after X5 decides whether that day comes from the cut list.
 - The ROADMAP's "3 weekends" and the forecast's stage row "Phase 2 Plan, Timer (Mac) last · 11-17 to 12-22" were replaced with this spec's PR (`docs/method/forecast.md` § Stages).
-- **Timebox review** after LT4 merges (the first usable slice, the 7th PR), with the measured pace, as phase 1 had one after S4-1b.
+- **Timebox review** after X5 merges (the first usable slice, the 7th PR; after LT4 until the reorder of 2026-11-28, owner), with the measured pace, as phase 1 had one after S4-1b. The reorder moves no date: the same slices with the same estimates.
 
 ## Scope
 
 What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcile row (`docs/ROADMAP.md:10`), and the owner's additions:
 
-1. **Log by text** (owner, 2026-11-01), the first model-backed feature and the first usable slice.
-   - The owner dictates (macOS dictation) or pastes a sentence about what he did.
-   - The model only extracts, as literal spans: activities; start, duration or end; "then" links.
-   - Code computes the times from the anchor and the local date, maps activities through the owner's alias file, and checks overlaps and gaps.
-   - The owner confirms a list with inline edits: one `confirm` command (ADR-0013) with undo, source `dictation`.
-   - **Provider and model are configurable** (owner, 2026-11-01; ADR-0005, amendment 2026-11-01): other users will want other models. The `AIProvider` port is provider-neutral, Settings → Assistant keeps a model per feature, and LT3 ships the Claude adapter, AP2 an OpenAI-compatible one (§ Decided, Q8).
-2. **Time entries** with the ADR-0016 fields that phase-2 sources fill, from their first slice (X2): day, optional clock times with the time zone at capture, minutes, subject, source, edited. `session` comes with TM1 and `step` with F2 (question 17).
+1. **Time entries** with the ADR-0016 fields that phase-2 sources fill, from their first slice (X2): day, optional clock times with the time zone at capture, minutes, subject, source, edited. `session` comes with TM1 and `step` with F2 (question 17).
    - Sources:
      - `timer` · `excel` · `dictation` (stated);
      - `manual` and `calendar` stay reserved source values, not built in phase 2 (owner, 2026-11-01; Non-goals);
@@ -73,31 +67,37 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
      - `omnifocusEstimate` (derived, computed, never stored).
    - The ADR-0016 amendments land with this spec's PR.
    - ADR-0016's two-sources rule is in the hours ledger from X2. Within the tolerance the native entries stand; beyond it they count and the cell is marked; the two are never summed. The owner's choice comes with Time reconcile.
-3. **The `CommandBus` and the activity log with undo** for native writes (ADR-0013), from LT2b. The ROADMAP's first native slice was My take until this spec; it is Log by text now, and My take is cut from phase 2.
-4. **Timer (Mac)** (ADR-0016, `design/screens/timer-mac.md`, `design/screens/time.md`, `design/screens/today.md` § Time), in two groups:
+2. **Workbook hours import with label mapping** ("decision 2026-10-01: forecast calibration needs the hours"; `docs/discovery/excel-contract.md`), now first, right after X2 and LT2a (owner, 2026-11-28): months of the owner's hours are already in the workbook, and imported first they show where the time goes and test the line mapping. Still before the forecast engine that needs the hours.
+   - "Column mapping" in the ROADMAP means two things. The day columns are found by structure (layout A or B) and checked against the sheet's month. Item labels map to lines through a mapping file in the data folder.
+   - The time view's week table (X5) shows its hours with the other sources.
+3. **Log by text** (owner, 2026-11-01), the first model-backed feature and the first native capture.
+   - The owner dictates (macOS dictation) or pastes a sentence about what he did.
+   - The model only extracts, as literal spans: activities; start, duration or end; "then" links.
+   - Code computes the times from the anchor and the local date, maps activities through the owner's alias file, and checks overlaps and gaps.
+   - The owner confirms a list with inline edits: one `confirm` command (ADR-0013) with undo, source `dictation`.
+   - **Provider and model are configurable** (owner, 2026-11-01; ADR-0005, amendment 2026-11-01): other users will want other models. The `AIProvider` port is provider-neutral, Settings → Assistant keeps a model per feature, and LT3 ships the Claude adapter, AP2 an OpenAI-compatible one (§ Decided, Q8).
+4. **The `CommandBus` and the activity log with undo** for native writes (ADR-0013), from LT2b. The ROADMAP's first native slice was My take until this spec; it is Log by text now, and My take is cut from phase 2.
+5. **Timer (Mac)** (ADR-0016, `design/screens/timer-mac.md`, `design/screens/time.md`, `design/screens/today.md` § Time), in two groups:
    - the sessions, the notifier and the menu bar (TM1–TM3) early;
-   - the Today time lane, the Day view and Settings → Time (TM4–TM6) after the workbook.
+   - the Today time lane, the Day view and Settings → Time (TM4–TM6) after the Health bridge.
      With the notification planner and the `Notifier` (ADR-0017: whichever of Timer (Mac) or Reminders (Mac) ships first brings them).
-5. **Day checkpoints, L1** (owner requirement 2026-10-30; ADR-0022, proposed), **inside the phase, right after TM2** (owner, 2026-11-01). They work like this:
+6. **Day checkpoints, L1** (owner requirement 2026-10-30; ADR-0022, proposed), **inside the phase, right after TM2** (owner, 2026-11-01). They work like this:
    - at set times, plan and fact are compared;
    - each checkpoint sends one notification with one or two items, at most 3 a day;
    - rules only, on the device;
    - the kind `routineBlockOpen` joins from P2-R2.
-6. **Routine template, adherence and progression** (owner, 2026-11-01; ADR-0023, proposed):
+7. **Routine template, adherence and progression** (owner, 2026-11-01; ADR-0023, proposed):
    - **the routine note**: a vault note `moonshine: routine` (P2-R1), with versions stored;
    - **adherence per block, and ladders** that suggest advancing or stepping back, by rules, in Core (P2-R2);
    - **the views**: ghosts on the day rail and a week adherence table (P2-RV);
    - **line charts** of plan, template and fact on one axis (P2-RC, cut from phase 2 on 2026-11-01);
    - **the move into a native entity**: after phase 2 (question 27).
-7. **The Health bridge** (owner, 2026-11-01; slice H).
+8. **The Health bridge** (owner, 2026-11-01; slice H).
    - An iOS Shortcuts automation overwrites a fixed set of CSV files in iCloud Drive with a rolling window, so nothing accumulates there (owner, 2026-11-04); the Mac reads them read-only, under the same kind of guards as the workbook.
    - H1's setup doc says the files are end-to-end encrypted only with Advanced Data Protection, and that this is the owner's choice.
    - Sleep gives the day's wake and bed boundaries.
    - Workouts become entries with source `health`; steps become a `Measurement`.
    - The CSV format is open until the owner tests the shortcut (question 12). Whether HealthKit replaces the bridge is an open item for 3b's planning (open question 38); the bridge stays until it is decided.
-8. **Workbook hours import with label mapping** ("decision 2026-10-01: forecast calibration needs the hours"; `docs/discovery/excel-contract.md`), now after the Health bridge, still before the forecast engine that needs the hours.
-   - "Column mapping" in the ROADMAP means two things. The day columns are found by structure (layout A or B) and checked against the sheet's month. Item labels map to lines through a mapping file in the data folder.
-   - The time view's week table (X5) shows its hours with the other sources.
 9. **Plans with steps** of any kind (`effort`, `sessions`, `quantity`, `metric`, `checkpoint`), three-point estimates, `minDuration`, `maxRate`, prerequisites (ADR-0006).
    - **Effort levels** min / normal / max per project. Normal comes from the vault budget (ADR-0006); a routine's template minutes are shown beside it (question 28) and seed the Board's capacity in phase 3 (ADR-0023).
    - Capacity per week.
@@ -158,17 +158,17 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 
 ## Slices (one PR each), in the order of question 1
 
-The owner's order, with the architect's two additions: P2-RV right after P2-R2, so the routine is visible (question 24), and P2-RC after F5, as a cut candidate.
+The owner's order, with the architect's two additions: P2-RV right after P2-R2, so the routine is visible (question 24), and P2-RC after F5, as a cut candidate. Reordered by the owner on 2026-11-28: the workbook import moves to the start, because months of real hours are already in the owner's workbook; imported first, they show where the time goes and test the line mapping. LT2a comes right after X2, because X4 writes into its `time_entry` table. The sections below group the slices by theme; this line is the build order.
 
 **Naming:** in the repository, the routine slices are written P2-R1, P2-R2, P2-RV, P2-RC and P2-R3. The bare "R1" stays the Quarterly review (`docs/ROADMAP.md:11`; the vault contract's "read from R1").
 
-X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 → TM5 → TM6 → F1 … F5 → PL → Q (P2-RC and P1 cut, owner 2026-11-01); then TR, outside the phase.
+X2 → LT2a → X1a → X1b → X3 → X4 → X5 → LT1 → LT2b → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
 
-LT4, the first usable slice, is the 7th PR. Sizes are each plan's raw estimate × 1.49; a plan re-sizes and splits before coding (CLAUDE.md rule 2). The limits are about 400 for a risky slice and about 800 for a plain one.
+X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, the first native capture, is the 12th. Sizes are each plan's raw estimate × 1.49; a plan re-sizes and splits before coding with the factor of `docs/method/forecast.md` at its branch point (CLAUDE.md rule 2). The limits are CLAUDE.md rule 2's.
 
 **Time capture**
 
-- [ ] **X2 — Time entries in Core** (plain: Core types and rules; ~225 × 1.49 ≈ 335). **The first slice; it creates `TimeEntry`.**
+- [x] **X2 — Time entries in Core** (plain: Core types and rules; ~225 × 1.49 ≈ 335; planned at ~280 × 1.37 ≈ 384). **The first slice; it creates `TimeEntry`.**
   - The types:
     - `TimeEntry` and its validation (clock bounds on whole minutes);
     - `LocalDay`, `CalendarMonth`, `TimeSubject` (`.unmapped` for the workbook and Health);
@@ -176,7 +176,7 @@ LT4, the first usable slice, is the 7th PR. Sizes are each plan's raw estimate �
     - the eight default Life ops category keys;
     - `SourceKey` (the workbook's key now, Health's from H).
   - The hours ledger per unit and day with ADR-0016's source rule; the Life ops unit is per category (question 16).
-  - Derived entries from completed tasks, an action group counting only when no descendant carries an estimate (question 18).
+  - Derived entries from completed tasks, an action group counting only when no descendant carries an estimate (question 18). A Life ops task gives no derived time (owner, 2026-11-29, PR #80 round 1): Life ops has no budget, and calibration is per line.
   - The workbook's port moves to X3.
 - [ ] **LT1 — Log by text: the reading, in Core** (risky: the assistant; ~315, two PRs). No model, no store, no UI.
   - [ ] **LT1a — The extraction, spans, readers and wall time** (~177 × 1.49 ≈ 264).
@@ -253,7 +253,7 @@ LT4, the first usable slice, is the 7th PR. Sizes are each plan's raw estimate �
   - Week shares and metrics on judged days. Ladder suggestions on weeks under the current stage and the ladder's own variants. The "revise" fact.
   - DC's kind `routineBlockOpen`.
 - [ ] **P2-RV — Routine views** (plain; ~400 × 1.49 ≈ 596; question 24). It needs a design round.
-  - The Time view's shell (sidebar ⌘6) with a **Routine** week table: blocks by days, states as facts, metrics against their targets, ladder suggestions.
+  - A **Routine** mode in X5's Time view (sidebar ⌘6), beside its Week mode, with a week table: blocks by days, states as facts, metrics against their targets, ladder suggestions.
   - Ghost blocks under the facts on Today's day rail.
   - The away toggle (⌘K and the day's menu).
   - The Demo routine (invented, in `fixtures/vault/` and `DemoVault`).
@@ -262,7 +262,7 @@ LT4, the first usable slice, is the 7th PR. Sizes are each plan's raw estimate �
 
 - [ ] **H — The Health bridge** (risky: outside data and storage; ~492, two PRs).
   - [ ] **H1 — The reader, the shared file guard, the live check** (~262 × 1.49 ≈ 390).
-    - `InputGuards` (`BoundedFile` with a bounded read and `fileUnreadable`; `BoundedText`), shared with X1a.
+    - X1a's `InputGuards` (`BoundedFile` with a bounded read and `fileUnreadable`; `BoundedText`), reused (X1a comes first since 2026-11-28; the guard's share of this estimate moves to X1a, both re-sized at X1a's planning).
     - The folder: `.notConfigured` without a bookmark, symlinks skipped, iCloud download status, near names and conflict copies counted, the newest 400 files.
     - The strict CSV, with the covered days on line 1 and one steps row per covered day (question 12).
     - Rows floored to the minute and split at midnight.
@@ -274,18 +274,18 @@ LT4, the first usable slice, is the 7th PR. Sizes are each plan's raw estimate �
     - Keys that survive duplicates.
     - Retention by day: a day is read only when every file covering it is readable (owner, 2026-11-01). A covered day with steps 0, no sleep rows and no workouts is `notRead(emptyDay)` and deletes nothing: a run on a locked phone looks exactly like that.
     - Workout labels stored and re-resolved when the alias file changes; an unavailable alias file keeps everything.
-    - The ledger's Health rule (question 11).
+    - The ledger's Health rule (question 11). It leaves `.unmapped` apart: X2's ledger never reconciles unmapped minutes, so an unmapped workout and unmapped workbook labels on one day both count (owner, 2026-11-29).
     - Settings → Sources → Health; its own 60-minute timer.
 
 **Workbook**
 
-- [ ] **X1 — Workbook reader** (risky: parses outside data; ~305, two PRs). New target `ExcelAdapter` on CoreXLSX (pre-approved, rule 7), with ZIPFoundation as a direct dependency for a bounded pre-read (question 14). It reuses H1's file guard.
+- [ ] **X1 — Workbook reader** (risky: parses outside data; ~305, two PRs). New target `ExcelAdapter` on CoreXLSX (pre-approved, rule 7), with ZIPFoundation as a direct dependency for a bounded pre-read (question 14). X1a builds the shared file guard, `InputGuards`, which H1 reuses (owner's order of 2026-11-28).
   - [ ] **X1a — Guards and the sheet list** (~139 × 1.49 ≈ 207).
   - [ ] **X1b — The grid, layouts and the live check** (~166 × 1.49 ≈ 247). With it, `docs/discovery/excel-contract.md` gains "Reader limits" (question 21).
 - [ ] **X3 — Workbook rows: the mapping file, row kinds and the port** (risky: parses outside data; ~200 × 1.49 ≈ 298).
   - The `TimeSource` port and its typed read (`WorkbookSnapshot`, moved from X2).
-  - The mapping file (bounded YAML; versions by first month; a label, optionally within a section and a group, to a line key, Life ops with an optional category, or `ignore`).
-  - Row kinds by label; minute cells through `SourceTimeEntry`'s checks.
+  - The mapping file (bounded YAML; versions by first month; a label, optionally within a section and a group, to a line key, Life ops with an optional category, or `ignore`). It can start from the owner's summary sheets, which already pair each group with a budget line: the owner copies that pairing into the mapping file. No workbook data enters the repository (owner, 2026-11-28).
+  - Row kinds by label; minute cells through X2's `TimeEntry` checks (`TimeEntry.validated`, with the cell's `SourceKey`). Two cells that give one key are the reader's problem.
   - Context and indicator rows are recognised and ignored (owner, 2026-11-04). Ignoring them does not make the month partial, and a recognised row that is not imported does not count as skipped under the retention rule. `docs/discovery/excel-contract.md` says so from this spec's PR.
   - `unmapped` entries (question 15); `moonshine-import workbook <file> <mapping>`.
 - [ ] **X4 — The workbook in the store and the import** (risky: changes what is stored; ~150 × 1.49 ≈ 224).
@@ -293,9 +293,9 @@ LT4, the first usable slice, is the 7th PR. Sizes are each plan's raw estimate �
   - `ImportService` reads again when the workbook or the mapping file changed; the cache is keyed on both (modification time and size of each). The trigger state is recorded only after a successful read, so a read that fails mid-save is retried.
   - Paths from the data folder (S4-4c).
 - [ ] **X5 — Time view: the week of hours** (plain; ~400 × 1.49 ≈ 596). It needs a small design round.
-  - The Week mode of `design/screens/time.md` § Week, beside P2-RV's Routine mode, over every stored source.
+  - The Time view's shell (sidebar ⌘6) with the Week mode of `design/screens/time.md` § Week, over every stored source through X2's hours ledger; P2-RV adds its Routine mode beside it (order of 2026-11-28).
   - Lines by days, the Week and Budget columns, Life ops by category, Not mapped.
-  - By the clock and In parallel from the timer, dictation and Health entries.
+  - By the clock and In parallel from the timer, dictation and Health entries. At X5 only workbook entries are stored (LT4, TM1 and H2 come later). By the clock, In parallel, Not tracked and Intervals need clock times or day boundaries, which the workbook does not have: all four are absent, not zero, while no entry has clock times (owner, 2026-11-29, PR #80 round 1); X5's design round may revisit how the absence looks, not whether the numbers exist. The two-sources mark shows once native minutes exist. Both are tested with invented entries. An estimate is never shown (the ledger's display figure).
   - The two-sources mark, without choices.
 
 **Timer, the rest**
@@ -422,8 +422,9 @@ The 36 questions below are accepted as proposed, with these exceptions:
   - ADR-0024's data rules: phase 4.
   - The session kind: decided at TM1's planning; dictation does not capture it in phase 2, so LT1a's schema stays as planned.
   - HealthKit: open item 38.
-  - AP2 and the timebox: the timebox stays ~2027-01-27; the review after LT4 decides.
-- **Q1, Q2, Q13: confirmed.** The order "time capture first" stands. The timebox runs until ~2027-01-27, with cuts P2-RC and P1. No iPhone capture before 3b.
+  - AP2 and the timebox: the timebox stays ~2027-01-27; the timebox review decides (after X5 since 2026-11-28).
+- **Q22, starting before the gate** (owner, 2026-11-29): X2 started before the ~2026-12-04 gate, while phase 1's last PR was in review; phase-2 slices run beside the week of use (§ Gate, question 22).
+- **Q1, Q2, Q13: confirmed.** The order "time capture first" stands; reordered by the owner on 2026-11-28, the workbook import first (§ Slices). The timebox runs until ~2027-01-27, with cuts P2-RC and P1. No iPhone capture before 3b.
 
 ## Open questions
 
@@ -470,7 +471,7 @@ All decided on 2026-11-01 as proposed, except as § Decided says.
 19. **Values only the model reads** — proposed: a fixed word table in code; any other model-read value is shown as such.
 20. **Code and model disagree on a value** — proposed: blocking; the owner picks.
 21. **The workbook contract** — proposed: amend it in X1b (reader limits; layout checked against the sheet's month). Its row kinds were amended with this spec's PR (owner, 2026-11-04; X3).
-22. **Starting before the spec and the gate** — proposed: no; this spec merges first, and the gate holds.
+22. **Starting before the spec and the gate** — proposed: no; this spec merges first, and the gate holds. X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) was in review, and the second checkout was free. Phase 2 slices run beside the week of use.
 23. **A dictation after midnight about the evening, without "yesterday"** — proposed: today's date, blocked by `endsAfterNow`.
 24. **P2-RV** — proposed: the routine views right after P2-R2, so the routine is visible early; P2-RC (charts) as cut candidate 1.
 25. **The routine note's frontmatter cap** — proposed: §3's 64 KiB. §6's 8 KiB is for kinds whose bodies are private; a routine's content is its frontmatter.
