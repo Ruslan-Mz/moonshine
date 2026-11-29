@@ -175,7 +175,7 @@ Both stay. The unit of comparison is **(day, line)**.
 
 **Amendment (2026-11-28, owner; `docs/specs/phase-2-plan.md` § Slices).** The workbook import moves to the start of phase 2: `TimeEntry` (X2), the `time_entry` table (LT2a), the workbook hours (X1, X3–X5), then Log by text. The spec's order line is the order.
 
-**Amendment (2026-11-29, owner; spec slice X2).** Unmapped minutes (a workbook label or a Health workout that no mapping names) are never reconciled: they belong to no line, so § Two sources does not pair them, and each side counts on its own. An entry MoonShine captures with a Life ops subject carries its category; only workbook minutes and derived estimates may be uncategorised.
+**Amendment (2026-11-29, owner; spec slice X2).** Unmapped minutes (a workbook label or a Health workout that no mapping names) are never reconciled: they belong to no line, so § Two sources does not pair them, and each side counts on its own. An entry MoonShine captures with a Life ops subject carries its category; workbook minutes may be uncategorised. A Life ops task gives no derived time: Life ops has no budget, calibration is per line, and an estimate cannot know its category (PR #80 round 1).
 
 ### Consequences
 

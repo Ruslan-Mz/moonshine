@@ -176,7 +176,7 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
     - the eight default Life ops category keys;
     - `SourceKey` (the workbook's key now, Health's from H).
   - The hours ledger per unit and day with ADR-0016's source rule; the Life ops unit is per category (question 16).
-  - Derived entries from completed tasks, an action group counting only when no descendant carries an estimate (question 18).
+  - Derived entries from completed tasks, an action group counting only when no descendant carries an estimate (question 18). A Life ops task gives no derived time (owner, 2026-11-29, PR #80 round 1): Life ops has no budget, and calibration is per line.
   - The workbook's port moves to X3.
 - [ ] **LT1 — Log by text: the reading, in Core** (risky: the assistant; ~315, two PRs). No model, no store, no UI.
   - [ ] **LT1a — The extraction, spans, readers and wall time** (~177 × 1.49 ≈ 264).
@@ -295,7 +295,7 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 - [ ] **X5 — Time view: the week of hours** (plain; ~400 × 1.49 ≈ 596). It needs a small design round.
   - The Time view's shell (sidebar ⌘6) with the Week mode of `design/screens/time.md` § Week, over every stored source through X2's hours ledger; P2-RV adds its Routine mode beside it (order of 2026-11-28).
   - Lines by days, the Week and Budget columns, Life ops by category, Not mapped.
-  - By the clock and In parallel from the timer, dictation and Health entries. At X5 only workbook entries are stored (LT4, TM1 and H2 come later): these columns and the two-sources mark show once entries with clock times or native minutes exist, tested with invented ones; with the workbook alone they are absent, not zero. An estimate is never shown (the ledger's display figure).
+  - By the clock and In parallel from the timer, dictation and Health entries. At X5 only workbook entries are stored (LT4, TM1 and H2 come later). By the clock, In parallel, Not tracked and Intervals need clock times or day boundaries, which the workbook does not have: all four are absent, not zero, while no entry has clock times (owner, 2026-11-29, PR #80 round 1); X5's design round may revisit how the absence looks, not whether the numbers exist. The two-sources mark shows once native minutes exist. Both are tested with invented entries. An estimate is never shown (the ledger's display figure).
   - The two-sources mark, without choices.
 
 **Timer, the rest**

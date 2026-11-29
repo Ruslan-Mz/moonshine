@@ -92,8 +92,11 @@ import Testing
     #expect(below.map(\.task) == [id(3)])
   }
 
-  @Test func lifeOpsTimeIsUncategorised() {
-    #expect(derived([item(1, line: .lifeOps)]).first?.subject == .lifeOps(nil))
+  @Test func aLifeOpsTaskGivesNoTime() {
+    // Owner, 2026-11-29 (PR #80 round 1): Life ops has no budget and calibration is per line.
+    let entries = derived([item(1, line: .lifeOps), item(2, estimate: 20)])
+    #expect(entries.map(\.task) == [id(2)])
+    #expect(entries.first?.subject == .line(violinID))
   }
 
   @Test func theDayIsTheCompletionsLocalDay() throws {

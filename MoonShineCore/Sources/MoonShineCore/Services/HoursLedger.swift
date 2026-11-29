@@ -87,7 +87,8 @@ public enum DerivedTime {
   /// One entry per completed task with an estimate above 0, on its completion's local day, its
   /// minutes capped at 1440. A task counts only when no descendant among `tasks` (open, completed
   /// or dropped) carries an estimate: a descendant outside the tasks given is not seen. A task on a
-  /// parent cycle gives nothing.
+  /// parent cycle gives nothing, and so does a Life ops task: Life ops has no budget, and an
+  /// estimate cannot know its category (owner, 2026-11-29, PR #80 round 1).
   public static func entries(tasks: [TaskItem], timeZone: TimeZone) -> [TimeEntry] {
     let byID = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     var heldBack = Set<TaskItemID>()
@@ -107,16 +108,12 @@ public enum DerivedTime {
     return tasks.compactMap { item in
       guard item.status == .completed, let completedAt = item.completedAt,
         let estimate = item.estimateMinutes, estimate > 0, !heldBack.contains(item.id),
-        !onCycle.contains(item.id), given.insert(item.id).inserted,
+        !onCycle.contains(item.id), case .line(let line) = item.line,
+        given.insert(item.id).inserted,
         let day = LocalDay(containing: completedAt, timeZone: timeZone)
       else { return nil }
-      let subject: TimeSubject =
-        switch item.line {
-        case .line(let id): .line(id)
-        case .lifeOps: .lifeOps(nil)
-        }
       return try? TimeEntry.validated(
-        day: day, clock: nil, minutes: min(estimate, 1440), subject: subject,
+        day: day, clock: nil, minutes: min(estimate, 1440), subject: .line(line),
         project: item.projectID, task: item.id, source: .omnifocusEstimate)
     }
   }
