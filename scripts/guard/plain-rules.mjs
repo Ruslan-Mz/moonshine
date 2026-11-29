@@ -33,6 +33,8 @@ export const instructions = /(?:^|\/)(?:claude\.md|claude\.local\.md|\.claude|\.
 const toolConfig =
   /(?:^|\/)(?:\.prettierrc[^/]*|\.prettierignore|prettier\.config\.[^/]*|\.eslintrc[^/]*|eslint\.config\.[^/]*|package(?:-lock)?\.json|\.npmrc|\.nvmrc|[jt]sconfig[^/]*\.json|\.editorconfig|\.gitattributes|\.gitignore|node_modules)(?:\/|$)/i;
 
+// The adapter tests stay risky by path (P-GX round 1, owner 2026-11-28): a line scan cannot close
+// what they reach, such as a path literal to the data folder or a bridge with its default runner.
 const testPath = /^(?:Apps\/Mac\/Tests|MoonShineCore\/Tests)\//;
 
 const names = (list) => list.join("|");
@@ -52,8 +54,10 @@ const call = (list) => new RegExp(`\\.(?:${names(list)})\\s*\\(`);
 // another name passes; every plain pull request still has its full review (owner, 2026-11-11).
 const onModel = (list) => new RegExp(`(?<![A-Za-z0-9_])(?:model|appModel)\\s*\\.\\s*(?:${names(list)})(?![A-Za-z0-9_])`);
 
-// `](scheme:`, the target of a markdown link, also in a String Catalog's values.
-const markdownLink = /\]\(\s*[A-Za-z][A-Za-z0-9+.-]*:/;
+// `](scheme:` or `](<scheme:`, the target of a markdown link, and an autolink `<scheme:…>` of any
+// scheme CommonMark allows (2 to 32 characters, then no space), also in a String Catalog's values
+// (P-GX: no other check reads a catalog's links). Each run of spaces has one way to match (round 1).
+const markdownLink = /\]\(\s*(?:<\s*)?[A-Za-z][A-Za-z0-9+.-]*:|<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]/;
 
 const modelActions = ["select", "refresh", "approveHeldRemoval", "chooseVault", "setSource", "setVaultBookmark", "closeStores"];
 
@@ -87,10 +91,18 @@ const tokens = [
   ["URL", part(["URLSession", "openURL", "onOpenURL", "AsyncImage", "byReferencing", "NetService", "getStreamsToHost", "NSURLConnection"]), true],
   ["URL", part(["CFStreamCreate\\w*Socket", "CFSocket", "CF(?:Read|Write)Stream"]), true],
   ["URL", cCall(["socket", "connect", "bind", "sendto"]), true],
-  ["URL", /(?<![A-Za-z0-9_])Link\s*\(/, true],
+  // `Link(…)`, `Link<Text>(…)` and `Link.init(…)`; `NavigationLink` and `SettingsLink` pass.
+  ["URL", /(?<![A-Za-z0-9_])Link\s*(?:<|(?:\.init\s*)?\()/, true],
+  // The other openers of scripts/check-vault-writes.mjs, AM's second layer (S4-5, P-GX): the URL
+  // action, Launch Services, Apple events, web content, text views and Safari.
+  ["URL", word(["OpenURLAction", "WKWebView", "WebView", "WebPage", "NSTextView", "SFSafariViewController"]), true],
+  ["URL", part(["LSOpen", "AESendMessage", "UIApplication\\s*\\.\\s*shared\\s*\\.\\s*open"]), true],
   // A markdown link opens the browser on a click, as `Link` does: in a string literal, which `Text`
-  // reads as markdown, in `AttributedString(markdown:)`, or as the `.link` attribute.
-  ["URL", part(["AttributedString\\s*\\(\\s*markdown", "\\.link\\s*="]), true],
+  // reads as markdown, in `AttributedString(markdown:)`, or as the `.link` attribute (set, as a key,
+  // subscripted, in a dictionary literal, or added). `.link(` is left to check-vault-writes.mjs:
+  // here it would catch `items.link(to:)`, which P-AM keeps plain.
+  ["URL", part(["AttributedString\\s*(?:\\.init\\s*)?\\(\\s*markdown", "\\.link\\s*=", "Key\\.link(?![A-Za-z0-9_])", "\\[\\s*\\.link\\s*\\]"]), true],
+  ["URL", part(["[[,]\\s*\\.link\\s*:", "^\\s*\\.link\\s*:", "addAttribute\\s*\\(\\s*\\.link(?![A-Za-z0-9_])"]), true],
   ["URL", markdownLink, true],
   ["drag, pasteboard or sharing", part(["onDrop", "dropDestination", "draggable", "NSItemProvider", "NSPasteboard", "UIPasteboard", "ShareLink", "NSSharingService"]), true],
   ["drag, pasteboard or sharing", part(["copyable", "cuttable", "PasteButton", "pasteDestination", "onPasteCommand", "onCopyCommand", "onCutCommand", "onDrag", "exportableToServices", "importableFromServices", "importsItemProviders"]), true],
@@ -138,24 +150,32 @@ const conformanceLength = 400;
 const conformance =
   /^([ \t]{0,40}(?:(?:@\w{1,40}|public|package|internal|fileprivate|private|final|indirect)[ \t]{1,8}){0,6}(struct|enum|class|extension|protocol)[ \t]{1,8}[A-Za-z_]\w{0,80}[ \t]{0,8}:[ \t]{0,8})([\w.]{1,80}(?:[ \t]{0,8},[ \t]{0,8}[\w.]{1,80}){0,20})([ \t]{0,8}(?:\{[ \t]{0,8}(?:\}[ \t]{0,8})?)?(?:\/\/.*)?)$/;
 // `.task` where it cannot be SwiftUI's modifier: a property chain or an enum case pattern.
+// P-GX (owner, 2026-11-28): and an implicit member in expression position, right after `(`, `,`,
+// `[`, `: ` or `= `, where it is the app's `OpenTarget.task(_:)`: the modifier needs a view before it.
+// `.task(reload)` at a line's start is the modifier with a function and stays risky.
+// Each shape keeps what stands before `.task` in its first group, never in a lookbehind, which V8
+// tries at every position and which rescans a long run of spaces there (round 1, 2026-11-28).
 const taskNotModifier = [
-  /\.\s*task(?=\s*\.)/g,
-  /(?<=(?<![A-Za-z0-9_])case\s+)\.\s*task(?=\s*\(\s*let(?![A-Za-z0-9_]))/g,
-  /(?<=(?<![A-Za-z0-9_])case\s+let\s+)\.\s*task(?=\s*\()/g,
+  /((?:[(,[]|[:=]\s)\s*)\.\s*task(?=\s*\()/g,
+  /()\.\s*task(?=\s*\.)/g,
+  /((?<![A-Za-z0-9_])case\s+)\.\s*task(?=\s*\(\s*let(?![A-Za-z0-9_]))/g,
+  /((?<![A-Za-z0-9_])case\s+let\s+)\.\s*task(?=\s*\()/g,
 ];
 // And `.task(` on a receiver named here, in the paths named with it (owner, 2026-11-16): the app's
 // type with a `task` case and the test helpers. A variable that shares one of these names passes;
 // the review still reads every plain pull request. A new receiver needs a reviewed edit of this list.
 const taskReceivers = [
   [/^Apps\/Mac\/(?:Sources\/Today|Tests)\//, ["TodayTableRow"]],
+  [/^Apps\/Mac\/(?:Sources|Tests)\//, ["OpenTarget"]],
   [testPath, ["world", "TestWorld"]],
   [/^MoonShineCore\/Tests\/MoonShineCoreTests\/DayLoadTests\.swift$/, ["RigaDay", "R"]],
-].map(([path, list]) => [path, new RegExp(`(?<=(?<![A-Za-z0-9_.])(?:${names(list)})\\s*)\\.\\s*task(?=\\s*\\()`, "g")]);
+].map(([path, list]) => [path, new RegExp(`((?<![A-Za-z0-9_.])(?:${names(list)})\\s*)\\.\\s*task(?=\\s*\\()`, "g")]);
 // In test files, `typealias X = Y` for one name `Y`, unless a token needs text after `Y`
 // (`Task {`, `Link(`, `Bundle(path:`, `URL(filePath:`, `NSAttributedString(url:`), which the alias would hide. `Y` is still
 // scanned. scripts/plain-rules.test.mjs reads these names from this file's patterns.
 const aliasOfOneName = /^(\s*(?:(?:public|package|internal|fileprivate|private)\s+)?)typealias(\s+[A-Za-z_]\w*\s*=\s*([A-Za-z_]\w*)\s*(?:\/\/.*)?)$/;
-const namesNeedingText = new Set(["Task", "Link", "Bundle", "URL", "NSAttributedString", "AttributedString"]);
+// P-GX: and UIApplication's opener.
+const namesNeedingText = new Set(["Task", "Link", "Bundle", "URL", "NSAttributedString", "AttributedString", "UIApplication"]);
 
 /// The line as the tokens scan it: P-AM's shapes taken out.
 function scanned(text, path, inTests) {
@@ -166,8 +186,8 @@ function scanned(text, path, inTests) {
     const allowed = list[2] === "class" ? items[0] === "Sendable" : items.includes("Sendable");
     if (allowed) line = list[1] + items.filter((item) => item !== "Sendable").join(", ") + list[4];
   }
-  for (const pattern of taskNotModifier) line = line.replace(pattern, ".task_");
-  for (const [where, pattern] of taskReceivers) if (where.test(path)) line = line.replace(pattern, ".task_");
+  for (const pattern of taskNotModifier) line = line.replace(pattern, "$1.task_");
+  for (const [where, pattern] of taskReceivers) if (where.test(path)) line = line.replace(pattern, "$1.task_");
   const alias = inTests && aliasOfOneName.exec(line);
   if (alias && !namesNeedingText.has(alias[3])) line = `${alias[1]}typealias_${alias[2]}`;
   return line;

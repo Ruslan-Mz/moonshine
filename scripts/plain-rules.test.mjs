@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { environment, ok } from "./guard-fixture.mjs";
 import { changedLines, classify, readChanges } from "./guard/plain-rules.mjs";
@@ -970,4 +970,138 @@ test("S4-2a: its Core and test files compute plain; the rest stays risky for its
   );
   assert.equal(Object.keys(judged).length, 27);
   assert.equal(classify(changes, []).plain, false);
+});
+
+// P-GX round 1 (owner, 2026-11-28): the adapter tests stay risky by path, as before P-GX. A line
+// scan cannot close what a test reaches through them: a path literal to the data folder, a walk up
+// from an unchanged global such as `fixtureURL`, or a bridge built with its default runner name no
+// token. Their scan moves to the usage period.
+for (const [name, text] of [
+  ["a changed number in an #expect", "#expect(Fields.count == 4)"],
+  ["the store at a literal path", 'let store = try SQLiteStore(path: "/Users/someone/Library/Application Support/MoonShine/MoonShine.sqlite")'],
+  ["a walk up from an unchanged global", 'let store = try SQLiteStore(path: fixtureURL.deletingLastPathComponent().appending(path: "../../../Library").path)'],
+  ["the bridge's default runner", "let bridge: OmniFocusBridge = .init(script: bridgeScript)"],
+  ["a wrapped bridge", "Wrapper(bridge: .init(script: bridgeScript, timeout: .seconds(5)))"],
+  ["the bridge from an extension", "Self(script: script)"],
+  ["the CLI's store removal", "try MoonShineImport.removeStore(at: MoonShineImport.storePath(base: base))"],
+]) {
+  test(`P-GX round 1: an adapter test stays risky by path: ${name}`, () => {
+    risky({}, { "Adapters/Tests/OmniFocusAdapterTests/ProbeTests.swift": `${text}\n` }, "a path outside the plain list");
+  });
+}
+
+test("P-GX round 1: the adapter modules stay risky imports outside the package", () => {
+  risky({}, { "Apps/Mac/Tests/ProbeTests.swift": "@testable import CalendarAdapter\n" }, "an import");
+  risky({}, { "MoonShineCore/Tests/MoonShineCoreTests/ProbeTests.swift": "import SQLiteStore\n" }, "an import");
+  risky({}, { "Apps/Mac/Sources/Today/Probe.swift": "import OmniFocusAdapter\n" }, "an import");
+});
+
+// P-GX: the URL openers that check-vault-writes.mjs fails in Apps/, as AM's second layer (S4-5).
+for (const line of [
+  ".environment(\\.openURL, OpenURLAction { _ in .discarded })",
+  "Link<Text>(destination: url) { Text(\"a\") }",
+  "Link.init(destination: url) { }",
+  "LSOpenCFURLRef(url as CFURL, nil)",
+  "LSOpenURLsWithRole(urls, .all, nil, nil, nil, 0)",
+  "AESendMessage(&event, nil, 0, 0)",
+  "let view = WKWebView()",
+  "let view = WebView()",
+  "let page = WebPage()",
+  "let text = NSTextView()",
+  "let safari = SFSafariViewController(url: url)",
+  "UIApplication.shared.open(url)",
+  "let text = try AttributedString.init(markdown: source)",
+  "let key = NSAttributedString.Key.link",
+  "text[range][.link] = url",
+  "let attributes: [NSAttributedString.Key: Any] = [.link: url]",
+  "  .link: url,",
+  "storage.addAttribute(.link, value: url, range: range)",
+  'Text("Read [the guide](<https://example.com>)")',
+  'Text("See <https://example.com>")',
+]) {
+  test(`P-GX: a URL opener is risky: ${line}`, () => {
+    risky({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` }, "URL");
+    risky({}, { "Apps/Mac/Tests/ProbeTests.swift": `${line}\n` }, "URL");
+  });
+}
+
+for (const line of ["NavigationLink<Text, Text>(destination: Text(\"a\")) { }", "SettingsLink { Text(\"Settings\") }", ".buttonStyle(.link)", "let link = row.link"]) {
+  test(`P-GX: a harmless line next to a URL opener passes: ${line}`, () => {
+    plain({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` });
+  });
+}
+
+// P-GX item 5 (owner, 2026-11-28): `.task(` as an implicit member in an argument or a value, or on
+// `OpenTarget`, is the app's enum case, never SwiftUI's modifier, which needs a view before it.
+for (const line of [
+  ".task { await x() }",
+  ".task(id: day) {",
+  ".task(priority: .low) {",
+  "content.task(",
+  ".task(card.id)",
+  ".task(reload)",
+  "openTarget(content.task(reload))",
+]) {
+  test(`P-GX: a .task modifier stays risky: ${line}`, () => {
+    risky({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` }, "concurrency");
+    risky({}, { "Apps/Mac/Tests/ProbeTests.swift": `${line}\n` }, "concurrency");
+  });
+}
+
+for (const line of [
+  "openTarget(.task(item.id))",
+  ".opensOnDoubleClick(.task(id))",
+  "model.open( .task(id))",
+  "let targets = [.task(a), .task(b)]",
+  "let target: OpenTarget = .task(id)",
+  "let target = OpenTarget.task(id)",
+  "case .task(let id):",
+]) {
+  test(`P-GX: the app's .task case passes: ${line}`, () => {
+    plain({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` });
+    plain({}, { "Apps/Mac/Tests/ProbeTests.swift": `${line}\n` });
+  });
+}
+
+test("P-GX: a link target in angle brackets, or an autolink, in a String Catalog's value is risky", () => {
+  const catalog = "Apps/Mac/Resources/Localizable.xcstrings";
+  const value = (text) => `{\n  "strings" : {\n    "Open" : {\n      "localizations" : { "en" : { "stringUnit" : { "value" : "${text}" } } }\n    }\n  }\n}\n`;
+  risky({}, { [catalog]: value("Read [the guide](<https://example.com>)") }, "URL");
+  risky({}, { [catalog]: value("See <https://example.com>") }, "URL");
+  plain({}, { [catalog]: value("Open <this> one") });
+});
+
+// P-GX round 1: an autolink of any scheme CommonMark allows, and a generic clause that is none.
+test("P-GX round 1: an autolink of another scheme is risky; a generic clause passes", () => {
+  risky({}, { "Apps/Mac/Sources/Today/Probe.swift": 'Text("Mail <mailto:someone@example.com>")\n' }, "URL");
+  plain({}, { "Apps/Mac/Sources/Today/Probe.swift": "func first<T: Equatable>(_ items: [T]) -> T? { items.first }\n" });
+  plain({}, { "Apps/Mac/Sources/Today/Probe.swift": "let pairs: Dictionary<String, Int> = [:]\n" });
+});
+
+// Lines with a long run of spaces where a pattern could match them more than one way: the link
+// target (round 1: 750 ms on 40,000 spaces) and the `.task` shapes, whose lookbehinds rescanned the
+// run at every position (minutes on 200,000). classify runs in a child bounded far above a linear
+// run, so a quadratic one fails here instead of holding CI. The lines go through stdin: Linux caps
+// one argument at 128 KiB.
+test("P-GX round 1: the link and .task patterns stay linear on a long run of spaces", () => {
+  const spaces = " ".repeat(200_000);
+  const lines = [`Text("](${spaces}x")`, `let a = (${spaces}x)`, `let b = OpenTarget${spaces}x`, `case ${spaces}x`];
+  const script = [
+    `import { readFileSync } from "node:fs";`,
+    `import { classify } from ${JSON.stringify(pathToFileURL(join(repoRoot, "scripts/guard/plain-rules.mjs")).href)};`,
+    `const lines = JSON.parse(readFileSync(0, "utf8"));`,
+    `const hunk = lines.map((text) => ({ kind: "+", text }));`,
+    `const change = { path: "Apps/Mac/Sources/Today/Probe.swift", oldMode: "100644", newMode: "100644", status: "M", binary: false, hunks: [hunk] };`,
+    `console.log(JSON.stringify(classify([change], [])));`,
+  ].join("\n");
+  const start = Date.now();
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    input: JSON.stringify(lines),
+    encoding: "utf8",
+    timeout: 30_000,
+    maxBuffer: 1 << 24,
+  });
+  console.log(`four lines of 200,000 spaces: ${Date.now() - start} ms`);
+  assert.equal(result.error?.code, undefined, "classify did not end within 30 s");
+  assert.deepEqual(JSON.parse(result.stdout), { plain: true, reasons: [] }, result.stderr);
 });
