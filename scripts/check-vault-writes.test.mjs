@@ -17,6 +17,7 @@ const adapter = "Adapters/Sources/ObsidianAdapter/A.swift";
 const app = "Apps/MoonShineMac/Sources/A.swift";
 const signals = "Apps/Mac/Sources/Live/MacChangeSignals.swift";
 const mapping = "Adapters/Sources/ObsidianAdapter/MappingFile.swift";
+const boundedFile = "Adapters/Sources/InputGuards/BoundedFile.swift";
 
 function run(root) {
   return spawnSync("node", [script, root], { encoding: "utf8" });
@@ -243,6 +244,10 @@ test("an allowed text passes in its own file only", () => {
   fails("let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)", adapter, "C file call");
   fails("let descriptor = open(path, O_RDWR | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)", mapping, "C file call");
   fails("let descriptor = open(path, O_RDONLY)", mapping, "C file call");
+  // The shared bounded read opens the same way (X1a).
+  passes("    let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)", boundedFile);
+  fails("let descriptor = open(path, O_WRONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)", boundedFile, "C file call");
+  fails("let descriptor = open(path, O_RDONLY | O_CREAT)", boundedFile, "C file call");
   passes("try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)", dataFolder);
   fails("try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)", store);
   fails("try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)", tool);
@@ -649,6 +654,7 @@ test("the repository is clean, and not by accident", () => {
     [bridge, "process.terminate()"],
     [bridge, "kill(process.processIdentifier, SIGKILL)"],
     [mapping, "open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)"],
+    [boundedFile, "open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)"],
   ]) {
     fails(text, path.replace(".swift", "Copy.swift"));
   }
