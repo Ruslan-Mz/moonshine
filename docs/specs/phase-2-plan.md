@@ -393,7 +393,7 @@ Next if the timebox review needs more: 3. Q (300), then PL (350), to after the p
   - wake and bed match his phone's sleep view for those days;
   - a second import writes no `changes` row.
 - **The workbook:**
-  - for two months the owner picks, each line's monthly total equals his workbook's own sum for the mapped labels;
+  - for two months the owner picks, each line's monthly total equals his workbook's own sum for the mapped labels, less the derived cells the live check counts (owner, 2026-11-29, PR #81 round 1; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29);
   - a second import changes nothing;
   - a month that fails keeps its entries.
 - **Plans and forecast:** ADR-0006 § Confirmation.
