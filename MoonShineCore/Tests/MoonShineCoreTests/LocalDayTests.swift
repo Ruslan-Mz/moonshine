@@ -47,6 +47,28 @@ import Testing
       LocalDay(containing: plain.start, timeZone: riga) == LocalDay(year: 2026, month: 11, day: 29))
   }
 
+  /// Samoa (2011-12-30), Kwajalein (1993-08-21) and Kiritimati (1994-12-31) skipped a day when
+  /// they crossed the date line; the days around it keep theirs.
+  @Test(arguments: [
+    ("Pacific/Apia", [2011, 12, 30]), ("Pacific/Kwajalein", [1993, 8, 21]),
+    ("Pacific/Kiritimati", [1994, 12, 31]),
+  ])
+  func aDayTheZoneSkippedHasNoInterval(_ zone: String, _ date: [Int]) throws {
+    let timeZone = try #require(TimeZone(identifier: zone))
+    let day = try #require(LocalDay(year: date[0], month: date[1], day: date[2]))
+    #expect(day.interval(in: timeZone) == nil)
+    let calendar = Calendar.iso8601(in: .gmt)
+    let noon = try #require(
+      calendar.date(from: DateComponents(year: date[0], month: date[1], day: date[2], hour: 12)))
+    for offset in [-1, 1] {
+      let other = try #require(calendar.date(byAdding: .day, value: offset, to: noon))
+      let parts = calendar.dateComponents([.year, .month, .day], from: other)
+      let neighbour = try #require(
+        LocalDay(year: parts.year!, month: parts.month!, day: parts.day!))
+      #expect(neighbour.interval(in: timeZone) != nil, "\(neighbour)")
+    }
+  }
+
   @Test func aMonthListsItsDays() {
     #expect(CalendarMonth(year: 2028, month: 2)?.days.count == 29)
     #expect(

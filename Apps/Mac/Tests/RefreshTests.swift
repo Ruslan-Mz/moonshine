@@ -41,6 +41,15 @@ final class FailingReadsStore: Store {
     return try await inner.workspace()
   }
   func stored() async throws -> StoredWorkspace { try await inner.stored() }
+  func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
+    try await inner.timeEntries(in: days)
+  }
+  func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
+    try await inner.dayBoundaries(in: days)
+  }
+  func apply(_ change: TimeChange, at now: Date) async throws {
+    try await inner.apply(change, at: now)
+  }
 }
 
 /// A store that commits without an import row, as `moonshine-import full` does.
@@ -62,6 +71,15 @@ struct RunlessStore: Store {
   func lastImportAttempt() async throws -> ImportRun? { try await inner.lastImportAttempt() }
   func workspace() async throws -> Workspace { try await inner.workspace() }
   func stored() async throws -> StoredWorkspace { try await inner.stored() }
+  func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
+    try await inner.timeEntries(in: days)
+  }
+  func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
+    try await inner.dayBoundaries(in: days)
+  }
+  func apply(_ change: TimeChange, at now: Date) async throws {
+    try await inner.apply(change, at: now)
+  }
 }
 
 /// Fills `store` through the import path the app runs, before a model starts over it.

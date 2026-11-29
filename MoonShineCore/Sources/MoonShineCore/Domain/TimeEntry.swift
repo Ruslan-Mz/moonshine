@@ -135,14 +135,19 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
   case sourceKeyDayDiffers
   /// `.unmapped` is only for the workbook and Health.
   case unmappedSubjectForSource
-  /// Uncategorised Life ops is only for the workbook and estimates: an entry MoonShine captures
-  /// carries its category (ADR-0016 § Records; spec question 16).
+  /// Uncategorised Life ops is only for the workbook: an entry MoonShine captures carries its
+  /// category (ADR-0016 § Records; spec question 16).
   case uncategorisedLifeOpsForSource
+  /// A Life ops task gives no derived time (ADR-0016, amendment 2026-11-29).
+  case lifeOpsFromEstimate
+  /// The capture zone has no identifier to store it by.
+  case zoneWithoutIdentifier
 }
 
 /// One entry of time (ADR-0016 § Records; fields from X2, amendment 2026-11-01): a day, optional
-/// clock times, minutes, a subject and a source. `session` comes with TM1, `step` with F2, the
-/// stored id with LT2a. Built only through `validated`.
+/// clock times, minutes, a subject and a source. `session` comes with TM1, `step` with F2. The
+/// id is the store's (`StoredRow`), so two equal entries are equal values. Built only through
+/// `validated`.
 public struct TimeEntry: Hashable, Sendable {
   public let day: LocalDay
   public let clock: ClockSpan?
@@ -174,8 +179,13 @@ public struct TimeEntry: Hashable, Sendable {
     project: ProjectID? = nil, task: TaskItemID? = nil, source: TimeEntrySource,
     sourceKey: SourceKey? = nil, edited: Bool = false
   ) throws(TimeEntryProblem) -> TimeEntry {
-    if let clock {
-      try check(clock, minutes: minutes, on: day)
+    var clock = clock
+    if let span = clock {
+      guard let zone = TimeZone(identifier: span.timeZone.identifier) else {
+        throw .zoneWithoutIdentifier
+      }
+      clock = ClockSpan(start: span.start, end: span.end, timeZone: zone)
+      try check(span, minutes: minutes, on: day)
     } else if !(1...1440).contains(minutes) {
       throw .minutesOutOfRange
     }
@@ -190,6 +200,7 @@ public struct TimeEntry: Hashable, Sendable {
     if subject == .unmapped, source != .excel, source != .health {
       throw .unmappedSubjectForSource
     }
+    if case .lifeOps = subject, source == .omnifocusEstimate { throw .lifeOpsFromEstimate }
     if subject == .lifeOps(nil), source.side == .native {
       throw .uncategorisedLifeOpsForSource
     }
@@ -215,7 +226,7 @@ public struct TimeEntry: Hashable, Sendable {
     }
   }
 
-  private static func isWholeMinute(_ date: Date) -> Bool {
+  static func isWholeMinute(_ date: Date) -> Bool {
     date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) == 0
   }
 }

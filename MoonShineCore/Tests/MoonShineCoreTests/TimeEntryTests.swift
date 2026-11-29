@@ -123,15 +123,53 @@ import Testing
     }
   }
 
-  @Test func onlyTheWorkbookAndEstimatesAreUncategorisedLifeOps() {
+  @Test func onlyTheWorkbookIsUncategorisedLifeOps() {
     #expect(
       problem(minutes: 30, subject: .lifeOps(nil), source: .excel, sourceKey: key(day)) == nil)
-    #expect(problem(minutes: 30, subject: .lifeOps(nil), source: .omnifocusEstimate) == nil)
     for source in [TimeEntrySource.timer, .manual, .calendar, .dictation, .health] {
       #expect(
         problem(minutes: 30, subject: .lifeOps(nil), source: source)
           == .uncategorisedLifeOpsForSource)
       #expect(problem(minutes: 30, subject: .lifeOps(.house), source: source) == nil)
+    }
+  }
+
+  /// A Life ops task gives no derived time (ADR-0016, amendment 2026-11-29).
+  @Test func anEstimateIsNeverLifeOps() {
+    #expect(
+      problem(minutes: 30, subject: .lifeOps(nil), source: .omnifocusEstimate)
+        == .lifeOpsFromEstimate)
+    #expect(
+      problem(minutes: 30, subject: .lifeOps(.house), source: .omnifocusEstimate)
+        == .lifeOpsFromEstimate)
+    #expect(problem(minutes: 30, source: .omnifocusEstimate) == nil)
+  }
+
+  /// The store keeps a zone by its identifier, so the entry holds the zone it will read back.
+  @Test func theCaptureZoneIsKeptByItsIdentifier() throws {
+    let zone = TimeZone.autoupdatingCurrent
+    let named = try #require(TimeZone(identifier: zone.identifier))
+    let calendar = Calendar.iso8601(in: named)
+    let start = try #require(
+      calendar.date(from: DateComponents(year: 2031, month: 3, day: 4, hour: 12)))
+    let entry = try TimeEntry.validated(
+      day: try #require(LocalDay(containing: start, timeZone: named)),
+      clock: ClockSpan(start: start, end: start.addingTimeInterval(1_800), timeZone: zone),
+      minutes: 30, subject: violin, source: .timer)
+    #expect(entry.clock?.timeZone == named)
+  }
+
+  @Test func aDayTheZoneSkippedHasNoClockTimes() throws {
+    // Samoa skipped 2011-12-30 when it crossed the date line.
+    let apia = try #require(TimeZone(identifier: "Pacific/Apia"))
+    let skipped = try #require(LocalDay(year: 2011, month: 12, day: 30))
+    let next = try #require(LocalDay(year: 2011, month: 12, day: 31)?.interval(in: apia))
+    let clock = ClockSpan(
+      start: next.start.addingTimeInterval(3_600), end: next.start.addingTimeInterval(5_400),
+      timeZone: apia)
+    #expect(throws: TimeEntryProblem.dayNotInZone) {
+      try TimeEntry.validated(
+        day: skipped, clock: clock, minutes: 30, subject: violin, source: .timer)
     }
   }
 

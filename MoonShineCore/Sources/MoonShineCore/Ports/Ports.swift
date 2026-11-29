@@ -39,6 +39,128 @@ public protocol Store: Sendable {
   func workspace() async throws -> Workspace
   /// Everything kept, including history its providers no longer return.
   func stored() async throws -> StoredWorkspace
+
+  /// Live time entries whose stored day is in `days`, by day, then `recordedAt`, then the order
+  /// their change listed them. A row that does not read back through `TimeEntry.validated` is
+  /// in `problems`, never thrown and never left out (spec LT2a).
+  func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry>
+  /// Live day boundaries, by the same rules through `DayBoundary.validated`.
+  func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary>
+  /// One command's time rows in one transaction: removals first, then inserts. Throws
+  /// `TimeChangeRefused` and writes nothing when any part is refused. Neither bumps nor checks
+  /// the import's version.
+  func apply(_ change: TimeChange, at now: Date) async throws
+}
+
+// MARK: - Time rows (spec LT2a)
+
+/// A value with the id its writer gave it: the caller owns the ids, so an undo can name exactly
+/// the rows it inserted.
+public struct Identified<Value: Hashable & Sendable>: Hashable, Sendable {
+  public let id: EntityID<Value>
+  public let value: Value
+
+  public init(_ value: Value, id: EntityID<Value> = .generate()) {
+    self.id = id
+    self.value = value
+  }
+}
+
+/// A live time row: its id, its value and the `now` of the change that wrote it.
+public struct StoredRow<Value: Hashable & Sendable>: Hashable, Sendable {
+  public let id: EntityID<Value>
+  public let value: Value
+  public let recordedAt: Date
+
+  public init(id: EntityID<Value>, value: Value, recordedAt: Date) {
+    self.id = id
+    self.value = value
+    self.recordedAt = recordedAt
+  }
+}
+
+/// Why a stored time row does not read back: a kind, never a value (CLAUDE.md rule 5).
+public enum TimeRowProblem: Error, Hashable, Sendable {
+  case entry(TimeEntryProblem)
+  case boundary(DayBoundaryProblem)
+  /// A column with an unknown text, the wrong type or a value no Swift value has; its name only.
+  case unreadable(column: String)
+}
+
+/// A live row that does not read back. It stays stored and blocks its source key, so it is
+/// named by id: a change can remove it.
+public struct UnreadableRow<Value>: Hashable, Sendable {
+  public let id: EntityID<Value>
+  /// Nil when the day itself does not read.
+  public let day: LocalDay?
+  public let problem: TimeRowProblem
+
+  public init(id: EntityID<Value>, day: LocalDay?, problem: TimeRowProblem) {
+    self.id = id
+    self.day = day
+    self.problem = problem
+  }
+}
+
+public struct TimeRows<Value: Hashable & Sendable>: Hashable, Sendable {
+  public let rows: [StoredRow<Value>]
+  public let problems: [UnreadableRow<Value>]
+
+  public init(rows: [StoredRow<Value>], problems: [UnreadableRow<Value>] = []) {
+    self.rows = rows
+    self.problems = problems
+  }
+}
+
+/// The time rows one command writes. A removal hides a row and keeps it (ADR-0002); its id is
+/// never used again (owner, 2026-11-29: restore by id comes with TM5).
+public struct TimeChange: Hashable, Sendable {
+  public var removedEntries: [TimeEntryID]
+  public var removedBoundaries: [DayBoundaryID]
+  public var insertedEntries: [Identified<TimeEntry>]
+  public var insertedBoundaries: [Identified<DayBoundary>]
+
+  public init(
+    removedEntries: [TimeEntryID] = [], removedBoundaries: [DayBoundaryID] = [],
+    insertedEntries: [Identified<TimeEntry>] = [],
+    insertedBoundaries: [Identified<DayBoundary>] = []
+  ) {
+    self.removedEntries = removedEntries
+    self.removedBoundaries = removedBoundaries
+    self.insertedEntries = insertedEntries
+    self.insertedBoundaries = insertedBoundaries
+  }
+
+  public var isEmpty: Bool {
+    removedEntries.isEmpty && removedBoundaries.isEmpty && insertedEntries.isEmpty
+      && insertedBoundaries.isEmpty
+  }
+
+  /// What the change refuses on its own, before the stored rows are looked at: an id removed
+  /// twice, an id inserted twice, a source key inserted twice.
+  public var conflict: TimeChangeRefused? {
+    func repeats<Element: Hashable>(_ elements: [Element]) -> Bool {
+      Set(elements).count != elements.count
+    }
+    if repeats(removedEntries) || repeats(removedBoundaries) { return .notStored }
+    if repeats(insertedEntries.map(\.id)) || repeats(insertedBoundaries.map(\.id)) {
+      return .idTaken
+    }
+    let keys = insertedEntries.compactMap(\.value.sourceKey)
+    let boundaryKeys = insertedBoundaries.compactMap(\.value.sourceKey)
+    if repeats(keys) || repeats(boundaryKeys) { return .sourceKeyTaken }
+    return nil
+  }
+}
+
+/// Why a whole `TimeChange` was refused: a kind, never an id or a value.
+public enum TimeChangeRefused: String, Error, Hashable, Sendable {
+  /// A removal names no live row, or names one twice.
+  case notStored
+  /// An insert reuses a stored id (a removed row's too), or one id twice.
+  case idTaken
+  /// An insert's source key is a live row's (after the change's removals), or another insert's.
+  case sourceKeyTaken
 }
 
 public struct VersionedIdentityMap: Sendable {
