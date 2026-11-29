@@ -3,8 +3,9 @@ import Testing
 
 @testable import InputGuards
 
-/// `BoundedFile` (X1a): one open that follows no link and never blocks, then the checks on what
-/// was opened. Every file here is invented, in the test's own temporary folder.
+/// `BoundedFile` (X1a): one open that never blocks and refuses a link at the file itself (a link
+/// in a parent folder is followed: the temporary folder is reached through one), then the checks
+/// on what was opened. Every file here is invented, in the test's own temporary folder.
 @Suite struct BoundedFileTests {
   let folder: URL
 

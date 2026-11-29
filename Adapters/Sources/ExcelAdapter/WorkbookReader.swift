@@ -27,11 +27,21 @@ public struct SheetMonth: Hashable, Comparable, Sendable {
     self.init(year: year, month: month)
   }
 
-  /// Not a month, but digits, a dash and digits once spaces are trimmed and the name is
-  /// NFKC-folded (full-width digits and dashes): most likely a mistyped month.
+  /// Dashes a mistyped month may hold: U+2010…U+2015, the minus sign, the small hyphen-minus.
+  static let dashes: Set<Unicode.Scalar> = Set(
+    (0x2010...0x2015).compactMap(Unicode.Scalar.init) + ["\u{2212}", "\u{FE63}"])
+
+  /// Not a month, but digits, a dash and digits once the name is NFKC-folded (full-width digits
+  /// and dashes), dash look-alikes are read as `-`, format characters (U+200B) are dropped and
+  /// spaces are trimmed: most likely a mistyped month.
   static func isNearMonth(_ name: String) -> Bool {
     guard name.utf8.count <= 64 else { return false }
-    let folded = name.precomposedStringWithCompatibilityMapping.trimmingCharacters(in: .whitespaces)
+    var scalars = String.UnicodeScalarView()
+    for scalar in name.precomposedStringWithCompatibilityMapping.unicodeScalars
+    where scalar.properties.generalCategory != .format {
+      scalars.append(dashes.contains(scalar) ? "-" : scalar)
+    }
+    let folded = String(scalars).trimmingCharacters(in: .whitespaces)
     let parts = folded.split(separator: "-", omittingEmptySubsequences: false)
     return parts.count == 2
       && parts.allSatisfy { !$0.isEmpty && $0.utf8.allSatisfy { (0x30...0x39).contains($0) } }

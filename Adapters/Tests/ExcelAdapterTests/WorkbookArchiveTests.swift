@@ -54,6 +54,8 @@ import ZIPFoundation
   static let badPaths = [
     "../x", "/x", "a\\b", "a/./b", "a/../b", "a//b", ".", "a/\u{0}b",
     String(repeating: "p", count: 65),
+    // 33 characters, 66 UTF-8 bytes: the limit counts bytes.
+    String(repeating: "\u{E9}", count: 33),
   ]
 
   @Test(arguments: badPaths) func aPathThatClimbsOrIsMalformedIsRefused(_ path: String) throws {
@@ -92,6 +94,26 @@ import ZIPFoundation
     let archive = try Archive(data: data, accessMode: .read)
     #expect(Array(archive).map(\.uncompressedSize) == [10])
     #expect(throws: WorkbookReadError.entryTooLarge) {
+      try WorkbookArchive.check(data, limits: small)
+    }
+  }
+
+  /// Two central records naming one local header: each inflates the same bytes again, so the
+  /// inflate input is bounded by the file's own size, not only the output (PR #81 round 1).
+  @Test func twoEntriesThatShareOneLocalHeaderAreRefused() throws {
+    let payload = Data(repeating: 0x41, count: 1000)
+    var data = try zip([
+      Part("a.bin", payload, method: .none), Part("b.bin", Data([0x41]), method: .none),
+    ])
+    let records = offsets(of: centralRecord, in: data)
+    #expect(records.count == 2)
+    // The second record takes the first's checksum, sizes and local header.
+    for offset in [16, 20, 24, 42] {
+      setField(&data, at: records[1] + offset, field(data, at: records[0] + offset))
+    }
+    let archive = try Archive(data: data, accessMode: .read)
+    #expect(Array(archive).map(\.path) == ["a.bin", "b.bin"])
+    #expect(throws: WorkbookReadError.unsupportedEntry) {
       try WorkbookArchive.check(data, limits: small)
     }
   }
@@ -158,6 +180,59 @@ import ZIPFoundation
   /// `<!DOCTYPE` starts at byte 3, so with 4-byte chunks it spans three of them.
   @Test func aDTDAcrossThreeChunksIsFound() throws {
     #expect(try !isParseable(Part("a.xml", "<a><!DOCTYPE b></a>", method: .none)))
+  }
+
+  /// Stored, so each chunk is exactly 4 bytes: each pattern starts at every offset in a chunk.
+  /// At offset 0 the whole carried tail is needed (PR #81 round 1).
+  @Test(arguments: 0..<4) func aPatternAtEveryChunkOffsetIsFound(_ offset: Int) throws {
+    let padding = String(repeating: " ", count: (offset + 1) % 4 + 4)
+    for pattern in ["<!DOCTYPE b>", "<!ENTITY b \"c\">"] {
+      let text = "<a>" + padding + pattern + "</a>"
+      let start = Array(text.utf8).firstRange(of: Array(pattern.utf8))?.lowerBound
+      #expect(start.map { $0 % 4 } == offset)
+      #expect(try !isParseable(Part("a.xml", text, method: .none)))
+    }
+  }
+
+  @Test func aPartOfExactlyTheXMLLimitIsParseable() throws {
+    let fill = { (count: Int) in
+      declaration + "<a>" + String(repeating: "x", count: count) + "</a>"
+    }
+    let exact = 2048 - fill(0).utf8.count
+    #expect(fill(exact).utf8.count == 2048)
+    #expect(try isParseable(Part("a.xml", fill(exact))))
+    #expect(try !isParseable(Part("a.xml", fill(exact + 1))))
+  }
+
+  // MARK: The shape XMLCoder would build (PR #81 round 1)
+
+  @Test func nestingUpToTheLimitIsParseableAndOneMoreIsNot() throws {
+    #expect(try isParseable(Part("a.xml", nested(8))))
+    #expect(try !isParseable(Part("a.xml", nested(9))))
+  }
+
+  @Test func childrenOfOneElementUpToTheLimitAreParseable() throws {
+    let part = { (count: Int) in
+      declaration + "<r>" + String(repeating: "<a/>", count: count) + "</r>"
+    }
+    #expect(try isParseable(Part("a.xml", part(50))))
+    #expect(try !isParseable(Part("a.xml", part(51))))
+  }
+
+  /// One root and five groups, none with more than 50 children: 200 elements, then 201.
+  @Test func elementsUpToTheLimitAreParseable() throws {
+    let part = { (last: Int) in
+      declaration + "<r>"
+        + (0..<5).map { "<g>" + String(repeating: "<a/>", count: $0 == 4 ? last : 39) + "</g>" }
+        .joined() + "</r>"
+    }
+    #expect(try isParseable(Part("a.xml", part(38))))
+    #expect(try !isParseable(Part("a.xml", part(39))))
+  }
+
+  /// A malformed part is CoreXLSX's to report (`workbookPart`); only its shape is bounded here.
+  @Test func aMalformedPartWithinTheLimitsStaysParseable() throws {
+    #expect(try isParseable(Part("a.xml", declaration + "<a><b></a>")))
   }
 
   /// CoreXLSX opens whatever path a relationship names, so the scan does not go by extension.

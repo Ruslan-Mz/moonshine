@@ -14,6 +14,14 @@ public struct WorkbookLimits: Equatable, Sendable {
   public let maxTotalBytes: Int
   /// Real bytes of a part CoreXLSX parses: its XML tree is several times the part.
   public let maxXMLPartBytes: Int
+  /// Element nesting in a part CoreXLSX parses: XMLCoder builds its tree recursively, so a deep
+  /// part would overflow the stack (PR #81 round 1).
+  public let maxXMLDepth: Int
+  /// Elements in a part CoreXLSX parses.
+  public let maxXMLElements: Int
+  /// Children of one element: XMLCoder's merge copies its storage per child, so its time grows
+  /// with the square of this (PR #81 round 1).
+  public let maxXMLChildren: Int
   /// The UTF-8 bytes of an entry's path.
   public let maxPathBytes: Int
   /// Sheets in the workbook: a check on the result, not a memory bound (`maxXMLPartBytes` is).
@@ -23,12 +31,14 @@ public struct WorkbookLimits: Equatable, Sendable {
 
   public init(
     maxFileBytes: Int = 32 << 20, maxEntries: Int = 1_000, maxEntryBytes: Int = 64 << 20,
-    maxTotalBytes: Int = 256 << 20, maxXMLPartBytes: Int = 8 << 20, maxPathBytes: Int = 255,
+    maxTotalBytes: Int = 256 << 20, maxXMLPartBytes: Int = 8 << 20, maxXMLDepth: Int = 64,
+    maxXMLElements: Int = 100_000, maxXMLChildren: Int = 10_000, maxPathBytes: Int = 255,
     maxSheets: Int = 500, chunkBytes: Int = 64 << 10
   ) {
     // The caller's constants, never data from the file.
     precondition(maxFileBytes > 0 && maxFileBytes <= BoundedFile.maxLimit, "maxFileBytes")
     precondition(maxEntries > 0 && maxPathBytes > 0 && maxSheets > 0, "counts")
+    precondition(maxXMLDepth > 0 && maxXMLElements > 0 && maxXMLChildren > 0, "XML shape")
     precondition(
       maxXMLPartBytes > 0 && maxXMLPartBytes <= maxEntryBytes && maxEntryBytes <= maxTotalBytes
         && maxTotalBytes <= 1 << 40, "byte limits")
@@ -38,6 +48,9 @@ public struct WorkbookLimits: Equatable, Sendable {
     self.maxEntryBytes = maxEntryBytes
     self.maxTotalBytes = maxTotalBytes
     self.maxXMLPartBytes = maxXMLPartBytes
+    self.maxXMLDepth = maxXMLDepth
+    self.maxXMLElements = maxXMLElements
+    self.maxXMLChildren = maxXMLChildren
     self.maxPathBytes = maxPathBytes
     self.maxSheets = maxSheets
     self.chunkBytes = chunkBytes

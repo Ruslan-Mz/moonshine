@@ -23,6 +23,9 @@ enum WorkbookArchive {
     }
     var entries = 0
     var total = 0
+    // What the entries' records say they read; never more than the file holds, so records that
+    // share one local header cannot inflate its bytes again and again (PR #81 round 1).
+    var compressed: UInt64 = 0
     // `entry.path`, compared with `String ==`: what `archive[path]` does inside CoreXLSX.
     var paths = Set<String>()
     var files = Set<String>()
@@ -34,6 +37,9 @@ enum WorkbookArchive {
       guard entry.type != .symlink, isPlain(path, type: entry.type, limits: limits),
         paths.insert(path).inserted
       else { throw .unsupportedEntry }
+      let (sum, overflow) = compressed.addingReportingOverflow(entry.compressedSize)
+      guard !overflow, sum <= UInt64(data.count) else { throw .unsupportedEntry }
+      compressed = sum
       guard entry.type == .file else { continue }
       var scan = PartScan(limits: limits)
       do {
@@ -51,7 +57,7 @@ enum WorkbookArchive {
         throw .corruptEntry
       }
       files.insert(path)
-      if scan.isParseable { parseable.insert(path) }
+      if scan.finish() { parseable.insert(path) }
     }
     return Checked(entries: entries, files: files, parseable: parseable)
   }
@@ -83,6 +89,8 @@ struct PartScan {
   private(set) var bytes = 0
   private var head: [UInt8] = []
   private var tail: [UInt8] = []
+  /// The part's bytes while it may still be parseable, for the shape check.
+  private var body = Data()
   /// A NUL, a DTD or an entity declaration was seen.
   private var marked = false
 
@@ -98,13 +106,23 @@ struct PartScan {
     let window = tail + [UInt8](chunk)
     if window.contains(0) || Self.patterns.contains(where: { window.firstRange(of: $0) != nil }) {
       marked = true
+      body = Data()
       return
     }
     tail = Array(window.suffix(Self.tailBytes))
+    if bytes <= limits.maxXMLPartBytes {
+      body.append(chunk)
+    } else if !body.isEmpty {
+      body = Data()
+    }
   }
 
-  var isParseable: Bool {
-    !marked && bytes <= limits.maxXMLPartBytes && Self.isPlainXMLHead(head)
+  /// Whether CoreXLSX may parse the part: plain UTF-8 XML without a DTD, within its byte limit,
+  /// and within the depth, element and child limits. Call once, after the last chunk.
+  mutating func finish() -> Bool {
+    defer { body = Data() }
+    guard !marked, bytes <= limits.maxXMLPartBytes, Self.isPlainXMLHead(head) else { return false }
+    return XMLShape.fits(body, limits: limits)
   }
 
   /// The first byte after an optional UTF-8 BOM is ASCII `<`, which refuses UTF-16, UTF-32 and

@@ -90,6 +90,8 @@ import Testing
     let near = [
       "2031-13", "2031-00", "2031-4", "\u{FF12}\u{FF10}\u{FF13}\u{FF11}-04", "2031-04 ", " 2031-04",
       "1999-12", "2100-01",
+      // Dash look-alikes and a format character (PR #81 round 1).
+      "2031\u{2013}04", "2031\u{2212}04", "2031\u{FE63}04", "2031-04\u{200B}",
     ]
     let read = try WorkbookReader.sheetList(
       data: try names(near + ["2031-04-01", "April", nil]), limits: WorkbookLimits())
@@ -126,9 +128,10 @@ import Testing
     let two = packageRelationships([
       (officeDocument, "xl/workbook.xml"), (officeDocument, "xl/b.xml"),
     ])
-    let second = Part("xl/b.xml", workbookXML(names: []))
     expect(.documentCount, try workbook(replacing: ["_rels/.rels": none]))
-    expect(.documentCount, try workbook(replacing: ["_rels/.rels": two], adding: [second]))
+    // The second document is missing, so only the count can refuse it before CoreXLSX parses
+    // the first (PR #81 round 1).
+    expect(.documentCount, try workbook(replacing: ["_rels/.rels": two]))
   }
 
   /// CoreXLSX traps on an empty path in its relationship helpers; the sheet list never calls them.
@@ -164,6 +167,8 @@ import Testing
     let rels = packageRelationships([(officeDocument, "xl/workbook.xml")])
     let dtd = rels.replacingOccurrences(of: "\n", with: "\n<!DOCTYPE r>")
     expect(.xmlNotAllowed, try workbook(replacing: ["_rels/.rels": dtd]))
+    expect(.xmlNotAllowed, try workbook(replacing: ["_rels/.rels": nested(9)]))
+    expect(.xmlNotAllowed, try workbook(replacing: ["xl/workbook.xml": nested(9)]))
   }
 
   /// No case carries a value: the description is the kind's name and nothing else.

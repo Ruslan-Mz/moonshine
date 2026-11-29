@@ -13,7 +13,8 @@ let fixtureWorkbook = URL(filePath: #filePath)
 /// pattern the pre-read looks for.
 let small = WorkbookLimits(
   maxFileBytes: 1 << 20, maxEntries: 20, maxEntryBytes: 4096, maxTotalBytes: 16384,
-  maxXMLPartBytes: 2048, maxPathBytes: 64, maxSheets: 10, chunkBytes: 4)
+  maxXMLPartBytes: 2048, maxXMLDepth: 8, maxXMLElements: 200, maxXMLChildren: 50,
+  maxPathBytes: 64, maxSheets: 10, chunkBytes: 4)
 
 struct Part {
   var path: String
@@ -106,17 +107,34 @@ func packageRelationships(_ items: [(type: String, target: String)]) -> String {
     + relationships.joined() + "</Relationships>"
 }
 
-/// Overwrites the 4-byte little-endian field at `offset` past every occurrence of `signature`.
-func patch(_ data: inout Data, signature: UInt32, offset: Int, value: UInt32) {
+let localHeader: UInt32 = 0x0403_4B50
+let centralRecord: UInt32 = 0x0201_4B50
+
+/// Where each occurrence of `signature` starts.
+func offsets(of signature: UInt32, in data: Data) -> [Int] {
   let bytes = [UInt8](data)
   let mark = withUnsafeBytes(of: signature.littleEndian) { [UInt8]($0) }
-  var index = 0
-  while index + offset + 4 <= bytes.count {
-    if Array(bytes[index..<index + 4]) == mark {
-      for byte in 0..<4 {
-        data[data.startIndex + index + offset + byte] = UInt8((value >> (8 * UInt32(byte))) & 0xFF)
-      }
-    }
-    index += 1
+  return bytes.indices.dropLast(3).filter { Array(bytes[$0..<$0 + 4]) == mark }
+}
+
+/// The 4-byte little-endian field at `offset`.
+func field(_ data: Data, at offset: Int) -> UInt32 {
+  (0..<4).reduce(0) { $0 | UInt32(data[data.startIndex + offset + $1]) << (8 * UInt32($1)) }
+}
+
+/// Overwrites the 4-byte little-endian field at `offset`.
+func setField(_ data: inout Data, at offset: Int, _ value: UInt32) {
+  for byte in 0..<4 {
+    data[data.startIndex + offset + byte] = UInt8((value >> (8 * UInt32(byte))) & 0xFF)
   }
+}
+
+/// Overwrites the field at `offset` past every occurrence of `signature`.
+func patch(_ data: inout Data, signature: UInt32, offset: Int, value: UInt32) {
+  for start in offsets(of: signature, in: data) { setField(&data, at: start + offset, value) }
+}
+
+/// A part of `depth` nested elements.
+func nested(_ depth: Int) -> String {
+  declaration + String(repeating: "<a>", count: depth) + String(repeating: "</a>", count: depth)
 }

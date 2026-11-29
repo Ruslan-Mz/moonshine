@@ -6,8 +6,9 @@ public enum BoundedFile {
   public static let maxLimit = 1 << 30
 
   /// The bytes of `file`, at most `maxBytes` of them (1 ... `maxLimit`, the caller's constant).
-  /// One open that follows no link and never blocks (a FIFO), then every check on what was
-  /// opened: nothing can be swapped in between a check and the read (as `MappingFile` reads).
+  /// One open that never blocks (a FIFO) and refuses a link at the file itself (`O_NOFOLLOW`:
+  /// its last path component; a link in a parent folder is followed), then every check on what
+  /// was opened: nothing can be swapped in between a check and the read (as `MappingFile` reads).
   public static func read(_ file: URL, maxBytes: Int) throws(BoundedFileError) -> Data {
     precondition(maxBytes > 0 && maxBytes <= maxLimit, "maxBytes")
     let path = file.path(percentEncoded: false)

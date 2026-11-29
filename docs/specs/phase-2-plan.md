@@ -135,7 +135,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
   - a read with a skipped row removes nothing of that month or day;
   - only a clean read removes what it no longer has;
   - a mapping or alias file that cannot be read leaves its import unavailable (an absent alias file is an empty mapping: § Precedence below);
-  - a row the read recognises and ignores on purpose (the workbook's context and indicator rows, X3) is not a skipped row;
+  - a row the read recognises and ignores on purpose (the workbook's context and indicator rows, X3) is not a skipped row; nor is a derived formula cell of an item row, which X1b skips on purpose and counts as `derivedCells` (owner, 2026-11-29; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29);
   - a routine block without tracking evidence is "no data", never "no time".
 - **The model never supplies a time or a target on its own.**
   - Every value it returns is a span of the text, checked by code.
@@ -281,7 +281,7 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 
 - [ ] **X1 — Workbook reader** (risky: parses outside data; ~305, two PRs). New target `ExcelAdapter` on CoreXLSX (pre-approved, rule 7), with ZIPFoundation as a direct dependency for a bounded pre-read (question 14). X1a builds the shared file guard, `InputGuards`, which H1 reuses (owner's order of 2026-11-28).
   - [x] **X1a — Guards, the sheet list and the live check** (~139 × 1.49 ≈ 207; planned at ~400 × 1.37 ≈ 548, with the file guard moved from H1 and the pre-read's checks).
-    - `InputGuards` with `BoundedFile` only: one read-only open that follows no link, a cap on the bytes read, `fileMissing`, `fileUnreadable`, `fileTooLarge`.
+    - `InputGuards` with `BoundedFile` only: one read-only open that refuses a link at the file itself (`O_NOFOLLOW`; a link in a parent folder is followed), a cap on the bytes read, `fileMissing`, `fileUnreadable`, `fileTooLarge`.
     - The bounded pre-read of the bytes CoreXLSX then parses: entries, paths and real decompressed bytes counted, the CRC compared, every entry scanned for a DTD; only plain UTF-8 XML parts may reach CoreXLSX.
     - The sheet list: month sheets by a strict `YYYY-MM`, near-month names and other sheets counted apart; errors by stage, kinds only.
     - The live check moves here from X1b (owner, 2026-11-29): `moonshine-import workbook-sheets <file>` prints counts and error kinds only, to the owner's own terminal only, like `vault --paths`; the owner runs it once.
