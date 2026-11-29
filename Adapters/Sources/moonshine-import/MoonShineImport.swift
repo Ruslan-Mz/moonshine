@@ -1,3 +1,4 @@
+import ExcelAdapter
 import Foundation
 import MoonShineCore
 import ObsidianAdapter
@@ -62,6 +63,13 @@ import SQLiteStore
           try vault(at: arguments[2], paths: true)
         case ("vault", let folder?) where arguments.count == 2: try vault(at: folder, paths: false)
         case ("timings", nil): try timings(base: try applicationSupport())
+        case ("workbook-sheets", let file?) where arguments.count == 2:
+          // Checked before anything is read, as for `vault --paths` (owner, 2026-11-29).
+          if let refusal = workbookRefusal(output: STDOUT_FILENO) {
+            FileHandle.standardError.write(Data((refusal + "\n").utf8))
+            exit(2)
+          }
+          try workbookSheets(at: file)
         default: usage()
         }
       } catch {
@@ -74,12 +82,14 @@ import SQLiteStore
       print(
         """
         usage: moonshine-import full [runs] | incremental <minutes> | probe
-                             | vault [--paths] <folder> | timings
+                             | vault [--paths] <folder> | timings | workbook-sheets <file>
           vault <folder>  reads the vault and prints counts only; writes nothing (no store, no files)
           vault --paths <folder>  also prints each problem's kind, vault-relative path and line;
                           for the owner's own terminal only: never run by an agent, never pasted
                           into a log, commit or PR
           timings         reads the app's store read-only and prints counts and seconds only
+          workbook-sheets <file>  reads the workbook's sheet list and prints counts and an error
+                          kind only; for the owner's own terminal only, like vault --paths
         """)
       exit(2)
     }
@@ -212,6 +222,27 @@ import SQLiteStore
       guard paths else { return }
       print("problems (owner only; do not paste):")
       for location in read.problemLocations { print("  " + location) }
+    }
+
+    /// Why `workbook-sheets` refuses to run, or nil when `output` is a terminal: its counts are
+    /// of the owner's own workbook, so they go to his terminal only (owner, 2026-11-29).
+    static func workbookRefusal(output: Int32) -> String? {
+      guard isatty(output) == 0 else { return nil }
+      return "workbook-sheets prints counts of the owner's workbook and is for the owner's own "
+        + "terminal only; it refuses to run when its output is a pipe or a file. Nothing was read."
+    }
+
+    /// Reads the workbook's sheet list and prints its counts. Writes nothing.
+    static func workbookSheets(at file: String) throws {
+      let read = try WorkbookReader.sheetList(file: URL(filePath: file))
+      print(workbookLine(read))
+    }
+
+    /// Counts only: never a sheet name, a month or a path; the file's size as a power of ten.
+    static func workbookLine(_ read: WorkbookSheetList) -> String {
+      "workbook: month sheets \(read.months.count) · near-month sheets \(read.nearMonthSheets)"
+        + " · other sheets \(read.otherSheets) · archive entries \(read.entries)"
+        + " · file ~10^\(String(max(read.fileBytes, 1)).count - 1) bytes"
     }
 
     /// The target's runs start at PR #49's merge, 2026-11-08 13:41:14 +02:00 (`a79c52c`): rows
@@ -352,6 +383,7 @@ import SQLiteStore
       case VaultReadError.rootUnreadable: return "the vault folder cannot be read"
       case VaultReadError.tooManyNotes(let limit):
         return "the vault has more than \(limit) notes; nothing was read"
+      case let error as WorkbookReadError: return "workbook: \(error.rawValue)"
       default: return "\(type(of: error))"
       }
     }

@@ -7,7 +7,7 @@
 - One sheet per month, named `YYYY-MM`. Summary sheets are formulas only — ignore them.
 - **Wide grid:** rows = activities, columns = days, values = **minutes** (int).
 - Row 1 = day-of-month number (int, or a formula with a cached int — read cached values). Row 2 = weekday abbreviation, or a total marker for a weekly-total column.
-- Column A = label, column B = monthly sum (formula). Skip all formula cells and total columns.
+- Column A = label, column B = monthly sum (formula). Skip total columns. Formula cells: the amendment of 2026-11-29 under "Import semantics" (was: skip all formula cells).
 - **Two layouts, detected by structure** (never by sheet name or date):
   - **Layout A:** one column per calendar day, no weekly totals.
   - **Layout B:** a Monday-first grid of whole weeks with a total column after each week; cells outside the month have an empty day number → skip them.
@@ -46,3 +46,8 @@ The markers above are examples. The importer reads markers, weekday abbreviation
 - A row mapped to a nested line (a line with `within`, vault contract §1) is recorded on its parent, with the info problem `excelRowMovedToParent`, before the comparison (ADR-0019).
 - Choices: keep MoonShine · keep the workbook · keep both (different sessions) · the workbook's total is right (the difference becomes one manual entry without clock times). Keeping the workbook marks that day's native entries for the line as not counted. "The workbook's total is right" is offered only when the workbook's total is larger; when it is smaller, the choices are keep MoonShine or keep the workbook. No entry is ever negative, and no measured entry is deleted (owner, 2026-10-09). The choice is stored for that (day, line); a re-import does not reopen it unless the workbook's value changed.
 - **Amendment (2026-11-04, owner; `docs/specs/phase-2-plan.md`, X3 and question 29).** Context and indicator rows are recognised and ignored in phase 2. Ignoring them does not make the month partial, and a recognised row that is not imported does not count as skipped under the retention rule. Steps come from Health, wake and bed from Health and dictation. Was: context rows feed `Capacity` exceptions; indicator rows feed `Measurement`.
+- **Amendment (2026-11-29, owner; `docs/specs/phase-2-plan.md`, X1).** Some day cells of item rows hold minutes typed as arithmetic (in the owner's workbook, hundreds of them), for example `=20+25` or `=2*60`. In a day column of an item row:
+  - A formula whose text, as stored in the cell's `<f>` element (without the leading `=`), holds only ASCII digits, `.`, `+ - * / ( )` and spaces is an entered value: its cached value is read and passes the minute cell's checks. A decimal or negative result fails them and is a problem, never a silent value.
+  - A formula that references a cell is derived and skipped on purpose. Skipping it does not make the month partial, and a derived cell does not count as a skipped row under the retention rule. The reader counts these cells (`derivedCells`), and the live check prints the count, so a copied reference that holds real minutes stays visible.
+  - A formula with no cached value is a problem kind, never zero.
+  - X1b implements and tests this on invented fixtures of these three shapes. Was: skip all formula cells.
