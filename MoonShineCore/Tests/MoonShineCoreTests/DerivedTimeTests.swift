@@ -82,10 +82,14 @@ import Testing
   }
 
   @Test func aTaskOnAParentCycleGivesNothing() {
-    let entries = derived([
-      item(1, parent: 2), item(2, parent: 1), item(3, parent: 1, estimate: 10),
+    // Task 2 has no estimate, so only the cycle itself can hold task 1 back.
+    #expect(derived([item(1, parent: 2), item(2, parent: 1, estimate: nil)]).isEmpty)
+    // A task below the cycle still counts, and the walk from it ends.
+    let below = derived([
+      item(1, parent: 2, estimate: nil), item(2, parent: 1, estimate: nil),
+      item(3, parent: 1, estimate: 10),
     ])
-    #expect(entries.map(\.task) == [id(3)])
+    #expect(below.map(\.task) == [id(3)])
   }
 
   @Test func lifeOpsTimeIsUncategorised() {

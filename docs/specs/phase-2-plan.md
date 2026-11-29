@@ -6,7 +6,7 @@ The slice plans drafted with this revision are not committed: each slice's plan 
 
 **Goal:** MoonShine knows where the owner's time actually goes, from what he says, a timer, his watch and his workbook. It compares the days with the routine he set himself, and turns the result into plans with steps, effort levels and honest forecasts. During the day it tells him, in facts and only a few times, what is still open. Keyboard-first and calm, as in phase 1.
 
-**Gate:** phase 2 starts after phase 1 has been used for real for ≥ 2 weeks and its "done" link exists (`docs/ROADMAP.md:3`). With phase 1 ending ~2026-11-20 (`docs/specs/phase-1-see.md:3`), that is **not before ~2026-12-04**. R1 Quarterly review (deadline 2026-12-28) and the Month view are built in that usage period (`docs/ROADMAP.md:11`, `docs/specs/phase-1-see.md:28`); they are not this spec's P2-R1 and P2-R2, which are the routine slices. No phase-2 slice starts before this spec is merged into `docs/specs/` (CLAUDE.md rule 1). X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) is in review, and the second checkout was free. Phase 2 slices run beside the week of use.
+**Gate:** phase 2 starts after phase 1 has been used for real for ≥ 2 weeks and its "done" link exists (`docs/ROADMAP.md:3`). With phase 1 ending ~2026-11-20 (`docs/specs/phase-1-see.md:3`), that is **not before ~2026-12-04**. R1 Quarterly review (deadline 2026-12-28) and the Month view are built in that usage period (`docs/ROADMAP.md:11`, `docs/specs/phase-1-see.md:28`); they are not this spec's P2-R1 and P2-R2, which are the routine slices. No phase-2 slice starts before this spec is merged into `docs/specs/` (CLAUDE.md rule 1). X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) was in review, and the second checkout was free. Phase 2 slices run beside the week of use.
 
 ## Timebox (re-baselined from `docs/method/forecast.md`, on the order of question 1)
 
@@ -67,7 +67,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
      - `omnifocusEstimate` (derived, computed, never stored).
    - The ADR-0016 amendments land with this spec's PR.
    - ADR-0016's two-sources rule is in the hours ledger from X2. Within the tolerance the native entries stand; beyond it they count and the cell is marked; the two are never summed. The owner's choice comes with Time reconcile.
-2. **Workbook hours import with label mapping** ("decision 2026-10-01: forecast calibration needs the hours"; `docs/discovery/excel-contract.md`), now first, right after X2 and LT2a (owner, 2026-11-28): seven months of the owner's hours are already in the workbook, and imported first they show where the time goes and test the line mapping. Still before the forecast engine that needs the hours.
+2. **Workbook hours import with label mapping** ("decision 2026-10-01: forecast calibration needs the hours"; `docs/discovery/excel-contract.md`), now first, right after X2 and LT2a (owner, 2026-11-28): months of the owner's hours are already in the workbook, and imported first they show where the time goes and test the line mapping. Still before the forecast engine that needs the hours.
    - "Column mapping" in the ROADMAP means two things. The day columns are found by structure (layout A or B) and checked against the sheet's month. Item labels map to lines through a mapping file in the data folder.
    - The time view's week table (X5) shows its hours with the other sources.
 3. **Log by text** (owner, 2026-11-01), the first model-backed feature and the first native capture.
@@ -158,7 +158,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 
 ## Slices (one PR each), in the order of question 1
 
-The owner's order, with the architect's two additions: P2-RV right after P2-R2, so the routine is visible (question 24), and P2-RC after F5, as a cut candidate. Reordered by the owner on 2026-11-28: the workbook import moves to the start, because seven months of real hours are already in the owner's workbook; imported first, they show where the time goes and test the line mapping. LT2a comes right after X2, because X4 writes into its `time_entry` table. The sections below group the slices by theme; this line is the build order.
+The owner's order, with the architect's two additions: P2-RV right after P2-R2, so the routine is visible (question 24), and P2-RC after F5, as a cut candidate. Reordered by the owner on 2026-11-28: the workbook import moves to the start, because months of real hours are already in the owner's workbook; imported first, they show where the time goes and test the line mapping. LT2a comes right after X2, because X4 writes into its `time_entry` table. The sections below group the slices by theme; this line is the build order.
 
 **Naming:** in the repository, the routine slices are written P2-R1, P2-R2, P2-RV, P2-RC and P2-R3. The bare "R1" stays the Quarterly review (`docs/ROADMAP.md:11`; the vault contract's "read from R1").
 
@@ -423,6 +423,7 @@ The 36 questions below are accepted as proposed, with these exceptions:
   - The session kind: decided at TM1's planning; dictation does not capture it in phase 2, so LT1a's schema stays as planned.
   - HealthKit: open item 38.
   - AP2 and the timebox: the timebox stays ~2027-01-27; the timebox review decides (after X5 since 2026-11-28).
+- **Q22, starting before the gate** (owner, 2026-11-29): X2 started before the ~2026-12-04 gate, while phase 1's last PR was in review; phase-2 slices run beside the week of use (§ Gate, question 22).
 - **Q1, Q2, Q13: confirmed.** The order "time capture first" stands; reordered by the owner on 2026-11-28, the workbook import first (§ Slices). The timebox runs until ~2027-01-27, with cuts P2-RC and P1. No iPhone capture before 3b.
 
 ## Open questions
@@ -470,7 +471,7 @@ All decided on 2026-11-01 as proposed, except as § Decided says.
 19. **Values only the model reads** — proposed: a fixed word table in code; any other model-read value is shown as such.
 20. **Code and model disagree on a value** — proposed: blocking; the owner picks.
 21. **The workbook contract** — proposed: amend it in X1b (reader limits; layout checked against the sheet's month). Its row kinds were amended with this spec's PR (owner, 2026-11-04; X3).
-22. **Starting before the spec and the gate** — proposed: no; this spec merges first, and the gate holds. X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) is in review, and the second checkout was free. Phase 2 slices run beside the week of use.
+22. **Starting before the spec and the gate** — proposed: no; this spec merges first, and the gate holds. X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) was in review, and the second checkout was free. Phase 2 slices run beside the week of use.
 23. **A dictation after midnight about the evening, without "yesterday"** — proposed: today's date, blocked by `endsAfterNow`.
 24. **P2-RV** — proposed: the routine views right after P2-R2, so the routine is visible early; P2-RC (charts) as cut candidate 1.
 25. **The routine note's frontmatter cap** — proposed: §3's 64 KiB. §6's 8 KiB is for kinds whose bodies are private; a routine's content is its frontmatter.

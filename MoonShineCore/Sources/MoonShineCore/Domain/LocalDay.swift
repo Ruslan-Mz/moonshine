@@ -1,7 +1,8 @@
 import Foundation
 
 /// A local calendar date (`2026-11-29`): the day a time entry belongs to, whatever zone it was
-/// captured in (ADR-0016 § Records). Year 1…9999, and only a date the Gregorian calendar has.
+/// captured in (ADR-0016 § Records). Year 1…9999, and only a date Foundation's ISO 8601 calendar
+/// has (Gregorian from 1582-10-15, Julian before it).
 public struct LocalDay: Hashable, Comparable, Sendable, CustomStringConvertible {
   public let year: Int
   public let month: Int
@@ -40,10 +41,17 @@ public struct LocalDay: Hashable, Comparable, Sendable, CustomStringConvertible 
 
   /// Local midnight to the next one: 23 or 25 hours on a daylight-saving day.
   public func interval(in timeZone: TimeZone) -> DateInterval? {
+    // From noon, so a zone whose daylight-saving change skips midnight still ends the day at the
+    // next day's first instant, not an hour into it.
     let calendar = Calendar.iso8601(in: timeZone)
-    guard let start = calendar.date(from: DateComponents(year: year, month: month, day: day)),
-      let end = calendar.date(byAdding: .day, value: 1, to: start), end > start
+    guard
+      let noon = calendar.date(
+        from: DateComponents(year: year, month: month, day: day, hour: 12)),
+      let nextNoon = calendar.date(byAdding: .day, value: 1, to: noon)
     else { return nil }
+    let start = calendar.startOfDay(for: noon)
+    let end = calendar.startOfDay(for: nextNoon)
+    guard end > start else { return nil }
     return DateInterval(start: start, end: end)
   }
 

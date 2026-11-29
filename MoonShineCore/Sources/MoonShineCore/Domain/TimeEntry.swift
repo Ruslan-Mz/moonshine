@@ -67,7 +67,9 @@ public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
 }
 
 /// The key that lets a re-import replace exactly its own rows. The workbook's is its cell:
-/// (sheet, row label, date) (`docs/discovery/excel-contract.md`); Health's joins with slice H.
+/// the contract's (sheet, row label, date) (`docs/discovery/excel-contract.md`), held as the day
+/// (which names the sheet) and the row's section, group and item labels, since an item label
+/// alone may repeat across groups. Health's kind joins with slice H.
 /// Labels are stored trimmed and in NFC, so equal cells give byte-equal keys. Its description
 /// names the kind only, never a label (CLAUDE.md rule 5).
 public struct SourceKey: Hashable, Sendable, CustomStringConvertible {
@@ -133,6 +135,9 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
   case sourceKeyDayDiffers
   /// `.unmapped` is only for the workbook and Health.
   case unmappedSubjectForSource
+  /// Uncategorised Life ops is only for the workbook and estimates: an entry MoonShine captures
+  /// carries its category (ADR-0016 § Records; spec question 16).
+  case uncategorisedLifeOpsForSource
 }
 
 /// One entry of time (ADR-0016 § Records; fields from X2, amendment 2026-11-01): a day, optional
@@ -184,6 +189,9 @@ public struct TimeEntry: Hashable, Sendable {
     }
     if subject == .unmapped, source != .excel, source != .health {
       throw .unmappedSubjectForSource
+    }
+    if subject == .lifeOps(nil), source.side == .native {
+      throw .uncategorisedLifeOpsForSource
     }
     return TimeEntry(
       day: day, clock: clock, minutes: minutes, subject: subject, project: project, task: task,

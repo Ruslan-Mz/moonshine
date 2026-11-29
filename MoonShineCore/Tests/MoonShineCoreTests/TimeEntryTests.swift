@@ -123,6 +123,38 @@ import Testing
     }
   }
 
+  @Test func onlyTheWorkbookAndEstimatesAreUncategorisedLifeOps() {
+    #expect(
+      problem(minutes: 30, subject: .lifeOps(nil), source: .excel, sourceKey: key(day)) == nil)
+    #expect(problem(minutes: 30, subject: .lifeOps(nil), source: .omnifocusEstimate) == nil)
+    for source in [TimeEntrySource.timer, .manual, .calendar, .dictation, .health] {
+      #expect(
+        problem(minutes: 30, subject: .lifeOps(nil), source: source)
+          == .uncategorisedLifeOpsForSource)
+      #expect(problem(minutes: 30, subject: .lifeOps(.house), source: source) == nil)
+    }
+  }
+
+  @Test func aDayWhoseMidnightIsSkippedEndsAtTheNextDaysStart() throws {
+    // Santiago moves to summer time at 00:00 on 2026-09-06: that day starts at 01:00.
+    let santiago = try #require(TimeZone(identifier: "America/Santiago"))
+    let calendar = Calendar.iso8601(in: santiago)
+    let day = try #require(LocalDay(year: 2026, month: 9, day: 6))
+    let next = try #require(LocalDay(year: 2026, month: 9, day: 7))
+    let span = try #require(day.interval(in: santiago))
+    let nextSpan = try #require(next.interval(in: santiago))
+    #expect(span.end == nextSpan.start)
+    #expect(span.duration == 23 * 3_600)
+    let lateStart = try #require(
+      calendar.date(from: DateComponents(year: 2026, month: 9, day: 7, hour: 0, minute: 10)))
+    let lateEnd = try #require(
+      calendar.date(from: DateComponents(year: 2026, month: 9, day: 7, hour: 0, minute: 40)))
+    let clock = ClockSpan(start: lateStart, end: lateEnd, timeZone: santiago)
+    #expect(throws: TimeEntryProblem.startNotOnDay) {
+      try TimeEntry.validated(day: day, clock: clock, minutes: 30, subject: violin, source: .timer)
+    }
+  }
+
   @Test func aWorkbookKeyIsTrimmedAndComposed() throws {
     // "é" composed (U+00E9) and decomposed (e + U+0301), the item indented as in the sheet.
     let composed = try #require(

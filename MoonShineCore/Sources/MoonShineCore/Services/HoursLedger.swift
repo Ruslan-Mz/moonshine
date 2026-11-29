@@ -74,6 +74,8 @@ public struct HoursLedger: Sendable {
     }
   }
 
+  /// A unit's cell. `side` names the side for `.unmapped` only, where each side is its own unit:
+  /// `.unmapped` without a side, or any other subject with one, is nil.
   public func cell(_ day: LocalDay, _ subject: TimeSubject, side: TimeSide? = nil) -> Cell? {
     cells[Unit(day: day, subject: subject, side: side)]
   }
