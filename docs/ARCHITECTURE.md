@@ -25,7 +25,7 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
 │            VaultWriter · Notifier · HealthSource                      │
 └──────┬──────────────┬──────────────┬──────────────┬──────────────────┘
        │              │              │              │
- OmniFocusAdapter ObsidianAdapter  ClaudeAdapter   ExcelImporter   SQLiteStore (GRDB)
+ OmniFocusAdapter ObsidianAdapter  ClaudeAdapter   ExcelAdapter    SQLiteStore (GRDB)
  (JXA now; plug-in (vault folder,  (Messages API,  (xlsx/csv →    (local cache +
   export for       frontmatter,    tool use)       TimeEntry)      native data)
   sandbox later)   links; writes   FoundationModels
@@ -90,7 +90,8 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
 
 ```
 MoonShineCore/        SwiftPM: Domain, Services, Assistant, Ports, Fixtures
-Adapters/             SwiftPM targets per adapter (OmniFocus, Obsidian, Calendar, Claude, Excel, SQLite)
+Adapters/             SwiftPM targets per adapter (OmniFocus, Obsidian, Calendar, Claude, Excel, SQLite),
+                      and InputGuards (bounded reads of outside files, shared by the Excel and Health readers)
 Apps/Mac/             SwiftUI app (XcodeGen project.yml)
 Apps/MCP/             swift executable exposing ToolRegistry as MCP server
 bridge/               Omni Automation JS for the OmniFocus adapter

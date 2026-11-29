@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # ADR-0001: MoonShineCore imports none of the modules listed in `forbidden` (UI, scripting,
-# store, calendar and YAML frameworks; Cocoa, Carbon and Quartz because they re-export AppKit).
+# store, calendar, YAML and workbook frameworks; Cocoa, Carbon and Quartz because they re-export
+# AppKit).
 # Exits 1 and lists the offending lines when one does; exits 2 when the folder cannot be
 # searched. Usage: scripts/check-core-imports.sh [dir]
 set -euo pipefail
 
 dir="${1:-MoonShineCore}"
-forbidden='AppKit|Cocoa|Carbon|Quartz|SwiftUI|SwiftUICore|OSAKit|GRDB|EventKit|Yams'
+forbidden='AppKit|Cocoa|Carbon|Quartz|SwiftUI|SwiftUICore|OSAKit|GRDB|EventKit|Yams|CoreXLSX|ZIPFoundation|XMLCoder'
 # An import at line start or after `;`; any mix of attributes, with or without arguments
 # (`@testable`, `@_spi(X)`), and access modifiers (`public import`); an optional symbol kind
 # (`import struct AppKit.NSColor`); block comments before the import and before the name; a

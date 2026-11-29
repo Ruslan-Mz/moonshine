@@ -14,8 +14,21 @@ let package = Package(
     .package(path: "../MoonShineCore"),
     .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
     .package(url: "https://github.com/jpsim/Yams.git", from: "6.0.0"),
+    // The workbook reader (X1). CoreXLSX allows ZIPFoundation 0.9.11 ..< 0.10.0; ZIPFoundation is
+    // also direct, for the bounded pre-read of the same bytes (phase 2, question 14).
+    .package(url: "https://github.com/CoreOffice/CoreXLSX.git", .upToNextMinor(from: "0.14.2")),
+    .package(url: "https://github.com/weichsel/ZIPFoundation.git", .upToNextMinor(from: "0.9.21")),
   ],
   targets: [
+    // Bounded reads of files from outside the repository, shared by the workbook and Health readers.
+    .target(name: "InputGuards"),
+    .target(
+      name: "ExcelAdapter",
+      dependencies: [
+        "InputGuards",
+        .product(name: "CoreXLSX", package: "CoreXLSX"),
+        .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+      ]),
     .target(
       name: "OmniFocusAdapter",
       dependencies: [.product(name: "MoonShineCore", package: "MoonShineCore")]),
@@ -42,9 +55,13 @@ let package = Package(
     .executableTarget(
       name: "moonshine-import",
       dependencies: [
-        "OmniFocusAdapter", "ObsidianAdapter", "SQLiteStore",
+        "OmniFocusAdapter", "ObsidianAdapter", "SQLiteStore", "ExcelAdapter",
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
+    .testTarget(name: "InputGuardsTests", dependencies: ["InputGuards"]),
+    .testTarget(
+      name: "ExcelAdapterTests",
+      dependencies: ["ExcelAdapter", .product(name: "ZIPFoundation", package: "ZIPFoundation")]),
     .testTarget(
       name: "OmniFocusAdapterTests",
       dependencies: [
@@ -65,7 +82,7 @@ let package = Package(
     .testTarget(
       name: "MoonShineImportTests",
       dependencies: [
-        "moonshine-import", "SQLiteStore", "OmniFocusAdapter", "ObsidianAdapter",
+        "moonshine-import", "SQLiteStore", "OmniFocusAdapter", "ObsidianAdapter", "ExcelAdapter",
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .testTarget(
