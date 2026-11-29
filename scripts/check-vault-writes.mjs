@@ -74,6 +74,10 @@ const allowed = {
   "Adapters/Sources/ObsidianAdapter/MappingFile.swift": [
     "open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)",
   ],
+  // The shared bounded read of an outside file (the workbook, X1a; Health, H1): the same open.
+  "Adapters/Sources/InputGuards/BoundedFile.swift": [
+    "open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)",
+  ],
   // The OmniFocus bridge runs `osascript`.
   "Adapters/Sources/OmniFocusAdapter/OmniFocusBridge.swift": [
     "let process = Process()",

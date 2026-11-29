@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "check-core-imports.sh");
-const forbidden = ["AppKit", "Cocoa", "Carbon", "Quartz", "SwiftUI", "SwiftUICore", "OSAKit", "GRDB", "EventKit", "Yams"];
+const forbidden = ["AppKit", "Cocoa", "Carbon", "Quartz", "SwiftUI", "SwiftUICore", "OSAKit", "GRDB", "EventKit", "Yams", "CoreXLSX", "ZIPFoundation", "XMLCoder"];
 
 function run(dir) {
   return spawnSync("bash", [script, dir], { encoding: "utf8" });
