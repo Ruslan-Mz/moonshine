@@ -130,18 +130,26 @@ extension SQLiteStore {
       }
     }
     // Time rows (spec LT2a): a removal sets `removed_at` and keeps the row; `seq` is the order
-    // written. The checks keep an id that is no UUID and a day that is not `YYYY-MM-DD` text out,
-    // so no row escapes every range of days; a source key is unique among live rows.
+    // written. The checks keep out what a read could not place in a range of days or would trap
+    // on: an id that is no UUID; a day that is not a real `YYYY-MM-DD` date of year 1 or later
+    // (SQLite's calendar is Gregorian throughout, so a Julian-only day before 1582-10-15 cannot be
+    // written, and one SQLite has but Foundation lacks reads as unreadable in its range); a `seq`
+    // that the next insert's +1 could overflow; a key that is not text, which no text compares
+    // equal to. A source key is unique among live rows.
     migrator.registerMigration("v4") { db in
       func timeTable(_ name: String, columns: (TableDefinition) -> Void) throws {
         try db.create(table: name) { t in
           t.primaryKey("id", .blob).check(sql: "typeof(id) = 'blob' AND length(id) = 16")
-          t.column("seq", .integer).notNull()
+          t.column("seq", .integer).notNull().check(
+            sql: "typeof(seq) = 'integer' AND seq BETWEEN 1 AND 1000000000000000000")
           t.column("day", .text).notNull().check(
-            sql: "typeof(day) = 'text' AND day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'")
+            sql: """
+              typeof(day) = 'text' AND day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+              AND date(day) IS day AND day >= '0001-01-01'
+              """)
           columns(t)
           t.column("source", .text).notNull()
-          t.column("source_key", .text)
+          t.column("source_key", .text).check(sql: "typeof(source_key) IN ('text', 'null')")
           t.column("recorded_at", .integer).notNull()
           t.column("removed_at", .integer)
           t.column("attrs", .jsonText).notNull()

@@ -57,6 +57,27 @@ import Testing
         == .dayFarFromInstant)
   }
 
+  @Test func aBedAfterMidnightOnTheFirstBelongsToTheMonthBefore() throws {
+    let first = try #require(LocalDay(year: 2031, month: 3, day: 1))
+    let last = try #require(LocalDay(year: 2031, month: 2, day: 28))
+    let instant = try #require(
+      Calendar.iso8601(in: Self.riga).date(
+        from: DateComponents(year: 2031, month: 3, day: 1, hour: 0, minute: 40)))
+    #expect(problem(.bed, at: instant, day: last) == nil)
+    #expect(problem(.bed, at: instant, day: first) == nil)
+  }
+
+  /// Samoa skipped 2011-12-30: the evening before a bed at 00:30 on 12-31 is 12-29.
+  @Test func aBedAfterASkippedDayBelongsToTheDayBeforeIt() throws {
+    let apia = try #require(TimeZone(identifier: "Pacific/Apia"))
+    let instant = try #require(
+      Calendar.iso8601(in: apia).date(
+        from: DateComponents(year: 2011, month: 12, day: 31, hour: 0, minute: 30)))
+    #expect(
+      problem(.bed, at: instant, day: LocalDay(year: 2011, month: 12, day: 29), timeZone: apia)
+        == nil)
+  }
+
   @Test func theInstantIsAWholeMinute() {
     #expect(problem(.wake, at: at(7, 15, 30)) == .atNotWholeMinute)
     #expect(problem(.wake, at: at(7, 15).addingTimeInterval(0.25)) == .atNotWholeMinute)

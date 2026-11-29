@@ -26,8 +26,12 @@ enum TimeRecords {
     var problems: [UnreadableRow<Value>] = []
     while let row = try cursor.next() {
       let columns = Columns(row: row, table: table)
-      // The schema's check keeps every id a 16-byte blob.
-      let id = EntityID<Value>(uuid: row["id"])
+      // The schema's check keeps every id a 16-byte blob; if it did not hold, the read throws
+      // naming the column, and never traps.
+      guard let uuid = UUID.fromDatabaseValue(row["id"]) else {
+        throw SQLiteStoreError.outOfRange(column: "\(table).id")
+      }
+      let id = EntityID<Value>(uuid: uuid)
       do throws(TimeRowProblem) {
         let recordedAt: Int64 = try columns.required("recorded_at")
         rows.append(
@@ -106,6 +110,12 @@ enum TimeRecords {
     {
       let stored: DatabaseValue = row[column]
       if stored.isNull { return nil }
+      // Integers and booleans only from integer storage: GRDB would read REAL 45.9 as 45.
+      if Value.self == Int.self || Value.self == Int64.self || Value.self == Bool.self,
+        case .double = stored.storage
+      {
+        throw .unreadable(column: name(column))
+      }
       guard let value = Value.fromDatabaseValue(stored) else {
         throw .unreadable(column: name(column))
       }

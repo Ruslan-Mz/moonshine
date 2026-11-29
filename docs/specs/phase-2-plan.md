@@ -181,7 +181,7 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 - [ ] **LT1 — Log by text: the reading, in Core** (risky: the assistant; ~315, two PRs). No model, no store, no UI.
   - [ ] **LT1a — The extraction, spans, readers and wall time** (~177 × 1.49 ≈ 264).
   - [ ] **LT1b — The chain, subjects and checks** (~138 × 1.49 ≈ 206).
-- [ ] **LT2 — Native time storage, the command bus and `LogEntries`** (risky: storage and a command; ~380, two PRs). It brings the `time_entry` table, split out of X4.
+- [ ] **LT2 — Native time storage, the command bus and `LogEntries`** (risky: storage and a command; ~380 in this spec, two PRs; LT2a alone was planned at ~485 × 1.48 ≈ 718). It brings the `time_entry` table, split out of X4.
   - [x] **LT2a — `time_entry` and `day_boundary` in the store** (~170 × 1.49 ≈ 253 in this spec; planned at ~485 × 1.48 ≈ 718, with the counted-problem read, the canonical key, the refusals and #80's three round-2 Lows).
     - [x] A numbered migration after phase 1's (`v4`): `time_entry` (core columns, an indexed `source_key`, `attrs`; the `changes` log of ADR-0002) and `day_boundary` (wake or bed, instant, its time zone, the stored day, source, `source_key`). Both keep `recorded_at` (the change's time, which `DayBoundaries.resolve` needs for "confirmed most recently") and `seq` (the order written).
     - [x] `Store` methods for the entries and boundaries of a range, and one transaction that inserts or removes the rows of one command (removals first, then inserts; refused as a whole).

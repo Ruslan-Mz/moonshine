@@ -66,7 +66,8 @@ public struct Identified<Value: Hashable & Sendable>: Hashable, Sendable {
   }
 }
 
-/// A live time row: its id, its value and the `now` of the change that wrote it.
+/// A live time row: its id, its value and the `now` of the change that wrote it, to the
+/// millisecond (as the store keeps every instant).
 public struct StoredRow<Value: Hashable & Sendable>: Hashable, Sendable {
   public let id: EntityID<Value>
   public let value: Value
@@ -136,11 +137,14 @@ public struct TimeChange: Hashable, Sendable {
       && insertedBoundaries.isEmpty
   }
 
-  /// What the change refuses on its own, before the stored rows are looked at: an id removed
-  /// twice, an id inserted twice, a source key inserted twice.
+  /// What the change refuses on its own, before the stored rows are looked at: a derived entry,
+  /// an id removed twice, an id inserted twice, a source key inserted twice.
   public var conflict: TimeChangeRefused? {
     func repeats<Element: Hashable>(_ elements: [Element]) -> Bool {
       Set(elements).count != elements.count
+    }
+    if insertedEntries.contains(where: { $0.value.source.side == .derived }) {
+      return .derivedEntry
     }
     if repeats(removedEntries) || repeats(removedBoundaries) { return .notStored }
     if repeats(insertedEntries.map(\.id)) || repeats(insertedBoundaries.map(\.id)) {
@@ -161,6 +165,8 @@ public enum TimeChangeRefused: String, Error, Hashable, Sendable {
   case idTaken
   /// An insert's source key is a live row's (after the change's removals), or another insert's.
   case sourceKeyTaken
+  /// A derived entry is computed when read, never stored (spec, `omnifocusEstimate`).
+  case derivedEntry
 }
 
 public struct VersionedIdentityMap: Sendable {

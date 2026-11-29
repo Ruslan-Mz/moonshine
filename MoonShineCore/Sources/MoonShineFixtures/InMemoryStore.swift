@@ -62,6 +62,8 @@ public actor InMemoryStore: Store {
   /// The same checks, in the same order, as `SQLiteStore.apply`; nothing changes on a refusal.
   public func apply(_ change: TimeChange, at now: Date) throws {
     if let conflict = change.conflict { throw conflict }
+    // To the millisecond, as SQLite keeps every instant.
+    let now = Date(timeIntervalSince1970: (now.timeIntervalSince1970 * 1000).rounded() / 1000)
     var entries = entries
     var boundaries = boundaries
     try Self.remove(change.removedEntries, from: &entries, at: now)

@@ -69,6 +69,19 @@ import Testing
     }
   }
 
+  @Test(arguments: [
+    ([2028, 3, 1], [2028, 2, 29]), ([2027, 3, 1], [2027, 2, 28]), ([2031, 1, 1], [2030, 12, 31]),
+    ([2031, 5, 1], [2031, 4, 30]), ([2031, 3, 4], [2031, 3, 3]),
+  ])
+  func theDayBeforeCrossesMonthsYearsAndLeapDays(_ day: [Int], _ before: [Int]) throws {
+    let local = try #require(LocalDay(year: day[0], month: day[1], day: day[2]))
+    #expect(local.previous == LocalDay(year: before[0], month: before[1], day: before[2]))
+  }
+
+  @Test func theFirstDayHasNoDayBefore() throws {
+    #expect(try #require(LocalDay(year: 1, month: 1, day: 1)).previous == nil)
+  }
+
   @Test func aMonthListsItsDays() {
     #expect(CalendarMonth(year: 2028, month: 2)?.days.count == 29)
     #expect(

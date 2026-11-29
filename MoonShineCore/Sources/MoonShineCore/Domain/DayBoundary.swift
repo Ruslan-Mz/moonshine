@@ -54,7 +54,10 @@ public struct DayBoundary: Hashable, Sendable {
     }
     guard day.interval(in: zone) != nil else { throw .dayNotInZone }
     guard let own = LocalDay(containing: at, timeZone: zone) else { throw .dayFarFromInstant }
-    let allowed = kind == .bed ? [own, own.previous].compactMap { $0 } : [own]
+    // The evening before is the zone's day before: past a day the zone skipped, the one before it.
+    var before = own.previous
+    if let skipped = before, skipped.interval(in: zone) == nil { before = skipped.previous }
+    let allowed = kind == .bed ? [own, before].compactMap { $0 } : [own]
     guard allowed.contains(day) else { throw .dayFarFromInstant }
     if sourceKey?.kind == .workbook { throw .workbookKeyOnBoundary }
     return DayBoundary(

@@ -199,6 +199,49 @@ import Testing
   }
 
   @Test(arguments: StoreKind.allCases)
+  func aChangeThatRepeatsABoundaryWritesNothing(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let stored = Identified(try bed(monday))
+    try await store.apply(TimeChange(insertedBoundaries: [stored]), at: now)
+    let fresh = Identified(try bed(tuesday))
+    for (change, refusal) in [
+      (TimeChange(removedBoundaries: [stored.id, stored.id]), TimeChangeRefused.notStored),
+      (TimeChange(insertedBoundaries: [fresh, fresh]), .idTaken),
+    ] {
+      await #expect(throws: refusal) { try await store.apply(change, at: later) }
+      #expect(try await store.dayBoundaries(in: monday...thursday).rows.map(\.id) == [stored.id])
+    }
+  }
+
+  /// Derived entries are computed when read, never stored (spec, `omnifocusEstimate`).
+  @Test(arguments: StoreKind.allCases)
+  func anEstimateIsNeverStored(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let estimate = try TimeEntry.validated(
+      day: tuesday, clock: nil, minutes: 60, subject: .line(line), source: .omnifocusEstimate)
+    await #expect(throws: TimeChangeRefused.derivedEntry) {
+      try await store.apply(
+        TimeChange(insertedEntries: [Identified(try dictated(tuesday)), Identified(estimate)]),
+        at: now)
+    }
+    #expect(try await entries(store, monday...thursday).isEmpty)
+  }
+
+  /// Both stores keep the change's time to the millisecond, so they read back alike.
+  @Test(arguments: StoreKind.allCases)
+  func theRecordedTimeIsKeptToTheMillisecond(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let first = Identified(try dictated(tuesday, minutes: 10))
+    let second = Identified(try dictated(tuesday, minutes: 11))
+    try await store.apply(TimeChange(insertedEntries: [first]), at: now.addingTimeInterval(0.0004))
+    try await store.apply(
+      TimeChange(insertedEntries: [second]), at: now.addingTimeInterval(0.0001))
+    #expect(
+      try await store.timeEntries(in: tuesday...tuesday).rows
+        == [first, second].map { StoredRow(id: $0.id, value: $0.value, recordedAt: now) })
+  }
+
+  @Test(arguments: StoreKind.allCases)
   func aRefusedChangeLeavesBothTablesAsTheyWere(kind: StoreKind) async throws {
     let store = try kind.make()
     let stored = Identified(try dictated(monday))
