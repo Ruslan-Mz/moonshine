@@ -1081,19 +1081,26 @@ test("P-GX round 1: an autolink of another scheme is risky; a generic clause pas
 // Lines with a long run of spaces where a pattern could match them more than one way: the link
 // target (round 1: 750 ms on 40,000 spaces) and the `.task` shapes, whose lookbehinds rescanned the
 // run at every position (minutes on 200,000). classify runs in a child bounded far above a linear
-// run, so a quadratic one fails here instead of holding CI.
+// run, so a quadratic one fails here instead of holding CI. The lines go through stdin: Linux caps
+// one argument at 128 KiB.
 test("P-GX round 1: the link and .task patterns stay linear on a long run of spaces", () => {
   const spaces = " ".repeat(200_000);
   const lines = [`Text("](${spaces}x")`, `let a = (${spaces}x)`, `let b = OpenTarget${spaces}x`, `case ${spaces}x`];
   const script = [
+    `import { readFileSync } from "node:fs";`,
     `import { classify } from ${JSON.stringify(pathToFileURL(join(repoRoot, "scripts/guard/plain-rules.mjs")).href)};`,
-    `const lines = ${JSON.stringify(lines)};`,
+    `const lines = JSON.parse(readFileSync(0, "utf8"));`,
     `const hunk = lines.map((text) => ({ kind: "+", text }));`,
     `const change = { path: "Apps/Mac/Sources/Today/Probe.swift", oldMode: "100644", newMode: "100644", status: "M", binary: false, hunks: [hunk] };`,
     `console.log(JSON.stringify(classify([change], [])));`,
   ].join("\n");
   const start = Date.now();
-  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", timeout: 30_000, maxBuffer: 1 << 24 });
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    input: JSON.stringify(lines),
+    encoding: "utf8",
+    timeout: 30_000,
+    maxBuffer: 1 << 24,
+  });
   console.log(`four lines of 200,000 spaces: ${Date.now() - start} ms`);
   assert.equal(result.error?.code, undefined, "classify did not end within 30 s");
   assert.deepEqual(JSON.parse(result.stdout), { plain: true, reasons: [] }, result.stderr);
