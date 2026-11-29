@@ -23,13 +23,16 @@ import Testing
     let instant = try #require(
       Calendar.iso8601(in: riga).date(
         from: DateComponents(year: 2026, month: 11, day: 29, hour: 23, minute: 30)))
-    #expect(LocalDay(containing: instant, timeZone: riga) == LocalDay(year: 2026, month: 11, day: 29))
-    #expect(LocalDay(containing: instant, timeZone: tokyo) == LocalDay(year: 2026, month: 11, day: 30))
+    #expect(
+      LocalDay(containing: instant, timeZone: riga) == LocalDay(year: 2026, month: 11, day: 29))
+    #expect(
+      LocalDay(containing: instant, timeZone: tokyo) == LocalDay(year: 2026, month: 11, day: 30))
   }
 
   @Test func anInstantPastYear9999HasNoDay() {
     // About the year 11,476.
-    #expect(LocalDay(containing: Date(timeIntervalSince1970: 300_000_000_000), timeZone: riga) == nil)
+    #expect(
+      LocalDay(containing: Date(timeIntervalSince1970: 300_000_000_000), timeZone: riga) == nil)
   }
 
   @Test func daylightSavingDaysHave23And25Hours() throws {
@@ -40,13 +43,16 @@ import Testing
     #expect(spring.duration == 23 * 3_600)
     #expect(autumn.duration == 25 * 3_600)
     #expect(plain.duration == 24 * 3_600)
-    #expect(LocalDay(containing: plain.start, timeZone: riga) == LocalDay(year: 2026, month: 11, day: 29))
+    #expect(
+      LocalDay(containing: plain.start, timeZone: riga) == LocalDay(year: 2026, month: 11, day: 29))
   }
 
   @Test func aMonthListsItsDays() {
     #expect(CalendarMonth(year: 2028, month: 2)?.days.count == 29)
-    #expect(CalendarMonth(year: 2027, month: 2)?.days.last == LocalDay(year: 2027, month: 2, day: 28))
-    #expect(CalendarMonth(year: 2026, month: 11)?.days.first == LocalDay(year: 2026, month: 11, day: 1))
+    #expect(
+      CalendarMonth(year: 2027, month: 2)?.days.last == LocalDay(year: 2027, month: 2, day: 28))
+    #expect(
+      CalendarMonth(year: 2026, month: 11)?.days.first == LocalDay(year: 2026, month: 11, day: 1))
     #expect(CalendarMonth(year: 2027, month: 13) == nil)
     #expect(CalendarMonth(year: 0, month: 1) == nil)
   }

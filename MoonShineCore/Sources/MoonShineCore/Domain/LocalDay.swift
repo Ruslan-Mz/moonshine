@@ -14,7 +14,8 @@ public struct LocalDay: Hashable, Comparable, Sendable, CustomStringConvertible 
       return nil
     }
     let calendar = Calendar.iso8601(in: .gmt)
-    guard let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+    guard
+      let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
     else { return nil }
     let parts = calendar.dateComponents([.era, .year, .month, .day], from: noon)
     guard parts.era == 1, parts.year == year, parts.month == month, parts.day == day else {
@@ -27,7 +28,8 @@ public struct LocalDay: Hashable, Comparable, Sendable, CustomStringConvertible 
 
   /// The day `date` falls on in `timeZone`; nil outside year 1…9999, the same rule as above.
   public init?(containing date: Date, timeZone: TimeZone) {
-    let parts = Calendar.iso8601(in: timeZone).dateComponents([.era, .year, .month, .day], from: date)
+    let parts = Calendar.iso8601(in: timeZone).dateComponents(
+      [.era, .year, .month, .day], from: date)
     guard parts.era == 1, let year = parts.year, let month = parts.month, let day = parts.day else {
       return nil
     }
@@ -68,7 +70,9 @@ public struct CalendarMonth: Hashable, Comparable, Sendable, CustomStringConvert
   }
 
   /// Its days, first to last.
-  public var days: [LocalDay] { (1...31).compactMap { LocalDay(year: year, month: month, day: $0) } }
+  public var days: [LocalDay] {
+    (1...31).compactMap { LocalDay(year: year, month: month, day: $0) }
+  }
 
   public static func < (lhs: CalendarMonth, rhs: CalendarMonth) -> Bool {
     (lhs.year, lhs.month) < (rhs.year, rhs.month)

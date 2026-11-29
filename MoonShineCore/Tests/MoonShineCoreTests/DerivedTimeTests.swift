@@ -56,9 +56,13 @@ import Testing
   }
 
   @Test func anyDescendantWithAnEstimateHoldsBackItsAncestors() {
-    let dropped = derived([item(1, estimate: 60), item(2, parent: 1, status: .dropped, estimate: 15)])
+    let dropped = derived([
+      item(1, estimate: 60), item(2, parent: 1, status: .dropped, estimate: 15),
+    ])
     #expect(dropped.isEmpty)
-    let open = derived([item(1, estimate: 60), item(2, parent: 1, status: .available, estimate: 15)])
+    let open = derived([
+      item(1, estimate: 60), item(2, parent: 1, status: .available, estimate: 15),
+    ])
     #expect(open.isEmpty)
     let grandchild = derived([
       item(1, estimate: 60), item(2, parent: 1, estimate: nil), item(3, parent: 2, estimate: 5),
@@ -69,7 +73,8 @@ import Testing
   @Test func onlyCompletedTasksGiveTime() {
     #expect(derived([item(1, status: .available), item(2, status: .blocked)]).isEmpty)
     #expect(derived([item(3, status: .dropped)]).isEmpty)
-    #expect(derived([item(4, estimate: 0), item(5, estimate: nil), item(6, estimate: -10)]).isEmpty)
+    #expect(
+      derived([item(4, estimate: 0), item(5, estimate: nil), item(6, estimate: -10)]).isEmpty)
   }
 
   @Test func anEstimateIsCappedAtADay() {
@@ -77,7 +82,9 @@ import Testing
   }
 
   @Test func aTaskOnAParentCycleGivesNothing() {
-    let entries = derived([item(1, parent: 2), item(2, parent: 1), item(3, parent: 1, estimate: 10)])
+    let entries = derived([
+      item(1, parent: 2), item(2, parent: 1), item(3, parent: 1, estimate: 10),
+    ])
     #expect(entries.map(\.task) == [id(3)])
   }
 

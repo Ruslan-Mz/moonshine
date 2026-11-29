@@ -30,7 +30,15 @@ public struct HoursLedger: Sendable {
 
     /// The side the rule counts: native over the workbook, an estimate only alone.
     public var countedSide: TimeSide? {
-      if native != nil { .native } else if workbook != nil { .workbook } else if derived != nil { .derived } else { nil }
+      if native != nil {
+        .native
+      } else if workbook != nil {
+        .workbook
+      } else if derived != nil {
+        .derived
+      } else {
+        nil
+      }
     }
 
     /// The rule's figure, estimates included (the forecast's calibration).
@@ -51,7 +59,8 @@ public struct HoursLedger: Sendable {
     var sums: [Unit: [TimeSide: Int]] = [:]
     for entry in entries {
       let side = entry.source.side
-      let unit = Unit(day: entry.day, subject: entry.subject, side: entry.subject == .unmapped ? side : nil)
+      let unit = Unit(
+        day: entry.day, subject: entry.subject, side: entry.subject == .unmapped ? side : nil)
       let (sum, overflow) = (sums[unit]?[side] ?? 0).addingReportingOverflow(entry.minutes)
       sums[unit, default: [:]][side] = overflow ? .max : sum
     }
@@ -60,7 +69,8 @@ public struct HoursLedger: Sendable {
       let native = sides[.native]
       let workbook = sides[.workbook]
       let differ = native.flatMap { native in workbook.map { abs(native - $0) > tolerance } }
-      return Cell(native: native, workbook: workbook, derived: sides[.derived], twoSources: differ ?? false)
+      return Cell(
+        native: native, workbook: workbook, derived: sides[.derived], twoSources: differ ?? false)
     }
   }
 

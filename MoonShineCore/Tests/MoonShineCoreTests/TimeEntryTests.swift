@@ -5,7 +5,8 @@ import Testing
 
 @Suite struct TimeEntryTests {
   static let riga = TimeZone(identifier: "Europe/Riga")!
-  let violin = TimeSubject.line(LineID(uuid: UUID(uuidString: "00000000-0000-7000-8000-000000000001")!))
+  let violin = TimeSubject.line(
+    LineID(uuid: UUID(uuidString: "00000000-0000-7000-8000-000000000001")!))
   let day = LocalDay(year: 2026, month: 11, day: 20)!
 
   private func at(_ day: LocalDay, _ hour: Int, _ minute: Int, _ second: Int = 0) -> Date {
@@ -23,7 +24,9 @@ import Testing
     day: LocalDay? = nil, from start: Date? = nil, to end: Date? = nil, minutes: Int,
     subject: TimeSubject? = nil, source: TimeEntrySource = .timer, sourceKey: SourceKey? = nil
   ) -> TimeEntryProblem? {
-    let clock = start.flatMap { start in end.map { ClockSpan(start: start, end: $0, timeZone: Self.riga) } }
+    let clock = start.flatMap { start in
+      end.map { ClockSpan(start: start, end: $0, timeZone: Self.riga) }
+    }
     do {
       _ = try TimeEntry.validated(
         day: day ?? self.day, clock: clock, minutes: minutes, subject: subject ?? violin,
@@ -86,8 +89,12 @@ import Testing
     let afterAutumn = LocalDay(year: 2026, month: 10, day: 26)!
     let spring = LocalDay(year: 2026, month: 3, day: 29)!
     let afterSpring = LocalDay(year: 2026, month: 3, day: 30)!
-    #expect(problem(day: autumn, from: at(autumn, 0, 0), to: at(afterAutumn, 0, 0), minutes: 1_500) == nil)
-    #expect(problem(day: spring, from: at(spring, 0, 0), to: at(afterSpring, 0, 0), minutes: 1_380) == nil)
+    #expect(
+      problem(day: autumn, from: at(autumn, 0, 0), to: at(afterAutumn, 0, 0), minutes: 1_500) == nil
+    )
+    #expect(
+      problem(day: spring, from: at(spring, 0, 0), to: at(afterSpring, 0, 0), minutes: 1_380) == nil
+    )
     // 02:00 to 05:00 on the autumn day is four real hours.
     #expect(problem(day: autumn, from: at(autumn, 2, 0), to: at(autumn, 5, 0), minutes: 240) == nil)
     #expect(
@@ -99,11 +106,13 @@ import Testing
     #expect(problem(minutes: 30, source: .excel, sourceKey: key(day)) == nil)
     #expect(problem(minutes: 30, source: .excel) == .workbookKeyMissing)
     #expect(
-      problem(from: at(day, 9, 0), to: at(day, 9, 30), minutes: 30, source: .excel, sourceKey: key(day))
+      problem(
+        from: at(day, 9, 0), to: at(day, 9, 30), minutes: 30, source: .excel, sourceKey: key(day))
         == .clockOnWorkbookEntry)
     let other = LocalDay(year: 2026, month: 11, day: 21)!
     #expect(problem(minutes: 30, source: .excel, sourceKey: key(other)) == .sourceKeyDayDiffers)
-    #expect(problem(minutes: 30, source: .dictation, sourceKey: key(day)) == .workbookKeyOnOtherSource)
+    #expect(
+      problem(minutes: 30, source: .dictation, sourceKey: key(day)) == .workbookKeyOnOtherSource)
   }
 
   @Test func onlyTheWorkbookAndHealthAreUnmapped() {
