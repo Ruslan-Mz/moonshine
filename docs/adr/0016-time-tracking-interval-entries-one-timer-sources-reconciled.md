@@ -173,6 +173,10 @@ Both stay. The unit of comparison is **(day, line)**.
 
 **Amendment (2026-11-01, owner; `docs/specs/phase-2-plan.md`).** Timer (Mac) is no longer the last slice of phase 2. Time capture comes first: `TimeEntry` (X2), Log by text (LT1–LT4), then the sessions, the notifier and the menu bar (TM1–TM3) early, and the Today time lane, the Day view and Settings → Time (TM4–TM6) after the workbook. Time reconcile stays right after the phase. No minimal iPhone capture comes before 3b. `manual` (the quick log) and `calendar` (an entry confirmed from an ended event) stay reserved source values and are not built in phase 2, nor the calendar-based nudges and the day portion from a line's calendar, which need the calendar's line mapping cut in phase 1; Log by text replaces the quick log in phase 2.
 
+**Amendment (2026-11-28, owner; `docs/specs/phase-2-plan.md` § Slices).** The workbook import moves to the start of phase 2: `TimeEntry` (X2), the `time_entry` table (LT2a), the workbook hours (X1, X3–X5), then Log by text. The spec's order line is the order.
+
+**Amendment (2026-11-29, owner; spec slice X2).** Unmapped minutes (a workbook label or a Health workout that no mapping names) are never reconciled: they belong to no line, so § Two sources does not pair them, and each side counts on its own. An entry MoonShine captures with a Life ops subject carries its category; workbook minutes may be uncategorised. A Life ops task gives no derived time: Life ops has no budget, calibration is per line, and an estimate cannot know its category (PR #80 round 1).
+
 ### Consequences
 
 - Good — exact hours with one action; the forecast gets actual against estimate per task and per line.
