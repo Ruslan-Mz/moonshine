@@ -261,8 +261,8 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 **Health**
 
 - [ ] **H — The Health bridge** (risky: outside data and storage; ~492, two PRs).
-  - [ ] **H1 — The reader, the shared file guard, the live check** (~262 × 1.49 ≈ 390).
-    - X1a's `InputGuards` (`BoundedFile` with a bounded read and `fileUnreadable`; `BoundedText`), reused (X1a comes first since 2026-11-28; the guard's share of this estimate moves to X1a, both re-sized at X1a's planning).
+  - [ ] **H1 — The reader, `BoundedText`, the live check** (~262 × 1.49 ≈ 390; re-sized at X1a's planning to ~212, as `BoundedFile`'s ~50 moved to X1a).
+    - H1 adds `BoundedText` to X1a's `InputGuards` (owner, 2026-11-29), and reads its files through X1a's `BoundedFile` (X1a comes first since 2026-11-28).
     - The folder: `.notConfigured` without a bookmark, symlinks skipped, iCloud download status, near names and conflict copies counted, the newest 400 files.
     - The strict CSV, with the covered days on line 1 and one steps row per covered day (question 12).
     - Rows floored to the minute and split at midnight.
@@ -280,8 +280,15 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 **Workbook**
 
 - [ ] **X1 — Workbook reader** (risky: parses outside data; ~305, two PRs). New target `ExcelAdapter` on CoreXLSX (pre-approved, rule 7), with ZIPFoundation as a direct dependency for a bounded pre-read (question 14). X1a builds the shared file guard, `InputGuards`, which H1 reuses (owner's order of 2026-11-28).
-  - [ ] **X1a — Guards and the sheet list** (~139 × 1.49 ≈ 207).
-  - [ ] **X1b — The grid, layouts and the live check** (~166 × 1.49 ≈ 247). With it, `docs/discovery/excel-contract.md` gains "Reader limits" (question 21).
+  - [x] **X1a — Guards, the sheet list and the live check** (~139 × 1.49 ≈ 207; planned at ~400 × 1.37 ≈ 548, with the file guard moved from H1 and the pre-read's checks).
+    - `InputGuards` with `BoundedFile` only: one read-only open that follows no link, a cap on the bytes read, `fileMissing`, `fileUnreadable`, `fileTooLarge`.
+    - The bounded pre-read of the bytes CoreXLSX then parses: entries, paths and real decompressed bytes counted, the CRC compared, every entry scanned for a DTD; only plain UTF-8 XML parts may reach CoreXLSX.
+    - The sheet list: month sheets by a strict `YYYY-MM`, near-month names and other sheets counted apart; errors by stage, kinds only.
+    - The live check moves here from X1b (owner, 2026-11-29): `moonshine-import workbook-sheets <file>` prints counts and error kinds only, to the owner's own terminal only, like `vault --paths`; the owner runs it once.
+    - The formula-cell amendment of `docs/discovery/excel-contract.md` (2026-11-29), which X1b implements.
+  - [ ] **X1b — The grid and layouts** (~166 × 1.49 ≈ 247). With it, `docs/discovery/excel-contract.md` gains "Reader limits" (question 21).
+    - The formula-cell rule, with the `derivedCells` count, which joins X1a's live check.
+    - CoreXLSX traps on an empty relationship path and on a repeated sheet `r:id` (`parseDocumentRelationships`, `parseWorksheetPathsAndNames`): X1b resolves sheet paths after checking both, and opens only parts the pre-read found parseable.
 - [ ] **X3 — Workbook rows: the mapping file, row kinds and the port** (risky: parses outside data; ~200 × 1.49 ≈ 298).
   - The `TimeSource` port and its typed read (`WorkbookSnapshot`, moved from X2).
   - The mapping file (bounded YAML; versions by first month; a label, optionally within a section and a group, to a line key, Life ops with an optional category, or `ignore`). It can start from the owner's summary sheets, which already pair each group with a budget line: the owner copies that pairing into the mapping file. No workbook data enters the repository (owner, 2026-11-28).
@@ -463,7 +470,7 @@ All decided on 2026-11-01 as proposed, except as § Decided says.
     - sleep segments belong to the day of waking, by the window [D−1 18:00, D 18:00);
     - ISO 8601 times with offsets.
 13. **A minimal iPhone capture before 3b** — proposed by the owner: no. Confirm.
-14. **ZIPFoundation as a direct dependency** — proposed: yes (CoreXLSX already depends on it; it is not in `Adapters/Package.resolved` until X1). X1's plan states a version range compatible with CoreXLSX's.
+14. **ZIPFoundation as a direct dependency** — proposed: yes (CoreXLSX already depends on it; it is not in `Adapters/Package.resolved` until X1). X1's plan states a version range compatible with CoreXLSX's. Settled at X1a's planning (owner, 2026-11-29): `.upToNextMinor(from: "0.9.21")`, inside CoreXLSX 0.14.2's `0.9.11 ..< 0.10.0`, for X1a's bounded pre-read.
 15. **Unmapped workbook labels and workout names** — proposed: kept as `unmapped` entries with their minutes, shown as Not mapped.
 16. **The Life ops reconcile unit** — proposed: (day, category); uncategorised workbook minutes form their own unit.
 17. **`session` and `step` on `TimeEntry`** — proposed: added with TM1 and F2, by an ADR-0016 amendment.
