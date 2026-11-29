@@ -24,7 +24,7 @@ import { ciGreen, decisionsFile, decisionsFileExists, gitHub, hasMarker, ownerDe
 import { config, denyList } from "./matcher.mjs";
 import { readPosts } from "./merge.mjs";
 import { instructions } from "./plain-rules.mjs";
-import { checkoutClean, killTree, removeWorktrees, sleepWatch, stoppedPath, takeLock } from "./review-lock.mjs";
+import { checkoutClean, heartbeat, killTree, removeWorktrees, sleepWatch, stoppedPath, takeLock } from "./review-lock.mjs";
 
 const home = join(dirname(fileURLToPath(import.meta.url)), "..");
 const budget = { standard: "15", deep: "40" };
@@ -59,8 +59,8 @@ if (extra.length > 0 || !/^[1-9][0-9]{0,6}$/.test(pr ?? "") || !Object.hasOwn(bu
   process.stderr.write("usage: review <pr> standard|deep\n");
   process.exit(2);
 }
-// Tests shorten the limits (start, run, grace, in ms); a value can only lower them.
-const [startMs, runMs, graceMs] = [120_000, minutes[mode] * 60_000, 10_000].map((limit, index) =>
+// Tests shorten the limits (start, run, grace and the heartbeat, in ms); a value can only lower them.
+const [startMs, runMs, graceMs, beatMs] = [120_000, minutes[mode] * 60_000, 10_000, 300_000].map((limit, index) =>
   Math.min(limit, Number(process.env.MOONSHINE_REVIEW_TEST_TIMES?.split(",")[index]) || limit),
 );
 
@@ -212,7 +212,9 @@ const errors = createWriteStream(join(runDir, "stderr.log"));
 child.stderr.pipe(errors);
 const stream = createWriteStream(join(runDir, "stream.jsonl"));
 
-// 9. The stream: the gates on every start event, the last result, the limits, the signals.
+// 9. The stream: the gates on every start event, the last result, the limits, the signals. The
+// waiting session sees the output grow (P-GX round 1): a line every 5 minutes, counts only.
+const beat = heartbeat((text) => process.stdout.write(text), beatMs);
 const timers = [
   setTimeout(() => finish(7, "no start event in time"), startMs),
   setTimeout(() => finish(5, `the time limit of ${minutes[mode]} minutes`), runMs),
@@ -227,6 +229,7 @@ createInterface({ input: child.stdout, crlfDelay: Infinity }).on("line", (line) 
   if (finish.done) return;
   stream.write(line + "\n");
   lines += 1;
+  beat.event();
   let event = null;
   try {
     event = JSON.parse(line);
@@ -289,6 +292,7 @@ function finish(code, reason) {
   if (finish.done) return;
   finish.done = true;
   timers.forEach(clearTimeout);
+  beat.stop();
   const slept = sleep.slept();
   sleep.stop();
   if (code !== 0 && slept > sleepNamedMs) reason += `; the Mac slept about ${Math.round(slept / 60_000)} min during the run`;

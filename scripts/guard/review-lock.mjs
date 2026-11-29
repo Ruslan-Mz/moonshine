@@ -65,6 +65,30 @@ export function sleepWatch(everyMs = 10_000, wall = Date.now, mono = () => Numbe
   };
 }
 
+/// A sign of life for a session waiting on a review (P-GX, owner 2026-11-28; round 1): every
+/// `everyMs`, from its own timer, whether or not an event came, writes `review: <n> events · <m>
+/// min`, counts and minutes only, until stop(). { event(), stop() }; the clock and the timer can be
+/// given for tests.
+export function heartbeat(write, everyMs = 300_000, now = () => Number(process.hrtime.bigint() / 1_000_000n), timer = globalThis) {
+  const start = now();
+  let events = 0;
+  let stopped = false;
+  const handle = timer.setInterval(() => {
+    if (stopped) return;
+    write(`review: ${events} events · ${Math.floor((now() - start) / 60_000)} min\n`);
+  }, everyMs);
+  handle?.unref?.();
+  return {
+    event() {
+      events += 1;
+    },
+    stop() {
+      stopped = true;
+      timer.clearInterval(handle);
+    },
+  };
+}
+
 /// The process's start time as ps prints it, or null when ps fails or prints nothing.
 export function startTime(pid) {
   const result = spawnSync("/bin/ps", ["-o", "lstart=", "-p", String(pid)], { env: psEnv, encoding: "utf8" });

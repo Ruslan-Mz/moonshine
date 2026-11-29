@@ -327,6 +327,63 @@ test("the sleep watch adds up the wall clock's steps beyond the monotonic clock'
   watch.stop();
 });
 
+// P-GX (owner, 2026-11-28; round 1): a session waiting on a review sees its output grow while the
+// wrapper lives: a line every 5 minutes from a timer, with or without events, counts and minutes
+// only. The clock and the timer are injected; nothing waits on wall time.
+function fakeTimer() {
+  const timer = { ticks: [], cleared: [], handle: { unref() {} } };
+  timer.setInterval = (tick, everyMs) => {
+    timer.ticks.push({ tick, everyMs });
+    return timer.handle;
+  };
+  timer.clearInterval = (handle) => timer.cleared.push(handle);
+  return timer;
+}
+
+test("the heartbeat prints on its timer, with no event", async () => {
+  const { lock } = await guardCopy();
+  const written = [];
+  let now = 1_000;
+  const timer = fakeTimer();
+  const beat = lock.heartbeat((line) => written.push(line), 300_000, () => now, timer);
+  assert.deepEqual(timer.ticks.map(({ everyMs }) => everyMs), [300_000], "one timer, every 5 minutes");
+  now += 300_000;
+  timer.ticks[0].tick();
+  now += 300_000;
+  timer.ticks[0].tick();
+  assert.deepEqual(written, ["review: 0 events · 5 min\n", "review: 0 events · 10 min\n"]);
+  beat.stop();
+});
+
+test("the heartbeat's count grows with the events", async () => {
+  const { lock } = await guardCopy();
+  const written = [];
+  let now = 0;
+  const timer = fakeTimer();
+  const beat = lock.heartbeat((line) => written.push(line), 300_000, () => now, timer);
+  for (let index = 0; index < 3; index += 1) beat.event();
+  assert.deepEqual(written, [], "an event prints nothing by itself");
+  now = 299_000;
+  timer.ticks[0].tick();
+  for (let index = 0; index < 4; index += 1) beat.event();
+  now = 610_000;
+  timer.ticks[0].tick();
+  assert.deepEqual(written, ["review: 3 events · 4 min\n", "review: 7 events · 10 min\n"]);
+  for (const line of written) assert.match(line, /^review: \d+ events · \d+ min\n$/);
+  beat.stop();
+});
+
+test("the heartbeat's timer is cleared on stop, and prints nothing after", async () => {
+  const { lock } = await guardCopy();
+  const written = [];
+  const timer = fakeTimer();
+  const beat = lock.heartbeat((line) => written.push(line), 300_000, () => 0, timer);
+  beat.stop();
+  assert.deepEqual(timer.cleared, [timer.handle]);
+  timer.ticks[0].tick();
+  assert.deepEqual(written, [], "a tick that was already due prints nothing");
+});
+
 test("a stopped run's record is not named like a lock", async () => {
   const { lock, state } = await guardCopy();
   const path = lock.stoppedPath("7", head);

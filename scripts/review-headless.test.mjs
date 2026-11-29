@@ -488,6 +488,21 @@ test("the time limit ends claude, even when it ignores SIGTERM, with exit 5", ne
   assert.ok(gone(Number(readFileSync(context.paths.grandchild, "utf8"))), "its detached grandchild is gone");
 });
 
+// P-GX round 1 (owner, 2026-11-28): the wrapper's heartbeat reaches its output on a timer, counts
+// and minutes only; the test shortens the timer (the fourth test time).
+test("a quiet run's output grows with heartbeat lines, counts only", needsPs, () => {
+  const context = setUp();
+  context.behaviour = { events: [init(), { type: "assistant", text: "quolltail" }, { type: "user" }], hang: true };
+  context.times = "5000,1500,300,300";
+  const run = context.run();
+  exits(context, run, 5, "time limit");
+  const beats = run.stdout.split("\n").filter((line) => line.startsWith("review: ") && !line.startsWith("review: round "));
+  assert.ok(beats.length >= 2, run.stdout);
+  for (const line of beats) assert.match(line, /^review: \d+ events · 0 min$/);
+  assert.equal(beats.at(-1), "review: 3 events · 0 min");
+  assert.ok(!run.stdout.toLowerCase().includes("quolltail"), "no event text");
+});
+
 test("a deny-list entry never reaches the output", () => {
   const context = setUp();
   const checks = context.fake[`${repo}/commits/${context.head}/check-runs?filter=latest&per_page=100`];
