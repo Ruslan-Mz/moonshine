@@ -10,7 +10,8 @@ enum WorkbookArchive {
     let entries: Int
     /// Every file entry's path.
     let files: Set<String>
-    /// The file entries CoreXLSX may parse: plain UTF-8 XML without a DTD, within its limit.
+    /// The file entries a parser may read, CoreXLSX or X1b's own pass: plain UTF-8 XML without a
+    /// DTD, within its limits.
     let parseable: Set<String>
   }
 
@@ -60,6 +61,33 @@ enum WorkbookArchive {
       if scan.finish() { parseable.insert(path) }
     }
     return Checked(entries: entries, files: files, parseable: parseable)
+  }
+
+  /// One part's bytes again (X1b), from the bytes the pre-read checked: the checksum compared,
+  /// and never more than `maxXMLPartBytes`. Call only for a path in `Checked.parseable`.
+  static func part(
+    _ path: String, in data: Data, limits: WorkbookLimits
+  ) throws(WorkbookReadError) -> Data {
+    let archive: Archive
+    do {
+      archive = try Archive(data: data, accessMode: .read)
+    } catch {
+      throw .notAnArchive
+    }
+    guard let entry = archive[path], entry.type == .file else { throw .corruptEntry }
+    var bytes = Data()
+    do {
+      let checksum = try archive.extract(entry, bufferSize: limits.chunkBytes) { chunk in
+        bytes.append(chunk)
+        if bytes.count > limits.maxXMLPartBytes { throw WorkbookReadError.xmlNotAllowed }
+      }
+      guard checksum == entry.checksum else { throw WorkbookReadError.corruptEntry }
+    } catch let error as WorkbookReadError {
+      throw error
+    } catch {
+      throw .corruptEntry
+    }
+    return bytes
   }
 
   /// Relative, within its byte limit, no NUL or backslash, and no empty, `.` or `..` part. A
@@ -117,7 +145,7 @@ struct PartScan {
     }
   }
 
-  /// Whether CoreXLSX may parse the part: plain UTF-8 XML without a DTD, within its byte limit,
+  /// Whether a parser may read the part, CoreXLSX or X1b's own pass: plain UTF-8 XML without a DTD, within its byte limit,
   /// and within the depth, element and child limits. Call once, after the last chunk.
   mutating func finish() -> Bool {
     defer { body = Data() }

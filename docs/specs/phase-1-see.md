@@ -200,6 +200,12 @@ Moved to the usage period after phase 1 (owner, 2026-10-28); the rules below sta
     - **Decisions** (owner, 2026-11-28, on the plan and its critic; `design/screens/week.md` § Layout): View ▸ Previous Week ⌘←, Next Week ⌘→ and Go to This Week with no key, as Month and Time step (`Go to This Week`, not `Go to Today`, the palette's command for the Today screen; PR #77 round 1); the shown week is held as the ISO week from the moment Week appears, this week included, so midnight does not move it, and ⌘2 on Week goes back to this week; ‹ stops at the week the store's data is known from, the earlier of the `completedSince` week and the earliest stored completion's week (PR #77 round 1, ADR-0002; it assumes an import at least every 12 weeks, so the kept completions have no gap; storing the earliest window start ever read, which changes what is stored, is an option for the usage period), ten years each way when neither is known; a past week shows its own counts against the 4 weeks before it, and a future week no count, only the average over the 4 full weeks before the current week (VoiceOver too); every average counts only the known weeks among the 4, those starting on or after the start of the stop week, and is hidden when none is known (PR #77 rounds 1 and 2); the `Week in progress` legend only on this week; every card in the columns, the tray and the popover opens on a double-click and has the VoiceOver action `Open in OmniFocus`; no rename or wrapper for the `.task(` token.
 - ~~**S6 — README (English)**~~ **moved into PUB** (owner, 2026-10-30), with the publication prep; see PUB above.
 
+### Usage-period fixes (U-n)
+
+Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one line each, dated; later U-slices add theirs here.
+
+- [x] **U-1 — Today fixes from use** (plain, ~370 × 1.45 ≈ 537; the actual is in the method log; owner, 2026-11-29 and 2026-11-30): OmniFocus action groups with two or more children in one Today list show as one group row (`N of M`, the trace once, children indented with an empty trace; a lone child's trace names its group, `Project › Outer › Group`), and the Day rail opens at now in its upper third, its past rows beyond the last 6 folded into `N earlier · M not done · Show all` with no gap drawn where they were (`design/screens/today.md` § Action groups and § Calendar).
+
 ## Acceptance
 
 - Fresh clone → `scripts/xcbuild.sh build` → run → Demo mode works without OmniFocus or a vault.

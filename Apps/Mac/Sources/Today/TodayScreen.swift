@@ -21,6 +21,8 @@ struct TodayScreen: Equatable {
     /// The effective planned date when it has a time on the screen's day.
     let plannedTime: Date?
     let isDone: Bool
+    /// The group of a child under its group row, which VoiceOver reads once; nil elsewhere.
+    var inGroup: String? = nil
   }
 
   /// The collapsed group a row may sit in (`TodayView`'s disclosure rows).
@@ -42,11 +44,79 @@ struct TodayScreen: Equatable {
     let isDone: Bool
   }
 
+  /// An action group: the group and its first child in this list, so a group with children in
+  /// two lists has two ids.
+  struct GroupID: Hashable {
+    let head: TaskItemID
+    let first: TaskItemID
+
+    /// Its line in the stored collapsed state: internal ids only.
+    var storageKey: String { "\(head.uuid.uuidString)/\(first.uuid.uuidString)" }
+  }
+
+  /// An action group with two or more of its children in one list (U-1; `today.md` § Action
+  /// groups): its row shows the trace once, and its children follow with an empty trace.
+  struct ActionGroup: Identifiable, Hashable {
+    let id: GroupID
+    let title: String
+    /// project › outer groups → line → artifact.
+    let trace: [String]
+    /// Its children on Today that are done, of all of them.
+    let done: Int
+    let total: Int
+    let children: [Row]
+    /// The sum of its children's positive estimates here; nil when none has one. The group has
+    /// no estimate of its own.
+    let estimateMinutes: Int?
+
+    var head: TaskItemID { id.head }
+  }
+
+  /// One row of a list: a task, or an action group with its children.
+  enum Entry: Identifiable, Hashable {
+    case row(Row)
+    case group(ActionGroup)
+
+    enum ID: Hashable {
+      case row(TaskItemID)
+      case group(GroupID)
+    }
+
+    var id: ID {
+      switch self {
+      case .row(let row): .row(row.id)
+      case .group(let group): .group(group.id)
+      }
+    }
+
+    /// Its task rows, the group's children for a group.
+    var rows: [Row] {
+      switch self {
+      case .row(let row): [row]
+      case .group(let group): group.children
+      }
+    }
+  }
+
+  /// Where the rail's reveal leads: the row to select, and what opens on the way to it.
+  enum Opening: Hashable {
+    case disclosure(Disclosure)
+    case group(GroupID)
+  }
+
   struct Section: Identifiable, Hashable {
     let id: LineID
     let emoji: String?
     let name: String
-    let rows: [Row]
+    let entries: [Entry]
+
+    /// Its tasks, a group's own task included: grouping never changes a count (owner,
+    /// 2026-11-30, PR #84 round 1).
+    let taskCount: Int
+    /// Their positive estimates, summed; nil when none has one.
+    let estimateMinutes: Int?
+
+    var rows: [Row] { entries.flatMap(\.rows) }
   }
 
   /// A row of Touched today: the day's sessions and tasks, never summed.
@@ -120,8 +190,16 @@ struct TodayScreen: Equatable {
   let flaggedCount: Int
   /// Foundation lines first, then vault order; Life ops is not among them.
   let sections: [Section]
-  let fromEarlier: [Row]
-  let lifeOps: [Row]
+  let fromEarlierEntries: [Entry]
+  let lifeOpsEntries: [Entry]
+  var fromEarlier: [Row] { fromEarlierEntries.flatMap(\.rows) }
+  var lifeOps: [Row] { lifeOpsEntries.flatMap(\.rows) }
+  /// `From earlier (N)` and Life ops' `N tasks`: their tasks, a group's own task included.
+  let fromEarlierCount: Int
+  let lifeOpsCount: Int
+  /// Sum of the Life ops estimates, a group's own included; an estimate, over the tasks that
+  /// have a positive one. The snapshot validator bounds each estimate; the sum still never traps.
+  let lifeOpsEstimateMinutes: Int
   /// Most recent first.
   let doneToday: [Row]
   let totals: TodayTotals
@@ -151,6 +229,12 @@ struct TodayScreen: Equatable {
   /// Done today shows the most recent ones; the rest sit behind "N more".
   static let doneShown = 3
 
+  /// The action group rows on the screen.
+  var groupIDs: Set<GroupID> {
+    let entries = sections.flatMap(\.entries) + fromEarlierEntries + lifeOpsEntries
+    return Set(entries.compactMap { if case .group(let group) = $0 { group.id } else { nil } })
+  }
+
   /// Every row the table can show, in a collapsed group or not.
   var tableRows: [Row] { top + sections.flatMap(\.rows) + fromEarlier + lifeOps + doneToday }
 
@@ -160,15 +244,6 @@ struct TodayScreen: Equatable {
   /// `5 flagged — 3 shown` and its toggle, only with more candidates than Top 3 holds.
   var showsFlaggedCaption: Bool { flaggedCount > Overview.topShown }
 
-  /// Sum of the Life ops estimates; an estimate, over the tasks that have a positive one.
-  /// The snapshot validator bounds each estimate; the sum still never traps.
-  var lifeOpsEstimateMinutes: Int {
-    lifeOps.compactMap(\.estimateMinutes).filter { $0 > 0 }.reduce(0) { sum, minutes in
-      let (total, overflow) = sum.addingReportingOverflow(minutes)
-      return overflow ? .max : total
-    }
-  }
-
   /// The Day rail at `now` over the input's day window.
   func rail(now: Date, input: DayRailInput) -> DayRail {
     DayRail.compute(
@@ -177,15 +252,28 @@ struct TodayScreen: Equatable {
       defaultTimes: defaultTimes, calendar: calendar)
   }
 
-  /// A rail mark's row in the table and the disclosure that holds it; nil for a task the
-  /// table does not list (an anchor shown only in the strip).
-  func row(_ id: TaskItemID) -> (row: Row, disclosure: Disclosure?)? {
-    let groups: [(rows: [Row], disclosure: Disclosure?)] = [
-      (top + sections.flatMap(\.rows) + doneVisible, nil), (fromEarlier, .fromEarlier),
-      (lifeOps, .lifeOps), (doneMore, .moreDone),
+  /// A rail mark's row in the table, and what opens on the way to it: the disclosure that holds
+  /// it, then its action group. A group's own task selects the group row, which stands for it.
+  /// Nil for a task the table does not list (an anchor shown only in the strip).
+  func reveal(_ id: TaskItemID) -> (row: TodayTableRow.ID, opens: [Opening])? {
+    let plain = top.map(Entry.row) + sections.flatMap(\.entries) + doneVisible.map(Entry.row)
+    let lists: [(entries: [Entry], disclosure: Disclosure?)] = [
+      (plain, nil), (fromEarlierEntries, .fromEarlier), (lifeOpsEntries, .lifeOps),
+      (doneMore.map(Entry.row), .moreDone),
     ]
-    for group in groups {
-      if let row = group.rows.first(where: { $0.id == id }) { return (row, group.disclosure) }
+    for list in lists {
+      let outer = list.disclosure.map { [Opening.disclosure($0)] } ?? []
+      for entry in list.entries {
+        switch entry {
+        case .row(let row) where row.id == id:
+          return (.task(row.id), outer)
+        case .group(let group) where group.head == id:
+          return (.group(group.id), outer)
+        case .group(let group) where group.children.contains(where: { $0.id == id }):
+          return (.task(id), outer + [Opening.group(group.id)])
+        default: continue
+        }
+      }
     }
     return nil
   }
@@ -210,16 +298,49 @@ struct TodayScreen: Equatable {
         if item.task.line == .lifeOps { return (item.task.id, .lifeOps) }
         return item.trace.lineEntity.map { (item.task.id, .named($0.name)) }
       }, uniquingKeysWith: { first, _ in first })
-    let row = { (item: TodayItem) in Self.row(item, day: today.day, defaultTimes: defaultTimes) }
+    let ancestry = TaskAncestry(tasks: overview.workspace.tasks)
+    let row = { (item: TodayItem) in
+      Self.row(
+        item, trace: Self.trace(item.trace, groups: ancestry.groupPath(of: item.trace.taskID)),
+        day: today.day, defaultTimes: defaultTimes)
+    }
+    let entries = { (list: [TodayItem]) -> [Entry] in
+      ancestry.entries(list, today: today).map { entry in
+        switch entry {
+        case .item(let item): return .row(row(item))
+        case .group(let group):
+          let children = group.children.map {
+            Self.row(
+              $0, trace: [], day: today.day, defaultTimes: defaultTimes,
+              inGroup: group.head.title)
+          }
+          let first = group.children[0]
+          return .group(
+            ActionGroup(
+              id: GroupID(head: group.head.id, first: first.task.id), title: group.head.title,
+              trace: Self.trace(first.trace, groups: ancestry.groupPath(of: group.head.id)),
+              done: group.done,
+              total: group.total, children: children,
+              estimateMinutes: Self.estimateSum(children.map(\.estimateMinutes))))
+        }
+      }
+    }
     let lines = Dictionary(
       overview.workspace.lines.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     sections = today.groups.compactMap { group in
       guard case .line(let id) = group.line, let line = lines[id] else { return nil }
       return Section(
-        id: id, emoji: line.emoji, name: line.name, rows: group.items.map(row))
+        id: id, emoji: line.emoji, name: line.name, entries: entries(group.items),
+        taskCount: group.items.count,
+        estimateMinutes: Self.estimateSum(group.items.map(\.task.estimateMinutes)))
     }
-    fromEarlier = today.fromEarlier.map(row)
-    lifeOps = today.groups.first { $0.line == .lifeOps }?.items.map(row) ?? []
+    // The headers count the lists' items, not their rows: a group row never changes a count.
+    let lifeOpsItems = today.groups.first { $0.line == .lifeOps }?.items ?? []
+    fromEarlierEntries = entries(today.fromEarlier)
+    fromEarlierCount = today.fromEarlier.count
+    lifeOpsEntries = entries(lifeOpsItems)
+    lifeOpsCount = lifeOpsItems.count
+    lifeOpsEstimateMinutes = Self.estimateSum(lifeOpsItems.map(\.task.estimateMinutes)) ?? 0
     anchors = today.anchors.prefix(Overview.anchorsShown).map { item in
       Anchor(
         id: item.task.id, title: item.task.title,
@@ -277,20 +398,37 @@ struct TodayScreen: Equatable {
     }
   }
 
-  private static func row(_ item: TodayItem, day: Horizon, defaultTimes: DefaultTimes) -> Row {
+  /// The positive estimates, summed with `Int.max` for an overflow; nil when none has one.
+  static func estimateSum(_ minutes: [Int?]) -> Int? {
+    let positive = minutes.compactMap { $0 }.filter { $0 > 0 }
+    guard !positive.isEmpty else { return nil }
+    return positive.reduce(0) { sum, minutes in
+      let (total, overflow) = sum.addingReportingOverflow(minutes)
+      return overflow ? .max : total
+    }
+  }
+
+  private static func row(
+    _ item: TodayItem, trace: [String], day: Horizon, defaultTimes: DefaultTimes,
+    inGroup: String? = nil
+  ) -> Row {
     let due = item.task.effectiveDueAt
     let planned = item.task.effectivePlannedAt.flatMap {
       day.contains($0) && !defaultTimes.isDateOnly($0, kind: .planned) ? $0 : nil
     }
     return Row(
-      id: item.task.id, title: item.task.title, trace: trace(item.trace),
+      id: item.task.id, title: item.task.title, trace: trace,
       estimateMinutes: item.task.estimateMinutes, due: due,
       dueHasTime: due.map { !defaultTimes.isDateOnly($0, kind: .due) } ?? false,
       dueIsToday: due.map(day.contains) ?? false, isUrgent: item.isUrgent,
-      plannedDaysAgo: item.plannedDaysAgo, plannedTime: planned, isDone: item.isDone)
+      plannedDaysAgo: item.plannedDaysAgo, plannedTime: planned, isDone: item.isDone,
+      inGroup: inGroup)
   }
 
-  private static func trace(_ trace: Trace) -> [String] {
+  /// `Project › Outer › Group`, then the line, then its target; `groups` outermost first. A
+  /// missing step is left out.
+  private static func trace(_ trace: Trace, groups: [String]) -> [String] {
+    let path = ([trace.project?.title].compactMap { $0 } + groups).joined(separator: " › ")
     let line = trace.lineEntity.map {
       [$0.emoji, $0.name].compactMap { $0 }.joined(separator: " ")
     }
@@ -300,6 +438,6 @@ struct TodayScreen: Equatable {
       case .note(let note): note.title
       case nil: nil
       }
-    return [trace.project?.title, line, target].compactMap { $0 }
+    return [path.isEmpty ? nil : path, line, target].compactMap { $0 }
   }
 }

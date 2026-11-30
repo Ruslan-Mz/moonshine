@@ -88,8 +88,9 @@ import SQLiteStore
                           for the owner's own terminal only: never run by an agent, never pasted
                           into a log, commit or PR
           timings         reads the app's store read-only and prints counts and seconds only
-          workbook-sheets <file>  reads the workbook's sheet list and prints counts and an error
-                          kind only; for the owner's own terminal only, like vault --paths
+          workbook-sheets <file>  reads the workbook's sheet list and month grids and prints counts
+                          and an error kind only; for the owner's own terminal only, like
+                          vault --paths
         """)
       exit(2)
     }
@@ -232,10 +233,13 @@ import SQLiteStore
         + "terminal only; it refuses to run when its output is a pipe or a file. Nothing was read."
     }
 
-    /// Reads the workbook's sheet list and prints its counts. Writes nothing.
+    /// Reads the workbook's sheet list, then its month grids, and prints their counts. The sheet
+    /// list is printed first, from its own read, so an error in the grid leaves it on screen.
+    /// Writes nothing.
     static func workbookSheets(at file: String) throws {
-      let read = try WorkbookReader.sheetList(file: URL(filePath: file))
-      print(workbookLine(read))
+      let url = URL(filePath: file)
+      print(workbookLine(try WorkbookReader.sheetList(file: url)))
+      print(gridLine(try WorkbookReader.grid(file: url)))
     }
 
     /// Counts only: never a sheet name, a month or a path; the file's size as a power of ten.
@@ -243,6 +247,38 @@ import SQLiteStore
       "workbook: month sheets \(read.months.count) · near-month sheets \(read.nearMonthSheets)"
         + " · other sheets \(read.otherSheets) · archive entries \(read.entries)"
         + " · file ~10^\(String(max(read.fileBytes, 1)).count - 1) bytes"
+    }
+
+    /// Counts only: never a month, a label, a day or a value. The cell counts are over rows whose
+    /// label starts with a space, the contract's item rule until X3's row kinds (owner,
+    /// 2026-11-30).
+    static func gridLine(_ grid: WorkbookGrid) -> String {
+      var layouts: [SheetLayout: Int] = [:]
+      var problems: [SheetProblem: Int] = [:]
+      var items: [GridRow] = []
+      for sheet in grid.sheets {
+        switch sheet.read {
+        case .success(let read):
+          layouts[read.layout, default: 0] += 1
+          items += read.rows.filter(\.isIndented)
+        case .failure(let problem): problems[problem, default: 0] += 1
+        }
+      }
+      let kinds = SheetProblem.allCases.compactMap { kind in
+        problems[kind].map { "\(kind.rawValue) \($0)" }
+      }
+      let cells = items.flatMap(\.days.values)
+      let count = { (kind: DayCell) in cells.filter { $0 == kind }.count }
+      let sum = { (count: KeyPath<GridRow, Int>) in items.reduce(0) { $0 + $1[keyPath: count] } }
+      return
+        "grid: layout A \(layouts[.calendarDays] ?? 0) · layout B \(layouts[.weeksWithTotals] ?? 0)"
+        + " · not read \(problems.values.reduce(0, +))"
+        + (kinds.isEmpty ? "" : " (\(kinds.joined(separator: ", ")))")
+        + " · other relationships \(grid.knownOtherRelationships) known,"
+        + " \(grid.unknownRelationships) unknown · item rows \(items.count):"
+        + " derived cells \(sum(\.derivedCells)) · resolved followers \(sum(\.resolvedFollowers))"
+        + " · fallbacks \(sum(\.fallbacks)) · not whole numbers \(count(.notWholeNumber))"
+        + " · no cached value \(count(.noCachedValue)) · other values \(count(.otherValue))"
     }
 
     /// The target's runs start at PR #49's merge, 2026-11-08 13:41:14 +02:00 (`a79c52c`): rows
