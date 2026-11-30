@@ -102,10 +102,14 @@ for (const path of [
   "Apps/Mac/Sources/Tokens.swift",
   "Apps/Mac/Tests/TodayScreenTests.swift",
   "MoonShineCore/Tests/MoonShineCoreTests/StatsTests.swift",
-  "MoonShineCore/Sources/MoonShineCore/Services/Overview.swift",
-  "MoonShineCore/Sources/MoonShineCore/Services/Stats.swift",
-  "MoonShineCore/Sources/MoonShineCore/Services/Trace.swift",
-  "MoonShineCore/Sources/MoonShineCore/Services/DayLoad.swift",
+  // P-GQ (owner, 2026-11-30): Core is plain by placement, in Derived/ only.
+  "MoonShineCore/Sources/MoonShineCore/Derived/Overview.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/Stats.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/Trace.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/DayLoad.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/HoursLedger.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/Horizon.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/New.swift",
   "MoonShineCore/Sources/MoonShineFixtures/DemoData.swift",
 ]) {
   test(`a new plain file passes: ${path}`, () => plain({}, { [path]: "import SwiftUI\n\nlet width = 12\n" }));
@@ -138,6 +142,15 @@ for (const path of [
   "Apps/Mac/Sources/Today/Nested/Deep.swift",
   "MoonShineCore/Sources/MoonShineCore/Services/New.swift",
   "MoonShineCore/Sources/MoonShineCore/Domain/Line.swift",
+  // P-GQ: everything in Core outside Derived/ is risky by path, the old plain names included.
+  "MoonShineCore/Sources/MoonShineCore/Services/Overview.swift",
+  "MoonShineCore/Sources/MoonShineCore/Services/DayLoad.swift",
+  "MoonShineCore/Sources/MoonShineCore/Domain/DeadlineRule.swift",
+  "MoonShineCore/Sources/MoonShineCore/Ports/Probe.swift",
+  "MoonShineCore/Sources/MoonShineCore/Probe.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/Nested/Deep.swift",
+  "MoonShineCore/Sources/MoonShineCore/derived/Overview.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/notes.md",
   "Apps/Mac/Resources/InfoPlist.xcstrings",
   "design/mockups/today.html",
   "design/tokens.json",
@@ -523,7 +536,7 @@ test("@testable import MoonShineFixtures passes in a test file", () => {
 const plainSwiftPaths = [
   "Apps/Mac/Sources/Today/Probe.swift",
   "Apps/Mac/Sources/Lines/Probe.swift",
-  "MoonShineCore/Sources/MoonShineCore/Services/Overview.swift",
+  "MoonShineCore/Sources/MoonShineCore/Derived/Overview.swift",
   "MoonShineCore/Tests/MoonShineCoreTests/ProbeTests.swift",
   "Apps/Mac/Tests/ProbeTests.swift",
 ];
@@ -659,7 +672,6 @@ for (const line of [
   ".task(priority: .low) { }",
   ".task(name: \"poll\") { }",
   "Text(title).task { }",
-  "let run = view.task",
 ]) {
   test(`the .task modifier stays risky: ${line}`, () => {
     risky({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` }, "concurrency");
@@ -715,7 +727,7 @@ for (const [line, kind] of [
 
 test("a typealias stays risky outside test files", () => {
   risky({}, { "Apps/Mac/Sources/Today/Probe.swift": "typealias W = TestWorld\n" }, "process");
-  risky({}, { "MoonShineCore/Sources/MoonShineCore/Services/Overview.swift": "typealias W = TestWorld\n" }, "process");
+  risky({}, { "MoonShineCore/Sources/MoonShineCore/Derived/Overview.swift": "typealias W = TestWorld\n" }, "process");
 });
 
 test("a held line removal in a test file stays risky", () => {
@@ -931,7 +943,6 @@ test("S4-2a: its Core and test files compute plain; the rest stays risky for its
   const changes = readChanges(repoGit, s42a.base, s42a.head);
   const judged = Object.fromEntries(changes.map((change) => [change.path, classify([change], []).reasons]));
   for (const path of [
-    "MoonShineCore/Sources/MoonShineCore/Services/Overview.swift",
     "MoonShineCore/Tests/MoonShineCoreTests/LinesTests.swift",
     "MoonShineCore/Tests/MoonShineCoreTests/TestWorld.swift",
     "Apps/Mac/Tests/TodayScreenTests.swift",
@@ -965,6 +976,8 @@ test("S4-2a: its Core and test files compute plain; the rest stays risky for its
       "Adapters/Tests/OmniFocusAdapterTests/DemoDataGoldenTests.swift",
       "Adapters/Tests/OmniFocusAdapterTests/OverviewSmokeTests.swift",
       "Apps/Mac/Sources/LineRemoval.swift",
+      // P-GQ: the old path of Overview, which moved to Derived/.
+      "MoonShineCore/Sources/MoonShineCore/Services/Overview.swift",
       "scripts/plain-rules.test.mjs",
     ],
   );
@@ -1104,4 +1117,162 @@ test("P-GX round 1: the link and .task patterns stay linear on a long run of spa
   console.log(`four lines of 200,000 spaces: ${Date.now() - start} ms`);
   assert.equal(result.error?.code, undefined, "classify did not end within 30 s");
   assert.deepEqual(JSON.parse(result.stdout), { plain: true, reasons: [] }, result.stderr);
+});
+
+// P-GQ item 4 (owner, 2026-11-30): Core is plain by placement. Derived/ holds the pure derivations
+// the old list named, moved there; a new file in it changes this list, a risky path, so the owner
+// merges that PR and sees why.
+test("P-GQ: Derived/ holds only the files the old plain list named", () => {
+  const files = repoGit(["ls-files", "-z", "--", "MoonShineCore/Sources/MoonShineCore/Derived"]).split("\0").filter(Boolean);
+  assert.deepEqual(
+    files.map((path) => path.slice("MoonShineCore/Sources/MoonShineCore/Derived/".length)).sort(),
+    ["DayLoad.swift", "Horizon.swift", "HoursLedger.swift", "Overview.swift", "Stats.swift", "Trace.swift"],
+  );
+});
+
+const derived = "MoonShineCore/Sources/MoonShineCore/Derived/Probe.swift";
+const view = "Apps/Mac/Sources/Today/Probe.swift";
+const coreTests = "MoonShineCore/Tests/MoonShineCoreTests/ProbeTests.swift";
+
+// The token additions: file metadata and bundle reads, logs (rule 5), and in Core sources a stored
+// or decoded shape, a retention field or a description, which a risky file's interpolation prints.
+for (const [line, kind, paths] of [
+  ["let values = try url.resourceValues(forKeys: [.nameKey])", "storage", [today, derived, coreTests]],
+  ["try url.setResourceValues(values)", "storage", [today, derived, coreTests]],
+  ["let coordinator = NSFileCoordinator()", "storage", [today, derived, coreTests]],
+  ["final class Watch: NSObject, NSFilePresenter {", "storage", [today, derived]],
+  ["let versions = NSFileVersion.otherVersionsOfItem(at: url)", "storage", [today, derived]],
+  ["let url = Bundle.main.url(forResource: name, withExtension: \"json\")", "storage", [today, derived]],
+  ["_ = stat(path, &info)", "storage", [today, derived, coreTests]],
+  ["_ = lstat(path, &info)", "storage", [today, derived]],
+  ["_ = fstatat(fd, path, &info, 0)", "storage", [today, derived]],
+  ["_ = statfs(path, &info)", "storage", [today, derived]],
+  ["_ = readlink(path, &buffer, size)", "storage", [today, derived]],
+  ["_ = getattrlist(path, &list, &buffer, size, 0)", "storage", [today, derived]],
+  ["_ = setattrlist(path, &list, &buffer, size, 0)", "storage", [today, derived]],
+  [".fileMover(isPresented: $moving, file: url) { _ in }", "storage", [today]],
+  ["Text(title).exportsItemProviders([.plainText]) { [] }", "drag, pasteboard or sharing", [today]],
+  ["print(row.title)", "log", [today, derived]],
+  ["Swift.print(row.title)", "log", [today, derived]],
+  ["debugPrint(row)", "log", [today, derived]],
+  ["dump(row)", "log", [today, derived]],
+  ["NSLog(\"%@\", title)", "log", [today, derived]],
+  ["Foundation.NSLog(\"%@\", title)", "log", [today, derived]],
+  ["fputs(title, stderr)", "log", [today, derived]],
+  ["puts(title)", "log", [today, derived]],
+  ["let out = stdout", "log", [today, derived]],
+  ["struct Row: Codable {", "stored shape or description", [derived]],
+  ["extension Row: Decodable {", "stored shape or description", [derived]],
+  ["extension Row: Encodable {", "stored shape or description", [derived]],
+  ["enum Keys: String, CodingKey {", "stored shape or description", [derived]],
+  ["init(from decoder: Decoder) throws {", "stored shape or description", [derived]],
+  ["func encode(to encoder: Encoder) throws {", "stored shape or description", [derived]],
+  ["let decoded = try JSONDecoder().decode(Row.self, from: data)", "stored shape or description", [derived]],
+  ["let gone = row.removedAt != nil", "stored shape or description", [derived]],
+  ["extension Row: CustomStringConvertible {", "stored shape or description", [derived]],
+  ["extension Row: CustomDebugStringConvertible {", "stored shape or description", [derived]],
+  ["extension Failure: LocalizedError {", "stored shape or description", [derived]],
+  ["extension Failure: CustomNSError {", "stored shape or description", [derived]],
+  ["struct Row: Codable {", "stored shape or description", ["MoonShineCore/Sources/MoonShineFixtures/Probe.swift"]],
+]) {
+  for (const path of paths) {
+    test(`P-GQ: a new token is risky: ${line} in ${path}`, () => risky({}, { [path]: `${line}\n` }, kind));
+  }
+}
+
+// Logs and bundle reads pass in test files, which print their timings by rule and read fixtures;
+// the Core-only kind passes in the app, whose views store nothing through it.
+for (const [line, paths] of [
+  ["print(\"took \\(took) ms\")", [coreTests, "Apps/Mac/Tests/ProbeTests.swift"]],
+  ["dump(rows)", [coreTests]],
+  ["let url = try #require(Bundle.module.url(forResource: \"a\", withExtension: \"json\"))", ["Apps/Mac/Tests/ProbeTests.swift"]],
+  ["extension Row: CustomStringConvertible {", [view]],
+  ["let item = items.first(where: { $0.isPrinted })", [view, derived]],
+  ["let footprint = rows.count", [view, derived]],
+  ["let status = row.status", [view, derived]],
+]) {
+  for (const path of paths) {
+    test(`P-GQ: a line the new tokens do not name passes: ${line} in ${path}`, () => plain({}, { [path]: `${line}\n` }));
+  }
+}
+
+// P-GQ item 5 (owner, 2026-11-30): `.task` where it is read as a property passes: before `,`, before
+// `)` unless a call follows it, before `=` (not `==`), `==`, `!=`, `??` or a comment, and at a line's
+// end. That makes an unapplied reference to the modifier plain too (`let run = view.task`, which
+// compiles), but not one called on the same line, `(view.task)(.low) { }`.
+for (const line of [
+  "foo(entry.task)",
+  "let keys = rows.map(\\.task)",
+  "let pair = (entry.task, b)",
+  "let t = entry.task",
+  "let t = entry.task // the row's task",
+  "let title = entry.task.title",
+  "self.task = task",
+  "#expect(entry.task == id)",
+  "if entry.task != nil { }",
+  "let t = entry.task ?? fallback",
+  "let run = view.task",
+  "apply(view.task)",
+]) {
+  for (const path of plainSwiftPaths) {
+    test(`P-GQ: a .task read passes: ${line} in ${path}`, () => plain({}, { [path]: `${line}\n` }));
+  }
+}
+
+for (const line of [
+  "(view.task)(.low) { reload() }",
+  "(view.task) (.low) { reload() }",
+  "let t = entry.task?.title",
+  "let t = entry.task!",
+  "let titles = rows.map { $0.task }",
+  "let t = rows[keyPath: \\.task]",
+  "let pairs = [entry.task: 1]",
+  "guard let t = entry.task else { return }",
+  "if let t = entry.task {",
+  "switch entry.task {",
+  "let t = entry.task;",
+]) {
+  test(`P-GQ: a .task in any other position stays risky: ${line}`, () => {
+    risky({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` }, "concurrency");
+    risky({}, { "Apps/Mac/Tests/ProbeTests.swift": `${line}\n` }, "concurrency");
+  });
+}
+
+// A known gap (owner, 2026-11-30): a trailing closure on the next line is the modifier, and neither
+// line names a token. `swift format lint --strict` fails it ([RemoveLine]) in CI's swift job, which
+// gh-post merge requires; a `// swift-format-ignore` line above the statement skips that lint.
+test("P-GQ: the modifier with its closure on the next line passes, a known gap", () => {
+  plain({}, { "Apps/Mac/Sources/Today/Probe.swift": "    Text(title).task\n    { reload() }\n" });
+  plain({}, { "Apps/Mac/Sources/Today/Probe.swift": "    // swift-format-ignore\n    Text(title).task\n    { reload() }\n" });
+});
+
+// The new shape on long runs of spaces, each line judged on its own in a child bounded far above a
+// linear run (as above).
+test("P-GQ: the .task read shape stays linear on a long run of spaces", () => {
+  const spaces = " ".repeat(200_000);
+  const lines = [
+    [`let t = entry.task${spaces}`, true],
+    [`let t = entry.task${spaces}x`, false],
+    [`foo(entry.task)${spaces}x`, true],
+    [`(view.task)${spaces}(x)`, false],
+    [`let t = entry.task${spaces}== id`, true],
+    [`${"entry.task ".repeat(20_000)}x`, false],
+  ];
+  const script = [
+    `import { readFileSync } from "node:fs";`,
+    `import { classify } from ${JSON.stringify(pathToFileURL(join(repoRoot, "scripts/guard/plain-rules.mjs")).href)};`,
+    `const lines = JSON.parse(readFileSync(0, "utf8"));`,
+    `const change = (text) => ({ path: "Apps/Mac/Sources/Today/Probe.swift", oldMode: "100644", newMode: "100644", status: "M", binary: false, hunks: [[{ kind: "+", text }]] });`,
+    `console.log(JSON.stringify(lines.map((text) => classify([change(text)], []).plain)));`,
+  ].join("\n");
+  const start = Date.now();
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    input: JSON.stringify(lines.map(([text]) => text)),
+    encoding: "utf8",
+    timeout: 30_000,
+    maxBuffer: 1 << 24,
+  });
+  console.log(`six long .task lines: ${Date.now() - start} ms`);
+  assert.equal(result.error?.code, undefined, "classify did not end within 30 s");
+  assert.deepEqual(JSON.parse(result.stdout), lines.map(([, plainLine]) => plainLine), result.stderr);
 });
