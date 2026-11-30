@@ -92,7 +92,7 @@ import Testing
     let two = Self.make("A two", parent: group.id, planned: Self.monday)
     let (_, screen) = Self.screen([group, one, two])
     let reveal = try #require(screen.reveal(one.id))
-    #expect(reveal.select == .task(one.id))
+    #expect(reveal.row == .task(one.id))
     #expect(reveal.opens == [.disclosure(.fromEarlier), .group(group.id)])
   }
 
@@ -102,7 +102,7 @@ import Testing
     let two = Self.make("A two", parent: group.id, planned: Self.today9)
     let (_, screen) = Self.screen([group, one, two])
     let reveal = try #require(screen.reveal(group.id))
-    #expect(reveal.select == .group(TodayScreen.GroupID(head: group.id, first: one.id)))
+    #expect(reveal.row == .group(TodayScreen.GroupID(head: group.id, first: one.id)))
     #expect(reveal.opens == [])
     #expect(screen.groupHeads == [group.id])
   }

@@ -315,6 +315,61 @@ public struct DayRail: Hashable, Sendable {
   }
 }
 
+/// Events with the same title, start, end and all-day flag, whatever their calendar, are one
+/// row (owner, 2026-11-27): an account that copies one meeting into a calendar three times shows
+/// it once. An untitled event never collapses (owner, 2026-11-28). EventKit gives events in no set order, so the copy that stands for the others is
+/// chosen, not found first: one that counts as busy, then one drawn normal, then by calendar
+/// and event id. The busy union still takes every copy.
+private struct EventCopies {
+  var event: CalendarEvent
+  var copies: Int
+
+  private struct Key: Hashable {
+    let title: String
+    let start: Date
+    let end: Date
+    let isAllDay: Bool
+  }
+
+  /// `counts`: the event takes busy time (its own rule and its calendar's).
+  static func collapse(_ events: [CalendarEvent], counts: (CalendarEvent) -> Bool)
+    -> [EventCopies]
+  {
+    var rows: [EventCopies] = []
+    var index: [Key: Int] = [:]
+    for event in events {
+      // An untitled event (`Busy`; empty or blank is nil) is often someone else's free/busy
+      // block: two at one time are two commitments (owner, 2026-11-28, PR #76 round 1).
+      guard let title = event.title else {
+        rows.append(EventCopies(event: event, copies: 1))
+        continue
+      }
+      let key = Key(title: title, start: event.start, end: event.end, isAllDay: event.isAllDay)
+      if let row = index[key] {
+        rows[row].copies += 1
+        if precedes(event, rows[row].event, counts) { rows[row].event = event }
+      } else {
+        index[key] = rows.count
+        rows.append(EventCopies(event: event, copies: 1))
+      }
+    }
+    return rows
+  }
+
+  private static func precedes(
+    _ a: CalendarEvent, _ b: CalendarEvent, _ counts: (CalendarEvent) -> Bool
+  ) -> Bool {
+    func rank(_ event: CalendarEvent) -> (Int, Int) {
+      (counts(event) ? 0 : 1, event.display == .normal ? 0 : 1)
+    }
+    if rank(a) != rank(b) { return rank(a) < rank(b) }
+    if a.calendarID.rawValue != b.calendarID.rawValue {
+      return a.calendarID.rawValue < b.calendarID.rawValue
+    }
+    return a.id < b.id
+  }
+}
+
 /// The Day rail with its oldest past rows folded into one row (U-1; owner, 2026-11-29 and
 /// 2026-11-30; `design/screens/today.md` § Day rail).
 public struct DayRailFold: Hashable, Sendable {
@@ -375,61 +430,6 @@ extension DayRail {
         load: load, allDay: allDay, above: kept(above, goneAbove), marks: shown,
         below: kept(below, goneBelow), copies: copies),
       folded: count, notDone: notDone, start: start)
-  }
-}
-
-/// Events with the same title, start, end and all-day flag, whatever their calendar, are one
-/// row (owner, 2026-11-27): an account that copies one meeting into a calendar three times shows
-/// it once. An untitled event never collapses (owner, 2026-11-28). EventKit gives events in no set order, so the copy that stands for the others is
-/// chosen, not found first: one that counts as busy, then one drawn normal, then by calendar
-/// and event id. The busy union still takes every copy.
-private struct EventCopies {
-  var event: CalendarEvent
-  var copies: Int
-
-  private struct Key: Hashable {
-    let title: String
-    let start: Date
-    let end: Date
-    let isAllDay: Bool
-  }
-
-  /// `counts`: the event takes busy time (its own rule and its calendar's).
-  static func collapse(_ events: [CalendarEvent], counts: (CalendarEvent) -> Bool)
-    -> [EventCopies]
-  {
-    var rows: [EventCopies] = []
-    var index: [Key: Int] = [:]
-    for event in events {
-      // An untitled event (`Busy`; empty or blank is nil) is often someone else's free/busy
-      // block: two at one time are two commitments (owner, 2026-11-28, PR #76 round 1).
-      guard let title = event.title else {
-        rows.append(EventCopies(event: event, copies: 1))
-        continue
-      }
-      let key = Key(title: title, start: event.start, end: event.end, isAllDay: event.isAllDay)
-      if let row = index[key] {
-        rows[row].copies += 1
-        if precedes(event, rows[row].event, counts) { rows[row].event = event }
-      } else {
-        index[key] = rows.count
-        rows.append(EventCopies(event: event, copies: 1))
-      }
-    }
-    return rows
-  }
-
-  private static func precedes(
-    _ a: CalendarEvent, _ b: CalendarEvent, _ counts: (CalendarEvent) -> Bool
-  ) -> Bool {
-    func rank(_ event: CalendarEvent) -> (Int, Int) {
-      (counts(event) ? 0 : 1, event.display == .normal ? 0 : 1)
-    }
-    if rank(a) != rank(b) { return rank(a) < rank(b) }
-    if a.calendarID.rawValue != b.calendarID.rawValue {
-      return a.calendarID.rawValue < b.calendarID.rawValue
-    }
-    return a.id < b.id
   }
 }
 

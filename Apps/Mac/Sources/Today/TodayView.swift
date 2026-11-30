@@ -349,7 +349,7 @@ struct TodayView<Notice: View>: View {
   }
 
   private func reveal(_ id: TaskItemID) {
-    guard let (select, opens) = screen.reveal(id) else { return }
+    guard let (row, opens) = screen.reveal(id) else { return }
     for opening in opens {
       switch opening {
       case .disclosure(.fromEarlier): fromEarlierExpanded = true
@@ -358,7 +358,7 @@ struct TodayView<Notice: View>: View {
       case .group(let head): expanded(head).wrappedValue = true
       }
     }
-    selection = select
+    selection = row
   }
 
   /// `Thursday 1 October · Week 40 · 23 open · 6 done · ≈ 11 h 15 min est.`; the estimate is

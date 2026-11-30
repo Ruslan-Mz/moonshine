@@ -140,6 +140,13 @@ public struct TaskAncestry: Sendable {
     return chain
   }
 
+  /// The titles of a task's groups, outermost first: the trace's `Outer › Group` steps. Empty
+  /// for a task outside the store.
+  public func groupPath(of id: TaskItemID) -> [String] {
+    guard let task = byID[id] else { return [] }
+    return ancestors(of: task).reversed().map(\.title)
+  }
+
   /// One list of Today (a line section, From earlier, Life ops) as entries: the children of one
   /// group, two or more in this list with the same line and trace target, become one group entry
   /// at the first child's place; the group's own item in this list is left out (the group row

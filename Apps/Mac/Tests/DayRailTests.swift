@@ -138,7 +138,7 @@ extension DayRailInput {
   @MainActor @Test func aRailClickFindsTheRowAndItsDisclosure() async throws {
     let screen = TodayScreen(try await demoOverview())
     let section = try #require(screen.sections.first?.rows.first)
-    #expect(screen.reveal(section.id)?.select == .task(section.id))
+    #expect(screen.reveal(section.id)?.row == .task(section.id))
     #expect(screen.reveal(section.id)?.opens == [])
     let lifeOps = try #require(screen.lifeOps.first)
     #expect(screen.reveal(lifeOps.id)?.opens == [.disclosure(.lifeOps)])

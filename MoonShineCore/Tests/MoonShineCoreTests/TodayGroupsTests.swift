@@ -78,6 +78,10 @@ import Testing
       ])
     #expect(ancestry.ancestors(of: child).map(\.title) == ["Group A", "Outer"])
     #expect(ancestry.ancestors(of: outer).isEmpty)
+    #expect(ancestry.groupPath(of: child.id) == ["Outer", "Group A"])
+    #expect(ancestry.groupPath(of: group.id) == ["Outer"])
+    #expect(ancestry.groupPath(of: outer.id).isEmpty)
+    #expect(ancestry.groupPath(of: TaskItemID.generate()).isEmpty)
   }
 
   /// From earlier mixes lines: children group only when they share line and target.

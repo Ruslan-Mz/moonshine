@@ -249,7 +249,7 @@ struct TodayScreen: Equatable {
   /// A rail mark's row in the table, and what opens on the way to it: the disclosure that holds
   /// it, then its action group. A group's own task selects the group row, which stands for it.
   /// Nil for a task the table does not list (an anchor shown only in the strip).
-  func reveal(_ id: TaskItemID) -> (select: TodayTableRow.ID, opens: [Opening])? {
+  func reveal(_ id: TaskItemID) -> (row: TodayTableRow.ID, opens: [Opening])? {
     let plain = top.map(Entry.row) + sections.flatMap(\.entries) + doneVisible.map(Entry.row)
     let lists: [(entries: [Entry], disclosure: Disclosure?)] = [
       (plain, nil), (fromEarlierEntries, .fromEarlier), (lifeOpsEntries, .lifeOps),
@@ -293,12 +293,10 @@ struct TodayScreen: Equatable {
         return item.trace.lineEntity.map { (item.task.id, .named($0.name)) }
       }, uniquingKeysWith: { first, _ in first })
     let ancestry = TaskAncestry(tasks: overview.workspace.tasks)
-    /// Outermost first.
-    let groupTitles = { (task: TaskItem) in ancestry.ancestors(of: task).reversed().map(\.title) }
     let row = { (item: TodayItem) in
       Self.row(
-        item, trace: Self.trace(item.trace, groups: groupTitles(item.task)), day: today.day,
-        defaultTimes: defaultTimes)
+        item, trace: Self.trace(item.trace, groups: ancestry.groupPath(of: item.trace.taskID)),
+        day: today.day, defaultTimes: defaultTimes)
     }
     let entries = { (list: [TodayItem]) -> [Entry] in
       ancestry.entries(list, today: today).map { entry in
@@ -314,7 +312,8 @@ struct TodayScreen: Equatable {
           return .group(
             ActionGroup(
               id: GroupID(head: group.head.id, first: first.task.id), title: group.head.title,
-              trace: Self.trace(first.trace, groups: groupTitles(group.head)), done: group.done,
+              trace: Self.trace(first.trace, groups: ancestry.groupPath(of: group.head.id)),
+              done: group.done,
               total: group.total, children: children,
               estimateMinutes: Self.estimateSum(children.map(\.estimateMinutes))))
         }
