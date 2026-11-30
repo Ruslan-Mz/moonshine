@@ -840,3 +840,115 @@ extension RigaDay {
         == ["gap 08:00–22:00 @0 h18", "height 22"])
   }
 }
+
+/// The Day rail's fold of past rows (U-1; owner, 2026-11-29 and 2026-11-30). Invented days in
+/// Europe/Riga with no default times.
+@Suite struct DayRailFoldTests {
+  typealias R = RigaDay
+  typealias T = DayTimelineTests
+
+  static func at(_ times: [(Int, Int)], status: TaskItemStatus = .available) -> [TaskItem] {
+    times.map { R.task(R.at($0.0, $0.1), estimate: nil, status: status) }
+  }
+
+  /// The critic's scenario: window 08:00–22:00, now 15:00, eight past rows.
+  static let eight = at([(8, 30), (9, 0), (9, 30), (10, 0), (11, 0), (12, 0), (13, 0), (14, 0)])
+
+  @Test func theLastSixPastRowsStayAndTheOlderFold() {
+    let rail = T.rail(tasks: Self.eight)
+    let fold = rail.folding(before: R.at(15))
+    #expect(fold.folded == 2)
+    #expect(fold.notDone == 2)
+    #expect(fold.rail.marks.map { T.hhmm($0.start, R.calendar) }.first == "09:30")
+    #expect(fold.rail.marks.count == 6)
+    #expect(fold.start == R.at(9, 30))
+    #expect(fold.rail.load == rail.load)
+    #expect(fold.rail.allDay == rail.allDay)
+    #expect(fold.rail.copies == rail.copies)
+  }
+
+  /// The timeline starts at the first row still shown: no gap stands for the folded rows
+  /// (owner, 2026-11-30).
+  @Test func theFoldedTimelineStartsAtTheFirstShownRow() {
+    let fold = T.rail(tasks: Self.eight).folding(before: R.at(15))
+    let timeline = DayTimeline.layout(fold.rail, now: R.at(15), from: fold.start)
+    #expect(
+      T.describe(timeline) == [
+        "row 09:30 @0 h22", "row 10:00 @24 h22", "row 11:00 @54 h22", "row 12:00 @84 h22",
+        "row 13:00 @114 h22", "row 14:00 @144 h22", "gap 14:00–22:00 @172 h40",
+        "height 216 nostartedge", "now gap 192.8",
+      ])
+    #expect(timeline.gaps.map(\.from) == [R.at(14)])
+    // Without the fold (Show all) the whole timeline returns as before.
+    let whole = DayTimeline.layout(T.rail(tasks: Self.eight), now: R.at(15))
+    #expect(T.describe(whole).first == "row 08:30 @15 h22")
+  }
+
+  @Test func sixOrFewerPastRowsFoldNothing() {
+    let rail = T.rail(tasks: Array(Self.eight.suffix(6)))
+    let fold = rail.folding(before: R.at(15))
+    #expect(fold.folded == 0 && fold.notDone == 0 && fold.start == nil)
+    #expect(fold.rail == rail)
+  }
+
+  /// A span still running at now and an instant at now are not past.
+  @Test func onlyRowsOverBeforeNowArePast() {
+    let running = R.event(R.at(14, 30), R.at(16))
+    let atNow = R.task(R.at(15), estimate: nil)
+    let rail = T.rail([running], tasks: Self.eight + [atNow])
+    let fold = rail.folding(before: R.at(15))
+    #expect(fold.folded == 2)
+    #expect(fold.rail.marks.count == 8)
+  }
+
+  /// Events and tasks, done and open, count alike; the fold says how many are not done (owner,
+  /// 2026-11-30: `6 earlier · 3 not done`).
+  @Test func eventsAndDoneTasksFoldAndOnlyOpenTasksCountAsNotDone() {
+    let events = [R.event(R.at(8), R.at(8, 20)), R.event(R.at(8, 30), R.at(8, 40))]
+    let done = Self.at([(9, 0)], status: .completed)
+    let open = Self.at([(9, 10), (9, 20), (9, 30)])
+    let later = Self.at([(10, 0), (11, 0), (12, 0), (13, 0), (14, 0), (15, 0)])
+    let fold = T.rail(events, tasks: done + open + later).folding(before: R.at(16))
+    #expect(fold.folded == 6)
+    #expect(fold.notDone == 3)
+    #expect(fold.start == R.at(10))
+  }
+
+  /// A past row pinned above the window is the oldest and folds first; with no timeline row
+  /// folded, the timeline keeps the window's start.
+  @Test func aPastRowAboveTheWindowFoldsFirst() {
+    let early = R.task(R.at(6, 45), estimate: 15)
+    let rail = T.rail(tasks: [early] + Array(Self.eight.suffix(6)))
+    #expect(rail.above.count == 1)
+    let fold = rail.folding(before: R.at(15))
+    #expect(fold.folded == 1)
+    #expect(fold.rail.above.isEmpty)
+    #expect(fold.rail.marks == rail.marks)
+    #expect(fold.start == nil)
+  }
+
+  /// `not done` counts open tasks, not rows: a task with a planned and a due row is one (PR #84
+  /// round 1).
+  @Test func aTaskWithTwoFoldedRowsIsOneNotDone() {
+    let both = R.task(R.at(8, 30), estimate: nil, due: R.at(8, 45))
+    let fold = T.rail(tasks: [both] + Array(Self.eight.suffix(6))).folding(before: R.at(15))
+    #expect(fold.folded == 2)
+    #expect(fold.notDone == 1)
+  }
+
+  /// With every past row folded and the next row after now, the timeline starts at now, so the
+  /// free stretch up to that row is drawn (PR #84 round 1).
+  @Test func theFoldedTimelineNeverStartsAfterNow() {
+    let fold = T.rail(tasks: Self.eight + Self.at([(17, 0)])).folding(before: R.at(15), keep: 0)
+    #expect(fold.start == R.at(15))
+  }
+
+  @Test func keepOfZeroOrLessFoldsEveryPastRow() {
+    let rail = T.rail(tasks: Self.eight)
+    #expect(rail.folding(before: R.at(15), keep: 0).folded == 8)
+    #expect(rail.folding(before: R.at(15), keep: -3).folded == 8)
+    // No row left on the timeline: it starts at now, never with a gap for the folded rows.
+    #expect(rail.folding(before: R.at(15), keep: 0).start == R.at(15))
+    #expect(rail.folding(before: R.at(15), keep: .max).folded == 0)
+  }
+}

@@ -314,6 +314,7 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 **Timer, the rest**
 
 - [ ] **TM4 — Today: the Tracked lane and Today so far** (plain; `DayBalance`, its "since" from the day's wake boundary; ~400).
+  - The fold rule for the Tracked lane is TM4's to decide (owner, 2026-11-30, U-1): U-1 folds the Plan rail's past rows beyond the last 6, and `DayRail.folding` returns a whole rail, so the Tracked lane's fold is left open.
 - [ ] **TM5 — Time view: Day with editing** (~500). `EditTimeEntry`, `SplitTimeEntry`, `DeleteTimeEntry` and the overlap choice; the commands are risky, the view is plain.
   - Restore by id (owner, 2026-11-29, LT2a planning): an undo of a removal brings back the same row, through one more `TimeChange` field and no migration. It comes with its first command, `DeleteTimeEntry` or a later undo; then `idTaken` on a removed row's id changes.
 - [ ] **TM6 — Settings → Time, Life ops categories, and the budget-note keys** `portion_h_day`, `break_after_min`, `check_after_h` (vault contract §1; ~350; risky for the keys).
