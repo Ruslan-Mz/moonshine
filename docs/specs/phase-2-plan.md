@@ -285,23 +285,26 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 
 **Workbook**
 
-- [ ] **X1 — Workbook reader** (risky: parses outside data; ~305, two PRs). New target `ExcelAdapter` on CoreXLSX (pre-approved, rule 7), with ZIPFoundation as a direct dependency for a bounded pre-read (question 14). X1a builds the shared file guard, `InputGuards`, which H1 reuses (owner's order of 2026-11-28).
+- [x] **X1 — Workbook reader** (risky: parses outside data; ~305, two PRs; re-sized at their planning to X1a ~400 and X1b ~555. The group table above keeps the spec's raw estimates). New target `ExcelAdapter` on CoreXLSX (pre-approved, rule 7), with ZIPFoundation as a direct dependency for a bounded pre-read (question 14). X1a builds the shared file guard, `InputGuards`, which H1 reuses (owner's order of 2026-11-28).
   - [x] **X1a — Guards, the sheet list and the live check** (~139 × 1.49 ≈ 207; planned at ~400 × 1.37 ≈ 548, with the file guard moved from H1 and the pre-read's checks).
     - `InputGuards` with `BoundedFile` only: one read-only open that refuses a link at the file itself (`O_NOFOLLOW`; a link in a parent folder is followed), a cap on the bytes read, `fileMissing`, `fileUnreadable`, `fileTooLarge`.
     - The bounded pre-read of the bytes CoreXLSX then parses: entries, paths and real decompressed bytes counted, the CRC compared, every entry scanned for a DTD; only plain UTF-8 XML parts may reach CoreXLSX.
     - The sheet list: month sheets by a strict `YYYY-MM`, near-month names and other sheets counted apart; errors by stage, kinds only.
     - The live check moves here from X1b (owner, 2026-11-29): `moonshine-import workbook-sheets <file>` prints counts and error kinds only, to the owner's own terminal only, like `vault --paths`; the owner runs it once.
     - The formula-cell amendment of `docs/discovery/excel-contract.md` (2026-11-29), which X1b implements.
-  - [ ] **X1b — The grid and layouts** (~166 × 1.49 ≈ 247). With it, `docs/discovery/excel-contract.md` gains "Reader limits" (question 21).
-    - The formula-cell rule, with the `derivedCells` count, which joins X1a's live check.
-    - CoreXLSX traps on an empty relationship path and on a repeated sheet `r:id` (`parseDocumentRelationships`, `parseWorksheetPathsAndNames`): X1b resolves sheet paths after checking both, and opens only parts the pre-read found parseable.
+  - [x] **X1b — The grid and layouts** (~166 × 1.49 ≈ 247; re-sized at X1b's planning to ~555 × 1.45 ≈ 805: the formula's type and share id read by X1b's own pass, per-sheet results, and the workbook part's relationships read by that pass too, owner 2026-11-30). With it, `docs/discovery/excel-contract.md` gains "Reader limits" (question 21).
+    - The formula-cell rule, with the `derivedCells` count, which joins X1a's live check. Array formulas follow their text (owner, 2026-11-30; the contract's amendment of that day).
+    - CoreXLSX traps on an empty relationship path and on a repeated sheet `r:id` (`parseDocumentRelationships`, `parseWorksheetPathsAndNames`): X1b never calls either; it checks the sheets' `r:id` unique, and opens only parts the pre-read found parseable.
+    - The worksheets and the workbook part's relationships are read by X1b's own streaming pass, CoreXLSX keeps the rest (owner, 2026-11-30): a relationship of a type CoreXLSX does not know is counted, never a failure.
+    - A month sheet that cannot be read (its part, its cells, no layout, or a layout that disagrees with its month) is that sheet's problem; the other sheets are read. Two month sheets on one part fail the whole read.
+    - The live check's grid line, counts only: layouts, sheets not read by kind, other relationships as known and unknown, and over rows whose label starts with a space (the contract's item rule until X3's row kinds) derived cells, resolved followers, fallbacks, and cells that are not whole numbers, have no cached value or hold another value (owner, 2026-11-30: rounding is decided after the live run).
 - [ ] **X3 — Workbook rows: the mapping file, row kinds and the port** (risky: parses outside data; ~200 × 1.49 ≈ 298).
   - The `TimeSource` port and its typed read (`WorkbookSnapshot`, moved from X2).
   - The mapping file (bounded YAML; versions by first month; a label, optionally within a section and a group, to a line key, Life ops with an optional category, or `ignore`). It can start from the owner's summary sheets, which already pair each group with a budget line: the owner copies that pairing into the mapping file. No workbook data enters the repository (owner, 2026-11-28).
   - Row kinds by label; minute cells through X2's `TimeEntry` checks (`TimeEntry.validated`, with the cell's `SourceKey`). Two cells that give one key are the reader's problem.
   - Context and indicator rows are recognised and ignored (owner, 2026-11-04). Ignoring them does not make the month partial, and a recognised row that is not imported does not count as skipped under the retention rule. `docs/discovery/excel-contract.md` says so from this spec's PR.
   - `unmapped` entries (question 15); `moonshine-import workbook <file> <mapping>`.
-- [ ] **X4 — The workbook in the store and the import** (risky: changes what is stored; ~150 × 1.49 ≈ 224).
+- [ ] **X4 — The workbook in the store and the import** (risky: changes what is stored; ~150 × 1.49 ≈ 224). Live check: two months as arguments (owner, 2026-11-30, PR #85 round 1), for the workbook acceptance (§ Acceptance).
   - Replacing `excel` entries by key, in LT2a's table, under the retention rule.
   - `ImportService` reads again when the workbook or the mapping file changed; the cache is keyed on both (modification time and size of each). The trigger state is recorded only after a successful read, so a read that fails mid-save is retried.
   - Paths from the data folder (S4-4c).
@@ -401,7 +404,7 @@ Next if the timebox review needs more: 3. Q (300), then PL (350), to after the p
   - wake and bed match his phone's sleep view for those days;
   - a second import writes no `changes` row.
 - **The workbook:**
-  - for two months the owner picks, each line's monthly total equals his workbook's own sum for the mapped labels, less the derived cells the live check counts (owner, 2026-11-29, PR #81 round 1; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29);
+  - for two months the owner picks, each line's monthly total equals his workbook's own sum for the mapped labels, less the derived cells of that month's item rows (owner, 2026-11-29, PR #81 round 1; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29). Checked after X4 (owner, 2026-11-30, PR #85 round 1): X4's live check takes the two months as arguments the owner types, and prints for each its line totals and the derived cells in its item rows, counts only, so it names no month the owner did not type. X1b's grid line stays one count over all month sheets; when it is 0, the derived part of this check is void;
   - a second import changes nothing;
   - a month that fails keeps its entries.
 - **Plans and forecast:** ADR-0006 § Confirmation.
@@ -485,7 +488,7 @@ All decided on 2026-11-01 as proposed, except as § Decided says.
 18. **Derived time from action groups** — proposed: a group's estimate counts only when no descendant has one.
 19. **Values only the model reads** — proposed: a fixed word table in code; any other model-read value is shown as such.
 20. **Code and model disagree on a value** — proposed: blocking; the owner picks.
-21. **The workbook contract** — proposed: amend it in X1b (reader limits; layout checked against the sheet's month). Its row kinds were amended with this spec's PR (owner, 2026-11-04; X3).
+21. **The workbook contract** — proposed: amend it in X1b (reader limits; layout checked against the sheet's month). Its row kinds were amended with this spec's PR (owner, 2026-11-04; X3). Settled by X1b: `docs/discovery/excel-contract.md` § Reader limits.
 22. **Starting before the spec and the gate** — proposed: no; this spec merges first, and the gate holds. X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) was in review, and the second checkout was free. Phase 2 slices run beside the week of use.
 23. **A dictation after midnight about the evening, without "yesterday"** — proposed: today's date, blocked by `endsAfterNow`.
 24. **P2-RV** — proposed: the routine views right after P2-R2, so the routine is visible early; P2-RC (charts) as cut candidate 1.

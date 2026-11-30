@@ -74,14 +74,17 @@ public struct WorkbookSheetList: Equatable, Sendable {
   }
 }
 
-/// The sheet list of an `.xlsx` workbook (X1a). The grid and its layouts are X1b.
+/// The sheet list of an `.xlsx` workbook (X1a) and its month sheets' grids (X1b).
 public enum WorkbookReader {
   public static func sheetList(
     file: URL, limits: WorkbookLimits = WorkbookLimits()
   ) throws(WorkbookReadError) -> WorkbookSheetList {
-    let data: Data
+    try sheetList(data: try bounded(file, limits: limits), limits: limits)
+  }
+
+  static func bounded(_ file: URL, limits: WorkbookLimits) throws(WorkbookReadError) -> Data {
     do {
-      data = try BoundedFile.read(file, maxBytes: limits.maxFileBytes)
+      return try BoundedFile.read(file, maxBytes: limits.maxFileBytes)
     } catch {
       switch error {
       case .fileMissing: throw .fileMissing
@@ -89,14 +92,22 @@ public enum WorkbookReader {
       case .fileTooLarge: throw .fileTooLarge
       }
     }
-    return try sheetList(data: data, limits: limits)
   }
 
-  /// CoreXLSX is called only for the package relationships and the workbook part, never for
-  /// its relationship helpers, which trap on an empty path or a repeated sheet id.
-  static func sheetList(
-    data: Data, limits: WorkbookLimits
-  ) throws(WorkbookReadError) -> WorkbookSheetList {
+  /// The archive checked and the workbook part parsed.
+  struct Opened {
+    let checked: WorkbookArchive.Checked
+    let file: XLSXFile
+    /// The workbook part's entry path.
+    let document: String
+    let workbook: Workbook
+  }
+
+  /// CoreXLSX is called only for the package relationships, the workbook part and the shared
+  /// strings, never for its relationship helpers, which trap on an empty path or a repeated
+  /// sheet id.
+  static func openWorkbook(_ data: Data, limits: WorkbookLimits) throws(WorkbookReadError) -> Opened
+  {
     let checked = try WorkbookArchive.check(data, limits: limits)
     try requireParseable(relationshipsPath, checked, missing: .packageRelationships)
     let file: XLSXFile
@@ -112,7 +123,8 @@ public enum WorkbookReader {
       throw .packageRelationships
     }
     guard documents.count == 1 else { throw .documentCount }
-    try requireParseable(entryPath(documents[0]), checked, missing: .workbookPart)
+    let document = entryPath(documents[0])
+    try requireParseable(document, checked, missing: .workbookPart)
     let workbooks: [Workbook]
     do {
       workbooks = try file.parseWorkbooks()
@@ -120,7 +132,19 @@ public enum WorkbookReader {
       throw .workbookPart
     }
     guard workbooks.count == 1 else { throw .documentCount }
-    let sheets = workbooks[0].sheets.items
+    return Opened(checked: checked, file: file, document: document, workbook: workbooks[0])
+  }
+
+  static func sheetList(
+    data: Data, limits: WorkbookLimits
+  ) throws(WorkbookReadError) -> WorkbookSheetList {
+    try sheetList(try openWorkbook(data, limits: limits), fileBytes: data.count, limits: limits)
+  }
+
+  static func sheetList(
+    _ opened: Opened, fileBytes: Int, limits: WorkbookLimits
+  ) throws(WorkbookReadError) -> WorkbookSheetList {
+    let sheets = opened.workbook.sheets.items
     guard sheets.count <= limits.maxSheets else { throw .tooManySheets }
     var months = Set<SheetMonth>()
     var near = 0
@@ -136,7 +160,108 @@ public enum WorkbookReader {
     }
     return WorkbookSheetList(
       months: months.sorted(), nearMonthSheets: near, otherSheets: other,
-      entries: checked.entries, fileBytes: data.count)
+      entries: opened.checked.entries, fileBytes: fileBytes)
+  }
+
+  /// The month sheets' grids (X1b), from one bounded read.
+  public static func grid(
+    file: URL, limits: WorkbookLimits = WorkbookLimits()
+  ) throws(WorkbookReadError) -> WorkbookGrid {
+    try grid(data: try bounded(file, limits: limits), limits: limits)
+  }
+
+  /// The workbook part's relationships are read by X1b's own pass, so a type CoreXLSX does not
+  /// know is counted, never a failure (owner, 2026-11-30). A sheet that is not a month is never
+  /// opened.
+  static func grid(data: Data, limits: WorkbookLimits) throws(WorkbookReadError) -> WorkbookGrid {
+    let opened = try openWorkbook(data, limits: limits)
+    let list = try sheetList(opened, fileBytes: data.count, limits: limits)
+    let path = relationshipsPath(of: opened.document)
+    try requireParseable(path, opened.checked, missing: .workbookRelationships)
+    guard
+      let relationships = PartRelationship.read(
+        try WorkbookArchive.part(path, in: data, limits: limits))
+    else { throw .workbookRelationships }
+    let sheets = opened.workbook.sheets.items
+    guard Set(sheets.map(\.relationship)).count == sheets.count else {
+      throw .duplicateSheetRelationship
+    }
+    let others = relationships.values.filter { $0.type != worksheetType }
+    let known = others.filter { Relationship.SchemaType(rawValue: $0.type) != nil }.count
+    let strings = try sharedStrings(relationships, opened)
+    var parts: [(month: SheetMonth, path: String?)] = []
+    for sheet in sheets {
+      guard let name = sheet.name, let month = SheetMonth(sheetName: name) else { continue }
+      let target = relationships[sheet.relationship].flatMap {
+        $0.type == worksheetType && !$0.external ? resolve($0.target, from: opened.document) : nil
+      }
+      parts.append((month, target))
+    }
+    // Two months on one part would each take its cells.
+    let paths = parts.compactMap(\.path)
+    guard Set(paths).count == paths.count else { throw .duplicateSheetRelationship }
+    var months: [MonthSheet] = []
+    for part in parts.sorted(by: { $0.month < $1.month }) {
+      let read = try monthSheet(part.path, part.month, data, opened.checked, strings, limits)
+      months.append(MonthSheet(month: part.month, read: read))
+    }
+    return WorkbookGrid(
+      sheetList: list, sheets: months, knownOtherRelationships: known,
+      unknownRelationships: others.count - known)
+  }
+
+  static func monthSheet(
+    _ path: String?, _ month: SheetMonth, _ data: Data, _ checked: WorkbookArchive.Checked,
+    _ strings: [String]?, _ limits: WorkbookLimits
+  ) throws(WorkbookReadError) -> Result<SheetGrid, SheetProblem> {
+    guard let path, checked.files.contains(path) else { return .failure(.worksheetMissing) }
+    guard checked.parseable.contains(path) else { return .failure(.worksheetNotAllowed) }
+    guard let cells = WorksheetCells.read(try WorkbookArchive.part(path, in: data, limits: limits))
+    else { return .failure(.worksheetMalformed) }
+    return SheetRead.grid(cells, month: month, strings: strings, limits: limits)
+  }
+
+  /// The table named by the workbook's one `sharedStrings` relationship, which must be the part
+  /// `parseSharedStrings()` opens; nil when there is no such relationship.
+  static func sharedStrings(
+    _ relationships: [String: PartRelationship], _ opened: Opened
+  ) throws(WorkbookReadError) -> [String]? {
+    let named = relationships.values.filter {
+      $0.type == Relationship.SchemaType.sharedStrings.rawValue
+    }
+    guard let only = named.first else { return nil }
+    guard named.count == 1, !only.external,
+      resolve(only.target, from: opened.document) == sharedStringsPath
+    else { throw .sharedStrings }
+    try requireParseable(sharedStringsPath, opened.checked, missing: .sharedStrings)
+    let table: SharedStrings?
+    do {
+      table = try opened.file.parseSharedStrings()
+    } catch {
+      throw .sharedStrings
+    }
+    guard let table else { throw .sharedStrings }
+    // CoreXLSX's item has no phonetic runs, so their text never joins a label.
+    return table.items.map { $0.text ?? $0.richText.compactMap(\.text).joined() }
+  }
+
+  static let worksheetType = Relationship.SchemaType.worksheet.rawValue
+  static let sharedStringsPath = "xl/sharedStrings.xml"
+
+  /// `xl/workbook.xml` → `xl/_rels/workbook.xml.rels`.
+  static func relationshipsPath(of part: String) -> String {
+    let components = part.split(separator: "/", omittingEmptySubsequences: false)
+    let folder = components.dropLast().joined(separator: "/")
+    return (folder.isEmpty ? "" : folder + "/") + "_rels/" + (components.last ?? "") + ".rels"
+  }
+
+  /// The entry a relationship's target names, as CoreXLSX's `Relationship.path(from:)` resolves
+  /// it: a rooted target from the archive's root, any other from the source part's folder. `..`
+  /// is not resolved, and the pre-read refused every entry that holds it.
+  static func resolve(_ target: String, from source: String) -> String {
+    if target.hasPrefix("/") { return entryPath(target) }
+    let folder = source.split(separator: "/", omittingEmptySubsequences: false).dropLast()
+    return folder.isEmpty ? target : folder.joined(separator: "/") + "/" + target
   }
 
   static let relationshipsPath = "_rels/.rels"

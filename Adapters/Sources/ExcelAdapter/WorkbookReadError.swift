@@ -15,7 +15,7 @@ public enum WorkbookReadError: String, Error, Equatable, Sendable, CaseIterable 
   case archiveTooLarge
   /// A checksum or inflate error.
   case corruptEntry
-  /// A part CoreXLSX would parse that is not plain UTF-8 XML without a DTD, or too large.
+  /// A part a parser would read that is not plain UTF-8 XML without a DTD, or too large.
   case xmlNotAllowed
   // The workbook, by stage.
   /// `_rels/.rels` is missing or does not decode (an unknown relationship type included).
@@ -27,4 +27,11 @@ public enum WorkbookReadError: String, Error, Equatable, Sendable, CaseIterable 
   // The sheet list.
   case tooManySheets
   case duplicateMonth
+  // The grid (X1b).
+  /// The workbook part's relationships are missing, do not decode, or repeat an `Id`.
+  case workbookRelationships
+  /// Two sheets with one `r:id`, or two month sheets on one part.
+  case duplicateSheetRelationship
+  /// The shared-strings table is not the one part CoreXLSX reads, or does not decode.
+  case sharedStrings
 }
