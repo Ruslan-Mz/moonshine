@@ -177,6 +177,8 @@ Both stay. The unit of comparison is **(day, line)**.
 
 **Amendment (2026-11-29, owner; spec slice X2).** Unmapped minutes (a workbook label or a Health workout that no mapping names) are never reconciled: they belong to no line, so § Two sources does not pair them, and each side counts on its own. An entry MoonShine captures with a Life ops subject carries its category; workbook minutes may be uncategorised. A Life ops task gives no derived time: Life ops has no budget, calibration is per line, and an estimate cannot know its category (PR #80 round 1).
 
+**Amendment (2026-11-29, owner; spec slice LT2a).** A day boundary also keeps the time zone it was captured in and a source key (Health's, from slice H), as the spec and `docs/ARCHITECTURE.md` list them. The store keeps the day as its writer set it: the instant's day, or for a bed the day before (past a day the zone skipped, the day before that one).
+
 ### Consequences
 
 - Good — exact hours with one action; the forecast gets actual against estimate per task and per line.

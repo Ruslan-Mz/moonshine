@@ -288,6 +288,15 @@ private struct NotLoaded: Error {}
     func lastImportAttempt() async throws -> ImportRun? { throw Unreadable() }
     func workspace() async throws -> Workspace { try await inner.workspace() }
     func stored() async throws -> StoredWorkspace { try await inner.stored() }
+    func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
+      try await inner.timeEntries(in: days)
+    }
+    func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
+      try await inner.dayBoundaries(in: days)
+    }
+    func apply(_ change: TimeChange, at now: Date) async throws {
+      try await inner.apply(change, at: now)
+    }
   }
 
   @MainActor @Test func aStoreThatCannotReadItsImportsStillShowsToday() async throws {

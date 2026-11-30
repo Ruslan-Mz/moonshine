@@ -1,0 +1,284 @@
+import Foundation
+import GRDB
+import MoonShineCore
+
+/// Rows of `time_entry` and `day_boundary` (spec LT2a). They are written through these records
+/// and read column by column, never through `Decodable`: SQLite keeps `'abc'` in an INTEGER
+/// column, and one such row must not fail the read of a month. Every row read goes through the
+/// value's validating constructor; one that does not pass is an `UnreadableRow`.
+enum TimeRecords {
+  static let entries = "time_entry"
+  static let boundaries = "day_boundary"
+
+  /// Live rows of `days`, in the port's order.
+  static func rows<Value>(
+    _ db: Database, _ table: String, in days: ClosedRange<LocalDay>,
+    value: (Columns) throws(TimeRowProblem) -> Value
+  ) throws -> TimeRows<Value> {
+    let cursor = try Row.fetchCursor(
+      db,
+      sql: """
+        SELECT * FROM \(table) WHERE removed_at IS NULL AND day BETWEEN ? AND ?
+        ORDER BY day, recorded_at, seq
+        """,
+      arguments: [days.lowerBound.description, days.upperBound.description])
+    var rows: [StoredRow<Value>] = []
+    var problems: [UnreadableRow<Value>] = []
+    while let row = try cursor.next() {
+      let columns = Columns(row: row, table: table)
+      // The schema's check keeps every id a 16-byte blob; if it did not hold, the read throws
+      // naming the column, and never traps.
+      guard let uuid = UUID.fromDatabaseValue(row["id"]) else {
+        throw SQLiteStoreError.outOfRange(column: "\(table).id")
+      }
+      let id = EntityID<Value>(uuid: uuid)
+      do throws(TimeRowProblem) {
+        let recordedAt: Int64 = try columns.required("recorded_at")
+        rows.append(
+          StoredRow(id: id, value: try value(columns), recordedAt: Date(millis: recordedAt)))
+      } catch {
+        problems.append(UnreadableRow(id: id, day: try? columns.day(), problem: error))
+      }
+    }
+    return TimeRows(rows: rows, problems: problems)
+  }
+
+  static func entry(_ columns: Columns) throws(TimeRowProblem) -> TimeEntry {
+    let day = try columns.day()
+    let start: Int64? = try columns.optional("start_at")
+    let end: Int64? = try columns.optional("end_at")
+    let zone: String? = try columns.optional("time_zone")
+    let clock: ClockSpan?
+    switch (start, end, zone) {
+    case (nil, nil, nil): clock = nil
+    case (let start?, let end?, let zone?):
+      clock = ClockSpan(
+        start: Date(millis: start), end: Date(millis: end), timeZone: try columns.zone(zone))
+    default: throw .unreadable(column: columns.name("start_at"))
+    }
+    let line: UUID? = try columns.optional("line_id")
+    let category: String? = try columns.optional("life_category")
+    let subject: TimeSubject
+    switch (try columns.required("subject") as String, line, category) {
+    case ("line", let line?, nil): subject = .line(LineID(uuid: line))
+    case ("lifeOps", nil, let category):
+      subject = .lifeOps(category.map { LifeCategoryKey(rawValue: $0) })
+    case ("unmapped", nil, nil): subject = .unmapped
+    default: throw .unreadable(column: columns.name("subject"))
+    }
+    let source: TimeEntrySource = try columns.known("source")
+    let key = try columns.sourceKey()
+    let minutes: Int = try columns.required("minutes")
+    let project: UUID? = try columns.optional("project_id")
+    let task: UUID? = try columns.optional("task_id")
+    let edited: Bool = try columns.required("edited")
+    do {
+      return try TimeEntry.validated(
+        day: day, clock: clock, minutes: minutes, subject: subject,
+        project: project.map(ProjectID.init), task: task.map(TaskItemID.init), source: source,
+        sourceKey: key, edited: edited)
+    } catch {
+      throw .entry(error)
+    }
+  }
+
+  static func boundary(_ columns: Columns) throws(TimeRowProblem) -> DayBoundary {
+    let day = try columns.day()
+    let kind: DayBoundary.Kind = try columns.known("kind")
+    let at: Int64 = try columns.required("at")
+    let zone = try columns.zone(try columns.required("time_zone"))
+    let source: DayBoundary.Source = try columns.known("source")
+    let key = try columns.sourceKey()
+    do {
+      return try DayBoundary.validated(
+        kind: kind, at: Date(millis: at), timeZone: zone, day: day, source: source,
+        sourceKey: key)
+    } catch {
+      throw .boundary(error)
+    }
+  }
+
+  /// One row's columns; a problem names the column, never its value.
+  struct Columns {
+    let row: Row
+    let table: String
+
+    func name(_ column: String) -> String { "\(table).\(column)" }
+
+    func optional<Value: DatabaseValueConvertible>(_ column: String) throws(TimeRowProblem)
+      -> Value?
+    {
+      let stored: DatabaseValue = row[column]
+      if stored.isNull { return nil }
+      // Integers and booleans only from integer storage: GRDB would read REAL 45.9 as 45.
+      if Value.self == Int.self || Value.self == Int64.self || Value.self == Bool.self,
+        case .double = stored.storage
+      {
+        throw .unreadable(column: name(column))
+      }
+      guard let value = Value.fromDatabaseValue(stored) else {
+        throw .unreadable(column: name(column))
+      }
+      return value
+    }
+
+    func required<Value: DatabaseValueConvertible>(_ column: String) throws(TimeRowProblem)
+      -> Value
+    {
+      guard let value: Value = try optional(column) else {
+        throw .unreadable(column: name(column))
+      }
+      return value
+    }
+
+    func known<Value: RawRepresentable>(_ column: String) throws(TimeRowProblem) -> Value
+    where Value.RawValue == String {
+      guard let value = Value(rawValue: try required(column)) else {
+        throw .unreadable(column: name(column))
+      }
+      return value
+    }
+
+    func day() throws(TimeRowProblem) -> LocalDay {
+      guard let day = TimeRecords.day(try required("day")) else {
+        throw .unreadable(column: name("day"))
+      }
+      return day
+    }
+
+    func zone(_ identifier: String) throws(TimeRowProblem) -> TimeZone {
+      guard let zone = TimeZone(identifier: identifier) else {
+        throw .unreadable(column: name("time_zone"))
+      }
+      return zone
+    }
+
+    func sourceKey() throws(TimeRowProblem) -> SourceKey? {
+      guard let text: String = try optional("source_key") else { return nil }
+      guard let key = TimeRecords.sourceKey(text) else {
+        throw .unreadable(column: name("source_key"))
+      }
+      return key
+    }
+  }
+
+  /// `YYYY-MM-DD`, exactly as `LocalDay` prints it.
+  static func day(_ text: String) -> LocalDay? {
+    let parts = text.split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
+    guard parts.count == 3, let year = parts[0], let month = parts[1], let day = parts[2],
+      let local = LocalDay(year: year, month: month, day: day), local.description == text
+    else { return nil }
+    return local
+  }
+
+  /// A key as one canonical text: `["workbook","2031-03-04",section,group,item]`. Labels are
+  /// trimmed and in NFC from `SourceKey.workbook`, so keys Swift calls equal are byte-equal here,
+  /// as the unique index compares them.
+  static func text(_ key: SourceKey) -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .withoutEscapingSlashes
+    let parts: [String?] = [
+      key.kind.rawValue, key.day.description, key.section, key.group, key.item,
+    ]
+    // An array of strings and nulls always encodes; an empty text would read back as no key.
+    return (try? encoder.encode(parts)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+  }
+
+  /// Nil unless `text` is, byte for byte, the canonical text of a key. Bytes, since Swift's `==`
+  /// calls a decomposed text equal to its composed form, and the unique index does not.
+  static func sourceKey(_ text: String) -> SourceKey? {
+    guard let parts = try? JSONDecoder().decode([String?].self, from: Data(text.utf8)),
+      parts.count == 5, parts[0] == SourceKey.Kind.workbook.rawValue,
+      let day = parts[1].flatMap(day), let item = parts[4],
+      let key = SourceKey.workbook(day: day, section: parts[2], group: parts[3], item: item),
+      Self.text(key).utf8.elementsEqual(text.utf8)
+    else { return nil }
+    return key
+  }
+}
+
+/// A time value whose source key is unique among live rows.
+protocol TimeKeyed: Hashable, Sendable {
+  var sourceKey: SourceKey? { get }
+}
+
+extension TimeEntry: TimeKeyed {}
+extension DayBoundary: TimeKeyed {}
+
+struct TimeEntryRecord: Codable, PersistableRecord {
+  static let databaseTableName = TimeRecords.entries
+  static let databaseColumnEncodingStrategy = DatabaseColumnEncodingStrategy.convertToSnakeCase
+  struct Attrs: Codable {}
+  var id: UUID
+  var seq: Int64
+  var day: String
+  var startAt, endAt: Millis?
+  var timeZone: String?
+  var minutes: Int
+  var subject: String
+  var lineId: UUID?
+  var lifeCategory: String?
+  var projectId, taskId: UUID?
+  var source: String
+  var sourceKey: String?
+  var edited: Bool
+  var recordedAt: Millis
+  var removedAt: Millis?
+  var attrs = Attrs()
+
+  init(_ entry: Identified<TimeEntry>, seq: Int64, recordedAt: Millis) {
+    let value = entry.value
+    id = entry.id.uuid
+    self.seq = seq
+    day = value.day.description
+    startAt = value.clock?.start.millis
+    endAt = value.clock?.end.millis
+    timeZone = value.clock?.timeZone.identifier
+    minutes = value.minutes
+    switch value.subject {
+    case .line(let line):
+      subject = "line"
+      lineId = line.uuid
+    case .lifeOps(let category):
+      subject = "lifeOps"
+      lifeCategory = category?.rawValue
+    case .unmapped: subject = "unmapped"
+    }
+    projectId = value.project?.uuid
+    taskId = value.task?.uuid
+    source = value.source.rawValue
+    sourceKey = value.sourceKey.map(TimeRecords.text)
+    edited = value.edited
+    self.recordedAt = recordedAt
+  }
+}
+
+struct DayBoundaryRecord: Codable, PersistableRecord {
+  static let databaseTableName = TimeRecords.boundaries
+  static let databaseColumnEncodingStrategy = DatabaseColumnEncodingStrategy.convertToSnakeCase
+  struct Attrs: Codable {}
+  var id: UUID
+  var seq: Int64
+  var day: String
+  var kind: String
+  var at: Millis
+  var timeZone: String
+  var source: String
+  var sourceKey: String?
+  var recordedAt: Millis
+  var removedAt: Millis?
+  var attrs = Attrs()
+
+  init(_ boundary: Identified<DayBoundary>, seq: Int64, recordedAt: Millis) {
+    let value = boundary.value
+    id = boundary.id.uuid
+    self.seq = seq
+    day = value.day.description
+    kind = value.kind.rawValue
+    at = value.at.millis
+    timeZone = value.timeZone.identifier
+    source = value.source.rawValue
+    sourceKey = value.sourceKey.map(TimeRecords.text)
+    self.recordedAt = recordedAt
+  }
+}

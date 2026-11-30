@@ -181,11 +181,17 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 - [ ] **LT1 — Log by text: the reading, in Core** (risky: the assistant; ~315, two PRs). No model, no store, no UI.
   - [ ] **LT1a — The extraction, spans, readers and wall time** (~177 × 1.49 ≈ 264).
   - [ ] **LT1b — The chain, subjects and checks** (~138 × 1.49 ≈ 206).
-- [ ] **LT2 — Native time storage, the command bus and `LogEntries`** (risky: storage and a command; ~380, two PRs). It brings the `time_entry` table, split out of X4.
-  - [ ] **LT2a — `time_entry` and `day_boundary` in the store** (~170 × 1.49 ≈ 253).
-    - A numbered migration after phase 1's: `time_entry` (core columns, an indexed `source_key`, `attrs`; the `changes` log of ADR-0002) and `day_boundary` (wake or bed, instant, the stored day, source, `source_key`).
-    - `Store` methods for the entries and boundaries of a range, and one transaction that inserts or removes the rows of one command.
-    - Both stores, the contract suite.
+- [ ] **LT2 — Native time storage, the command bus and `LogEntries`** (risky: storage and a command; ~380 in this spec, two PRs; LT2a alone was planned at ~485 × 1.48 ≈ 718). It brings the `time_entry` table, split out of X4.
+  - [x] **LT2a — `time_entry` and `day_boundary` in the store** (~170 × 1.49 ≈ 253 in this spec; planned at ~485 × 1.48 ≈ 718, with the counted-problem read, the canonical key, the refusals and #80's three round-2 Lows).
+    - [x] A numbered migration after phase 1's (`v4`): `time_entry` (core columns, an indexed `source_key`, `attrs`; the `changes` log of ADR-0002) and `day_boundary` (wake or bed, instant, its time zone, the stored day, source, `source_key`). Both keep `recorded_at` (the change's time, which `DayBoundaries.resolve` needs for "confirmed most recently") and `seq` (the order written).
+    - [x] `Store` methods for the entries and boundaries of a range, and one transaction that inserts or removes the rows of one command (removals first, then inserts; refused as a whole).
+    - [x] Both stores, the contract suite.
+    - Decided at planning (owner, 2026-11-29):
+      - A row reads back only through `TimeEntry.validated` or `DayBoundary.validated`. One that does not pass is reported with its id and its problem's kind, never thrown and never left out, so a writer can remove it.
+      - `source_key` is unique among live rows, stored as one canonical text compared byte for byte, so one cell is one row whatever the labels' normal form.
+      - A removal is soft (`removed_at`) and ids are never used again.
+      - A boundary's stored day is the instant's day or, for a bed, the day before; the boundary-day function picks which.
+      - Removed rows stay only in the local store, like every other row, and never reach a log or the method log (CLAUDE.md rule 5).
   - [ ] **LT2b — `CommandBus`, activity log, `Capture`, `LogEntries`** (~210 × 1.49 ≈ 313).
     - The `CommandBus` in Core (ADR-0013: the id as idempotency key, origin, class, state, undo data) and the activity log table.
     - `Capture`: the text as dictated, stored on the Mac before any network call.
@@ -309,6 +315,7 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 
 - [ ] **TM4 — Today: the Tracked lane and Today so far** (plain; `DayBalance`, its "since" from the day's wake boundary; ~400).
 - [ ] **TM5 — Time view: Day with editing** (~500). `EditTimeEntry`, `SplitTimeEntry`, `DeleteTimeEntry` and the overlap choice; the commands are risky, the view is plain.
+  - Restore by id (owner, 2026-11-29, LT2a planning): an undo of a removal brings back the same row, through one more `TimeChange` field and no migration. It comes with its first command, `DeleteTimeEntry` or a later undo; then `idTaken` on a removed row's id changes.
 - [ ] **TM6 — Settings → Time, Life ops categories, and the budget-note keys** `portion_h_day`, `break_after_min`, `check_after_h` (vault contract §1; ~350; risky for the keys).
 
 **Plans and forecast**

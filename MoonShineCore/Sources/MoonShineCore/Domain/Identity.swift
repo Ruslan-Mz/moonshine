@@ -52,6 +52,8 @@ public typealias ProjectID = EntityID<Project>
 public typealias TaskItemID = EntityID<TaskItem>
 public typealias TagID = EntityID<Tag>
 public typealias NoteID = EntityID<NoteRef>
+public typealias TimeEntryID = EntityID<TimeEntry>
+public typealias DayBoundaryID = EntityID<DayBoundary>
 
 /// The name of an entity's kind in the identity map and the store. Written out, never derived
 /// from a Swift type name: renaming a type must not change a stored identity.
