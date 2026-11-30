@@ -62,6 +62,33 @@ enum WorkbookArchive {
     return Checked(entries: entries, files: files, parseable: parseable)
   }
 
+  /// One part's bytes again (X1b), from the bytes the pre-read checked: the checksum compared,
+  /// and never more than `maxXMLPartBytes`. Call only for a path in `Checked.parseable`.
+  static func part(
+    _ path: String, in data: Data, limits: WorkbookLimits
+  ) throws(WorkbookReadError) -> Data {
+    let archive: Archive
+    do {
+      archive = try Archive(data: data, accessMode: .read)
+    } catch {
+      throw .notAnArchive
+    }
+    guard let entry = archive[path], entry.type == .file else { throw .corruptEntry }
+    var bytes = Data()
+    do {
+      let checksum = try archive.extract(entry, bufferSize: limits.chunkBytes) { chunk in
+        bytes.append(chunk)
+        if bytes.count > limits.maxXMLPartBytes { throw WorkbookReadError.xmlNotAllowed }
+      }
+      guard checksum == entry.checksum else { throw WorkbookReadError.corruptEntry }
+    } catch let error as WorkbookReadError {
+      throw error
+    } catch {
+      throw .corruptEntry
+    }
+    return bytes
+  }
+
   /// Relative, within its byte limit, no NUL or backslash, and no empty, `.` or `..` part. A
   /// folder's one trailing `/` is allowed.
   static func isPlain(_ path: String, type: Entry.EntryType, limits: WorkbookLimits) -> Bool {

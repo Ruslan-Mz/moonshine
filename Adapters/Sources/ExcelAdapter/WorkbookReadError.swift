@@ -27,4 +27,11 @@ public enum WorkbookReadError: String, Error, Equatable, Sendable, CaseIterable 
   // The sheet list.
   case tooManySheets
   case duplicateMonth
+  // The grid (X1b).
+  /// The workbook part's relationships are missing, do not decode, or repeat an `Id`.
+  case workbookRelationships
+  /// Two sheets with one `r:id`, or two month sheets on one part.
+  case duplicateSheetRelationship
+  /// The shared-strings table is not the one part CoreXLSX reads, or does not decode.
+  case sharedStrings
 }

@@ -32,6 +32,49 @@ import Testing
       #expect(MoonShineImport.workbookLine(tiny).hasSuffix("file ~10^0 bytes"))
     }
 
+    /// X1b: the grid line, counts only; the cell counts over indented rows (owner, 2026-11-30).
+    @Test func theGridLineCountsLayoutsProblemsAndItemRowCells() {
+      let item = GridRow(
+        number: 5, label: "  Walk",
+        days: [1: .minutes(30), 2: .notWholeNumber, 3: .noCachedValue, 4: .otherValue, 5: .text],
+        derivedCells: 2, resolvedFollowers: 2, fallbacks: 1)
+      let other = GridRow(number: 6, label: " Run", days: [:], derivedCells: 1)
+      let summary = GridRow(
+        number: 40, label: "Total", days: [1: .notWholeNumber], derivedCells: 30,
+        resolvedFollowers: 29, fallbacks: 3)
+      let march = SheetMonth(year: 2031, month: 3)
+      let grid = WorkbookGrid(
+        sheetList: read,
+        sheets: [
+          MonthSheet(
+            month: march, read: .success(SheetGrid(layout: .calendarDays, rows: [item, summary]))),
+          MonthSheet(
+            month: march, read: .success(SheetGrid(layout: .weeksWithTotals, rows: [other]))),
+          MonthSheet(month: march, read: .failure(.layoutNotFound)),
+          MonthSheet(month: march, read: .failure(.worksheetMissing)),
+          MonthSheet(month: march, read: .failure(.layoutNotFound)),
+        ],
+        knownOtherRelationships: 3, unknownRelationships: 1)
+      #expect(
+        MoonShineImport.gridLine(grid)
+          == "grid: layout A 1 · layout B 1 · not read 3 (worksheetMissing 1, layoutNotFound 2)"
+          + " · other relationships 3 known, 1 unknown · item rows 2: derived cells 3"
+          + " · resolved followers 2 · fallbacks 1 · not whole numbers 1 · no cached value 1"
+          + " · other values 1")
+      #expect(!MoonShineImport.gridLine(grid).contains("2031"))
+      #expect(!MoonShineImport.gridLine(grid).contains("Walk"))
+    }
+
+    @Test func aGridWithEverySheetReadNamesNoProblem() {
+      let grid = WorkbookGrid(
+        sheetList: read, sheets: [], knownOtherRelationships: 0, unknownRelationships: 0)
+      #expect(
+        MoonShineImport.gridLine(grid)
+          == "grid: layout A 0 · layout B 0 · not read 0 · other relationships 0 known, 0 unknown"
+          + " · item rows 0: derived cells 0 · resolved followers 0 · fallbacks 0"
+          + " · not whole numbers 0 · no cached value 0 · other values 0")
+    }
+
     @Test func everyReadErrorIsDescribedByItsKindOnly() {
       for error in WorkbookReadError.allCases {
         #expect(MoonShineImport.describe(error) == "workbook: \(error.rawValue)")
