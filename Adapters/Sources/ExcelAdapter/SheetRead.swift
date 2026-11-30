@@ -74,7 +74,9 @@ enum SheetRead {
 
   /// `-?digits(.digits)?([eE][+-]?digits)?`, at most 32 bytes, finite: whole and within
   /// ±1 000 000 is minutes, anything else not a whole number. `Double(String)` alone would take
-  /// hex, `inf` and `nan`.
+  /// hex, `inf` and `nan`. At most 15 significant digits, Excel's own precision, and a mantissa
+  /// that is not zero never reads as zero: a double would round `0.99999999999999999` to 1 and
+  /// `1E-400` to 0 (PR #85 round 1).
   static func minutes(_ text: String) -> DayCell {
     let bytes = Array(text.utf8)
     var index = 0
@@ -94,13 +96,16 @@ enum SheetRead {
       index += 1
       guard skip(isDigit) > 0 else { return .notWholeNumber }
     }
+    // The mantissa's digits from its first non-zero one to its last.
+    let significant = bytes[..<index].filter(isDigit).drop { $0 == 0x30 }.reversed()
+      .drop { $0 == 0x30 }.count
     if index < bytes.count, bytes[index] | 0x20 == UInt8(ascii: "e") {
       index += 1
       sign([UInt8(ascii: "+"), UInt8(ascii: "-")])
       guard skip(isDigit) > 0 else { return .notWholeNumber }
     }
-    guard index == bytes.count, let value = Double(text), value.isFinite,
-      value == value.rounded(), abs(value) <= 1_000_000
+    guard index == bytes.count, significant <= 15, let value = Double(text), value.isFinite,
+      value != 0 || significant == 0, value == value.rounded(), abs(value) <= 1_000_000
     else { return .notWholeNumber }
     return .minutes(Int(value))
   }

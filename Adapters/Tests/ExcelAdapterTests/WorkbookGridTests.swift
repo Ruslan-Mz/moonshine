@@ -596,6 +596,117 @@ import Testing
     #expect(try one.get().layout == .calendarDays)
   }
 
+  // MARK: Round 1 (PR #85)
+
+  /// The other cells of a data table's range hold only cached values: derived, like an array's.
+  @Test func aDataTableAndTheOtherCellsOfItsRangeAreDerived() throws {
+    let five = try five { c in
+      [
+        Cells.formula(
+          ref(c(1), 5), "", cached: "10", attributes: #" t="dataTable" ref="C5:E5" dt2D="0""#),
+        Cells.number(ref(c(2), 5), "20"), Cells.number(ref(c(3), 5), "30"),
+        Cells.number(ref(c(4), 5), "40"),
+      ]
+    }
+    #expect(five.days == [4: .minutes(40)])
+    #expect(five.derivedCells == 3)
+  }
+
+  @Test func oneCellArraysAreNotCountedAgainstTheBound() throws {
+    let limits = WorkbookLimits(maxArrayFormulas: 1)
+    let read = try readSheet(limits: limits) { c in
+      [
+        label,
+        Cells.formula(ref(c(1), 5), "1+1", cached: "2", attributes: #" t="array" ref="C5""#),
+        Cells.formula(ref(c(2), 5), "2+2", cached: "4", attributes: #" t="array" ref="D5""#),
+        Cells.formula(ref(c(3), 5), "1+1", cached: "2", attributes: #" t="array" ref="E5:F5""#),
+      ]
+    }
+    #expect(try row(read, 5).days == [1: .minutes(2), 2: .minutes(4)])
+  }
+
+  /// A part re-read in many chunks gives the same grid as in one.
+  @Test func aGridReadInSmallChunksIsTheSame() throws {
+    let sheet = monthSheet(Months.sundayLeap, weeks: true) { c in
+      [
+        Cells.sharedString("A5", "0"),
+        Cells.shared(ref(c(1), 5), "20+25", si: 0, range: "I5:K5", cached: "45"),
+        Cells.shared(ref(c(2), 5), "", si: 0, cached: "45"),
+        Cells.formula(ref(c(3), 5), "C4", cached: "1"),
+      ]
+    }
+    let data = try gridWorkbook(
+      [(Months.sundayLeap.0, sheet)], strings: sharedStringsXML(["  Walk"]))
+    let whole = try WorkbookReader.grid(data: data, limits: WorkbookLimits())
+    let chunked = try WorkbookReader.grid(data: data, limits: WorkbookLimits(chunkBytes: 4))
+    #expect(chunked == whole)
+    #expect(try row(whole.sheets[0].read, 5).days == [1: .minutes(45), 2: .minutes(45)])
+  }
+
+  @Test func theGridOfAFileIsReadThroughTheBoundedRead() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(
+      path: "grid-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appending(path: "hours.xlsx")
+    let data = try gridWorkbook([("2031-09", monthSheet(Months.mondayThirty, weeks: false))])
+    try data.write(to: file)
+    #expect(
+      try WorkbookReader.grid(file: file)
+        == WorkbookReader.grid(data: data, limits: WorkbookLimits()))
+    #expect(throws: WorkbookReadError.fileTooLarge) {
+      try WorkbookReader.grid(file: file, limits: WorkbookLimits(maxFileBytes: data.count - 1))
+    }
+  }
+
+  @Test func numberTextIsBoundedByBytesAndPrecision() throws {
+    let five = try five { c in
+      [
+        Cells.number(ref(c(1), 5), "45." + String(repeating: "0", count: 29)),
+        Cells.number(ref(c(2), 5), "45." + String(repeating: "0", count: 30)),
+        Cells.number(ref(c(3), 5), "0.99999999999999999"),
+        Cells.number(ref(c(4), 5), "1E-400"),
+        Cells.number(ref(c(5), 5), "0.0E5"),
+        Cells.number(ref(c(6), 5), "123456789012345"),
+        Cells.number(ref(c(7), 5), "1234567.89012345E-1"),
+      ]
+    }
+    #expect(
+      five.days == [
+        1: .minutes(45), 2: .notWholeNumber, 3: .notWholeNumber, 4: .notWholeNumber,
+        5: .minutes(0), 6: .notWholeNumber, 7: .notWholeNumber,
+      ])
+  }
+
+  @Test func referencesAtExcelsBoundsAreAccepted() {
+    #expect(CellRef("XFD1048576"[...]).map { [$0.column, $0.row] } == [16_384, 1_048_576])
+    #expect(CellRef("A1"[...]).map { [$0.column, $0.row] } == [1, 1])
+    #expect(CellRange("C6:C5") == nil)
+  }
+
+  @Test func theDayRowStartsAtColumnC() throws {
+    let read = try readSheet { _ in [Cells.number("A1", "2"), Cells.number("B1", "1")] }
+    #expect(try read.get().layout == .calendarDays)
+  }
+
+  @Test func aPhoneticRunNeverJoinsAnInlineLabel() throws {
+    let inline =
+      #"<c r="A5" t="inlineStr"><is><t xml:space="preserve">  Ru</t><r><t>n</t></r>"#
+      + #"<rPh sb="0" eb="1"><t>x</t></rPh></is></c>"#
+    #expect(try row(readSheet { _ in [inline] }, 5).label == "  Run")
+  }
+
+  @Test func aRelationshipWithAnEmptyAttributeStopsTheRead() throws {
+    let sheet = [("2031-09", monthSheet(Months.mondayThirty, weeks: false))]
+    for (id, type, target) in [
+      ("", worksheetType, "worksheets/sheet1.xml"), ("rId1", "", "worksheets/sheet1.xml"),
+      ("rId1", worksheetType, ""),
+    ] {
+      let rels = relationshipsXML([(id: id, type: type, target: target)])
+      refused(.workbookRelationships, try gridWorkbook(sheet, workbookRelationships: rels))
+    }
+  }
+
   /// No case carries a value.
   @Test func everySheetProblemIsItsKindOnly() {
     for problem in SheetProblem.allCases {

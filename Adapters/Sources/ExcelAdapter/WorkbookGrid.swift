@@ -50,7 +50,7 @@ public enum SheetProblem: String, Error, Equatable, Sendable, CaseIterable {
   case worksheetNotAllowed
   /// Not well-formed, or a cell, a reference, a share id or a label index that breaks the rules.
   case worksheetMalformed
-  /// More formulas over several cells than `maxArrayFormulas`.
+  /// More array formulas and data tables over several cells than `maxArrayFormulas`.
   case tooManyArrayFormulas
   /// Row 1 holds neither layout.
   case layoutNotFound

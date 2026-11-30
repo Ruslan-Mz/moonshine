@@ -29,38 +29,42 @@ enum FormulaRule {
   /// A sheet's shared masters and its formulas over several cells, collected before any cell is
   /// classed: a master may come after its followers.
   struct Sheet {
-    var masters: [Int: String] = [:]
+    /// Share id → whether its master's text is arithmetic-only, classed once per master, so a
+    /// follower costs a lookup, not a scan of that text (PR #85 round 1).
+    var masters: [Int: Bool] = [:]
     /// Share ids that two masters claim.
     var ambiguous: Set<Int> = []
-    var arrays: [CellRange] = []
+    /// The ranges of array formulas and data tables over several cells.
+    var ranges: [CellRange] = []
 
     init(_ cells: [CellRef: RawCell], limits: WorkbookLimits) throws(SheetProblem) {
       for cell in cells.values {
         guard let formula = cell.formula else { continue }
         if formula.type == "shared", !formula.text.isEmpty, let id = formula.shareID {
-          if masters.updateValue(formula.text, forKey: id) != nil { ambiguous.insert(id) }
+          let entered = FormulaRule.isArithmeticOnly(formula.text)
+          if masters.updateValue(entered, forKey: id) != nil { ambiguous.insert(id) }
         }
-        if formula.type == "array", let range = formula.range, range.first != range.last {
-          arrays.append(range)
-          guard arrays.count <= limits.maxArrayFormulas else { throw .tooManyArrayFormulas }
+        if let range = formula.range, range.first != range.last {
+          ranges.append(range)
+          guard ranges.count <= limits.maxArrayFormulas else { throw .tooManyArrayFormulas }
         }
       }
     }
 
-    /// How a day cell is read; nil when it holds no formula and lies in no array's range.
+    /// How a day cell is read; nil when it holds no formula and lies in no range above.
     func classify(_ cell: RawCell, at reference: CellRef) -> Class? {
       guard let formula = cell.formula else {
-        return arrays.contains { $0.contains(reference) } ? .derived : nil
+        return ranges.contains { $0.contains(reference) } ? .derived : nil
       }
       let own = Class(entered: FormulaRule.isArithmeticOnly(formula.text))
       switch formula.type {
       case nil, "normal": return own
       case "shared":
         guard formula.text.isEmpty else { return own }
-        guard let id = formula.shareID, !ambiguous.contains(id), let text = masters[id] else {
+        guard let id = formula.shareID, !ambiguous.contains(id), let entered = masters[id] else {
           return Class(entered: false, fallback: true)
         }
-        return Class(entered: FormulaRule.isArithmeticOnly(text), resolved: true)
+        return Class(entered: entered, resolved: true)
       case "array":
         // A one-cell array is classed by its text; one over several cells is derived (owner,
         // 2026-11-30), and its other cells, which hold no formula, by the lookup above.

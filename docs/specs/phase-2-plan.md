@@ -285,7 +285,7 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
 
 **Workbook**
 
-- [x] **X1 — Workbook reader** (risky: parses outside data; ~305, two PRs). New target `ExcelAdapter` on CoreXLSX (pre-approved, rule 7), with ZIPFoundation as a direct dependency for a bounded pre-read (question 14). X1a builds the shared file guard, `InputGuards`, which H1 reuses (owner's order of 2026-11-28).
+- [x] **X1 — Workbook reader** (risky: parses outside data; ~305, two PRs; re-sized at their planning to X1a ~400 and X1b ~555. The group table above keeps the spec's raw estimates). New target `ExcelAdapter` on CoreXLSX (pre-approved, rule 7), with ZIPFoundation as a direct dependency for a bounded pre-read (question 14). X1a builds the shared file guard, `InputGuards`, which H1 reuses (owner's order of 2026-11-28).
   - [x] **X1a — Guards, the sheet list and the live check** (~139 × 1.49 ≈ 207; planned at ~400 × 1.37 ≈ 548, with the file guard moved from H1 and the pre-read's checks).
     - `InputGuards` with `BoundedFile` only: one read-only open that refuses a link at the file itself (`O_NOFOLLOW`; a link in a parent folder is followed), a cap on the bytes read, `fileMissing`, `fileUnreadable`, `fileTooLarge`.
     - The bounded pre-read of the bytes CoreXLSX then parses: entries, paths and real decompressed bytes counted, the CRC compared, every entry scanned for a DTD; only plain UTF-8 XML parts may reach CoreXLSX.

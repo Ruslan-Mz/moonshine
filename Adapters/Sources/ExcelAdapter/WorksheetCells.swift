@@ -49,9 +49,12 @@ struct RawFormula: Equatable {
   /// `t`: absent, `normal`, `shared`, `array`, `dataTable` or anything else.
   var type: String?
   var shareID: Int?
-  /// `ref`, read for an array formula only.
+  /// `ref`, read for an array formula and a data table only: the formulas whose other cells hold
+  /// only a cached value.
   var range: CellRange?
   var text = ""
+
+  static let rangeTypes: Set<String> = ["array", "dataTable"]
 }
 
 /// One `<c>`, as stored: nothing in it is interpreted yet.
@@ -126,7 +129,7 @@ enum WorksheetCells {
             guard let value = WorksheetCells.index(id) else { return fail(parser) }
             formula.shareID = value
           }
-          if formula.type == "array", let range = attributeDict["ref"] {
+          if RawFormula.rangeTypes.contains(formula.type ?? ""), let range = attributeDict["ref"] {
             guard let value = CellRange(range) else { return fail(parser) }
             formula.range = value
           }

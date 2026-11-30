@@ -10,7 +10,8 @@ enum WorkbookArchive {
     let entries: Int
     /// Every file entry's path.
     let files: Set<String>
-    /// The file entries CoreXLSX may parse: plain UTF-8 XML without a DTD, within its limit.
+    /// The file entries a parser may read, CoreXLSX or X1b's own pass: plain UTF-8 XML without a
+    /// DTD, within its limits.
     let parseable: Set<String>
   }
 
@@ -144,7 +145,7 @@ struct PartScan {
     }
   }
 
-  /// Whether CoreXLSX may parse the part: plain UTF-8 XML without a DTD, within its byte limit,
+  /// Whether a parser may read the part, CoreXLSX or X1b's own pass: plain UTF-8 XML without a DTD, within its byte limit,
   /// and within the depth, element and child limits. Call once, after the last chunk.
   mutating func finish() -> Bool {
     defer { body = Data() }
