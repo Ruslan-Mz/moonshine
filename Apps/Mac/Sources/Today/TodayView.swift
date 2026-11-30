@@ -1,24 +1,36 @@
 import MoonShineCore
 import SwiftUI
 
-/// One row of the Today table: a task, or the summary row of a disclosure (From earlier, Life
-/// ops, the older done tasks).
+/// One row of the Today table: a task, an action group, or the summary row of a disclosure
+/// (From earlier, Life ops, the older done tasks).
 enum TodayTableRow: Identifiable, Hashable {
   case task(TodayScreen.Row)
+  case group(TodayScreen.ActionGroup)
   case fromEarlier(count: Int)
   case lifeOps(count: Int, estimateMinutes: Int)
   case moreDone(count: Int)
 
   enum ID: Hashable {
     case task(TaskItemID)
+    case group(TodayScreen.GroupID)
     case fromEarlier
     case lifeOps
     case moreDone
+
+    /// The task whose rail rows take the selection: a task row's, a group row's own task.
+    var railTask: TaskItemID? {
+      switch self {
+      case .task(let id): id
+      case .group(let id): id.head
+      case .fromEarlier, .lifeOps, .moreDone: nil
+      }
+    }
   }
 
   var id: ID {
     switch self {
     case .task(let row): .task(row.id)
+    case .group(let group): .group(group.id)
     case .fromEarlier: .fromEarlier
     case .lifeOps: .lifeOps
     case .moreDone: .moreDone
@@ -118,6 +130,9 @@ struct TodayView<Notice: View>: View {
   @SceneStorage("today.fromEarlierExpanded") private var fromEarlierExpanded = false
   @SceneStorage("today.lifeOpsExpanded") private var lifeOpsExpanded = false
   @SceneStorage("today.moreDoneExpanded") private var moreDoneExpanded = false
+  /// Action groups are expanded by default (U-1); the collapsed ones' internal ids, one per
+  /// line, only of groups on today's screen.
+  @SceneStorage("today.collapsedGroups") private var collapsedGroups = ""
   /// The rail is shown by default, at 1100×700 too (owner, 2026-10-27); ⌃⌘I hides it.
   @SceneStorage("today.railShown") private var railShown = true
   @State private var selection: TodayTableRow.ID?
@@ -168,6 +183,16 @@ struct TodayView<Notice: View>: View {
           Text(task.title)
             .strikethrough(task.isDone)
             .foregroundStyle(task.isDone ? Tokens.doneText : Color.primary)
+            // A child under its group row reads the group's name once; its trace cell is empty.
+            .accessibilityValue(task.inGroup.map { Text("in \($0)") } ?? Text(verbatim: ""))
+        case .group(let group):
+          HStack(spacing: 6) {
+            Text(group.title).fontWeight(.semibold)
+            Text("\(group.done) of \(group.total)").foregroundStyle(.secondary).monospacedDigit()
+          }
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text(group.title))
+          .accessibilityValue(Text("\(group.done) of \(group.total), group"))
         case .fromEarlier(let count):
           Label("From earlier (\(count))", systemImage: "arrow.uturn.backward")
             .fontWeight(.semibold)
@@ -182,6 +207,10 @@ struct TodayView<Notice: View>: View {
           Text(task.trace.joined(separator: " → "))
             .foregroundStyle(Tokens.chipText)
             .lineLimit(1)
+        case .group(let group):
+          Text(group.trace.joined(separator: " → "))
+            .foregroundStyle(Tokens.chipText)
+            .lineLimit(1)
         case .lifeOps(let count, _):
           Text("\(count) tasks").foregroundStyle(.secondary)
         case .fromEarlier, .moreDone: EmptyView()
@@ -191,6 +220,7 @@ struct TodayView<Notice: View>: View {
       TableColumn("Estimate") { row in
         switch row {
         case .task(let task): EstimateText(minutes: task.estimateMinutes)
+        case .group(let group): EstimateText(minutes: group.estimateMinutes)
         case .lifeOps(_, let minutes): EstimateText(minutes: minutes)
         case .fromEarlier, .moreDone: EmptyView()
         }
@@ -211,26 +241,26 @@ struct TodayView<Notice: View>: View {
       }
       ForEach(screen.sections) { section in
         Section {
-          ForEach(section.rows) { TableRow(TodayTableRow.task($0)) }
+          entryRows(section.entries)
         } header: {
           Text(verbatim: [section.emoji, section.name].compactMap { $0 }.joined(separator: " "))
         }
       }
       if !screen.fromEarlier.isEmpty {
         DisclosureTableRow(
-          TodayTableRow.fromEarlier(count: screen.fromEarlier.count),
+          TodayTableRow.fromEarlier(count: screen.fromEarlierCount),
           isExpanded: $fromEarlierExpanded
         ) {
-          ForEach(screen.fromEarlier) { TableRow(TodayTableRow.task($0)) }
+          entryRows(screen.fromEarlierEntries)
         }
       }
       if !screen.lifeOps.isEmpty {
         DisclosureTableRow(
           TodayTableRow.lifeOps(
-            count: screen.lifeOps.count, estimateMinutes: screen.lifeOpsEstimateMinutes),
+            count: screen.lifeOpsCount, estimateMinutes: screen.lifeOpsEstimateMinutes),
           isExpanded: $lifeOpsExpanded
         ) {
-          ForEach(screen.lifeOps) { TableRow(TodayTableRow.task($0)) }
+          entryRows(screen.lifeOpsEntries)
         }
       }
       if !screen.doneToday.isEmpty {
@@ -251,17 +281,53 @@ struct TodayView<Notice: View>: View {
     }
     .tableStyle(.inset)
     .alternatingRowBackgrounds(.disabled)
-    // ↵ and a double-click open a task row in OmniFocus; disclosure rows only expand.
+    // ↵ and a double-click open a task row or an action group in OmniFocus; disclosure rows
+    // only expand. ← and → open and close a group row, as the table's outline does.
     .contextMenu(forSelectionType: TodayTableRow.ID.self) { _ in
     } primaryAction: { ids in
       for id in ids {
-        if case .task(let task) = id { openTarget(.task(task)) }
+        switch id {
+        case .task(let task): openTarget(.task(task))
+        case .group(let group): openTarget(.task(group.head))
+        case .fromEarlier, .lifeOps, .moreDone: break
+        }
       }
     }
     .focused($listFocused)
     .defaultFocus($listFocused, true)
     .onChange(of: selection) { _, selected in
       if selected != nil { listFocused = true }
+    }
+  }
+
+  /// A list's rows: a task, or an action group's row with its children under it.
+  @TableRowBuilder<TodayTableRow>
+  private func entryRows(_ entries: [TodayScreen.Entry]) -> some TableRowContent<TodayTableRow> {
+    ForEach(entries) { entry in
+      switch entry {
+      case .row(let row):
+        TableRow(TodayTableRow.task(row))
+      case .group(let group):
+        DisclosureTableRow(TodayTableRow.group(group), isExpanded: expanded(group.id)) {
+          ForEach(group.children) { TableRow(TodayTableRow.task($0)) }
+        }
+      }
+    }
+  }
+
+  /// A group row's state: expanded unless its row id is stored as collapsed, so two rows of one
+  /// group (in two lists) keep their own. A write keeps only the group rows on today's screen,
+  /// so the stored value never outgrows the day's groups.
+  private func expanded(_ id: TodayScreen.GroupID) -> Binding<Bool> {
+    let key = id.storageKey
+    return Binding {
+      !collapsedGroups.split(separator: "\n").contains(Substring(key))
+    } set: { isExpanded in
+      let shown = Set(screen.groupIDs.map(\.storageKey))
+      var collapsed = Set(collapsedGroups.split(separator: "\n").map(String.init))
+        .intersection(shown)
+      if isExpanded { collapsed.remove(key) } else { collapsed.insert(key) }
+      collapsedGroups = collapsed.sorted().joined(separator: "\n")
     }
   }
 
@@ -288,19 +354,19 @@ struct TodayView<Notice: View>: View {
   /// A rail mark's task: its row is selected, and the disclosure that holds it opens. A task
   /// shown only in the Anchors strip has no row. The list does not scroll to it.
   /// The selected row's task, for the rail.
-  private var selectedTask: TaskItemID? {
-    if case .task(let id) = selection { id } else { nil }
-  }
+  private var selectedTask: TaskItemID? { selection?.railTask }
 
   private func reveal(_ id: TaskItemID) {
-    guard let (row, disclosure) = screen.row(id) else { return }
-    switch disclosure {
-    case .fromEarlier: fromEarlierExpanded = true
-    case .lifeOps: lifeOpsExpanded = true
-    case .moreDone: moreDoneExpanded = true
-    case nil: break
+    guard let (row, opens) = screen.reveal(id) else { return }
+    for opening in opens {
+      switch opening {
+      case .disclosure(.fromEarlier): fromEarlierExpanded = true
+      case .disclosure(.lifeOps): lifeOpsExpanded = true
+      case .disclosure(.moreDone): moreDoneExpanded = true
+      case .group(let id): expanded(id).wrappedValue = true
+      }
     }
-    selection = TodayTableRow.task(row).id
+    selection = row
   }
 
   /// `Thursday 1 October · Week 40 · 23 open · 6 done · ≈ 11 h 15 min est.`; the estimate is

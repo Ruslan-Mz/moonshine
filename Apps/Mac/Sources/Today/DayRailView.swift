@@ -123,6 +123,11 @@ struct CalendarAccessRow: View {
   }
 }
 
+/// The Day rail's scroll target: now's place on the timeline (U-1).
+enum RailAnchor: Hashable {
+  case now
+}
+
 extension DayRail {
   /// Absent with no calendar fact and no task with a time today (`today.md` § Calendar).
   var isShown: Bool {
@@ -150,8 +155,15 @@ struct DayRailView: View {
   /// The duration line and the now dot, at the gutter's trailing edge.
   static let lineX: CGFloat = gutter - 5
 
+  /// The day whose past rows the owner showed with "Show all", as its start's reference-date
+  /// seconds: kept for that day, and another day's value never matches (U-1).
+  @SceneStorage("today.railEarlierShown") private var earlierShownDay: Double = 0
+
   var body: some View {
-    let timeline = DayTimeline.layout(rail, now: now)
+    let fold = rail.folding(before: now)
+    let folds = fold.folded > 0 && earlierShownDay != dayStart.timeIntervalSinceReferenceDate
+    let shown = folds ? fold.rail : rail
+    let timeline = DayTimeline.layout(shown, now: now, from: folds ? fold.start : nil)
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .firstTextBaseline, spacing: 8) {
         Text("Day").font(.system(size: 12, weight: .semibold))
@@ -162,7 +174,7 @@ struct DayRailView: View {
         }
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(reading.section(rail, timeline))
+      .accessibilityLabel(reading.section(shown, timeline))
       ForEach(rail.allDay) { event in
         HStack(spacing: 6) {
           CalendarBar(color: color(event))
@@ -173,9 +185,11 @@ struct DayRailView: View {
         .frame(height: 16)
         .lineLimit(1)
       }
-      ForEach(Array(rail.above.enumerated()), id: \.offset) { pinned($0.element) }
+      // The fold stands where the folded rows were: on the start line (owner, 2026-11-30).
+      if folds { foldRow(fold) }
+      ForEach(Array(shown.above.enumerated()), id: \.offset) { pinned($0.element) }
       scale(timeline)
-      ForEach(Array(rail.below.enumerated()), id: \.offset) { pinned($0.element) }
+      ForEach(Array(shown.below.enumerated()), id: \.offset) { pinned($0.element) }
       VStack(alignment: .leading, spacing: 2) {
         if let facts = DayFactText.joined(
           facts.filter { !$0.isCalendar }, timeZone: zone, locale: locale)
@@ -213,9 +227,35 @@ struct DayRailView: View {
         }
       }
       if let mark = timeline.now { nowMarker(mark) }
+      // Where the rail scrolls on open: now, or the end line once the window has closed; none
+      // before it opens. The id sits on the point itself, and padding moves its frame there.
+      if let y = timeline.now?.y ?? (now >= window.end ? timeline.height : nil) {
+        Color.clear
+          .frame(width: 1, height: 1)
+          .id(RailAnchor.now)
+          .padding(.top, y)
+          .accessibilityHidden(true)
+      }
     }
     // Room for the end line's label.
     .frame(maxWidth: .infinity, minHeight: timeline.height + 7, alignment: .topLeading)
+  }
+
+  /// `8 earlier · 3 not done · Show all`: the folded past rows, and how many of them are open
+  /// tasks; a click shows them in place for the rest of the day (owner, 2026-11-30).
+  private func foldRow(_ fold: DayRailFold) -> some View {
+    let earlier = Text("\(fold.folded) earlier")
+    let counts =
+      fold.notDone > 0 ? Text("\(earlier) · \(Text("\(fold.notDone) not done"))") : earlier
+    return Button {
+      earlierShownDay = dayStart.timeIntervalSinceReferenceDate
+    } label: {
+      Text("\(counts) · \(Text("Show all"))")
+    }
+    .buttonStyle(.link)
+    .font(.system(size: 11))
+    .padding(.leading, Self.gutter)
+    .frame(height: 18)
   }
 
   /// The window's start or end line, its time in the gutter unless the now label covers it.
