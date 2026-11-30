@@ -927,6 +927,22 @@ extension RigaDay {
     #expect(fold.start == nil)
   }
 
+  /// `not done` counts open tasks, not rows: a task with a planned and a due row is one (PR #84
+  /// round 1).
+  @Test func aTaskWithTwoFoldedRowsIsOneNotDone() {
+    let both = R.task(R.at(8, 30), estimate: nil, due: R.at(8, 45))
+    let fold = T.rail(tasks: [both] + Array(Self.eight.suffix(6))).folding(before: R.at(15))
+    #expect(fold.folded == 2)
+    #expect(fold.notDone == 1)
+  }
+
+  /// With every past row folded and the next row after now, the timeline starts at now, so the
+  /// free stretch up to that row is drawn (PR #84 round 1).
+  @Test func theFoldedTimelineNeverStartsAfterNow() {
+    let fold = T.rail(tasks: Self.eight + Self.at([(17, 0)])).folding(before: R.at(15), keep: 0)
+    #expect(fold.start == R.at(15))
+  }
+
   @Test func keepOfZeroOrLessFoldsEveryPastRow() {
     let rail = T.rail(tasks: Self.eight)
     #expect(rail.folding(before: R.at(15), keep: 0).folded == 8)

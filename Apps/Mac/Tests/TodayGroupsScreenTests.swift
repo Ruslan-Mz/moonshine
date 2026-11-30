@@ -93,7 +93,10 @@ import Testing
     let (_, screen) = Self.screen([group, one, two])
     let reveal = try #require(screen.reveal(one.id))
     #expect(reveal.row == .task(one.id))
-    #expect(reveal.opens == [.disclosure(.fromEarlier), .group(group.id)])
+    #expect(
+      reveal.opens == [
+        .disclosure(.fromEarlier), .group(TodayScreen.GroupID(head: group.id, first: one.id)),
+      ])
   }
 
   @Test func aRailClickOnTheGroupsOwnTaskSelectsTheGroupRow() throws {
@@ -102,9 +105,22 @@ import Testing
     let two = Self.make("A two", parent: group.id, planned: Self.today9)
     let (_, screen) = Self.screen([group, one, two])
     let reveal = try #require(screen.reveal(group.id))
-    #expect(reveal.row == .group(TodayScreen.GroupID(head: group.id, first: one.id)))
+    let id = TodayScreen.GroupID(head: group.id, first: one.id)
+    #expect(reveal.row == .group(id))
     #expect(reveal.opens == [])
-    #expect(screen.groupHeads == [group.id])
+    #expect(screen.groupIDs == [id])
+  }
+
+  /// A selected group row gives its own task's rail rows the selection, as its task row did
+  /// before U-1 (PR #84 round 1).
+  @Test func aSelectedGroupRowSelectsItsOwnTaskOnTheRail() {
+    let head = TaskItemID.generate()
+    let id = TodayScreen.GroupID(head: head, first: TaskItemID.generate())
+    #expect(TodayTableRow.ID.group(id).railTask == head)
+    #expect(TodayTableRow.ID.fromEarlier.railTask == nil)
+    let row = TaskItemID.generate()
+    let selected: TodayTableRow.ID = .task(row)
+    #expect(selected.railTask == row)
   }
 
   @Test func aGroupSplitAcrossTwoSectionsHasTwoIDs() {
@@ -117,6 +133,8 @@ import Testing
     #expect(ids.count == 2)
     #expect(Set(ids).count == 2)
     #expect(Set(ids.map(\.head)) == [group.id])
+    // Each row keeps its own collapsed state (PR #84 round 1).
+    #expect(Set(ids.map(\.storageKey)).count == 2)
   }
 
   @Test func groupsChangeNoTotal() {

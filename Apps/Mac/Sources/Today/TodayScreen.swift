@@ -49,6 +49,9 @@ struct TodayScreen: Equatable {
   struct GroupID: Hashable {
     let head: TaskItemID
     let first: TaskItemID
+
+    /// Its line in the stored collapsed state: internal ids only.
+    var storageKey: String { "\(head.uuid.uuidString)/\(first.uuid.uuidString)" }
   }
 
   /// An action group with two or more of its children in one list (U-1; `today.md` § Action
@@ -98,7 +101,7 @@ struct TodayScreen: Equatable {
   /// Where the rail's reveal leads: the row to select, and what opens on the way to it.
   enum Opening: Hashable {
     case disclosure(Disclosure)
-    case group(TaskItemID)
+    case group(GroupID)
   }
 
   struct Section: Identifiable, Hashable {
@@ -214,10 +217,10 @@ struct TodayScreen: Equatable {
   /// Done today shows the most recent ones; the rest sit behind "N more".
   static let doneShown = 3
 
-  /// The action groups on the screen.
-  var groupHeads: Set<TaskItemID> {
+  /// The action group rows on the screen.
+  var groupIDs: Set<GroupID> {
     let entries = sections.flatMap(\.entries) + fromEarlierEntries + lifeOpsEntries
-    return Set(entries.compactMap { if case .group(let group) = $0 { group.head } else { nil } })
+    return Set(entries.compactMap { if case .group(let group) = $0 { group.id } else { nil } })
   }
 
   /// Every row the table can show, in a collapsed group or not.
@@ -264,7 +267,7 @@ struct TodayScreen: Equatable {
         case .group(let group) where group.head == id:
           return (.group(group.id), outer)
         case .group(let group) where group.children.contains(where: { $0.id == id }):
-          return (.task(id), outer + [Opening.group(group.head)])
+          return (.task(id), outer + [Opening.group(group.id)])
         default: continue
         }
       }

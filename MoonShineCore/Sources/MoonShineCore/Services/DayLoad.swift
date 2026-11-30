@@ -377,10 +377,10 @@ public struct DayRailFold: Hashable, Sendable {
   public let rail: DayRail
   /// How many rows were folded.
   public let folded: Int
-  /// The folded task rows whose task is not done.
+  /// The open tasks among the folded rows, each task once.
   public let notDone: Int
-  /// Where the timeline starts: the first row still shown on it (now, when none is), when rows of
-  /// the timeline were folded; nil otherwise (the window's start).
+  /// Where the timeline starts when rows of the timeline were folded: the first row still shown
+  /// on it, or now when that is earlier or none is; nil otherwise (the window's start).
   public let start: Date?
 }
 
@@ -415,16 +415,20 @@ extension DayRail {
     }
     let shown = kept(marks, goneMarks)
     let window = load.window
+    // Never after now, so the free stretch from now to a later row is drawn.
+    let nowInWindow = min(max(now, window.start), window.end)
     let start: Date? =
       goneMarks.isEmpty
-      ? nil
-      : shown.first.map { max($0.start, window.start) } ?? min(max(now, window.start), window.end)
-    let notDone = folded.filter {
-      switch $0.2.kind {
-      case .event: false
-      case .planned(let item), .due(let item, _): item.status != .completed
+      ? nil : min(shown.first.map { max($0.start, window.start) } ?? nowInWindow, nowInWindow)
+    // Open tasks, not rows: a task with a planned and a due row counts once.
+    let notDone = Set(
+      folded.compactMap { row -> TaskItemID? in
+        switch row.2.kind {
+        case .event: nil
+        case .planned(let item), .due(let item, _): item.status != .completed ? item.id : nil
+        }
       }
-    }.count
+    ).count
     return DayRailFold(
       rail: DayRail(
         load: load, allDay: allDay, above: kept(above, goneAbove), marks: shown,
@@ -435,8 +439,8 @@ extension DayRail {
 
 /// The compressed timeline of the Day rail (`design/screens/day-rail-dense.md`, direction 1,
 /// owner 2026-11-17 and 2026-11-21): the rail's marks as full-width rows in time order; an empty
-/// stretch of more than an hour is one gap. Positions are points down from the window's start
-/// line.
+/// stretch of more than an hour is one gap. Positions are points down from the start line: the
+/// window's start, or after a fold the start `layout` is given (U-1).
 public struct DayTimeline: Hashable, Sendable {
   /// The design's sizes, in points (`day-rail-dense.md` § Components and tokens).
   public struct Metrics: Hashable, Sendable {

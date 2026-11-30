@@ -16,6 +16,15 @@ enum TodayTableRow: Identifiable, Hashable {
     case fromEarlier
     case lifeOps
     case moreDone
+
+    /// The task whose rail rows take the selection: a task row's, a group row's own task.
+    var railTask: TaskItemID? {
+      switch self {
+      case .task(let id): id
+      case .group(let id): id.head
+      case .fromEarlier, .lifeOps, .moreDone: nil
+      }
+    }
   }
 
   var id: ID {
@@ -299,21 +308,22 @@ struct TodayView<Notice: View>: View {
       case .row(let row):
         TableRow(TodayTableRow.task(row))
       case .group(let group):
-        DisclosureTableRow(TodayTableRow.group(group), isExpanded: expanded(group.head)) {
+        DisclosureTableRow(TodayTableRow.group(group), isExpanded: expanded(group.id)) {
           ForEach(group.children) { TableRow(TodayTableRow.task($0)) }
         }
       }
     }
   }
 
-  /// A group row's state: expanded unless its id is stored as collapsed. A write keeps only
-  /// the groups on today's screen, so the stored value never outgrows the day's groups.
-  private func expanded(_ head: TaskItemID) -> Binding<Bool> {
-    let key = head.uuid.uuidString
+  /// A group row's state: expanded unless its row id is stored as collapsed, so two rows of one
+  /// group (in two lists) keep their own. A write keeps only the group rows on today's screen,
+  /// so the stored value never outgrows the day's groups.
+  private func expanded(_ id: TodayScreen.GroupID) -> Binding<Bool> {
+    let key = id.storageKey
     return Binding {
       !collapsedGroups.split(separator: "\n").contains(Substring(key))
     } set: { isExpanded in
-      let shown = Set(screen.groupHeads.map(\.uuid.uuidString))
+      let shown = Set(screen.groupIDs.map(\.storageKey))
       var collapsed = Set(collapsedGroups.split(separator: "\n").map(String.init))
         .intersection(shown)
       if isExpanded { collapsed.remove(key) } else { collapsed.insert(key) }
@@ -344,9 +354,7 @@ struct TodayView<Notice: View>: View {
   /// A rail mark's task: its row is selected, and the disclosure that holds it opens. A task
   /// shown only in the Anchors strip has no row. The list does not scroll to it.
   /// The selected row's task, for the rail.
-  private var selectedTask: TaskItemID? {
-    if case .task(let id) = selection { id } else { nil }
-  }
+  private var selectedTask: TaskItemID? { selection?.railTask }
 
   private func reveal(_ id: TaskItemID) {
     guard let (row, opens) = screen.reveal(id) else { return }
@@ -355,7 +363,7 @@ struct TodayView<Notice: View>: View {
       case .disclosure(.fromEarlier): fromEarlierExpanded = true
       case .disclosure(.lifeOps): lifeOpsExpanded = true
       case .disclosure(.moreDone): moreDoneExpanded = true
-      case .group(let head): expanded(head).wrappedValue = true
+      case .group(let id): expanded(id).wrappedValue = true
       }
     }
     selection = row

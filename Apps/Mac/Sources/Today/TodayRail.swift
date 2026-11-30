@@ -16,9 +16,17 @@ struct TodayRail: View {
       content
         // On open, and each time Today appears again, now sits in the rail's upper third
         // (U-1); never on the minute tick, so the rail does not move while being read.
-        .onAppear { proxy.scrollTo(RailAnchor.now, anchor: UnitPoint(x: 0, y: 1.0 / 3)) }
+        .onAppear { proxy.scrollTo(RailAnchor.now, anchor: Self.nowAnchor) }
+        // And once the calendar's events arrive after the first draw (Live reads them later):
+        // the event count does not change with the minute (PR #84 round 1).
+        .onChange(of: rail.load.eventCount) {
+          proxy.scrollTo(RailAnchor.now, anchor: Self.nowAnchor)
+        }
     }
   }
+
+  /// Now in the rail's upper third.
+  static let nowAnchor = UnitPoint(x: 0, y: 1.0 / 3)
 
   private var content: some View {
     ScrollView {
