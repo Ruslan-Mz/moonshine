@@ -12,6 +12,15 @@ struct TodayRail: View {
   let reveal: (TaskItemID) -> Void
 
   var body: some View {
+    ScrollViewReader { proxy in
+      content
+        // On open, and each time Today appears again, now sits in the rail's upper third
+        // (U-1); never on the minute tick, so the rail does not move while being read.
+        .onAppear { proxy.scrollTo(RailAnchor.now, anchor: UnitPoint(x: 0, y: 1.0 / 3)) }
+    }
+  }
+
+  private var content: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
         if screen.railIsEmpty && !rail.isShown {

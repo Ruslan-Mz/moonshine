@@ -138,13 +138,15 @@ extension DayRailInput {
   @MainActor @Test func aRailClickFindsTheRowAndItsDisclosure() async throws {
     let screen = TodayScreen(try await demoOverview())
     let section = try #require(screen.sections.first?.rows.first)
-    #expect(screen.row(section.id)?.row == section)
-    #expect(screen.row(section.id)?.disclosure == nil)
+    #expect(screen.reveal(section.id)?.select == .task(section.id))
+    #expect(screen.reveal(section.id)?.opens == [])
     let lifeOps = try #require(screen.lifeOps.first)
-    #expect(screen.row(lifeOps.id)?.disclosure == .lifeOps)
-    for row in screen.fromEarlier { #expect(screen.row(row.id)?.disclosure == .fromEarlier) }
-    for row in screen.doneMore { #expect(screen.row(row.id)?.disclosure == .moreDone) }
-    #expect(screen.row(TaskItemID.generate()) == nil)
+    #expect(screen.reveal(lifeOps.id)?.opens == [.disclosure(.lifeOps)])
+    for row in screen.fromEarlier {
+      #expect(screen.reveal(row.id)?.opens == [.disclosure(.fromEarlier)])
+    }
+    for row in screen.doneMore { #expect(screen.reveal(row.id)?.opens == [.disclosure(.moreDone)]) }
+    #expect(screen.reveal(TaskItemID.generate()) == nil)
   }
 
   @MainActor @Test func aDueTimeOnAnEarlierDayIsADateAndNoMark() async throws {

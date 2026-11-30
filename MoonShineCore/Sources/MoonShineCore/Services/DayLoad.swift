@@ -315,6 +315,69 @@ public struct DayRail: Hashable, Sendable {
   }
 }
 
+/// The Day rail with its oldest past rows folded into one row (U-1; owner, 2026-11-29 and
+/// 2026-11-30; `design/screens/today.md` § Day rail).
+public struct DayRailFold: Hashable, Sendable {
+  /// The rail without the folded rows; `load`, `allDay` and `copies` unchanged.
+  public let rail: DayRail
+  /// How many rows were folded.
+  public let folded: Int
+  /// The folded task rows whose task is not done.
+  public let notDone: Int
+  /// Where the timeline starts: the first row still shown on it (now, when none is), when rows of
+  /// the timeline were folded; nil otherwise (the window's start).
+  public let start: Date?
+}
+
+extension DayRail {
+  /// Past rows shown before the fold (U-1; owner, 2026-11-29: tuned after use).
+  public static let pastShown = 6
+
+  /// The rail with its oldest past rows taken out, keeping the last `keep` of them. A row is
+  /// past when it started before now and ends at or before it; events and tasks, done and open
+  /// alike (owner, 2026-11-30). `above`, `marks` and `below` are read as one time order.
+  public func folding(before now: Date, keep: Int = pastShown) -> DayRailFold {
+    enum Place { case above, marks, below }
+    let rows =
+      above.indices.map { (Place.above, $0, above[$0]) }
+      + marks.indices.map { (Place.marks, $0, marks[$0]) }
+      + below.indices.map { (Place.below, $0, below[$0]) }
+    // One time order; the same start keeps above, marks, below.
+    let past = rows.enumerated().filter { $0.element.2.start < now && $0.element.2.end <= now }
+      .sorted {
+        $0.element.2.start != $1.element.2.start
+          ? $0.element.2.start < $1.element.2.start : $0.offset < $1.offset
+      }.map(\.element)
+    let count = max(past.count - max(keep, 0), 0)
+    guard count > 0 else { return DayRailFold(rail: self, folded: 0, notDone: 0, start: nil) }
+    let folded = past.prefix(count)
+    func gone(_ place: Place) -> Set<Int> {
+      Set(folded.filter { $0.0 == place }.map(\.1))
+    }
+    let (goneAbove, goneMarks, goneBelow) = (gone(.above), gone(.marks), gone(.below))
+    func kept(_ list: [Mark], _ gone: Set<Int>) -> [Mark] {
+      list.indices.filter { !gone.contains($0) }.map { list[$0] }
+    }
+    let shown = kept(marks, goneMarks)
+    let window = load.window
+    let start: Date? =
+      goneMarks.isEmpty
+      ? nil
+      : shown.first.map { max($0.start, window.start) } ?? min(max(now, window.start), window.end)
+    let notDone = folded.filter {
+      switch $0.2.kind {
+      case .event: false
+      case .planned(let item), .due(let item, _): item.status != .completed
+      }
+    }.count
+    return DayRailFold(
+      rail: DayRail(
+        load: load, allDay: allDay, above: kept(above, goneAbove), marks: shown,
+        below: kept(below, goneBelow), copies: copies),
+      folded: count, notDone: notDone, start: start)
+  }
+}
+
 /// Events with the same title, start, end and all-day flag, whatever their calendar, are one
 /// row (owner, 2026-11-27): an account that copies one meeting into a calendar three times shows
 /// it once. An untitled event never collapses (owner, 2026-11-28). EventKit gives events in no set order, so the copy that stands for the others is
@@ -482,9 +545,12 @@ public struct DayTimeline: Hashable, Sendable {
   ///   (its 2-pt spacing and 4) and 4 pt above the next (none at the start line); an hour or
   ///   less stays to scale;
   /// - a gutter time the now label covers gives way (owner, 2026-11-21).
-  public static func layout(_ rail: DayRail, now: Date, metrics m: Metrics = .standard)
-    -> DayTimeline
-  {
+  ///
+  /// `start` is where the timeline starts after a fold (`DayRailFold.start`): the stretch before
+  /// it is not drawn, so no gap stands for folded rows (owner, 2026-11-30).
+  public static func layout(
+    _ rail: DayRail, now: Date, from start: Date? = nil, metrics m: Metrics = .standard
+  ) -> DayTimeline {
     let window = rail.load.window
     let marks = rail.marks
     let rate = m.pointsPerHour / 3600
@@ -507,8 +573,9 @@ public struct DayTimeline: Hashable, Sendable {
     let isBlock = marks.indices.map { outer[$0] == nil && marks[$0].isSpan && members($0).isEmpty }
 
     // The empty stretches over an hour, and the order of gaps and rows.
+    let origin = start.map { min(max($0, window.start), window.end) } ?? window.start
     var gapBefore: [(from: Date, to: Date)?] = Array(repeating: nil, count: marks.count)
-    var latest = window.start
+    var latest = origin
     for index in marks.indices {
       if top(index).timeIntervalSince(latest) > m.longestDrawn {
         gapBefore[index] = (latest, top(index))
@@ -555,7 +622,7 @@ public struct DayTimeline: Hashable, Sendable {
     var tops: [Double] = Array(repeating: 0, count: marks.count)
     var heights: [Double] = Array(repeating: 0, count: marks.count)
     var cursor = 0.0
-    var anchor = (time: window.start, y: 0.0)
+    var anchor = (time: origin, y: 0.0)
     var nowY: Double?
     var lineEnds: [Int: Double] = [:]
     /// Now's slot after a row inside a span that has ended: it waits for the span's line.
@@ -695,7 +762,8 @@ public struct DayTimeline: Hashable, Sendable {
     }
     return DayTimeline(
       items: items, height: height, now: nowMark,
-      showsStartEdge: !covered(-m.edgeLabelHalf, m.edgeLabelHalf),
+      // After a fold the fold row stands on the start line, not the window's start time.
+      showsStartEdge: start == nil && !covered(-m.edgeLabelHalf, m.edgeLabelHalf),
       showsEndEdge: !covered(height - m.edgeLabelHalf, height + m.edgeLabelHalf))
   }
 }

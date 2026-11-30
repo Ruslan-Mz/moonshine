@@ -1,0 +1,132 @@
+import Foundation
+import MoonShineCore
+import Testing
+
+@testable import MoonShineMac
+
+/// Action groups in Today's table (U-1; `design/screens/today.md` § Action groups), on a
+/// workspace built here. Invented titles only.
+@Suite struct TodayGroupsScreenTests {
+  static let zone = TimeZone(identifier: "Europe/Moscow")!
+  static let calendar = Calendar.iso8601(in: zone)
+
+  static func date(_ m: Int, _ d: Int, _ h: Int = 12) -> Date {
+    calendar.date(from: DateComponents(year: 2026, month: m, day: d, hour: h))!
+  }
+
+  /// Wednesday 2026-09-30, noon.
+  static let now = date(9, 30)
+  static let today9 = date(9, 30, 9)
+  static let monday = date(9, 28, 9)
+
+  static let violin = Line(
+    id: .generate(), refs: [], key: "violin", name: "Violin", emoji: "🎻", block: "Creative",
+    state: .active, budgetHoursPerWeek: nil, parentLink: nil, taskRules: LineTaskRules())
+  static let math = Line(
+    id: .generate(), refs: [], key: "math", name: "Math", emoji: "📐", block: "Creative",
+    state: .active, budgetHoursPerWeek: nil, parentLink: nil, taskRules: LineTaskRules())
+  static let project = Project(
+    id: .generate(), refs: [], title: "Invented project", status: .active, tagIDs: [],
+    line: .line(violin.id))
+
+  static func make(
+    _ title: String, line: Line = violin, project: ProjectID? = nil, parent: TaskItemID? = nil,
+    planned: Date? = nil, estimate: Int? = nil
+  ) -> TaskItem {
+    TaskItem(
+      id: .generate(), refs: [], title: title, projectID: project, parentTaskID: parent,
+      tagIDs: [], status: .available, flagged: false, plannedAt: planned, deferUntil: nil,
+      dueAt: nil, effectivePlannedAt: planned, effectiveDeferUntil: nil, effectiveDueAt: nil,
+      estimateMinutes: estimate, completedAt: nil, modifiedAt: nil, occurrenceOf: nil,
+      line: .line(line.id))
+  }
+
+  static func screen(_ tasks: [TaskItem]) -> (Overview, TodayScreen) {
+    let workspace = Workspace(
+      timeZone: zone, lines: [violin, math], projects: [project], tasks: tasks)
+    let overview = Overview(workspace: workspace, now: now)
+    return (overview, TodayScreen(overview))
+  }
+
+  static func groups(_ entries: [TodayScreen.Entry]) -> [TodayScreen.ActionGroup] {
+    entries.compactMap { if case .group(let group) = $0 { group } else { nil } }
+  }
+
+  @Test func theTraceNamesTheGroupsOnlyWhereNoGroupRowDoes() throws {
+    let p = Self.project.id
+    let outer = Self.make("Outer step", project: p)
+    let groupA = Self.make("Group A", project: p, parent: outer.id)
+    let one = Self.make("A one", project: p, parent: groupA.id, planned: Self.today9, estimate: 20)
+    let two = Self.make("A two", project: p, parent: groupA.id, planned: Self.today9)
+    let groupB = Self.make("Group B", project: p, parent: outer.id)
+    let lone = Self.make("B alone", project: p, parent: groupB.id, planned: Self.today9)
+    let groupC = Self.make("Group C")
+    let loose = Self.make("C alone", parent: groupC.id, planned: Self.today9)
+    let (_, screen) = Self.screen([outer, groupA, one, two, groupB, lone, groupC, loose])
+    let section = try #require(screen.sections.first)
+    let group = try #require(Self.groups(section.entries).first)
+    #expect(group.title == "Group A")
+    #expect(group.trace == ["Invented project › Outer step", "🎻 Violin"])
+    #expect(group.done == 0 && group.total == 2)
+    #expect(group.children.map(\.trace) == [[], []])
+    #expect(group.children.map(\.inGroup) == ["Group A", "Group A"])
+    #expect(group.estimateMinutes == 20)
+    let rows = section.entries.compactMap { if case .row(let row) = $0 { row } else { nil } }
+    #expect(
+      rows.map(\.trace) == [
+        ["Invented project › Outer step › Group B", "🎻 Violin"], ["Group C", "🎻 Violin"],
+      ])
+    #expect(rows.map(\.inGroup) == [nil, nil])
+  }
+
+  @Test func aGroupsEstimateIsItsChildrensSum() {
+    #expect(TodayScreen.estimateSum([20, nil, 10, 0, -5]) == 30)
+    #expect(TodayScreen.estimateSum([nil, 0]) == nil)
+    #expect(TodayScreen.estimateSum([]) == nil)
+    #expect(TodayScreen.estimateSum([.max, 5]) == .max)
+  }
+
+  @Test func aRailClickOpensTheGroupInsideItsDisclosure() throws {
+    let group = Self.make("Group A")
+    let one = Self.make("A one", parent: group.id, planned: Self.monday)
+    let two = Self.make("A two", parent: group.id, planned: Self.monday)
+    let (_, screen) = Self.screen([group, one, two])
+    let reveal = try #require(screen.reveal(one.id))
+    #expect(reveal.select == .task(one.id))
+    #expect(reveal.opens == [.disclosure(.fromEarlier), .group(group.id)])
+  }
+
+  @Test func aRailClickOnTheGroupsOwnTaskSelectsTheGroupRow() throws {
+    let group = Self.make("Group A", planned: Self.today9)
+    let one = Self.make("A one", parent: group.id, planned: Self.today9)
+    let two = Self.make("A two", parent: group.id, planned: Self.today9)
+    let (_, screen) = Self.screen([group, one, two])
+    let reveal = try #require(screen.reveal(group.id))
+    #expect(reveal.select == .group(TodayScreen.GroupID(head: group.id, first: one.id)))
+    #expect(reveal.opens == [])
+    #expect(screen.groupHeads == [group.id])
+  }
+
+  @Test func aGroupSplitAcrossTwoSectionsHasTwoIDs() {
+    let group = Self.make("Group A")
+    let tasks = [Self.violin, Self.violin, Self.math, Self.math].enumerated().map {
+      Self.make("Child \($0.offset)", line: $0.element, parent: group.id, planned: Self.today9)
+    }
+    let (_, screen) = Self.screen([group] + tasks)
+    let ids = screen.sections.flatMap { Self.groups($0.entries) }.map(\.id)
+    #expect(ids.count == 2)
+    #expect(Set(ids).count == 2)
+    #expect(Set(ids.map(\.head)) == [group.id])
+  }
+
+  @Test func groupsChangeNoTotal() {
+    let group = Self.make("Group A", planned: Self.today9)
+    let one = Self.make("A one", parent: group.id, planned: Self.today9, estimate: 20)
+    let two = Self.make("A two", parent: group.id, planned: Self.today9, estimate: 10)
+    let (overview, screen) = Self.screen([group, one, two])
+    #expect(screen.totals == overview.today().totals)
+    #expect(screen.totals.open == 3)
+    // The group's own row is the group row; every other item is one table row.
+    #expect(screen.tableRows.map(\.id) == [one.id, two.id])
+  }
+}

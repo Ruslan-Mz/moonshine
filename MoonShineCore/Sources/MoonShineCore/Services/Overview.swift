@@ -100,6 +100,90 @@ public struct TodayOverview: Hashable, Sendable {
   public let quarterFocus: QuarterFocus?
 }
 
+/// One row of a Today list: an item, or an action group standing for two or more of its
+/// children in that list (U-1; `design/screens/today.md` § Action groups).
+public enum TodayEntry: Hashable, Sendable {
+  case item(TodayItem)
+  case group(TodayActionGroup)
+}
+
+public struct TodayActionGroup: Hashable, Sendable {
+  /// The group itself.
+  public let head: TaskItem
+  /// Its children in this list, in the list's order.
+  public let children: [TodayItem]
+  /// Its children on Today that are done.
+  public let done: Int
+  /// Its children on Today, open and done.
+  public let total: Int
+}
+
+/// A task's parents and Today's action groups (U-1): the store's tasks by id, walked up
+/// `parentTaskID`; a parent outside the store or a repeat ends the walk.
+public struct TaskAncestry: Sendable {
+  private let byID: [TaskItemID: TaskItem]
+
+  public init(tasks: [TaskItem]) {
+    byID = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+  }
+
+  /// Nearest first.
+  public func ancestors(of task: TaskItem) -> [TaskItem] {
+    var seen: Set<TaskItemID> = [task.id]
+    var chain: [TaskItem] = []
+    var next = task.parentTaskID
+    while let id = next, !seen.contains(id), let parent = byID[id] {
+      seen.insert(id)
+      chain.append(parent)
+      next = parent.parentTaskID
+    }
+    return chain
+  }
+
+  /// One list of Today (a line section, From earlier, Life ops) as entries: the children of one
+  /// group, two or more in this list with the same line and trace target, become one group entry
+  /// at the first child's place; the group's own item in this list is left out (the group row
+  /// stands for it). Only an item with no child in the list groups, so a parent in the list
+  /// whose children do not form a group stays an ordinary item.
+  public func entries(_ list: [TodayItem], today: TodayOverview) -> [TodayEntry] {
+    struct Key: Hashable {
+      let head: TaskItemID
+      let line: LineAssignment
+      let target: TraceTarget?
+    }
+    let parentsInList = Set(list.compactMap(\.task.parentTaskID))
+    func key(_ item: TodayItem) -> Key? {
+      guard !parentsInList.contains(item.task.id), let head = item.task.parentTaskID,
+        byID[head] != nil
+      else { return nil }
+      return Key(head: head, line: item.trace.line, target: item.trace.target)
+    }
+    var members: [Key: [TodayItem]] = [:]
+    for item in list {
+      if let key = key(item) { members[key, default: []].append(item) }
+    }
+    let formed = members.filter { $0.value.count >= 2 }
+    let heads = Set(formed.keys.map(\.head))
+
+    var entries: [TodayEntry] = []
+    var placed: Set<Key> = []
+    for item in list {
+      if let key = key(item), let children = formed[key], let head = byID[key.head] {
+        guard placed.insert(key).inserted else { continue }
+        let all = today.items.filter { $0.task.parentTaskID == key.head }
+        entries.append(
+          .group(
+            TodayActionGroup(
+              head: head, children: children, done: all.filter(\.isDone).count,
+              total: all.count)))
+      } else if !heads.contains(item.task.id) {
+        entries.append(.item(item))
+      }
+    }
+    return entries
+  }
+}
+
 // MARK: - Week
 
 public struct WeekItem: Hashable, Sendable {
