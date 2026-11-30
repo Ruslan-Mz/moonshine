@@ -106,7 +106,8 @@ public enum WorkbookReader {
   /// CoreXLSX is called only for the package relationships, the workbook part and the shared
   /// strings, never for its relationship helpers, which trap on an empty path or a repeated
   /// sheet id.
-  static func open(_ data: Data, limits: WorkbookLimits) throws(WorkbookReadError) -> Opened {
+  static func openWorkbook(_ data: Data, limits: WorkbookLimits) throws(WorkbookReadError) -> Opened
+  {
     let checked = try WorkbookArchive.check(data, limits: limits)
     try requireParseable(relationshipsPath, checked, missing: .packageRelationships)
     let file: XLSXFile
@@ -137,7 +138,7 @@ public enum WorkbookReader {
   static func sheetList(
     data: Data, limits: WorkbookLimits
   ) throws(WorkbookReadError) -> WorkbookSheetList {
-    try sheetList(try open(data, limits: limits), fileBytes: data.count, limits: limits)
+    try sheetList(try openWorkbook(data, limits: limits), fileBytes: data.count, limits: limits)
   }
 
   static func sheetList(
@@ -173,7 +174,7 @@ public enum WorkbookReader {
   /// know is counted, never a failure (owner, 2026-11-30). A sheet that is not a month is never
   /// opened.
   static func grid(data: Data, limits: WorkbookLimits) throws(WorkbookReadError) -> WorkbookGrid {
-    let opened = try open(data, limits: limits)
+    let opened = try openWorkbook(data, limits: limits)
     let list = try sheetList(opened, fileBytes: data.count, limits: limits)
     let path = relationshipsPath(of: opened.document)
     try requireParseable(path, opened.checked, missing: .workbookRelationships)

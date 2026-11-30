@@ -7,7 +7,7 @@
 - One sheet per month, named `YYYY-MM`. Summary sheets are formulas only — ignore them.
 - **Wide grid:** rows = activities, columns = days, values = **minutes** (int).
 - Row 1 = day-of-month number (int, or a formula with a cached int — read cached values). Row 2 = weekday abbreviation, or a total marker for a weekly-total column.
-- Column A = label, column B = monthly sum (formula). Skip total columns. Formula cells: the amendment of 2026-11-29 under "Import semantics" (was: skip all formula cells).
+- Column A = label, column B = monthly sum (formula). Skip total columns. Formula cells: the amendments of 2026-11-29 and 2026-11-30 under "Import semantics" (was: skip all formula cells).
 - **Two layouts, detected by structure** (never by sheet name or date):
   - **Layout A:** one column per calendar day, no weekly totals.
   - **Layout B:** a Monday-first grid of whole weeks with a total column after each week; cells outside the month have an empty day number → skip them.
@@ -52,3 +52,22 @@ The markers above are examples. The importer reads markers, weekday abbreviation
   - A shared (filled) formula stores its text only in its master cell; a follower's `<f>` is empty and names the master by its share id (owner, 2026-11-29, PR #81 round 1). A follower is classed by its master's formula text: arithmetic-only is an entered value (its own cached value is read), anything else is derived. A follower whose master cannot be found is derived, skipped and counted as a fallback. X1b reads the formula's type and share id itself, since CoreXLSX 0.14.2 does not decode them, and the live check counts resolved followers and fallbacks apart.
   - An arithmetic-only formula with no cached value is a problem kind, never zero. The rule applies to arithmetic-only formulas only, so a derived cell never makes the month partial (owner, 2026-11-29, PR #81 round 1).
   - X1b implements and tests this on invented fixtures: an entered value, a derived reference, a formula that is not arithmetic-only, an arithmetic formula with no cached value, a filled arithmetic row (entered values), a filled reference row (derived cells), and a follower whose master is missing (derived, counted as a fallback). Was: skip all formula cells.
+- **Amendment (2026-11-30, owner; X1b's plan).** Array formulas follow their text:
+  - a one-cell array formula (its `ref` is its own cell; a legacy `{=20+25}`) is classed by its text like any formula: arithmetic-only is an entered value, anything else derived;
+  - an array formula over several cells is derived, and so are the other cells of its range, which hold only a cached value;
+  - an array formula without a `ref`, a data table and any other formula type are derived.
+
+  Implemented by X1b, with the amendment of 2026-11-29.
+
+## Reader limits
+
+The reader's bounds (X1a and X1b; `Adapters/Sources/ExcelAdapter/WorkbookLimits.swift`). Orders of magnitude, far above a real workbook; tests pass small ones.
+
+- **The file and the archive:** the file 32 MiB; 1,000 entries; an entry's real decompressed bytes 64 MiB, all entries 256 MiB, counted as they are inflated, whatever a header declares; an entry's path 255 bytes, relative, without `.` or `..` parts.
+- **A part a parser reads** (the package and workbook relationships, the workbook, the shared strings, a worksheet): plain UTF-8 XML without a DTD or an entity declaration, 8 MiB, nesting 64, 100,000 elements, 10,000 children of one element.
+- **Sheets:** 500. Only month sheets (`YYYY-MM`) are opened; two month sheets on one part fail the read.
+- **Cells:** a reference within Excel's bounds (columns `A` to `XFD`, rows 1 to 1,048,576), each once per sheet; one `<v>`, `<f>` and `<is>` per cell; a share id and a shared-string index as a decimal integer without a leading zero.
+- **Numbers:** plain decimal notation (`-?digits(.digits)?`, an optional exponent), at most 32 bytes; a whole number within ±1,000,000 is minutes, anything else not a whole number (a problem for X3, never a silent value). No rounding: decided after the owner's live run (owner, 2026-11-30).
+- **Array formulas over several cells:** 256 per sheet; past that the sheet is not read.
+- **The layout,** checked against the sheet's month: the grid starts at column C. Row 1's day numbers (1–31, a formula's cached value read) must sit exactly in layout A's columns (one per day, from C) or layout B's (Monday-first weeks of seven day columns and a total column, day 1 at its weekday). Layout A must hold the month's length, layout B its length and first weekday by the Gregorian rule; otherwise the sheet is a mismatch, or no layout. Row 2 is not read.
+- **Errors** are kinds only: the workbook's (`WorkbookReadError`), which keep everything stored from the workbook, and one sheet's (`SheetProblem`), which keep that month's.
