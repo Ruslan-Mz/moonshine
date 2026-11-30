@@ -304,7 +304,7 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
   - Row kinds by label; minute cells through X2's `TimeEntry` checks (`TimeEntry.validated`, with the cell's `SourceKey`). Two cells that give one key are the reader's problem.
   - Context and indicator rows are recognised and ignored (owner, 2026-11-04). Ignoring them does not make the month partial, and a recognised row that is not imported does not count as skipped under the retention rule. `docs/discovery/excel-contract.md` says so from this spec's PR.
   - `unmapped` entries (question 15); `moonshine-import workbook <file> <mapping>`.
-- [ ] **X4 — The workbook in the store and the import** (risky: changes what is stored; ~150 × 1.49 ≈ 224).
+- [ ] **X4 — The workbook in the store and the import** (risky: changes what is stored; ~150 × 1.49 ≈ 224). Live check: two months as arguments (owner, 2026-11-30, PR #85 round 1), for the workbook acceptance (§ Acceptance).
   - Replacing `excel` entries by key, in LT2a's table, under the retention rule.
   - `ImportService` reads again when the workbook or the mapping file changed; the cache is keyed on both (modification time and size of each). The trigger state is recorded only after a successful read, so a read that fails mid-save is retried.
   - Paths from the data folder (S4-4c).
@@ -403,7 +403,7 @@ Next if the timebox review needs more: 3. Q (300), then PL (350), to after the p
   - wake and bed match his phone's sleep view for those days;
   - a second import writes no `changes` row.
 - **The workbook:**
-  - for two months the owner picks, each line's monthly total equals his workbook's own sum for the mapped labels, less the derived cells the live check counts (owner, 2026-11-29, PR #81 round 1; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29);
+  - for two months the owner picks, each line's monthly total equals his workbook's own sum for the mapped labels, less the derived cells of that month's item rows (owner, 2026-11-29, PR #81 round 1; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29). Checked after X4 (owner, 2026-11-30, PR #85 round 1): X4's live check takes the two months as arguments the owner types, and prints for each its line totals and the derived cells in its item rows, counts only, so it names no month the owner did not type. X1b's grid line stays one count over all month sheets; when it is 0, the derived part of this check is void;
   - a second import changes nothing;
   - a month that fails keeps its entries.
 - **Plans and forecast:** ADR-0006 § Confirmation.
