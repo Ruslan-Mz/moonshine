@@ -106,9 +106,7 @@ for (const path of [
   "MoonShineCore/Sources/MoonShineCore/Derived/Overview.swift",
   "MoonShineCore/Sources/MoonShineCore/Derived/Stats.swift",
   "MoonShineCore/Sources/MoonShineCore/Derived/Trace.swift",
-  "MoonShineCore/Sources/MoonShineCore/Derived/DayLoad.swift",
   "MoonShineCore/Sources/MoonShineCore/Derived/HoursLedger.swift",
-  "MoonShineCore/Sources/MoonShineCore/Derived/Horizon.swift",
   "MoonShineCore/Sources/MoonShineCore/Derived/New.swift",
   "MoonShineCore/Sources/MoonShineFixtures/DemoData.swift",
 ]) {
@@ -146,6 +144,9 @@ for (const path of [
   "MoonShineCore/Sources/MoonShineCore/Services/Overview.swift",
   "MoonShineCore/Sources/MoonShineCore/Services/DayLoad.swift",
   "MoonShineCore/Sources/MoonShineCore/Domain/DeadlineRule.swift",
+  // PR #83 round 1 (owner): Horizon feeds the vault date parser and stored keys; DayLoad's time
+  // types are parsed from OmniFocus and stored.
+  "MoonShineCore/Sources/MoonShineCore/Domain/Horizon.swift",
   "MoonShineCore/Sources/MoonShineCore/Ports/Probe.swift",
   "MoonShineCore/Sources/MoonShineCore/Probe.swift",
   "MoonShineCore/Sources/MoonShineCore/Derived/Nested/Deep.swift",
@@ -1120,14 +1121,28 @@ test("P-GX round 1: the link and .task patterns stay linear on a long run of spa
 });
 
 // P-GQ item 4 (owner, 2026-11-30): Core is plain by placement. Derived/ holds the pure derivations
-// the old list named, moved there; a new file in it changes this list, a risky path, so the owner
-// merges that PR and sees why.
-test("P-GQ: Derived/ holds only the files the old plain list named", () => {
-  const files = repoGit(["ls-files", "-z", "--", "MoonShineCore/Sources/MoonShineCore/Derived"]).split("\0").filter(Boolean);
+// the owner placed there (PR #83 round 1: Horizon and DayLoad went back); a new file in it changes
+// this list, a risky path, so the owner merges that PR and sees why.
+const derivedFolder = "MoonShineCore/Sources/MoonShineCore/Derived/";
+const derivedFiles = () => repoGit(["ls-files", "-z", "--", derivedFolder]).split("\0").filter(Boolean);
+test("P-GQ: Derived/ holds only the four files the owner placed there", () => {
   assert.deepEqual(
-    files.map((path) => path.slice("MoonShineCore/Sources/MoonShineCore/Derived/".length)).sort(),
-    ["DayLoad.swift", "Horizon.swift", "HoursLedger.swift", "Overview.swift", "Stats.swift", "Trace.swift"],
+    derivedFiles().map((path) => path.slice(derivedFolder.length)).sort(),
+    ["HoursLedger.swift", "Overview.swift", "Stats.swift", "Trace.swift"],
   );
+});
+
+// PR #83 round 1 (owner): only the app and tests use what Derived/ declares. A risky Core file or an
+// adapter that calls into it would make a plain edit there change what is parsed or stored.
+test("P-GQ: no Core file outside Derived/ and no adapter source names a type Derived/ declares", () => {
+  const declared = /^(?:(?:public|package|internal)\s+)*(?:struct|enum|class|actor|protocol|extension|func|typealias|let|var)\s+(\w+)/gm;
+  const names = derivedFiles().flatMap((path) => [...readFileSync(join(repoRoot, path), "utf8").matchAll(declared)].map((match) => match[1]));
+  assert.ok(names.length > 30, `only ${names.length} names read`);
+  const uses = new RegExp(`(?<![A-Za-z0-9_])(?:${names.join("|")})(?![A-Za-z0-9_])`);
+  const sources = repoGit(["ls-files", "-z", "--", "MoonShineCore/Sources/*.swift", "Adapters/Sources/*.swift"]).split("\0").filter(Boolean);
+  const found = sources.filter((path) => !path.startsWith(derivedFolder) && uses.test(readFileSync(join(repoRoot, path), "utf8")));
+  assert.ok(sources.length > 50, `only ${sources.length} sources read`);
+  assert.deepEqual(found, []);
 });
 
 const derived = "MoonShineCore/Sources/MoonShineCore/Derived/Probe.swift";
@@ -1174,6 +1189,32 @@ for (const [line, kind, paths] of [
   ["extension Failure: LocalizedError {", "stored shape or description", [derived]],
   ["extension Failure: CustomNSError {", "stored shape or description", [derived]],
   ["struct Row: Codable {", "stored shape or description", ["MoonShineCore/Sources/MoonShineFixtures/Probe.swift"]],
+  // PR #83 round 1: the rest of the metadata calls, the singular resource value, other writes to
+  // stderr and stdout, the trap functions, whose message goes to stderr and the crash report, and
+  // more descriptions and decoders.
+  ...[
+    "getattrlistat", "setattrlistat", "fgetattrlist", "fsetattrlist", "getattrlistbulk", "chflags", "lchflags", "fchflags",
+    "utime", "access", "faccessat", "getxattr", "fgetxattr", "listxattr", "flistxattr", "glob", "fstat", "pathconf", "fpathconf",
+  ].map((name) => [`_ = ${name}(path, &info, 0)`, "storage", [today, derived, coreTests]]),
+  ["let hidden = try (url as NSURL).getResourceValue(&value, forKey: .isHiddenKey)", "storage", [today, derived, coreTests]],
+  ["try (url as NSURL).setResourceValue(true, forKey: .isHiddenKey)", "storage", [today, derived, coreTests]],
+  ...["perror", "CFShow", "vdprintf", "dprintf", "vprintf", "vfprintf", "putchar"].map((name) => [`${name}(title)`, "log", [today, derived]]),
+  ...["fatalError", "precondition", "preconditionFailure", "assert", "assertionFailure"].map((name) => [
+    `${name}("no slot for \\(event.title)")`,
+    "log",
+    [today, derived],
+  ]),
+  ["precondition(rows.isEmpty, \"rows: \\(rows)\")", "log", [today, derived]],
+  ["Swift.fatalError(\"\\(title)\")", "log", [today, derived]],
+  ["extension Row: LosslessStringConvertible {", "stored shape or description", [derived]],
+  ["extension Row: CustomReflectable {", "stored shape or description", [derived]],
+  ["let object = try JSONSerialization.jsonObject(with: data)", "stored shape or description", [derived]],
+  ["let list = try PropertyListSerialization.propertyList(from: data, format: nil)", "stored shape or description", [derived]],
+  ["let row = try NSKeyedUnarchiver.unarchivedObject(ofClass: Row.self, from: data)", "stored shape or description", [derived]],
+  ["  public var description: String { title }", "stored shape or description", [derived]],
+  ["  var debugDescription: String {", "stored shape or description", [derived]],
+  ["  public var errorDescription: String? {", "stored shape or description", [derived]],
+  ["  var failureReason: String? { nil }", "stored shape or description", [derived]],
 ]) {
   for (const path of paths) {
     test(`P-GQ: a new token is risky: ${line} in ${path}`, () => risky({}, { [path]: `${line}\n` }, kind));
@@ -1187,7 +1228,30 @@ for (const [line, paths] of [
   ["dump(rows)", [coreTests]],
   ["let url = try #require(Bundle.module.url(forResource: \"a\", withExtension: \"json\"))", ["Apps/Mac/Tests/ProbeTests.swift"]],
   ["extension Row: CustomStringConvertible {", [view]],
+  // PR #83 round 1: the boundaries, each pinned by a line a mutation would turn risky.
+  ...[
+    "struct Row: Codable {",
+    "let decoded = try JSONDecoder().decode(Row.self, from: data)",
+    "let gone = row.removedAt != nil",
+    "  var description: String { title }",
+  ].map((line) => [line, [view, coreTests, "Apps/Mac/Tests/ProbeTests.swift"]]),
+  ...[
+    "debugPrint(row)",
+    "NSLog(\"%@\", title)",
+    "fputs(\"took \\(took) ms\\n\", stderr)",
+    "puts(title)",
+    "let out = stdout",
+    "perror(title)",
+    "fatalError(\"unreachable\")",
+    "precondition(rows.isEmpty)",
+    "preconditionFailure(\"no rows\")",
+    "assert(rows.isEmpty)",
+    "assertionFailure(\"no rows\")",
+  ].map((line) => [line, [coreTests, "Apps/Mac/Tests/ProbeTests.swift"]]),
   ["let item = items.first(where: { $0.isPrinted })", [view, derived]],
+  ["let rows = items.filter(\\.isAccessible).map(\\.globalID)", [view, derived]],
+  ["Text(title).accessibilityLabel(label)", [view, derived]],
+  ["let stats = Stats(lines: lines)", [view, derived]],
   ["let footprint = rows.count", [view, derived]],
   ["let status = row.status", [view, derived]],
 ]) {
@@ -1197,15 +1261,16 @@ for (const [line, paths] of [
 }
 
 // P-GQ item 5 (owner, 2026-11-30): `.task` where it is read as a property passes: before `,`, before
-// `)` unless a call follows it, before `=` (not `==`), `==`, `!=`, `??` or a comment, and at a line's
-// end. That makes an unapplied reference to the modifier plain too (`let run = view.task`, which
-// compiles), but not one called on the same line, `(view.task)(.low) { }`.
+// `)` unless a call follows it, before `=` (not `==`), `==`, `!=` or `??`, and at a line's end. That
+// makes an unapplied reference to the modifier plain too (`let run = view.task`, which compiles), and
+// a call through a cast, which is the same reference class; a direct call, `(view.task)(.low) { }`,
+// stays risky. Before a comment it stays risky too (PR #83 round 1, owner): the modifier's closure can
+// follow on the next line, and lint passes that form.
 for (const line of [
   "foo(entry.task)",
   "let keys = rows.map(\\.task)",
   "let pair = (entry.task, b)",
   "let t = entry.task",
-  "let t = entry.task // the row's task",
   "let title = entry.task.title",
   "self.task = task",
   "#expect(entry.task == id)",
@@ -1231,6 +1296,8 @@ for (const line of [
   "if let t = entry.task {",
   "switch entry.task {",
   "let t = entry.task;",
+  "let t = entry.task // the row's task",
+  "Text(title).task  // reload on appear",
 ]) {
   test(`P-GQ: a .task in any other position stays risky: ${line}`, () => {
     risky({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` }, "concurrency");
@@ -1239,11 +1306,12 @@ for (const line of [
 }
 
 // A known gap (owner, 2026-11-30): a trailing closure on the next line is the modifier, and neither
-// line names a token. `swift format lint --strict` fails it ([RemoveLine]) in CI's swift job, which
-// gh-post merge requires; a `// swift-format-ignore` line above the statement skips that lint.
+// line names a token. Only the review covers it: lint fails the bare form, but not every form (a
+// `// swift-format-ignore` line above it skips that lint). With a comment after `.task` it stays risky.
 test("P-GQ: the modifier with its closure on the next line passes, a known gap", () => {
   plain({}, { "Apps/Mac/Sources/Today/Probe.swift": "    Text(title).task\n    { reload() }\n" });
   plain({}, { "Apps/Mac/Sources/Today/Probe.swift": "    // swift-format-ignore\n    Text(title).task\n    { reload() }\n" });
+  risky({}, { "Apps/Mac/Sources/Today/Probe.swift": "    Text(title).task // x\n    { reload() }\n" }, "concurrency");
 });
 
 // The new shape on long runs of spaces, each line judged on its own in a child bounded far above a

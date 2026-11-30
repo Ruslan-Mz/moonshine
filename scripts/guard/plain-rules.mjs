@@ -92,11 +92,14 @@ const tokens = [
   ["storage", part(["applicationSupportDirectory", "documentsDirectory", "fileURLWithFileSystemRepresentation"]), true],
   // P-GQ: file metadata, coordinated access and versions, a moved file, and a bundle's files, which
   // test files read as fixtures.
-  ["storage", part(["[Rr]esourceValues", "NSFileCoordinator", "NSFilePresenter", "NSFileVersion", "fileMover"]), true],
-  ["storage", cCall(["l?stat", "fstatat", "statv?fs", "readlink(?:at)?", "[gs]etattrlist"]), true],
+  ["storage", part(["[Rr]esourceValues?", "NSFileCoordinator", "NSFilePresenter", "NSFileVersion", "fileMover"]), true],
+  ["storage", cCall(["[fl]?stat", "fstatat", "statv?fs", "readlink(?:at)?", "f?[gs]etattrlist(?:at|bulk)?", "[fl]?chflags", "utime"]), true],
+  ["storage", cCall(["f?access(?:at)?", "f?getxattr", "f?listxattr", "glob", "f?pathconf"]), true],
   ["storage", part(["forResource"]), false],
-  // Rule 5: a log can carry a raw value. Test files print their timings (CLAUDE.md, "Pull requests").
-  ["log", cCall(["print", "debugPrint", "dump", "NSLog", "fputs", "puts"]), false],
+  // Rule 5: a log can carry a raw value, and so can a trap's message, which goes to stderr and the
+  // crash report. Test files print their timings (CLAUDE.md, "Pull requests").
+  ["log", cCall(["print", "debugPrint", "dump", "NSLog", "fputs", "puts", "perror", "CFShow", "v?d?printf", "vfprintf", "putchar"]), false],
+  ["log", cCall(["fatalError", "precondition(?:Failure)?", "assert(?:ionFailure)?"]), false],
   ["log", word(["stderr", "stdout"]), false],
   ["URL", part(["URLSession", "openURL", "onOpenURL", "AsyncImage", "byReferencing", "NetService", "getStreamsToHost", "NSURLConnection"]), true],
   ["URL", part(["CFStreamCreate\\w*Socket", "CFSocket", "CF(?:Read|Write)Stream"]), true],
@@ -128,7 +131,11 @@ const tokens = [
 const coreSources = /^MoonShineCore\/Sources\//;
 const storedShape = part([
   "Codable", "Encodable", "Decodable", "CodingKey", "Decoder", "Encoder", "removedAt",
-  "CustomStringConvertible", "CustomDebugStringConvertible", "LocalizedError", "CustomNSError",
+  "JSONSerialization", "PropertyListSerialization", "NSKeyed(?:Un)?[Aa]rchiver",
+  "CustomStringConvertible", "CustomDebugStringConvertible", "LosslessStringConvertible", "CustomReflectable",
+  "LocalizedError", "CustomNSError",
+  // A description declared far from its conformance line (PR #83 round 1).
+  "var\\s+(?:description|debugDescription|errorDescription|failureReason|recoverySuggestion|helpAnchor)(?![A-Za-z0-9_])",
 ]);
 
 const importModules = new Set([
@@ -179,9 +186,10 @@ const taskNotModifier = [
   /((?<![A-Za-z0-9_])case\s+)\.\s*task(?=\s*\(\s*let(?![A-Za-z0-9_]))/g,
   /((?<![A-Za-z0-9_])case\s+let\s+)\.\s*task(?=\s*\()/g,
   // P-GQ (owner, 2026-11-30): a property read, before `,`, `)` with no call after it, `=` (not `==`),
-  // `==`, `!=`, `??` or a comment, or at a line's end. A modifier cannot be assigned or compared; an
-  // unapplied reference to it passes, as a reference through another name does; `(view.task)(` not.
-  /()\.\s*task(?=[ \t]*(?:,|\)(?![ \t]*\()|=(?!=)|==|!=|\?\?|\/\/|$))/g,
+  // `==`, `!=` or `??`, or at a line's end. A modifier cannot be assigned or compared; an unapplied
+  // reference to it passes, as a reference through another name does; `(view.task)(` not. Before a
+  // comment it stays: the closure can follow on the next line (PR #83 round 1, owner).
+  /()\.\s*task(?=[ \t]*(?:,|\)(?![ \t]*\()|=(?!=)|==|!=|\?\?|$))/g,
 ];
 // And `.task(` on a receiver named here, in the paths named with it (owner, 2026-11-16): the app's
 // type with a `task` case and the test helpers. A variable that shares one of these names passes;
