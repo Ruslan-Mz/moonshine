@@ -160,19 +160,33 @@ import Testing
       cycle.ancestors(of: Self.item(a, "Loop A", parent: b)).map(\.title) == ["Loop B"])
   }
 
-  @Test func groupingChangesNoTotalAndNoList() throws {
+  /// Grouping only draws a list: every item of it is in its entries exactly once, as a row, as a
+  /// group's child, or as the group's own task its group row stands for (PR #84 round 1).
+  @Test func groupingDropsNoItemOfAList() throws {
     var world = W()
     let violin = LineAssignment.line(world.line("violin").id)
-    let group = world.task("Group A", line: violin)
+    let group = world.task("Group A", line: violin, planned: today9, estimate: 15)
     world.task("Child one", line: violin, parent: group.id, planned: today9, estimate: 20)
+    world.task("Loose task", line: violin, planned: today9)
     world.task("Child two", line: violin, parent: group.id, planned: today9, estimate: 10)
+    let other = world.task("Group B", line: violin)
+    world.task("B one", line: violin, parent: other.id, planned: today9)
+    world.task("B two", line: violin, parent: other.id, planned: today9)
     let (today, ancestry) = overview(world)
     let section = try #require(today.groups.first)
-    let before = today
-    _ = ancestry.entries(section.items, today: today)
-    #expect(today == before)
-    #expect(today.totals == TodayTotals(open: 2, done: 0, estimateMinutes: 30))
-    #expect(section.items.count == 2)
+    let entries = ancestry.entries(section.items, today: today)
+    let shown = entries.flatMap { entry -> [TaskItemID] in
+      switch entry {
+      case .item(let item): [item.task.id]
+      case .group(let group):
+        // The group's own task, when the list holds it, is what its row stands for.
+        (section.items.contains { $0.task.id == group.head.id } ? [group.head.id] : [])
+          + group.children.map(\.task.id)
+      }
+    }
+    #expect(shown.sorted() == section.items.map(\.task.id).sorted())
+    #expect(Set(shown).count == shown.count)
+    #expect(today.totals == TodayTotals(open: 6, done: 0, estimateMinutes: 45))
   }
 
   static func item(_ id: TaskItemID, _ title: String, parent: TaskItemID?) -> TaskItem {

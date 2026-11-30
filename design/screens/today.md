@@ -27,7 +27,7 @@ Main, top to bottom: 00. **Reminders strip** (ADR-0017, S4; § Reminders below):
 - In From earlier, which mixes lines, children group only when they share line and artifact, so the group row's trace is true for each child under it.
 - **Nested groups:** only the nearest group is a group row; deeper parents go into the trace, `Project › Outer › Group`. The snapshot carries the whole chain: every task's `parentTaskId` (`docs/discovery/snapshot-contract.md`), so the outer groups are the stored tasks up that chain; a parent outside the store ends it.
 - The group's own task, when it is on Today too, is left out of the list its group row stands in (that row stands for it), and stays in any other list (Top 3). Only a task with no child in the same list groups, so a parent whose children do not form a group stays an ordinary row.
-- **Totals and counts do not change**: the subtitle, the line sections and Done today count tasks as before.
+- **Totals and counts do not change**: the subtitle, the line sections, `From earlier (N)`, Life ops' `N tasks` and its estimate, and Done today count the tasks as before, a group's own task included; a group row is a way to draw the rows and never changes a count (owner, 2026-11-30, PR #84 round 1). So a group's own estimate shows in the headers and the subtitle but on no row: the group row shows only its children's sum.
 - **State:** expanded by default; the collapsed group rows are kept in `@SceneStorage`, like From earlier: per row, so a group with rows in two lists keeps two states, by internal ids only, and a write keeps only the rows on today's screen.
 - **VoiceOver:** the group row reads its title, then `2 of 3, group` as its value; a child reads `in Group A` once, its empty trace cell nothing.
 

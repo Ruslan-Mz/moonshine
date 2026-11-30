@@ -30,15 +30,32 @@ import Testing
     line: .line(violin.id))
 
   static func make(
-    _ title: String, line: Line = violin, project: ProjectID? = nil, parent: TaskItemID? = nil,
-    planned: Date? = nil, estimate: Int? = nil
+    _ title: String, line: Line = violin, lifeOps: Bool = false, project: ProjectID? = nil,
+    parent: TaskItemID? = nil, planned: Date? = nil, estimate: Int? = nil
   ) -> TaskItem {
     TaskItem(
       id: .generate(), refs: [], title: title, projectID: project, parentTaskID: parent,
       tagIDs: [], status: .available, flagged: false, plannedAt: planned, deferUntil: nil,
       dueAt: nil, effectivePlannedAt: planned, effectiveDeferUntil: nil, effectiveDueAt: nil,
       estimateMinutes: estimate, completedAt: nil, modifiedAt: nil, occurrenceOf: nil,
-      line: .line(line.id))
+      line: lifeOps ? .lifeOps : .line(line.id))
+  }
+
+  /// A group whose own task is on Today with two of its children, in From earlier, in Life ops
+  /// and in a line section; `grouped: false` is the same data with no parent links.
+  static func headerData(grouped: Bool) -> [TaskItem] {
+    let early = make("Earlier group", planned: monday, estimate: 15)
+    let ops = make("Ops group", lifeOps: true, planned: today9, estimate: 25)
+    let line = make("Line group", planned: today9, estimate: 35)
+    let parent = { (group: TaskItem) in grouped ? group.id : nil }
+    return [
+      early, make("Early one", parent: parent(early), planned: monday, estimate: 10),
+      make("Early two", parent: parent(early), planned: monday),
+      ops, make("Ops one", lifeOps: true, parent: parent(ops), planned: today9, estimate: 20),
+      make("Ops two", lifeOps: true, parent: parent(ops), planned: today9, estimate: 5),
+      line, make("Line one", parent: parent(line), planned: today9, estimate: 30),
+      make("Line two", parent: parent(line), planned: today9),
+    ]
   }
 
   static func screen(_ tasks: [TaskItem]) -> (Overview, TodayScreen) {
@@ -137,14 +154,32 @@ import Testing
     #expect(Set(ids.map(\.storageKey)).count == 2)
   }
 
-  @Test func groupsChangeNoTotal() {
-    let group = Self.make("Group A", planned: Self.today9)
-    let one = Self.make("A one", parent: group.id, planned: Self.today9, estimate: 20)
-    let two = Self.make("A two", parent: group.id, planned: Self.today9, estimate: 10)
-    let (overview, screen) = Self.screen([group, one, two])
-    #expect(screen.totals == overview.today().totals)
-    #expect(screen.totals.open == 3)
-    // The group's own row is the group row; every other item is one table row.
-    #expect(screen.tableRows.map(\.id) == [one.id, two.id])
+  /// Every header counts as before U-1, a group's own task and its estimate included; the group
+  /// row shows only its children's sum (owner, 2026-11-30, PR #84 round 1).
+  @Test func theHeadersCountAsWithoutGroups() throws {
+    let (_, grouped) = Self.screen(Self.headerData(grouped: true))
+    let (_, plain) = Self.screen(Self.headerData(grouped: false))
+    try #require(grouped.groupIDs.count == 3 && plain.groupIDs.isEmpty)
+    #expect(grouped.fromEarlierCount == plain.fromEarlierCount)
+    #expect(grouped.fromEarlierCount == 3)
+    #expect(grouped.lifeOpsCount == plain.lifeOpsCount)
+    #expect(grouped.lifeOpsCount == 3)
+    #expect(grouped.lifeOpsEstimateMinutes == plain.lifeOpsEstimateMinutes)
+    #expect(grouped.lifeOpsEstimateMinutes == 50)
+    #expect(grouped.totals == plain.totals)
+    let groups = Self.groups(grouped.lifeOpsEntries)
+    #expect(groups.map(\.estimateMinutes) == [25])
+  }
+
+  @Test func aLineSectionCountsAsWithoutGroups() throws {
+    let (_, grouped) = Self.screen(Self.headerData(grouped: true))
+    let (_, plain) = Self.screen(Self.headerData(grouped: false))
+    let section = try #require(grouped.sections.first)
+    let same = try #require(plain.sections.first)
+    #expect(section.taskCount == same.taskCount)
+    #expect(section.taskCount == 3)
+    #expect(section.estimateMinutes == same.estimateMinutes)
+    #expect(section.estimateMinutes == 65)
+    #expect(Self.groups(section.entries).map(\.estimateMinutes) == [30])
   }
 }

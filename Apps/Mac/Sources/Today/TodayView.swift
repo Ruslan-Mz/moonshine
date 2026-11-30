@@ -248,7 +248,7 @@ struct TodayView<Notice: View>: View {
       }
       if !screen.fromEarlier.isEmpty {
         DisclosureTableRow(
-          TodayTableRow.fromEarlier(count: screen.fromEarlier.count),
+          TodayTableRow.fromEarlier(count: screen.fromEarlierCount),
           isExpanded: $fromEarlierExpanded
         ) {
           entryRows(screen.fromEarlierEntries)
@@ -257,7 +257,7 @@ struct TodayView<Notice: View>: View {
       if !screen.lifeOps.isEmpty {
         DisclosureTableRow(
           TodayTableRow.lifeOps(
-            count: screen.lifeOps.count, estimateMinutes: screen.lifeOpsEstimateMinutes),
+            count: screen.lifeOpsCount, estimateMinutes: screen.lifeOpsEstimateMinutes),
           isExpanded: $lifeOpsExpanded
         ) {
           entryRows(screen.lifeOpsEntries)

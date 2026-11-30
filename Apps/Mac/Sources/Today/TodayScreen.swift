@@ -110,6 +110,12 @@ struct TodayScreen: Equatable {
     let name: String
     let entries: [Entry]
 
+    /// Its tasks, a group's own task included: grouping never changes a count (owner,
+    /// 2026-11-30, PR #84 round 1).
+    let taskCount: Int
+    /// Their positive estimates, summed; nil when none has one.
+    let estimateMinutes: Int?
+
     var rows: [Row] { entries.flatMap(\.rows) }
   }
 
@@ -188,6 +194,12 @@ struct TodayScreen: Equatable {
   let lifeOpsEntries: [Entry]
   var fromEarlier: [Row] { fromEarlierEntries.flatMap(\.rows) }
   var lifeOps: [Row] { lifeOpsEntries.flatMap(\.rows) }
+  /// `From earlier (N)` and Life ops' `N tasks`: their tasks, a group's own task included.
+  let fromEarlierCount: Int
+  let lifeOpsCount: Int
+  /// Sum of the Life ops estimates, a group's own included; an estimate, over the tasks that
+  /// have a positive one. The snapshot validator bounds each estimate; the sum still never traps.
+  let lifeOpsEstimateMinutes: Int
   /// Most recent first.
   let doneToday: [Row]
   let totals: TodayTotals
@@ -231,15 +243,6 @@ struct TodayScreen: Equatable {
 
   /// `5 flagged — 3 shown` and its toggle, only with more candidates than Top 3 holds.
   var showsFlaggedCaption: Bool { flaggedCount > Overview.topShown }
-
-  /// Sum of the Life ops estimates; an estimate, over the tasks that have a positive one.
-  /// The snapshot validator bounds each estimate; the sum still never traps.
-  var lifeOpsEstimateMinutes: Int {
-    lifeOps.compactMap(\.estimateMinutes).filter { $0 > 0 }.reduce(0) { sum, minutes in
-      let (total, overflow) = sum.addingReportingOverflow(minutes)
-      return overflow ? .max : total
-    }
-  }
 
   /// The Day rail at `now` over the input's day window.
   func rail(now: Date, input: DayRailInput) -> DayRail {
@@ -327,10 +330,17 @@ struct TodayScreen: Equatable {
     sections = today.groups.compactMap { group in
       guard case .line(let id) = group.line, let line = lines[id] else { return nil }
       return Section(
-        id: id, emoji: line.emoji, name: line.name, entries: entries(group.items))
+        id: id, emoji: line.emoji, name: line.name, entries: entries(group.items),
+        taskCount: group.items.count,
+        estimateMinutes: Self.estimateSum(group.items.map(\.task.estimateMinutes)))
     }
+    // The headers count the lists' items, not their rows: a group row never changes a count.
+    let lifeOpsItems = today.groups.first { $0.line == .lifeOps }?.items ?? []
     fromEarlierEntries = entries(today.fromEarlier)
-    lifeOpsEntries = entries(today.groups.first { $0.line == .lifeOps }?.items ?? [])
+    fromEarlierCount = today.fromEarlier.count
+    lifeOpsEntries = entries(lifeOpsItems)
+    lifeOpsCount = lifeOpsItems.count
+    lifeOpsEstimateMinutes = Self.estimateSum(lifeOpsItems.map(\.task.estimateMinutes)) ?? 0
     anchors = today.anchors.prefix(Overview.anchorsShown).map { item in
       Anchor(
         id: item.task.id, title: item.task.title,
