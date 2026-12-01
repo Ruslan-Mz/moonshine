@@ -2,10 +2,13 @@
 // node --test scripts/method-check-pr.test.mjs
 // Each test builds a throwaway repository: `main` with one merged slice file, a PR branch from it,
 // and `main` moved on after the branch point, as it is for every PR behind main. The event file
-// has GitHub's shape. git reads no global or system config. Every value is invented.
+// has GitHub's shape. git reads no global or system config, in the tests' own calls and in the
+// script's (the environment below is inherited by both). Every value is invented.
+process.env.GIT_CONFIG_GLOBAL = "/dev/null";
+process.env.GIT_CONFIG_NOSYSTEM = "1";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -15,12 +18,31 @@ import { makeGit, sliceFolder } from "./method/slices.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "method", "check-pr.mjs");
 const marker = "Zephyrine Quolltail";
-const at = "0123456789abcdef0123456789abcdef01234567";
-const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+// Fixed dates, so every test repository's first commit has the same hash: the branch point the
+// slice files name, which the check requires on the PR's history (PR #86 round 1).
+const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_DATE: "1800000000 +0000", GIT_COMMITTER_DATE: "1800000000 +0000" };
+
+/// A repository in a new temporary folder with the first commit every test starts from.
+function firstCommit() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "method-pr-")));
+  const cwd = join(root, "work");
+  mkdirSync(cwd);
+  const git = (...args) => {
+    const result = spawnSync("git", ["-c", "user.name=T", "-c", "user.email=t@example.invalid", "-c", "init.defaultBranch=main", ...args], { cwd, env, encoding: "utf8" });
+    assert.equal(result.status, 0, `git ${args.join(" ")}\n${result.stderr}`);
+    return result.stdout.trim();
+  };
+  git("init", "-q", ".");
+  writeFileSync(join(cwd, "README.md"), "hello\n");
+  git("add", "--", "README.md");
+  git("commit", "-q", "-m", "first");
+  return { root, cwd, git };
+}
+const at = firstCommit().git("rev-parse", "HEAD");
 
 const logColumns = ["Date", "Agent", "Prompts", "Δ lines", "Accepted as-is", "Review findings", "Owner time", "Wall time", "Tokens / cost", "Notes"];
 
-function sliceText(id, { estimate = "100" } = {}) {
+function sliceText(id, { estimate = "100", branchPoint = at } = {}) {
   const log = logColumns.map((column) => `| ${column} | ${column === "Date" ? "2026-12-01" : "n/a"} |`).join("\n");
   return [
     "---",
@@ -29,7 +51,7 @@ function sliceText(id, { estimate = "100" } = {}) {
     "class: plain",
     `estimate: ${estimate}`,
     "factor: 1.45",
-    `at: ${at}`,
+    `at: ${branchPoint}`,
     "---",
     "",
     "## Heads",
@@ -51,14 +73,7 @@ const file = (id) => `${sliceFolder}/${id}.md`;
 
 /// main has U-9.md merged; branch `pr` from it adds P2-X9.md; then main merges Z-1.md.
 function setUp({ own = { [file("P2-X9")]: sliceText("P2-X9") }, remove = [], body = "Class: plain\n\nSlice: P2-X9\n\nWhat it does.\n" } = {}) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "method-pr-")));
-  const cwd = join(root, "work");
-  mkdirSync(cwd);
-  const git = (...args) => {
-    const result = spawnSync("git", ["-c", "user.name=T", "-c", "user.email=t@example.invalid", "-c", "init.defaultBranch=main", ...args], { cwd, env, encoding: "utf8" });
-    assert.equal(result.status, 0, `git ${args.join(" ")}\n${result.stderr}`);
-    return result.stdout.trim();
-  };
+  const { root, cwd, git } = firstCommit();
   const write = (path, text) => {
     mkdirSync(dirname(join(cwd, path)), { recursive: true });
     writeFileSync(join(cwd, path), text);
@@ -71,9 +86,6 @@ function setUp({ own = { [file("P2-X9")]: sliceText("P2-X9") }, remove = [], bod
     git("switch", "-q", "main");
     git("merge", "-q", "--no-ff", "-m", `merge ${branch}`, branch);
   };
-  git("init", "-q", ".");
-  write("README.md", "hello\n");
-  git("commit", "-q", "-m", "first");
   merge("u", { [file("U-9")]: sliceText("U-9") });
   git("switch", "-q", "-c", "pr", "main");
   write("docs/specs/x.md", "a change\n");
@@ -151,6 +163,71 @@ test("a PR naming a slice whose file is already on main is refused: the file mus
 
 test("a file in a subfolder of the slices folder counts as another change", () => {
   refused(setUp({ own: { [file("P2-X9")]: sliceText("P2-X9"), [`${sliceFolder}/x/P2-X9.md`]: sliceText("P2-X9") } }).check(), "1 other change");
+});
+
+// A correction (PR #86 round 1, owner): one line `Corrects: <id>[, <id>…]` lets the PR edit the named
+// merged files, and them only; never delete or rename one.
+const withCorrects = (line) => `Class: risky\n\nSlice: P2-X9\n${line}\n`;
+const corrected = { [file("P2-X9")]: sliceText("P2-X9"), [file("U-9")]: sliceText("U-9", { estimate: "120" }) };
+
+test("an edit of a merged slice file named on the Corrects line passes", () => {
+  assert.deepEqual(setUp({ own: corrected, body: withCorrects("Corrects: U-9") }).check(), []);
+});
+
+test("the same edit without the Corrects line is refused", () => {
+  refused(setUp({ own: corrected }).check(), "1 other change under docs/method/slices/");
+});
+
+test("a deletion is refused even when the Corrects line names it", () => {
+  refused(setUp({ remove: [file("U-9")], body: withCorrects("Corrects: U-9") }).check(), "a corrected slice file is deleted or renamed");
+});
+
+test("a rename is refused even when the Corrects line names it", () => {
+  const own = { [file("P2-X9")]: sliceText("P2-X9"), [file("U-8")]: sliceText("U-9") };
+  const problems = setUp({ remove: [file("U-9")], own, body: withCorrects("Corrects: U-9") }).check();
+  refused(problems, "a corrected slice file is deleted or renamed");
+  refused(problems, "1 other change under docs/method/slices/");
+});
+
+test("a Corrects id that names no merged file is refused", () => {
+  refused(setUp({ body: withCorrects("Corrects: U-7") }).check(), "a Corrects id names no merged slice file");
+});
+
+test("a corrected file that does not parse is refused, by the problem's kind", () => {
+  const own = { [file("P2-X9")]: sliceText("P2-X9"), [file("U-9")]: sliceText("U-9", { estimate: marker }) };
+  refused(setUp({ own, body: withCorrects("Corrects: U-9") }).check(), "a corrected slice file: estimate: not a whole number");
+});
+
+for (const [name, line, expected] of [
+  ["two Corrects lines", "Corrects: U-9\ncorrects: Z-1", "more than one Corrects line"],
+  ["a Corrects line with an invalid id", `Corrects: U-9, ${marker}`, "the Corrects line is not `Corrects: <id>[, <id>…]`"],
+  ["a Corrects line naming an id twice", "Corrects: U-9, U-9", "the Corrects line is not `Corrects: <id>[, <id>…]`"],
+  ["a Corrects line naming the PR's own slice", "Corrects: P2-X9", "the Corrects line names the PR's own slice"],
+]) {
+  test(`the Corrects line is refused: ${name}`, () => {
+    refused(setUp({ body: withCorrects(line) }).check(), expected);
+  });
+}
+
+test("the own file's branch point must be a commit on the PR's history", () => {
+  const own = { [file("P2-X9")]: sliceText("P2-X9", { branchPoint: "0123456789abcdef0123456789abcdef01234567" }) };
+  refused(setUp({ own }).check(), "the PR's slice file: at: not a commit on the PR's history");
+});
+
+// The workflow (PR #86 round 1): its trigger, its reads and its one command, pinned.
+test("method.yml runs on pull_request with edited, reads the event file only, and runs the check", () => {
+  const text = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", ".github", "workflows", "method.yml"), "utf8");
+  const lines = text.split("\n").filter((line) => line.trim() !== "" && !line.trim().startsWith("#"));
+  assert.ok(lines.includes("  pull_request:"), "on pull_request");
+  assert.ok(lines.includes("    types: [opened, synchronize, reopened, edited]"), "with edited");
+  assert.ok(!/pull_request_target|workflow_dispatch|schedule|secrets\./.test(text), "no other event, no secret");
+  assert.ok(lines.includes("  contents: read") && lines.includes("permissions:"), "read-only token");
+  assert.ok(lines.includes("  method:"), "the job named method, which gh-post merge requires");
+  assert.ok(lines.includes("          persist-credentials: false"), "no kept credentials");
+  assert.ok(!lines.some((line) => /^\s*env:/.test(line)), "no env:, whose values the runner prints in the public log");
+  assert.ok(!/\$\{\{/.test(text), "no event value in the workflow text");
+  const runs = lines.filter((line) => /^\s*(?:-\s+)?run:/.test(line));
+  assert.deepEqual(runs, ['        run: node scripts/method/check-pr.mjs "$GITHUB_EVENT_PATH"']);
 });
 
 test("an event without the two commits is refused", () => {

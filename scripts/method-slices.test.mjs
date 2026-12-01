@@ -1,7 +1,10 @@
 // Tests for the slice files and the size factor (scripts/method/slices.mjs; P-ML, docs/method/log.md):
 // node --test scripts/method-slices.test.mjs
 // Each window test builds a throwaway repository whose `main` merges slice branches with --no-ff,
-// as gh-post merge and the owner do. git reads no global or system config. Every value is invented.
+// as gh-post merge and the owner do. git reads no global or system config, in the tests' own calls
+// and in the script's (the environment below is inherited by both). Every value is invented.
+process.env.GIT_CONFIG_GLOBAL = "/dev/null";
+process.env.GIT_CONFIG_NOSYSTEM = "1";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -22,12 +25,16 @@ import {
   ratioOf,
   readSlices,
   sliceFolder,
+  validId,
 } from "./method/slices.mjs";
 
 const scripts = dirname(fileURLToPath(import.meta.url));
 const script = join(scripts, "method", "slices.mjs");
 const marker = "Zephyrine Quolltail";
 const at = "0123456789abcdef0123456789abcdef01234567";
+/// The branch point a window test's files name: its repository's first commit (history() sets it),
+/// since readSlices checks that `at` is a commit before the file's add (PR #86 round 1).
+let historyAt = at;
 
 const logColumns = ["Date", "Agent", "Prompts", "Δ lines", "Accepted as-is", "Review findings", "Owner time", "Wall time", "Tokens / cost", "Notes"];
 const logRows = logColumns.map((column) => [column, column === "Date" ? "2026-12-01" : "n/a"]);
@@ -40,7 +47,7 @@ function table(header, rows, delimiter = "---") {
 /// A slice file's text. `front` adds or replaces front-matter keys (undefined drops one); `heads`,
 /// `log` and `review` are rows, or null for no section.
 function slice({ front = {}, heads = [["first", "120", "130", "10"]], log = logRows, review = null, extra = "" } = {}) {
-  const keys = { slice: "P2-X9", kind: "product", class: "risky", estimate: "100", factor: "1.45", at, ...front };
+  const keys = { slice: "P2-X9", kind: "product", class: "risky", estimate: "100", factor: "1.45", at: historyAt, ...front };
   const lines = Object.entries(keys)
     .filter(([, value]) => value !== undefined)
     .map(([key, value]) => `${key}: ${value}`);
@@ -69,10 +76,17 @@ test("the slice id is a safe file name", () => {
   for (const id of ["", "p-ml", "P ML", "P-ML.md", "../P-ML", "P-", "P--ML", "P-ML+", "Pé"]) assert.ok(!idPattern.test(id), id);
 });
 
+test("names the instructions, a reader or a tool treat specially are not slice ids, in any case", () => {
+  for (const id of ["CLAUDE", "Claude", "AGENTS", "Agents", "README", "Readme", "INDEX", "Index"]) assert.ok(!validId(id), id);
+  for (const id of ["P-ML", "CLAUDE-1", "README-2", "U-1"]) assert.ok(validId(id), id);
+  refuses(slice({ front: { slice: "CLAUDE", kind: "product" } }), "a file name that is not a slice id", "CLAUDE.md");
+});
+
 test("the kind follows the id: process prefixes, docs, everything else product", () => {
   const expected = {
     "P-ML": "process",
     "P-GQ": "process",
+    "P1-P-ML": "process",
     "P1-H1c": "process",
     "P1-H1d": "process",
     H2: "process",
@@ -129,6 +143,36 @@ test("a Prettier-formatted file parses: padded cells, aligned delimiters, CRLF",
   assert.deepEqual(problemsOf(slice().replace(/\n/g, "\r\n")), []);
 });
 
+test("the estimate's limit, 100000, passes", () => {
+  assert.deepEqual(problemsOf(slice({ front: { estimate: "100000" } })), []);
+});
+
+test("a process slice may have Net at or below 0", () => {
+  for (const net of [["0", "5", "5"], ["-5", "0", "5"]]) {
+    assert.deepEqual(problemsOf(slice({ front: { slice: "P-XN", kind: "process", estimate: "10" }, heads: [["first", ...net]] }), "P-XN.md"), []);
+  }
+});
+
+test("only a section's first table counts", () => {
+  const text = slice().replace("The lines by file.\n", `The lines by file.\n\n| ${marker} | y |\n| --- | --- |\n| 1 | 2 |\n`);
+  const { data, problems } = parseSlice("P2-X9.md", text);
+  assert.deepEqual(problems, []);
+  assert.equal(data.heads.length, 1);
+});
+
+test("a long run of spaces parses in linear time, and a file above 64 KiB is refused", () => {
+  // 30,000 spaces twice stays under the limit; 80,000 twice is above it.
+  for (const [spaces, refused] of [[30_000, false], [80_000, true]]) {
+    const text = slice().replace("# P2-X9", `#${" ".repeat(spaces)}x`).replace("class: risky", `class: risky${" ".repeat(spaces)}`);
+    const started = performance.now();
+    const problems = problemsOf(text);
+    const took = performance.now() - started;
+    console.log(`a slice file with ${spaces} spaces in a heading and a key: ${took.toFixed(1)} ms`);
+    assert.ok(took < 2_000, `${took} ms`);
+    assert.equal(problems.includes("the file is larger than 64 KiB"), refused, JSON.stringify(problems));
+  }
+});
+
 test("a cell may hold an escaped pipe", () => {
   const log = logRows.map(([column, value]) => [column, column === "Notes" ? "a \\| b" : value]);
   const { data, problems } = parseSlice("P2-X9.md", slice({ log }));
@@ -172,11 +216,21 @@ for (const [name, text, expected, file] of [
   ["no Heads on a product slice", slice({ heads: null }), "Heads: missing"],
   ["Heads on a docs slice", slice({ front: { slice: "DOCS-1", kind: "docs", estimate: "n/a", factor: "n/a" } }), "Heads: a docs slice has none", "DOCS-1.md"],
   ["Heads with no rows", slice({ heads: [] }), "Heads: no rows"],
+  ["a docs slice with a numeric estimate", slice({ front: { slice: "DOCS-1", kind: "docs", estimate: "10", factor: "n/a" }, heads: null }), "estimate: a docs slice has n/a", "DOCS-1.md"],
+  ["a docs slice with a numeric factor", slice({ front: { slice: "DOCS-1", kind: "docs", estimate: "n/a", factor: "1.45" }, heads: null }), "factor: a docs slice has n/a", "DOCS-1.md"],
+  ["Heads with a fifth cell", slice({ heads: [["first", "120", "130", "10", "x"]] }), "Heads: a row does not have four cells"],
+  ["Heads with three cells", slice({ heads: [["first", "120", "130"]] }), "Heads: a row does not have four cells"],
+  ["a head name outside the list", slice({ heads: [["second", "120", "130", "10"]] }), "Heads: a head name is not first, round-<n>, round-<n> decisions or final"],
+  ["heads out of order", slice({ heads: [["round-1", "120", "130", "10"], ["first", "110", "120", "10"]] }), "Heads: the heads are not in order"],
+  ["Review with five cells", slice({ review: [["1", "deep", "0", "1", "2"]] }), "Review: a row does not have six cells"],
+  ["Review with seven cells", slice({ review: [["1", "deep", "0", "1", "2", "0", "9"]] }), "Review: a row does not have six cells"],
+  ["Review with more owner findings than findings", slice({ review: [["1", "deep", "0", "1", "0", "2"]] }), "Review: Owner is more than High + Medium + Low"],
+  ["a file above 64 KiB", slice({ extra: `\n${"x".repeat(70_000)}\n` }), "the file is larger than 64 KiB"],
   ["Heads with an unknown column", slice().replace("| Head | Net | Added | Removed |", "| Head | Net | Added | Gone |"), "Heads: the columns are not Head, Net, Added, Removed"],
   ["Heads with a non-integer", slice({ heads: [["first", "12.5", "13", "0.5"]] }), "Heads: a number is not a whole number"],
   ["Heads with a negative Added", slice({ heads: [["first", "5", "-5", "-10"]] }), "Heads: a number is not a whole number"],
   ["Heads whose Net is not Added − Removed", slice({ heads: [["first", "120", "130", "5"]] }), "Heads: Net is not Added − Removed"],
-  ["Heads with an empty head name", slice({ heads: [["", "120", "130", "10"]] }), "Heads: a head name is not lower-case words"],
+  ["Heads with an empty head name", slice({ heads: [["", "120", "130", "10"]] }), "Heads: a head name is not first, round-<n>, round-<n> decisions or final"],
   ["no Method log", slice({ log: null }), "Method log: missing"],
   ["Method log with other columns", slice().replace("| Column | Value |", "| Key | Value |"), "Method log: the columns are not Column, Value"],
   ["Method log missing a row", slice({ log: logRows.slice(1) }), "Method log: the rows are not the ten log columns in order"],
@@ -279,6 +333,7 @@ function history() {
   repo.git("init", "-q", ".");
   repo.write("README.md", "hello\n");
   repo.git("commit", "-q", "-m", "first");
+  historyAt = repo.git("rev-parse", "HEAD").trim();
   repo.read = (at = "main") => readSlices(makeGit(repo.cwd), at);
   return repo;
 }
@@ -308,6 +363,44 @@ test("merged product slices take the newest places, then the frozen list", () =>
   // 3.00, 1.00, 1.46, 1.15, 1.45: the median is 1.45.
   assert.equal(factor, 1.45);
 });
+
+test("a slice file with a frozen id takes the frozen ratio's place, never both", () => {
+  const repo = history();
+  repo.merge("a", { [file("P2-X1b")]: product("P2-X1b", 200) });
+  const { used } = factorOf(repo.read().slices);
+  assert.deepEqual(used.map((item) => `${item.slice} ${item.from}`), ["P2-X1b file", ...frozen.slice(1).map((item) => `${item.slice} frozen`)]);
+});
+
+test("a corrected file keeps the place of the commit that added it, and is read as corrected", () => {
+  const repo = history();
+  repo.merge("a", { [file("P2-XA")]: product("P2-XA", 100) });
+  repo.merge("b", { [file("P2-XB")]: product("P2-XB", 300) });
+  repo.merge("fix", { [file("P2-XA")]: product("P2-XA", 120) });
+  const { slices, problems } = repo.read();
+  assert.deepEqual(problems, []);
+  assert.deepEqual(slices.map((item) => `${item.data.slice} ${ratioOf(item.data)}`), ["P2-XB 3", "P2-XA 1.2"]);
+});
+
+test("a file whose branch point is not a commit before its add is refused", () => {
+  const repo = history();
+  repo.merge("a", { [file("P2-XA")]: slice({ front: { slice: "P2-XA", at } }) });
+  const { problems } = repo.read();
+  assert.ok(problems.some((problem) => problem === `${file("P2-XA")}: at: not a commit before the file was added`), JSON.stringify(problems));
+});
+
+for (const [name, mode] of [["an executable", "100755"], ["a symbolic link", "120000"]]) {
+  test(`a slice file that is ${name} is refused`, () => {
+    const repo = history();
+    repo.git("switch", "-q", "-c", "a", "main");
+    const blob = spawnSync("git", ["hash-object", "-w", "--stdin"], { cwd: repo.cwd, env: repo.env, input: product("P2-XA", 100), encoding: "utf8" }).stdout.trim();
+    repo.git("update-index", "--add", "--cacheinfo", `${mode},${blob},${file("P2-XA")}`);
+    repo.git("commit", "-q", "-m", "a");
+    repo.git("switch", "-q", "main");
+    repo.git("merge", "-q", "--no-ff", "-m", "merge a", "a");
+    const { problems } = repo.read();
+    assert.ok(problems.includes(`${file("P2-XA")}: not a plain file`), JSON.stringify(problems));
+  });
+}
 
 test("five product slices or more leave the frozen list out", () => {
   const repo = history();
@@ -432,6 +525,14 @@ test("--forecast lists every file newest first; --log oldest first, with the Sli
   assert.match(log[2], /^\| 2026-12-01 \| P-XP \|/);
 });
 
+test("--forecast prints round 1's confirmed findings per 100 lines, all severities, then High + Medium", () => {
+  const repo = history();
+  const review = [["1", "deep", "1", "2", "3", "1"]];
+  repo.merge("a", { [file("P2-XA")]: slice({ front: { slice: "P2-XA" }, heads: [["first", "120", "130", "10"]], review }) });
+  const row = forecastTable(repo.read().slices).split("\n")[2];
+  assert.match(row, /\| 5\.0 \| 2\.5 \|$/);
+});
+
 // The command line.
 
 const cliEnv = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
@@ -471,6 +572,20 @@ test("--check passes clean files and exits 1 naming each problem", () => {
   const broken = cli(repo.cwd, "--check");
   assert.equal(broken.status, 1);
   assert.match(broken.stderr, new RegExp(`${file("P2-XB")}: class: not plain or risky`));
+});
+
+test("--check reads the whole folder from a subfolder of the checkout", () => {
+  const repo = history();
+  repo.merge("a", { [file("P2-XA")]: product("P2-XA", 100) });
+  const result = cli(join(repo.cwd, "docs"), "--check");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /1 slice file, no problems/);
+});
+
+test("--check with no slice file is a failure, never a pass", () => {
+  const result = cli(history().cwd, "--check");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /no slice file/);
 });
 
 test("the factor refuses to print over a broken file or a failed git", () => {

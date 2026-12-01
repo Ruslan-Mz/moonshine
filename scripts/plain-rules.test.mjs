@@ -93,6 +93,16 @@ function risky(base, head, expected, setUp) {
   return result;
 }
 
+// PR #86 round 1 (owner): a PR's own new slice file is plain; a change to a merged one is a
+// correction, which the owner sees: risky, edited, deleted or renamed.
+test("a changed or deleted slice file is risky; a new one is plain", () => {
+  const merged = { "docs/method/slices/U-9.md": "---\nslice: U-9\n---\n" };
+  plain(merged, { "docs/method/slices/P2-X3.md": "---\nslice: P2-X3\n---\n" });
+  risky(merged, { "docs/method/slices/U-9.md": "---\nslice: U-9\nestimate: 2\n---\n" }, 'a merged slice file changed or deleted: "docs/method/slices/U-9.md"');
+  risky(merged, { "docs/method/slices/U-9.md": null }, 'a merged slice file changed or deleted: "docs/method/slices/U-9.md"');
+  risky(merged, { "docs/method/slices/U-9.md": null, "docs/method/slices/U-8.md": "---\nslice: U-9\n---\n" }, 'a merged slice file changed or deleted: "docs/method/slices/U-9.md"');
+});
+
 for (const path of [
   "Apps/Mac/Sources/Today/TodayRail.swift",
   "Apps/Mac/Sources/Lines/LinesView.swift",

@@ -35,6 +35,41 @@ process.stderr.write("fake gh: unexpected call\\n");
 process.exit(3);
 `;
 
+/// The PR's slice file (P-ML; PR #86 round 1, owner): one Review row per round, and Heads up to the
+/// head the last round reviewed (`first` for round 1, `round-<n-1>` for round n), unless `heads` or
+/// `review: false` says otherwise.
+const sliceFile = "docs/method/slices/S9.md";
+function sliceFor(rounds, { heads = null, review = true } = {}) {
+  const names = heads ?? ["first", ...Array.from({ length: Math.max(rounds - 1, 0) }, (_, index) => `round-${index + 1}`)];
+  const log = ["Date", "Agent", "Prompts", "Δ lines", "Accepted as-is", "Review findings", "Owner time", "Wall time", "Tokens / cost", "Notes"];
+  return [
+    "---",
+    "slice: S9",
+    "kind: product",
+    "class: plain",
+    "estimate: 10",
+    "factor: 1.45",
+    "at: 0123456789abcdef0123456789abcdef01234567",
+    "---",
+    "",
+    "## Heads",
+    "",
+    "| Head | Net | Added | Removed |",
+    "| --- | --- | --- | --- |",
+    ...names.map((name) => `| ${name} | 10 | 10 | 0 |`),
+    "",
+    ...(review ? ["## Review", "", "| Round | Mode | High | Medium | Low | Owner |", "| --- | --- | --- | --- | --- | --- |"] : []),
+    ...(review ? Array.from({ length: rounds }, (_, index) => `| ${index + 1} | standard | 0 | 0 | 0 | 0 |`) : []),
+    "",
+    "## Method log",
+    "",
+    "| Column | Value |",
+    "| --- | --- |",
+    ...log.map((column) => `| ${column} | ${column === "Date" ? "2026-12-01" : "n/a"} |`),
+    "",
+  ].join("\n");
+}
+
 function marker(round, head, counts = {}) {
   const { high = 0, medium = 0, low = 0, owner = 0 } = counts;
   return `<!-- moonshine-review round=${round} head=${head} high=${high} medium=${medium} low=${low} owner=${owner} -->`;
@@ -51,6 +86,7 @@ function setUp() {
   const main = ok(work, "rev-parse", "main").trim();
   ok(work, "switch", "-q", "-c", "slice/one");
   commit(work, "docs/method/log/2026-11.md", "| a row |\n", "a log row");
+  commit(work, sliceFile, sliceFor(1), "the slice file");
   const bin = join(work.root, "bin");
   mkdirSync(bin);
   writeFileSync(join(bin, "gh"), fakeGh, { mode: 0o755 });
@@ -102,7 +138,7 @@ function setUp() {
         state: "open",
         draft: false,
         title: "S9: a log row",
-        body: "Class: plain\n\nA row.\n",
+        body: "Class: plain\nSlice: S9\n\nA row.\n",
         user: { login },
         base: { ref: "main", repo: { full_name: "o/r" } },
         head: { ref: "slice/one", sha: "", repo: { full_name: "o/r" } },
@@ -115,7 +151,16 @@ function setUp() {
   context.record("pr-create", 7, 7, "session-a");
   context.record("review", 7, 901, "session-b");
   context.setReviews([context.review(901, `**No findings**\n\n${marker(1, head)}\n`)]);
+  context.sliceRounds = 1;
   context.run = (cwd = work.cwd) => {
+    // Keeps the slice file's Review rows and Heads in step with the rounds the test posted, unless
+    // the test wrote its own (`context.ownSlice`).
+    const reviews = context.fake.api[`${repo}/pulls/7/reviews?per_page=100&page=1`] ?? [];
+    const rounds = Math.max(1, ...reviews.filter((review) => review?.user?.login === login).map((review) => Number(/round=(\d+)/.exec(review.body ?? "")?.[1] ?? 0)));
+    if (!context.ownSlice && rounds !== context.sliceRounds) {
+      context.sliceRounds = rounds;
+      context.commit(sliceFile, sliceFor(rounds), "the slice file's rows");
+    }
     writeFileSync(context.fakePath, JSON.stringify(context.fake));
     const state = installed(work, "state", "posts.jsonl");
     writeFileSync(state, context.posts.map((post) => JSON.stringify(post)).join("\n") + (context.posts.length ? "\n" : ""));
@@ -179,7 +224,7 @@ test("swift and core-linux skipped pass", () => {
 
 test("a body with CRLF line ends still names its class", () => {
   const context = setUp();
-  pr(context).body = "Class: plain\r\n\r\nA row.\r\n";
+  pr(context).body = "Class: plain\r\nSlice: S9\r\n\r\nA row.\r\n";
   merges(context);
 });
 
@@ -691,6 +736,64 @@ function twoRoundsWithFindings(context, times) {
 test("each round with findings answered before the next round merges", () => {
   const context = setUp();
   twoRoundsWithFindings(context, ["11:00", "13:00"]);
+  merges(context);
+});
+
+// PR #86 round 1 (owner): the PR's slice file at the head has one Review row per posted round and
+// Heads up to the last reviewed head, or AM refuses, naming the kind only.
+test("a body without its Slice line is refused", () => {
+  const context = setUp();
+  pr(context).body = "Class: plain\n\nA row.\n";
+  refused(context, "Slice: <id>");
+});
+
+test("a slice file missing at the head is refused", () => {
+  const context = setUp();
+  pr(context).body = "Class: plain\nSlice: S8\n";
+  refused(context, "The PR's slice file is not at its head");
+});
+
+test("a slice file that does not parse is refused", () => {
+  const context = setUp();
+  context.ownSlice = true;
+  context.commit(sliceFile, sliceFor(1).replace("estimate: 10", "estimate: lots"));
+  refused(context, "The PR's slice file does not parse");
+});
+
+test("a slice file with no Review section is refused", () => {
+  const context = setUp();
+  context.ownSlice = true;
+  context.commit(sliceFile, sliceFor(1, { review: false }));
+  refused(context, "one ## Review row for each review round");
+});
+
+test("too few Review rows for the rounds posted are refused", () => {
+  const context = setUp();
+  context.ownSlice = true;
+  twoRoundsWithFindings(context, ["11:00", "13:00"]);
+  refused(context, "one ## Review row for each review round");
+});
+
+test("too many Review rows for the rounds posted are refused", () => {
+  const context = setUp();
+  context.ownSlice = true;
+  context.commit(sliceFile, sliceFor(2, { heads: ["first"] }));
+  refused(context, "one ## Review row for each review round");
+});
+
+test("a Heads table that stops before the last reviewed head is refused", () => {
+  const context = setUp();
+  context.ownSlice = true;
+  twoRoundsWithFindings(context, ["11:00", "13:00"]);
+  context.commit(sliceFile, sliceFor(2, { heads: ["first"] }));
+  refused(context, "no ## Heads row for the last reviewed head");
+});
+
+test("a complete slice file after two rounds merges, with a later head than the reviewed one", () => {
+  const context = setUp();
+  context.ownSlice = true;
+  twoRoundsWithFindings(context, ["11:00", "13:00"]);
+  context.commit(sliceFile, sliceFor(2, { heads: ["first", "round-1", "round-2"] }));
   merges(context);
 });
 

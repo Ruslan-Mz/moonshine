@@ -62,8 +62,8 @@ Agents write the code; the owner directs and reviews. Each slice of work is plan
 
 - [`CLAUDE.md`](CLAUDE.md): the rules the agents work by.
 - [`docs/specs/`](docs/specs/): what each phase builds.
-- [`docs/method/log.md`](docs/method/log.md): one row per pull request, with honest numbers, one file per month.
-- [`docs/method/forecast.md`](docs/method/forecast.md): how slice sizes are estimated and corrected by the measured size factor.
+- [`docs/method/log.md`](docs/method/log.md): one row per pull request, with honest numbers: since P-ML one file per pull request in [`docs/method/slices/`](docs/method/slices/), before it one table per month.
+- [`docs/method/forecast.md`](docs/method/forecast.md): how slice sizes are estimated and corrected by the measured size factor, which `node scripts/method/slices.mjs` computes.
 - [`docs/method/calibration/`](docs/method/calibration/): trials of the plan critic.
 
 ## Decisions

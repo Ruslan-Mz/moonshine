@@ -9,6 +9,8 @@
 // failure (as for commit-scan.mjs); it runs from any folder of the checkout, with any config.
 import { printable } from "./matcher.mjs";
 
+const sliceFile = /^docs\/method\/slices\/[^/]+\.md$/;
+
 /// Paths a plain pull request may change (old and new name alike). Specs and design notes are text
 /// nothing runs (owner, 2026-11-16, P-HR): a plain PR may record an owner decision in them. Only
 /// Markdown there, and only data in fixtures/ (owner, 2026-11-17, PR #63 round 1).
@@ -25,8 +27,9 @@ const plainPaths = [
   /^fixtures\/(?:[^/]+\/)*(?:[^/]+\.(?:md|json|ya?ml|txt)|\.gitkeep)$/,
   /^docs\/method\/log\/\d{4}-\d{2}\.md$/,
   /^docs\/method\/forecast\.md$/,
-  // A PR's own slice file (P-ML, owner 2026-12-01); the job `method` checks it is the only one.
-  /^docs\/method\/slices\/[^/]+\.md$/,
+  // A PR's own slice file (P-ML, owner 2026-12-01); the job `method` checks it is the only one. Only
+  // an added one: a change to a merged one is a correction, which is risky (below).
+  sliceFile,
   /^docs\/specs\/(?:[^/]+\/)*[^/]+\.md$/,
   /^design\/(?:[^/]+\/)*[^/]+\.md$/,
 ];
@@ -300,6 +303,11 @@ export function classify(changes, entries) {
     const name = change.path.normalize("NFC");
     if (instructions.test(name) || toolConfig.test(name) || !plainPaths.some((pattern) => pattern.test(change.path))) {
       reasons.push(`a path outside the plain list: ${where}`);
+      continue;
+    }
+    // A correction of a merged slice file, or its deletion, is the owner's to see (PR #86 round 1).
+    if (sliceFile.test(change.path) && change.status !== "A") {
+      reasons.push(`a merged slice file changed or deleted: ${where}`);
       continue;
     }
     const modes = change.status === "D" ? [change.oldMode] : [change.oldMode, change.newMode];
