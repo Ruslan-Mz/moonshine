@@ -12,6 +12,8 @@ import { commit, denyListFile, environment, install, installed, ok, repository, 
 
 const repo = "repos/{owner}/{repo}";
 const login = "owner-login";
+/// The checks gh-post merge requires by name (P-ML: and `method`, the slice-file check).
+const required = ["docs", "swift", "core-linux", "guard", "method"];
 
 const fakeGh = `#!${process.execPath}
 const { appendFileSync, readFileSync } = require("node:fs");
@@ -66,7 +68,7 @@ function setUp() {
     context.setChecks(head);
     return head;
   };
-  context.setChecks = (head, runs = ["docs", "swift", "core-linux", "guard"].map((name) => checkRun(name))) => {
+  context.setChecks = (head, runs = required.map((name) => checkRun(name))) => {
     const forThisPR = runs.map((run) => ({ head_sha: head, pull_requests: [{ number: 7 }], ...run }));
     context.fake.api[`${repo}/commits/${head}/check-runs?filter=latest&per_page=100`] = {
       total_count: forThisPR.length,
@@ -170,6 +172,7 @@ test("swift and core-linux skipped pass", () => {
     checkRun("guard"),
     checkRun("swift", "completed", "skipped"),
     checkRun("core-linux", "completed", "skipped"),
+    checkRun("method"),
   ]);
   merges(context);
 });
@@ -237,11 +240,15 @@ test("a deny-list line in an added line is refused by the local scan", () => {
 });
 
 for (const [name, runs, expected] of [
-  ["a check still running", [checkRun("docs"), checkRun("swift", "in_progress"), checkRun("core-linux"), checkRun("guard")], "still running"],
-  ["a failed docs", [checkRun("docs", "completed", "failure"), checkRun("swift"), checkRun("core-linux"), checkRun("guard")], "docs"],
-  ["a skipped guard", [checkRun("docs"), checkRun("swift"), checkRun("core-linux"), checkRun("guard", "completed", "skipped")], "guard"],
-  ["a missing core-linux", [checkRun("docs"), checkRun("swift"), checkRun("guard")], "core-linux"],
-  ["another check that failed", [...["docs", "swift", "core-linux", "guard"].map((n) => checkRun(n)), checkRun("lint", "completed", "failure")], "lint"],
+  ["a check still running", [checkRun("docs"), checkRun("swift", "in_progress"), checkRun("core-linux"), checkRun("guard"), checkRun("method")], "still running"],
+  ["a failed docs", [checkRun("docs", "completed", "failure"), checkRun("swift"), checkRun("core-linux"), checkRun("guard"), checkRun("method")], "docs"],
+  ["a skipped guard", [checkRun("docs"), checkRun("swift"), checkRun("core-linux"), checkRun("guard", "completed", "skipped"), checkRun("method")], "guard"],
+  ["a missing core-linux", [checkRun("docs"), checkRun("swift"), checkRun("guard"), checkRun("method")], "core-linux"],
+  // P-ML (critic A3): a PR whose slice-file check never ran does not merge.
+  ["a missing method", [checkRun("docs"), checkRun("swift"), checkRun("core-linux"), checkRun("guard")], "method"],
+  ["a skipped method", [checkRun("docs"), checkRun("swift"), checkRun("core-linux"), checkRun("guard"), checkRun("method", "completed", "skipped")], "method"],
+  ["a failed method", [checkRun("docs"), checkRun("swift"), checkRun("core-linux"), checkRun("guard"), checkRun("method", "completed", "failure")], "method"],
+  ["another check that failed", [...required.map((n) => checkRun(n)), checkRun("lint", "completed", "failure")], "lint"],
 ]) {
   test(`CI is refused: ${name}`, () => {
     const context = setUp();
@@ -507,14 +514,14 @@ test("a checkout with grafts is refused", () => {
 
 test("the newest run of a check counts: a passed guard after a failed one merges", () => {
   const context = setUp();
-  const others = ["docs", "swift", "core-linux"].map((name) => checkRun(name));
+  const others = ["docs", "swift", "core-linux", "method"].map((name) => checkRun(name));
   context.setChecks(context.head(), [checkRun("guard", "completed", "failure"), ...others, checkRun("guard")]);
   merges(context);
 });
 
 test("the newest run of a check counts: a failed guard after a passed one is refused", () => {
   const context = setUp();
-  const others = ["docs", "swift", "core-linux"].map((name) => checkRun(name));
+  const others = ["docs", "swift", "core-linux", "method"].map((name) => checkRun(name));
   context.setChecks(context.head(), [checkRun("guard"), ...others, checkRun("guard", "completed", "failure")]);
   refused(context, "guard");
 });
@@ -623,7 +630,7 @@ test("a shallow checkout is refused", () => {
 
 test("a check run without an id is refused", () => {
   const context = setUp();
-  const runs = ["docs", "swift", "core-linux", "guard"].map((name) => checkRun(name));
+  const runs = required.map((name) => checkRun(name));
   delete runs[0].id;
   context.setChecks(context.head(), runs);
   refused(context, "no id");
@@ -632,7 +639,7 @@ test("a check run without an id is refused", () => {
 for (const name of [undefined, ""]) {
   test(`a check run without a name is refused (${JSON.stringify(name)})`, () => {
     const context = setUp();
-    const runs = ["docs", "swift", "core-linux", "guard"].map((check) => checkRun(check));
+    const runs = required.map((check) => checkRun(check));
     context.setChecks(context.head(), [{ ...checkRun("x", "completed", "failure"), name }, ...runs]);
     refused(context, "no name");
   });
@@ -640,7 +647,7 @@ for (const name of [undefined, ""]) {
 
 test("a passed run for another PR on the same head does not hide this PR's failed one", () => {
   const context = setUp();
-  const others = ["docs", "swift", "core-linux"].map((name) => checkRun(name));
+  const others = ["docs", "swift", "core-linux", "method"].map((name) => checkRun(name));
   context.setChecks(context.head(), [
     checkRun("guard", "completed", "failure"),
     ...others,
@@ -651,7 +658,7 @@ test("a passed run for another PR on the same head does not hide this PR's faile
 
 test("a run on another head does not count", () => {
   const context = setUp();
-  const others = ["docs", "swift", "core-linux"].map((name) => checkRun(name));
+  const others = ["docs", "swift", "core-linux", "method"].map((name) => checkRun(name));
   context.setChecks(context.head(), [{ ...checkRun("guard"), head_sha: context.main }, ...others]);
   refused(context, "guard has not run");
 });

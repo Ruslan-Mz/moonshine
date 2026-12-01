@@ -1,0 +1,27 @@
+name: Method
+
+# The slice-file check (P-ML; docs/method/log.md, "Slice files"): a pull request adds exactly its own
+# slice file, the one its body names, and no other. It runs again when the body is edited, as the
+# guard does, in its own workflow so that an edited body does not run the Swift jobs again.
+# gh-post merge requires the job `method` by name (scripts/guard/github.mjs).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  method:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The body and the commits are read from the event file, never from `env:`, whose values
+      # the runner prints in the public log.
+      - name: The PR adds its own slice file and no other
+        run: node scripts/method/check-pr.mjs "$GITHUB_EVENT_PATH"

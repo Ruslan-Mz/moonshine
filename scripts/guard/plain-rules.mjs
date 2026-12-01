@@ -25,6 +25,8 @@ const plainPaths = [
   /^fixtures\/(?:[^/]+\/)*(?:[^/]+\.(?:md|json|ya?ml|txt)|\.gitkeep)$/,
   /^docs\/method\/log\/\d{4}-\d{2}\.md$/,
   /^docs\/method\/forecast\.md$/,
+  // A PR's own slice file (P-ML, owner 2026-12-01); the job `method` checks it is the only one.
+  /^docs\/method\/slices\/[^/]+\.md$/,
   /^docs\/specs\/(?:[^/]+\/)*[^/]+\.md$/,
   /^design\/(?:[^/]+\/)*[^/]+\.md$/,
 ];

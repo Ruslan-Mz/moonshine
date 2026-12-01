@@ -8,8 +8,9 @@ import { config, fold, printable } from "./matcher.mjs";
 
 export const repo = "repos/{owner}/{repo}";
 const maxPages = 10;
-/// The conclusions each required check may have.
-const required = { docs: ["success"], guard: ["success"], swift: ["success", "skipped"], "core-linux": ["success", "skipped"] };
+/// The conclusions each required check may have. `method` is the slice-file check (P-ML): a PR
+/// whose check never ran does not merge.
+const required = { docs: ["success"], guard: ["success"], swift: ["success", "skipped"], "core-linux": ["success", "skipped"], method: ["success"] };
 const otherConclusions = ["success", "skipped", "neutral"];
 const anyMarker = /<!--\s*moonshine-review\b/g;
 const countedMarker =
@@ -71,7 +72,7 @@ export function gitHub(top, stop) {
 }
 
 /// Stops unless CI passed on `head` for PR `pr`: the newest run of each check name among the runs on
-/// the head for this PR (every run named and with an id), docs and guard succeeded, swift and
+/// the head for this PR (every run named and with an id), docs, guard and method succeeded, swift and
 /// core-linux succeeded or were skipped, every other check completed as a success, skipped or
 /// neutral, and the commit status is success or there is none.
 export function ciGreen(api, pr, head, entries, stop) {

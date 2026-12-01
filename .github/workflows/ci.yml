@@ -88,6 +88,11 @@ jobs:
       - name: Push and post guard (pre-push hook, gh-post and its merge, the headless review and its lock, install script) and the guard in CI (scan, workflow rules)
         run: node --test scripts/matcher.test.mjs scripts/pre-push.test.mjs scripts/gh-post.test.mjs scripts/plain-rules.test.mjs scripts/gh-merge.test.mjs scripts/install-guard.test.mjs scripts/guard-scan.test.mjs scripts/guard-workflow.test.mjs scripts/review-headless.test.mjs scripts/review-lock.test.mjs
 
+      - name: Method slice files parse, each with one place on main's history (P-ML), and the slice-file check
+        run: |
+          node --test scripts/method-slices.test.mjs scripts/method-check-pr.test.mjs
+          node scripts/method/slices.mjs --check
+
       - name: Markdown format check
         run: |
           npm ci

@@ -6,7 +6,7 @@
 //   2. the commits: origin/pr/<n> is the PR's head, and main is an ancestor of it;
 //   3. the class: the body's one `Class: plain` line, and plain-rules.mjs on the diff from main;
 //   4. CI, the newest run of each check name among the runs on the head for this PR (every run
-//      named and with an id): docs and guard succeeded, swift and core-linux
+//      named and with an id): docs, guard and method succeeded, swift and core-linux
 //      succeeded or were skipped, every other check completed and succeeded, was skipped or
 //      neutral, and the commit status is success or there is none;
 //   5. the guard, again: commit-scan.mjs over the new commits, the title, the body, the branch name;
