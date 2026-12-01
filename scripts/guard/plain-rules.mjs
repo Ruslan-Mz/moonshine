@@ -18,7 +18,9 @@ const plainPaths = [
   /^Apps\/Mac\/Resources\/Localizable\.xcstrings$/,
   /^Apps\/Mac\/Tests\/[^/]+\.swift$/,
   /^MoonShineCore\/Tests\/(?:[^/]+\/)*[^/]+\.swift$/,
-  /^MoonShineCore\/Sources\/MoonShineCore\/Services\/(?:Overview|Stats|Trace|DayLoad)\.swift$/,
+  // Core is plain by placement (P-GQ, owner 2026-11-30): pure derivations in Derived/ only; the rest
+  // of Core, a new file included, stays risky by path.
+  /^MoonShineCore\/Sources\/MoonShineCore\/Derived\/[^/]+\.swift$/,
   /^MoonShineCore\/Sources\/MoonShineFixtures\/[^/]+\.swift$/,
   /^fixtures\/(?:[^/]+\/)*(?:[^/]+\.(?:md|json|ya?ml|txt)|\.gitkeep)$/,
   /^docs\/method\/log\/\d{4}-\d{2}\.md$/,
@@ -43,9 +45,9 @@ const word = (list) => new RegExp(`(?<![A-Za-z0-9_])(?:${names(list)})(?![A-Za-z
 // A part of a name: `withTaskGroup`, `DispatchQueue`.
 const part = (list) => new RegExp(names(list));
 // A C call: the name directly followed by `(`, not after a letter, digit, `_` or `.`, unless the `.`
-// follows a C module's name: `unlink(` and `Foundation.unlink(`, not `items.remove(`.
+// follows a module's name: `unlink(` and `Foundation.unlink(`, `Swift.print(`, not `items.remove(`.
 const cCall = (list) =>
-  new RegExp(`(?<![A-Za-z0-9_.])(?:(?:Foundation|Darwin|Glibc|Musl)\\s*\\.\\s*)?(?:${names(list)})\\s*\\(`);
+  new RegExp(`(?<![A-Za-z0-9_.])(?:(?:Swift|Foundation|Darwin|Glibc|Musl)\\s*\\.\\s*)?(?:${names(list)})\\s*\\(`);
 // A member, called or passed: `.refresh(` and `action: model.refresh`, not `.selection`.
 const member = (list) => new RegExp(`\\.(?:${names(list)})(?![A-Za-z0-9_])`);
 // A member called: `.start(`, not `span.start`.
@@ -88,6 +90,17 @@ const tokens = [
   // `contentsOf`, `withContentsOf`, `ContentsOfFile`: reads of a file the tokens above do not name.
   ["storage", part(["[Cc]ontentsOf", "NSAttributedString\\s*\\(\\s*(?:url|path)", "CGDataProvider", "CGPDFDocument", "CGImageSource"]), true],
   ["storage", part(["applicationSupportDirectory", "documentsDirectory", "fileURLWithFileSystemRepresentation"]), true],
+  // P-GQ: file metadata, coordinated access and versions, a moved file, and a bundle's files, which
+  // test files read as fixtures.
+  ["storage", part(["[Rr]esourceValues?", "NSFileCoordinator", "NSFilePresenter", "NSFileVersion", "fileMover"]), true],
+  ["storage", cCall(["[fl]?stat", "fstatat", "statv?fs", "readlink(?:at)?", "f?[gs]etattrlist(?:at|bulk)?", "[fl]?chflags", "utime"]), true],
+  ["storage", cCall(["f?access(?:at)?", "f?getxattr", "f?listxattr", "glob", "f?pathconf"]), true],
+  ["storage", part(["forResource"]), false],
+  // Rule 5: a log can carry a raw value, and so can a trap's message, which goes to stderr and the
+  // crash report. Test files print their timings (CLAUDE.md, "Pull requests").
+  ["log", cCall(["print", "debugPrint", "dump", "NSLog", "fputs", "puts", "perror", "CFShow", "v?d?printf", "vfprintf", "putchar"]), false],
+  ["log", cCall(["fatalError", "precondition(?:Failure)?", "assert(?:ionFailure)?"]), false],
+  ["log", word(["stderr", "stdout"]), false],
   ["URL", part(["URLSession", "openURL", "onOpenURL", "AsyncImage", "byReferencing", "NetService", "getStreamsToHost", "NSURLConnection"]), true],
   ["URL", part(["CFStreamCreate\\w*Socket", "CFSocket", "CF(?:Read|Write)Stream"]), true],
   ["URL", cCall(["socket", "connect", "bind", "sendto"]), true],
@@ -105,13 +118,25 @@ const tokens = [
   ["URL", part(["[[,]\\s*\\.link\\s*:", "^\\s*\\.link\\s*:", "addAttribute\\s*\\(\\s*\\.link(?![A-Za-z0-9_])"]), true],
   ["URL", markdownLink, true],
   ["drag, pasteboard or sharing", part(["onDrop", "dropDestination", "draggable", "NSItemProvider", "NSPasteboard", "UIPasteboard", "ShareLink", "NSSharingService"]), true],
-  ["drag, pasteboard or sharing", part(["copyable", "cuttable", "PasteButton", "pasteDestination", "onPasteCommand", "onCopyCommand", "onCutCommand", "onDrag", "exportableToServices", "importableFromServices", "importsItemProviders"]), true],
+  ["drag, pasteboard or sharing", part(["copyable", "cuttable", "PasteButton", "pasteDestination", "onPasteCommand", "onCopyCommand", "onCutCommand", "onDrag", "exportableToServices", "importableFromServices", "importsItemProviders", "exportsItemProviders"]), true],
   ["drag, pasteboard or sharing", part(["NSUserActivity", "userActivity", "onContinueUserActivity", "handlesExternalEvents"]), true],
   ["model action", member(modelActions), true],
   ["model action", call(["start", "load"]), false],
   ["model action", onModel([...modelActions, "start", "load"]), false],
   ["line removal", part(["[Aa]pprov", "[Hh]eldRemoval", "[Ll]ineRemoval"]), true],
 ];
+
+// In Core's sources only (P-GQ): a stored or decoded shape and the retention field, which Core keeps
+// to the risky paths, and a description, which changes what a risky file's interpolation prints.
+const coreSources = /^MoonShineCore\/Sources\//;
+const storedShape = part([
+  "Codable", "Encodable", "Decodable", "CodingKey", "Decoder", "Encoder", "removedAt",
+  "JSONSerialization", "PropertyListSerialization", "NSKeyed(?:Un)?[Aa]rchiver",
+  "CustomStringConvertible", "CustomDebugStringConvertible", "LosslessStringConvertible", "CustomReflectable",
+  "LocalizedError", "CustomNSError",
+  // A description declared far from its conformance line (PR #83 round 1).
+  "var\\s+(?:description|debugDescription|errorDescription|failureReason|recoverySuggestion|helpAnchor)(?![A-Za-z0-9_])",
+]);
 
 const importModules = new Set([
   "SwiftUI",
@@ -160,6 +185,11 @@ const taskNotModifier = [
   /()\.\s*task(?=\s*\.)/g,
   /((?<![A-Za-z0-9_])case\s+)\.\s*task(?=\s*\(\s*let(?![A-Za-z0-9_]))/g,
   /((?<![A-Za-z0-9_])case\s+let\s+)\.\s*task(?=\s*\()/g,
+  // P-GQ (owner, 2026-11-30): a property read, before `,`, `)` with no call after it, `=` (not `==`),
+  // `==`, `!=` or `??`, or at a line's end. A modifier cannot be assigned or compared; an unapplied
+  // reference to it passes, as a reference through another name does; `(view.task)(` not. Before a
+  // comment it stays: the closure can follow on the next line (PR #83 round 1, owner).
+  /()\.\s*task(?=[ \t]*(?:,|\)(?![ \t]*\()|=(?!=)|==|!=|\?\?|$))/g,
 ];
 // And `.task(` on a receiver named here, in the paths named with it (owner, 2026-11-16): the app's
 // type with a `task` case and the test helpers. A variable that shares one of these names passes;
@@ -208,6 +238,7 @@ function riskyToken(text, path) {
   for (const [kind, pattern, inTestFiles] of tokens) {
     if ((inTestFiles || !inTests) && pattern.test(line)) return kind;
   }
+  if (coreSources.test(path) && storedShape.test(line)) return "stored shape or description";
   return null;
 }
 
