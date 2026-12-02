@@ -1,0 +1,247 @@
+import Foundation
+
+/// Where a workbook row's minutes go (`docs/discovery/excel-contract.md` § Mapping file).
+public enum WorkbookTarget: Hashable, Sendable {
+  /// A line of the budget note, by its key.
+  case line(LineKey)
+  /// Life ops, with a category or uncategorised.
+  case lifeOps(LifeCategoryKey?)
+  /// Recognised and not imported, and not a skipped row.
+  case ignore
+}
+
+/// The labels that give rows their kind. They are the owner's, so they come from the mapping
+/// file, never from code.
+public struct WorkbookMarkers: Equatable, Sendable {
+  /// A label that starts with it is a context row.
+  public let context: String
+  /// A label that starts with it is a totals row.
+  public let totals: String
+  /// The first row with one of these labels starts the indicators: it and every row below it.
+  public let indicators: [String]
+  /// Header rows with one of these labels are sections; every other header is a group.
+  public let sections: [String]
+
+  public init(context: String, totals: String, indicators: [String], sections: [String] = []) {
+    self.context = context
+    self.totals = totals
+    self.indicators = indicators
+    self.sections = sections
+  }
+}
+
+/// A group label to one target for all its item rows, optionally within one section.
+public struct WorkbookGroupRule: Equatable, Sendable {
+  public let group: String
+  public let section: String?
+  public let target: WorkbookTarget
+
+  public init(group: String, section: String? = nil, target: WorkbookTarget) {
+    self.group = group
+    self.section = section
+    self.target = target
+  }
+}
+
+/// An item label to a target, optionally within one group or section; it overrides its group.
+public struct WorkbookItemRule: Equatable, Sendable {
+  public let item: String
+  public let group: String?
+  public let section: String?
+  public let target: WorkbookTarget
+
+  public init(item: String, group: String? = nil, section: String? = nil, target: WorkbookTarget) {
+    self.item = item
+    self.group = group
+    self.section = section
+    self.target = target
+  }
+}
+
+/// The rules from one month on. A version inherits every rule of the one before it; its own
+/// rule replaces an inherited one with the same scope and label.
+public struct WorkbookMappingVersion: Equatable, Sendable {
+  public let from: CalendarMonth
+  public let groups: [WorkbookGroupRule]
+  public let items: [WorkbookItemRule]
+
+  public init(from: CalendarMonth, groups: [WorkbookGroupRule], items: [WorkbookItemRule]) {
+    self.from = from
+    self.groups = groups
+    self.items = items
+  }
+}
+
+/// Why a mapping was refused: a kind, never a label.
+public enum WorkbookMappingProblem: String, Error, Equatable, Sendable, CaseIterable {
+  case noVersions, tooManyVersions, versionsNotAscending, tooManyRules, duplicateRule
+  /// A label or a marker that is empty once trimmed.
+  case emptyLabel
+  case tooManyMarkers
+  /// The context and totals markers prefix each other, or a label is both an indicator and a
+  /// section, or two markers repeat.
+  case markersOverlap
+}
+
+/// What a row's month and labels resolve to.
+public enum WorkbookRule: Equatable, Sendable {
+  /// The month is before the first version.
+  case noVersion
+  /// No rule names the row (spec question 15).
+  case unmapped
+  case target(WorkbookTarget)
+}
+
+/// The owner's mapping of workbook labels to targets, versioned by first month. Built only
+/// through `validated`.
+public struct WorkbookMapping: Equatable, Sendable {
+  public static let maxVersions = 50
+  public static let maxRules = 500
+  public static let maxIndicators = 50
+  public static let maxSections = 100
+
+  public let markers: WorkbookMarkers
+  public let versions: [WorkbookMappingVersion]
+  /// The markers in match form.
+  let matched: Matched
+  /// Each version's own rules over the ones it inherits, by match form.
+  private let tables: [Table]
+
+  struct Matched: Equatable, Sendable {
+    let context: String
+    let totals: String
+    let indicators: Set<String>
+    let sections: Set<String>
+  }
+
+  /// A rule's labels in match form: a group rule has no `group`, its label is the group.
+  private struct Scope: Hashable, Sendable {
+    let section: String?
+    let group: String?
+    let label: String
+  }
+
+  private struct Table: Equatable, Sendable {
+    let from: CalendarMonth
+    var groups: [Scope: WorkbookTarget]
+    var items: [Scope: WorkbookTarget]
+  }
+
+  public static func validated(
+    markers: WorkbookMarkers, versions: [WorkbookMappingVersion]
+  ) throws(WorkbookMappingProblem) -> WorkbookMapping {
+    let matched = try match(markers)
+    guard !versions.isEmpty else { throw .noVersions }
+    guard versions.count <= maxVersions else { throw .tooManyVersions }
+    guard zip(versions, versions.dropFirst()).allSatisfy({ $0.from < $1.from }) else {
+      throw .versionsNotAscending
+    }
+    var tables: [Table] = []
+    var current = Table(from: versions[0].from, groups: [:], items: [:])
+    for version in versions {
+      guard version.groups.count + version.items.count <= maxRules else { throw .tooManyRules }
+      var groups: [Scope: WorkbookTarget] = [:]
+      var items: [Scope: WorkbookTarget] = [:]
+      for rule in version.groups {
+        let scope = Scope(
+          section: try label(rule.section), group: nil, label: try required(rule.group))
+        guard groups.updateValue(rule.target, forKey: scope) == nil else { throw .duplicateRule }
+      }
+      for rule in version.items {
+        let scope = Scope(
+          section: try label(rule.section), group: try label(rule.group),
+          label: try required(rule.item))
+        guard items.updateValue(rule.target, forKey: scope) == nil else { throw .duplicateRule }
+      }
+      current = Table(
+        from: version.from, groups: current.groups.merging(groups) { $1 },
+        items: current.items.merging(items) { $1 })
+      tables.append(current)
+    }
+    return WorkbookMapping(markers: markers, versions: versions, matched: matched, tables: tables)
+  }
+
+  private static func match(_ markers: WorkbookMarkers) throws(WorkbookMappingProblem) -> Matched {
+    guard markers.indicators.count <= maxIndicators, markers.sections.count <= maxSections else {
+      throw .tooManyMarkers
+    }
+    guard !markers.indicators.isEmpty else { throw .emptyLabel }
+    let context = try required(markers.context)
+    let totals = try required(markers.totals)
+    var indicators = Set<String>()
+    for label in markers.indicators {
+      guard indicators.insert(try required(label)).inserted else { throw .markersOverlap }
+    }
+    var sections = Set<String>()
+    for label in markers.sections {
+      guard sections.insert(try required(label)).inserted else { throw .markersOverlap }
+    }
+    guard !WorkbookText.starts(context, with: totals), !WorkbookText.starts(totals, with: context),
+      indicators.isDisjoint(with: sections)
+    else { throw .markersOverlap }
+    return Matched(context: context, totals: totals, indicators: indicators, sections: sections)
+  }
+
+  private static func required(_ text: String) throws(WorkbookMappingProblem) -> String {
+    let form = WorkbookText.matchForm(text)
+    guard !form.isEmpty else { throw .emptyLabel }
+    return form
+  }
+
+  /// An optional scope label: nil stays nil, but an empty one is refused.
+  private static func label(_ text: String?) throws(WorkbookMappingProblem) -> String? {
+    guard let text else { return nil }
+    return try required(text)
+  }
+
+  /// Whether a version applies to `month`.
+  public func hasVersion(for month: CalendarMonth) -> Bool {
+    tables.contains { $0.from <= month }
+  }
+
+  /// The rule for an item row of `month` (labels as the sheet holds them), most specific first:
+  /// the item within its section and group, within its group, within its section, alone; then
+  /// its group within its section, alone. A rule with a section matches only rows in it.
+  public func rule(
+    in month: CalendarMonth, section: String?, group: String?, item: String
+  ) -> WorkbookRule {
+    guard let table = tables.last(where: { $0.from <= month }) else { return .noVersion }
+    let section = section.map(WorkbookText.matchForm)
+    let group = group.map(WorkbookText.matchForm)
+    let item = WorkbookText.matchForm(item)
+    var tried: [WorkbookTarget?] = []
+    if let section, let group {
+      tried.append(table.items[Scope(section: section, group: group, label: item)])
+    }
+    if let group { tried.append(table.items[Scope(section: nil, group: group, label: item)]) }
+    if let section { tried.append(table.items[Scope(section: section, group: nil, label: item)]) }
+    tried.append(table.items[Scope(section: nil, group: nil, label: item)])
+    if let group {
+      if let section {
+        tried.append(table.groups[Scope(section: section, group: nil, label: group)])
+      }
+      tried.append(table.groups[Scope(section: nil, group: nil, label: group)])
+    }
+    return tried.lazy.compactMap { $0 }.first.map(WorkbookRule.target) ?? .unmapped
+  }
+}
+
+/// The one form labels, markers and rules are compared in: whitespace trimmed, NFC, and the
+/// variation selectors U+FE0E and U+FE0F dropped, so `📝` matches `📝️`; case is kept.
+enum WorkbookText {
+  static func matchForm(_ text: String) -> String {
+    var scalars = String.UnicodeScalarView()
+    for scalar in text.precomposedStringWithCanonicalMapping.unicodeScalars
+    where scalar != "\u{FE0E}" && scalar != "\u{FE0F}" {
+      scalars.append(scalar)
+    }
+    return String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// Whether `text` starts with `prefix`, scalar by scalar: `hasPrefix` compares whole
+  /// characters, and an emoji marker is a prefix of no label whose first character it only
+  /// begins.
+  static func starts(_ text: String, with prefix: String) -> Bool {
+    text.unicodeScalars.starts(with: prefix.unicodeScalars)
+  }
+}

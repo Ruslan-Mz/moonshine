@@ -1,0 +1,24 @@
+# An invented workbook mapping (X3; docs/discovery/excel-contract.md § Mapping file).
+# The owner's own file lives in the data folder and never in the repository.
+markers:
+  context: "📝"
+  totals: TOTAL
+  indicators: [SIGNALS, "⏰ Wake"]
+  sections: ["🌳 CRAFT", "🏠 HOME"]
+versions:
+  - from: "2031-01"
+    groups:
+      - { group: "🎻 Music", to: violin }
+      - { group: "📚 Books", to: reading }
+      - { group: "🍳 Kitchen", section: "🏠 HOME", to: lifeops/cooking }
+      - { group: "🧹 Chores", to: lifeops }
+    items:
+      - { item: Scales, to: piano }
+      - { item: Warm-up, group: "🎻 Music", to: ignore }
+      - { item: 24h rest, to: ignore }
+  # July: the music group is renamed inside a new section, and one item moves.
+  - from: "2031-07"
+    groups:
+      - { group: "🎼 Practice", section: "🌳 CRAFT", to: violin }
+    items:
+      - { item: Scales, to: violin }

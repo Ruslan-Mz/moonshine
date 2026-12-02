@@ -26,8 +26,9 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
 └──────┬──────────────┬──────────────┬──────────────┬──────────────────┘
        │              │              │              │
  OmniFocusAdapter ObsidianAdapter  ClaudeAdapter   ExcelAdapter    SQLiteStore (GRDB)
- (JXA now; plug-in (vault folder,  (Messages API,  (xlsx/csv →    (local cache +
-  export for       frontmatter,    tool use)       TimeEntry)      native data)
+ (JXA now; plug-in (vault folder,  (Messages API,  (xlsx → rows;  (local cache +
+  export for       frontmatter,    tool use)       kinds, entries  native data)
+                                                    in Core)
   sandbox later)   links; writes   FoundationModels
                    from Write)     Adapter (later)
  CalendarAdapter (EventKit, read-only; events live in memory only, ADR-0012)
