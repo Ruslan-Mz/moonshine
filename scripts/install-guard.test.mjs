@@ -22,6 +22,7 @@ const guardFiles = [
   "pre-push.mjs",
   "review-lock.mjs",
   "review.mjs",
+  "slice-file.mjs",
 ];
 // The claude the installer finds on this PATH, if any (P-HR).
 const claudeOnPath = spawnSync("/bin/sh", ["-c", "command -v claude"], { encoding: "utf8" }).stdout.trim();
@@ -57,6 +58,7 @@ test("a good install writes the guard, the config and the hook, and sets core.ho
     "pre-push.mjs",
     "review-lock.mjs",
     "review.mjs",
+    "slice-file.mjs",
     "xcbuild-run.mjs",
     "xcbuild.sh",
   ]);

@@ -130,8 +130,8 @@ function setUp() {
       },
       [`${repo}/branches/main`]: { commit: { sha: main } },
       [`${repo}/commits/${head}/check-runs?filter=latest&per_page=100`]: {
-        total_count: 4,
-        check_runs: ["docs", "swift", "core-linux", "guard"].map((name, index) => ({
+        total_count: 5,
+        check_runs: ["docs", "swift", "core-linux", "guard", "method"].map((name, index) => ({
           id: index + 1, name, status: "completed", conclusion: "success", head_sha: head, pull_requests: [{ number: 7 }],
         })),
       },

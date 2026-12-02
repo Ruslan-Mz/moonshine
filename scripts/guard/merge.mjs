@@ -6,7 +6,7 @@
 //   2. the commits: origin/pr/<n> is the PR's head, and main is an ancestor of it;
 //   3. the class: the body's one `Class: plain` line, and plain-rules.mjs on the diff from main;
 //   4. CI, the newest run of each check name among the runs on the head for this PR (every run
-//      named and with an id): docs and guard succeeded, swift and core-linux
+//      named and with an id): docs, guard and method succeeded, swift and core-linux
 //      succeeded or were skipped, every other check completed and succeeded, was skipped or
 //      neutral, and the commit status is success or there is none;
 //   5. the guard, again: commit-scan.mjs over the new commits, the title, the body, the branch name;
@@ -22,7 +22,10 @@
 //      review and earlier than the account's next marker review, from another session than that
 //      review's; after a round with owner findings, one of them carries its owner decisions block
 //      (one labelled line per owner finding, P-AM3), and the decisions file it names exists in the
-//      checkout (never read).
+//      checkout (never read);
+//   8. the slice file (P-ML; PR #86 round 1): the one the body's `Slice:` line names, at the head,
+//      parses, has one `## Review` row per posted round and a `## Heads` row for the last reviewed
+//      head or a later one (slice-file.mjs).
 // Then `gh pr merge <n> --merge --match-head-commit <head>`, once. A refusal names the check, never
 // PR text. git runs with replace refs off, in a full clone without grafts, so it reads the commits
 // GitHub merges (github.mjs: the git folder the guard was installed for, no replace refs). The state
@@ -38,6 +41,7 @@ import { binaryAllowlist, scan } from "./commit-scan.mjs";
 import { ciGreen, decisionsFile, decisionsFileExists, findingCount, gitHub, hasMarker, ownerDecisions, repo, reviewMarker, safeGit } from "./github.mjs";
 import { denyList, match } from "./matcher.mjs";
 import { changedLines, classify, readChanges } from "./plain-rules.mjs";
+import { mergeProblem, parseSlice, sliceFolder, sliceIdOf } from "./slice-file.mjs";
 
 const guardFolder = dirname(fileURLToPath(import.meta.url));
 const postsFile = join(guardFolder, "..", "state", "posts.jsonl");
@@ -255,6 +259,17 @@ export function merge(pr, stop) {
       }
     });
   }
+
+  // 8. The slice file (P-ML; PR #86 round 1, owner): the one the body names, at the head, parses,
+  // with one Review row per posted round and Heads up to the last reviewed head. Kinds only.
+  const named = sliceIdOf(body);
+  if (named.problem) stop("The PR body must hold one line `Slice: <id>` naming its slice file.");
+  const sliceText = run(["cat-file", "blob", `${head}:${sliceFolder}/${named.id}.md`]);
+  if (sliceText.status !== 0) stop("The PR's slice file is not at its head.");
+  const slice = parseSlice(`${named.id}.md`, sliceText.stdout);
+  if (slice.problems.length > 0) stop("The PR's slice file does not parse; run node scripts/method/slices.mjs --check.");
+  const notReady = mergeProblem(slice.data, last.marker.round);
+  if (notReady) stop(notReady);
 
   // Merge, pinned to the head checked above.
   const done = spawnSync("gh", ["pr", "merge", pr, "--merge", "--match-head-commit", head], { cwd: top, stdio: "inherit" });

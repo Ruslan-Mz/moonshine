@@ -66,12 +66,17 @@ test("specs and the method log are exempt from the path rule only", () => {
     "docs/method/log.md": "`Adapters/Old.swift` ADR-0097",
     "docs/method/log/2026-11.md": "`docs/gone.md` ADR-0098",
     "docs/method/logs.md": "`docs/gone.md`",
+    // P-ML: a slice file is the method log's row, and names files renamed later too.
+    "docs/method/slices/P2-X3.md": "`docs/gone.md` ADR-0096",
+    "docs/method/slices/x/P2-X3.md": "`docs/gone.md`",
   });
   assert.deepEqual(hits, [
     "docs/specs/phase.md:1  link  gone.md",
     "docs/method/log.md:1  adr  ADR-0097",
     "docs/method/log/2026-11.md:1  adr  ADR-0098",
     "docs/method/logs.md:1  path  docs/gone.md",
+    "docs/method/slices/P2-X3.md:1  adr  ADR-0096",
+    "docs/method/slices/x/P2-X3.md:1  path  docs/gone.md",
   ]);
 });
 

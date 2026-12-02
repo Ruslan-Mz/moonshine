@@ -93,6 +93,16 @@ function risky(base, head, expected, setUp) {
   return result;
 }
 
+// PR #86 round 1 (owner): a PR's own new slice file is plain; a change to a merged one is a
+// correction, which the owner sees: risky, edited, deleted or renamed.
+test("a changed or deleted slice file is risky; a new one is plain", () => {
+  const merged = { "docs/method/slices/U-9.md": "---\nslice: U-9\n---\n" };
+  plain(merged, { "docs/method/slices/P2-X3.md": "---\nslice: P2-X3\n---\n" });
+  risky(merged, { "docs/method/slices/U-9.md": "---\nslice: U-9\nestimate: 2\n---\n" }, 'a merged slice file changed or deleted: "docs/method/slices/U-9.md"');
+  risky(merged, { "docs/method/slices/U-9.md": null }, 'a merged slice file changed or deleted: "docs/method/slices/U-9.md"');
+  risky(merged, { "docs/method/slices/U-9.md": null, "docs/method/slices/U-8.md": "---\nslice: U-9\n---\n" }, 'a merged slice file changed or deleted: "docs/method/slices/U-9.md"');
+});
+
 for (const path of [
   "Apps/Mac/Sources/Today/TodayRail.swift",
   "Apps/Mac/Sources/Lines/LinesView.swift",
@@ -118,6 +128,8 @@ for (const [path, text] of [
   ["fixtures/vault/Lines/Health.md", "---\nstatus: active\n---\n"],
   ["docs/method/log/2026-11.md", "| row |\n"],
   ["docs/method/forecast.md", "The factor is 1.57.\n"],
+  // P-ML: a PR's own slice file never makes it risky.
+  ["docs/method/slices/P2-X3.md", "---\nslice: P2-X3\n---\n"],
   ["docs/specs/phase-3-x.md", "# Phase 3\n"],
   ["docs/specs/notes/deep/a.md", "a note\n"],
   ["fixtures/omnifocus.snapshot.json", "{}\n"],
@@ -173,7 +185,12 @@ for (const path of [
   "design/.claude/agents/x.md",
   "docs/method/log.md",
   "docs/method/log/notes.md",
+  // P-ML: only Markdown, one level deep, in the slices folder.
+  "docs/method/slices/x/P2-X3.md",
+  "docs/method/slices/P2-X3.txt",
+  "docs/method/slices/CLAUDE.md",
   ".github/workflows/ci.yml",
+  ".github/workflows/method.yml",
   "CLAUDE.md",
   "scripts/guard/merge.mjs",
   "project.yml",

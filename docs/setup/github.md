@@ -28,7 +28,7 @@ Until this step, the `guard` check fails on every pull request ("DENY_LIST is no
 
 1. **Settings** → **Branches** → **Add classic branch protection rule** → **Branch name pattern:** `main`.
 2. **Require a pull request before merging**: on; **Require approvals**: off (the owner cannot approve his own pull requests).
-3. **Require status checks to pass before merging**: on; **Require branches to be up to date before merging**: on. In the search box add `docs`, `swift`, `core-linux` and `guard`, and for each choose the source **GitHub Actions**, so no other app can report a check of the same name. A check appears in the search only after it ran in the last week.
+3. **Require status checks to pass before merging**: on; **Require branches to be up to date before merging**: on. In the search box add `docs`, `swift`, `core-linux` and `guard`, and from P-ML `method` (`.github/workflows/method.yml`, the slice-file check, which `gh-post merge` already requires; it appears in the search after its first run on P-ML's pull request), and for each choose the source **GitHub Actions**, so no other app can report a check of the same name. A check appears in the search only after it ran in the last week.
 4. **Do not allow bypassing the above settings**: on (administrators included).
 5. **Allow force pushes** and **Allow deletions**: off.
 6. **Create**.
