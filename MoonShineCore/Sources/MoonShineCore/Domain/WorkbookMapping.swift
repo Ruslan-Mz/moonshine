@@ -80,7 +80,7 @@ public enum WorkbookMappingProblem: String, Error, Equatable, Sendable, CaseIter
   case tooManyMarkers
   /// The context and totals markers prefix each other, a label is both an indicator and a
   /// section, two markers repeat, a listed section or a rule's section or group label would be
-  /// read as an indicator, context or totals row, or a group rule's label is a listed section.
+  /// read as an indicator, context or totals row, or a rule's group label is a listed section.
   case markersOverlap
   /// A rule names a section the markers do not list: no row is read in it, so the rule would
   /// never match.
@@ -159,8 +159,6 @@ public struct WorkbookMapping: Equatable, Sendable {
         let scope = Scope(
           section: try label(rule.section), group: nil, label: try required(rule.group))
         try headers(section: scope.section, group: scope.label, matched)
-        // A row with a listed section's label is read as that section, never as a group.
-        guard !matched.sections.contains(scope.label) else { throw .markersOverlap }
         guard groups.updateValue(rule.target, forKey: scope) == nil else { throw .duplicateRule }
       }
       for rule in version.items {
@@ -204,13 +202,15 @@ public struct WorkbookMapping: Equatable, Sendable {
 
   /// A rule's section and group labels must be readable as headers: a label the row kinds take
   /// for an indicator, context or totals row would never match, and its rows would be dropped
-  /// or keep the scope above them. A section must be listed: no other header is read as one.
+  /// or keep the scope above them. A section must be listed: no other header is read as one. A
+  /// group may not be a listed section: a row with that label is read as the section.
   private static func headers(
     section: String?, group: String?, _ matched: Matched
   ) throws(WorkbookMappingProblem) {
     for form in [section, group].compactMap({ $0 }) where !matched.header(form) {
       throw .markersOverlap
     }
+    if let group, matched.sections.contains(group) { throw .markersOverlap }
     if let section, !matched.sections.contains(section) { throw .sectionNotListed }
   }
 

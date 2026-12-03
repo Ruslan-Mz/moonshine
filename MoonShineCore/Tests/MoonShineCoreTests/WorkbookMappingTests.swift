@@ -135,6 +135,16 @@ import Testing
     }
   }
 
+  @Test func anItemRuleWhoseGroupIsAListedSectionIsRefused() {
+    let rules: [WorkbookItemRule] = [
+      WorkbookItemRule(item: "I", group: "🌳 CRAFT", target: .ignore),
+      WorkbookItemRule(item: "I", group: "🌳\u{FE0F} CRAFT", section: "🌳 CRAFT", target: .ignore),
+    ]
+    for rule in rules {
+      #expect(refusal([version(january, items: [rule])]) == .markersOverlap, "\(rule)")
+    }
+  }
+
   @Test func aMarkerPrefixesWholeCharactersOnly() {
     let person = WorkbookMarkers(context: "🧑", totals: "TOTAL", indicators: ["SIGNALS"])
     // 🧑‍🍳 is one character that only begins with 🧑: a header, not a context row.
