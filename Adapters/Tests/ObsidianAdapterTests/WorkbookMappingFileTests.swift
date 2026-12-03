@@ -10,7 +10,7 @@ private let markers = """
     context: "📝"
     totals: TOTAL
     indicators: [SIGNALS, "⏰ Wake"]
-    sections: ["🌳 CRAFT"]
+    sections: ["🌳 CRAFT", "🏠 HOME"]
 
   """
 
@@ -79,7 +79,7 @@ private let markers = """
         == (try WorkbookMapping.validated(
           markers: WorkbookMarkers(
             context: "📝", totals: "TOTAL", indicators: ["SIGNALS", "⏰ Wake"],
-            sections: ["🌳 CRAFT"]),
+            sections: ["🌳 CRAFT", "🏠 HOME"]),
           versions: [
             WorkbookMappingVersion(
               from: january,

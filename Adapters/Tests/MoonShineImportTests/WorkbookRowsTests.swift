@@ -28,7 +28,8 @@ import Testing
           try entry(3, .lifeOps("food"), item: "Secretmeal"),
           try entry(4, .unmapped, item: "Secretprobe"),
         ],
-        problems: [.unknownLine: 2, .headerMinutes: 1], ignored: [.indicator: 4, .mapping: 3],
+        problems: [.unknownLine: 2, .headerValue: 1],
+        ignored: [.indicator: 4, .unlabelled: 2, .mapping: 3],
         sectionHeaders: 2, groupHeaders: 9, derivedCellsInItemRows: 30)
       return .read(
         months: [
@@ -47,8 +48,9 @@ import Testing
             "vault lines: complete 0",
             "months: read 1 · clean 0 · not read 1 (monthMismatch 1) · no mapping version 1",
             "entries: lines 2 · life ops 1 · unmapped 1 · unmapped labels 1 · derived cells in item rows 30",
-            "headers: sections 2 · groups 9 · ignored rows: indicators 4 · totals 0 · context 0 · by mapping 3",
-            "problems: 3 (headerMinutes 1, unknownLine 2)",
+            "headers: sections 2 · groups 9 · ignored rows: indicators 4 · totals 0 · context 0"
+              + " · unlabelled 2 · by mapping 3",
+            "problems: 3 (headerValue 1, unknownLine 2)",
           ])
     }
 
@@ -58,7 +60,7 @@ import Testing
       #expect(incomplete.first == "vault lines: incomplete 0 (skipped 2)")
       #expect(
         incomplete.last
-          == "problems: 3 (headerMinutes 1, unknownLine 2) · unknownLine not conclusive:"
+          == "problems: 3 (headerValue 1, unknownLine 2) · unknownLine not conclusive:"
           + " the vault's lines are not complete")
       let missing = MoonShineImport.rowsLines(try imported(), lines: .unavailable, linesSkipped: 0)
       #expect(missing.first == "vault lines: unavailable")
@@ -68,14 +70,14 @@ import Testing
     @Test func withoutAnUnknownLineNothingIsNotConclusive() throws {
       let line = TimeSubject.line(LineID(uuid: UUID()))
       let rows = WorkbookMonthRows(
-        entries: [try entry(1, line, item: "Secretitem")], problems: [.headerMinutes: 1],
+        entries: [try entry(1, line, item: "Secretitem")], problems: [.headerValue: 1],
         ignored: [:], sectionHeaders: 0, groupHeaders: 1, derivedCellsInItemRows: 0)
       let imported = WorkbookImport.read(
         months: [WorkbookMonthImport(month: march, outcome: .read(rows))], unmappedLabels: 0)
       for lines in [VaultLines.unavailable, .read([], complete: false)] {
         #expect(
           MoonShineImport.rowsLines(imported, lines: lines, linesSkipped: 1).last
-            == "problems: 1 (headerMinutes 1)")
+            == "problems: 1 (headerValue 1)")
       }
     }
 

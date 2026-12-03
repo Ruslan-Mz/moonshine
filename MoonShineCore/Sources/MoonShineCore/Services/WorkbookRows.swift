@@ -2,9 +2,11 @@
 /// month not clean, so a later import removes nothing of it (`docs/specs/phase-2-plan.md` § Rules
 /// this phase adds).
 public enum WorkbookRowProblem: String, Error, Equatable, Sendable, CaseIterable {
-  /// A header row (a section or a group) holds minutes above zero: sums are formulas.
-  case headerMinutes
-  /// A row with no label, or only spaces, holds day cells.
+  /// A header row (a section or a group) holds a cell that is neither text nor zero: minutes
+  /// other than zero, a number that is not whole, a formula with no cached value or another
+  /// value. Sums are formulas, so a header holds none of them.
+  case headerValue
+  /// A row with no label, or only spaces, holds a cell of the kinds `headerValue` names.
   case unlabelledCells
   /// The row's target is a line the budget note does not hold.
   case unknownLine
@@ -24,6 +26,8 @@ public enum WorkbookRowProblem: String, Error, Equatable, Sendable, CaseIterable
 /// A row recognised and not imported on purpose: not a skipped row.
 public enum WorkbookIgnoredRow: String, Equatable, Sendable, CaseIterable {
   case indicator, totals, context
+  /// A row with no label above the indicators that holds only text, zeros or no cell.
+  case unlabelled
   /// An item row whose target is `ignore`.
   case mapping
 }
@@ -120,17 +124,24 @@ public enum WorkbookRows {
       let derived = (0...31).contains(row.derivedCells) ? row.derivedCells : 0
       if derived != row.derivedCells { month.problem(.countOutOfRange) }
       let label = row.label.map(WorkbookText.matchForm) ?? ""
-      // Every row from the first indicator down is one, a row without a label included.
-      if inIndicators || markers.indicators.contains(label) {
+      // Every row from the first indicator down is one, a row without a label included. The
+      // markers and the section list apply only to rows that are not indented: an indented row
+      // is always an item.
+      let indented = row.label?.first == " "
+      if inIndicators || (!indented && markers.indicators.contains(label)) {
         inIndicators = true
         month.ignored[.indicator, default: 0] += 1
       } else if label.isEmpty {
-        if !row.days.isEmpty { month.problem(.unlabelledCells) }
-      } else if WorkbookText.starts(label, with: markers.totals) {
+        if row.days.values.contains(where: Self.isValue) {
+          month.problem(.unlabelledCells)
+        } else {
+          month.ignored[.unlabelled, default: 0] += 1
+        }
+      } else if !indented && WorkbookText.starts(label, with: markers.totals) {
         month.ignored[.totals, default: 0] += 1
-      } else if WorkbookText.starts(label, with: markers.context) {
+      } else if !indented && WorkbookText.starts(label, with: markers.context) {
         month.ignored[.context, default: 0] += 1
-      } else if row.label?.first == " " {
+      } else if indented {
         month.derivedCells += derived
         let rule = mapping.rule(in: sheet.month, section: section, group: group, item: label)
         let subject: TimeSubject
@@ -165,12 +176,18 @@ public enum WorkbookRows {
           group = row.label
           month.groupHeaders += 1
         }
-        for case .minutes(let minutes) in row.days.values where minutes > 0 {
-          month.problem(.headerMinutes)
-        }
+        for cell in row.days.values where Self.isValue(cell) { month.problem(.headerValue) }
       }
     }
     return .read(month.finished())
+  }
+
+  /// A cell a header row or an unlabelled row may not hold: anything but text and zero.
+  private static func isValue(_ cell: WorkbookCell) -> Bool {
+    switch cell {
+    case .text, .minutes(0): false
+    case .minutes, .notWholeNumber, .noCachedValue, .otherValue: true
+    }
   }
 
   /// One month while its rows are read: each item cell is a candidate until every row is seen,

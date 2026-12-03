@@ -210,13 +210,20 @@ import Testing
 
   // MARK: Problems
 
-  @Test func minutesInAHeaderRowAreAProblem() throws {
-    let rows = try rows([
-      WorkbookMonth(
-        month: Self.june,
-        read: .success([row(2, "📚 Books", [1: .minutes(30), 2: .minutes(0), 3: .text])]))
-    ])
-    #expect(rows.problems == [.headerMinutes: 1])
+  /// The cells a header row or an unlabelled row may not hold, one kind each.
+  let valueCells: [WorkbookCell] = [
+    .minutes(30), .minutes(-5), .notWholeNumber, .noCachedValue, .otherValue,
+  ]
+
+  @Test func everyValueButTextAndZeroInAHeaderRowIsAProblem() throws {
+    for cell in valueCells {
+      let rows = try rows([
+        WorkbookMonth(
+          month: Self.june,
+          read: .success([row(2, "📚 Books", [1: cell, 2: .minutes(0), 3: .text])]))
+      ])
+      #expect(rows.problems == [.headerValue: 1], "\(cell)")
+    }
     let quiet = try self.rows([
       WorkbookMonth(
         month: Self.june, read: .success([row(2, "📚 Books", [2: .minutes(0), 3: .text])]))
@@ -224,13 +231,64 @@ import Testing
     #expect(quiet.problems.isEmpty)
   }
 
-  @Test func cellsInAnUnlabelledRowAreAProblem() throws {
+  @Test func aValueInAnUnlabelledRowIsAProblem() throws {
+    for cell in valueCells {
+      let rows = try rows(june([row(2, nil, [1: cell, 2: .text]), row(3, "   ", [2: cell])]))
+      #expect(rows.problems == [.unlabelledCells: 2], "\(cell)")
+      #expect(rows.entries.isEmpty)
+      #expect(rows.ignored.isEmpty, "\(cell)")
+    }
+  }
+
+  @Test func anUnlabelledRowOfTextOrZerosIsIgnoredAndCounted() throws {
+    // The weekday row near the top, and short notes just above the indicators.
     let rows = try rows(
       june([
-        row(2, nil, [1: .minutes(5)]), row(3, "   ", [2: .minutes(5)]), row(4, nil, derived: 3),
+        row(2, nil, [1: .text, 2: .text, 3: .text]), row(3, "  Novel", [1: .minutes(10)]),
+        row(4, "  ", [1: .text, 2: .minutes(0)]), row(5, nil, derived: 3),
+        row(6, "SIGNALS"),
       ]))
-    #expect(rows.problems == [.unlabelledCells: 2])
-    #expect(rows.entries.isEmpty)
+    #expect(rows.problems.isEmpty)
+    #expect(rows.ignored == [.unlabelled: 3, .indicator: 1])
+    #expect(rows.entries.count == 1)
+  }
+
+  @Test func anIndentedRowIsAnItemWhateverItsLabel() throws {
+    let rows = try rows(
+      june([
+        row(2, "  SIGNALS", [1: .minutes(10)]), row(3, "  📝 a note", [1: .minutes(5)]),
+        row(4, "  TOTAL", [1: .minutes(15)]), row(5, "  🌳 CRAFT", [1: .minutes(20)]),
+        row(6, "  Novel", [2: .minutes(25)]),
+      ]))
+    #expect(rows.problems.isEmpty)
+    #expect(rows.ignored.isEmpty)
+    #expect(rows.sectionHeaders == 0 && rows.groupHeaders == 1)
+    // The indented indicator label started no zone: the rows below it are still items.
+    #expect(rows.entries.map(\.minutes) == [10, 5, 15, 20, 25])
+  }
+
+  @Test func aMarkerMatchesWholeCharactersWithOrWithoutFE0F() throws {
+    for context in ["🧑", "🧑\u{FE0F}"] {
+      let mapping = try WorkbookMapping.validated(
+        markers: WorkbookMarkers(context: context, totals: "TOTAL", indicators: ["SIGNALS"]),
+        versions: [WorkbookMappingVersion(from: Self.june, groups: [], items: [])])
+      let imported = WorkbookRows.read(
+        .read([
+          WorkbookMonth(
+            month: Self.june,
+            read: .success([
+              row(2, "🧑\u{200D}🍳 Cooking"), row(3, "🧑\u{FE0F} morning"), row(4, "🧑 evening"),
+              row(5, "🧑🏽 Coach"),
+            ]))
+        ]), mapping: mapping, lines: ids)
+      guard case .read(let months, _) = imported, case .read(let rows) = months.first?.outcome
+      else {
+        Issue.record("not read")
+        continue
+      }
+      #expect(rows.ignored == [.context: 2], "\(context.unicodeScalars.count)")
+      #expect(rows.groupHeaders == 2, "\(context.unicodeScalars.count)")
+    }
   }
 
   @Test func aTargetLineTheBudgetNoteLacksImportsNothing() throws {
@@ -352,8 +410,8 @@ import Testing
 
   @Test func everyProblemKindLeavesTheMonthNotClean() {
     let cases: [(WorkbookRowProblem, [WorkbookRow])] = [
-      (.headerMinutes, [row(2, "📚 Books", [1: .minutes(5)])]),
-      (.unlabelledCells, [row(2, nil, [1: .minutes(5)])]),
+      (.headerValue, [row(2, "📚 Books", [1: .noCachedValue])]),
+      (.unlabelledCells, [row(2, nil, [1: .otherValue])]),
       (.unknownLine, [row(2, "👻 Haunt"), row(3, "  Boo", [1: .minutes(5)])]),
       (
         .duplicateKey,

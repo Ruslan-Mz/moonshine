@@ -375,7 +375,8 @@ import SQLiteStore
           + " · derived cells in item rows \(sum(\.derivedCellsInItemRows))",
         "headers: sections \(sum(\.sectionHeaders)) · groups \(sum(\.groupHeaders))"
           + " · ignored rows: indicators \(ignored(.indicator)) · totals \(ignored(.totals))"
-          + " · context \(ignored(.context)) · by mapping \(ignored(.mapping))",
+          + " · context \(ignored(.context)) · unlabelled \(ignored(.unlabelled))"
+          + " · by mapping \(ignored(.mapping))",
         "problems: \(problems)"
           + (problemKinds.isEmpty ? "" : " (\(problemKinds.joined(separator: ", ")))")
           + (unknown ? " · unknownLine not conclusive: the vault's lines are not complete" : ""),

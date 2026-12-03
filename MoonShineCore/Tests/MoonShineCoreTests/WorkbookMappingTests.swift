@@ -115,6 +115,37 @@ import Testing
     #expect(refusal([version(january, groups: [inner])]) == nil)
   }
 
+  @Test func aRuleScopedToASectionTheMarkersDoNotListIsRefused() {
+    let group = WorkbookGroupRule(group: "G", section: "🏠 HOME", target: .ignore)
+    #expect(refusal([version(january, groups: [group])]) == .sectionNotListed)
+    let item = WorkbookItemRule(item: "I", group: "G", section: "🏠 HOME", target: .ignore)
+    #expect(refusal([version(january, items: [item])]) == .sectionNotListed)
+    // A listed section, in any of its forms, is a scope.
+    let listed = WorkbookItemRule(item: "I", section: " 🌳\u{FE0F} CRAFT", target: .ignore)
+    #expect(refusal([version(january, items: [listed])]) == nil)
+  }
+
+  @Test func aGroupRuleNamedForAListedSectionIsRefused() {
+    let rules: [WorkbookGroupRule] = [
+      WorkbookGroupRule(group: "🌳 CRAFT", target: .ignore),
+      WorkbookGroupRule(group: "🌳\u{FE0F} CRAFT", section: "🌳 CRAFT", target: .ignore),
+    ]
+    for rule in rules {
+      #expect(refusal([version(january, groups: [rule])]) == .markersOverlap, "\(rule)")
+    }
+  }
+
+  @Test func aMarkerPrefixesWholeCharactersOnly() {
+    let person = WorkbookMarkers(context: "🧑", totals: "TOTAL", indicators: ["SIGNALS"])
+    // 🧑‍🍳 is one character that only begins with 🧑: a header, not a context row.
+    let cooking = WorkbookGroupRule(group: "🧑\u{200D}🍳 Cooking", target: .ignore)
+    #expect(refusal(markers: person, [version(january, groups: [cooking])]) == nil)
+    let toned = WorkbookGroupRule(group: "🧑🏽 Coach", target: .ignore)
+    #expect(refusal(markers: person, [version(january, groups: [toned])]) == nil)
+    let plain = WorkbookGroupRule(group: "🧑 Coach", target: .ignore)
+    #expect(refusal(markers: person, [version(january, groups: [plain])]) == .markersOverlap)
+  }
+
   @Test func tooManyMarkersAreRefused() {
     let indicators = WorkbookMarkers(
       context: "📝", totals: "TOTAL", indicators: (0..<51).map { "S\($0)" })
