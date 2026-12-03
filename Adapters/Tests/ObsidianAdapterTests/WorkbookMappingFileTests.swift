@@ -158,6 +158,11 @@ private let markers = """
       .invalid(.invalidValue, key: .markers)
     ),
     (
+      "markers: { context: C, totals: T, indicators: [S], sections: S2 }\n"
+        + "versions: [{ from: \"2031-01\" }]\n",
+      .invalid(.invalidValue, key: .markers)
+    ),
+    (
       "markers: { context: C, totals: T, indicators: [S], colour: red }\n"
         + "versions: [{ from: \"2031-01\" }]\n",
       .invalid(.invalidValue, key: .markers)
@@ -221,6 +226,16 @@ private let markers = """
       .refused(.versionsNotAscending)
     ),
   ]
+
+  @Test func aLabelFollowsTheLineNameRule() throws {
+    let rule = { (item: String) in
+      markers + "versions: [{ from: \"2031-01\", items: [{ item: \"\(item)\", to: ignore }] }]\n"
+    }
+    #expect(try refusal(rule(String(repeating: "é", count: 120))) == nil)
+    #expect(
+      try refusal(rule(String(repeating: "é", count: 121))) == .invalid(.invalidValue, key: .rule))
+    #expect(try refusal(rule("A\u{7}B")) != nil)
+  }
 
   @Test func fiftyOneVersionsAndFiveHundredAndOneRulesAreRefused() throws {
     let versions = (0..<51).map {

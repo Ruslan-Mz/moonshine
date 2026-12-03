@@ -304,7 +304,8 @@ X5, the first usable slice (the workbook's hours by week), is the 7th PR; LT4, t
   - [x] Row kinds by label; minute cells through X2's `TimeEntry` checks (`TimeEntry.validated`, with the cell's `SourceKey`). Two cells that give one key are the reader's problem. Decided at planning (owner, 2026-12-02):
     - sections are the headers the mapping lists, every other header is a group, with no all-caps rule;
     - the indicators marker is a list, and the first row matching one starts the indicators;
-    - minutes above zero in a header row are a problem, so the month is not clean.
+    - minutes above zero in a header row are a problem, so the month is not clean;
+    - unmapped labels are counted as distinct (section, group, item) triples over the whole workbook, and a rule with a section matches only rows in that section.
   - [x] Context and indicator rows are recognised and ignored (owner, 2026-11-04). Ignoring them does not make the month partial, and a recognised row that is not imported does not count as skipped under the retention rule. `docs/discovery/excel-contract.md` says so from this spec's PR.
   - [x] `unmapped` entries (question 15); `moonshine-import workbook <file> <mapping> <vault>`: the vault for the budget note's line ids (owner, 2026-12-02), with the lines' state printed and `unknownLine` not conclusive on an incomplete read.
   - A row mapped to a nested line (ADR-0019, `excelRowMovedToParent`) waits for the slice that brings nested lines (`within`): no line has a parent line yet.

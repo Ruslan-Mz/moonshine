@@ -78,8 +78,9 @@ public enum WorkbookMappingProblem: String, Error, Equatable, Sendable, CaseIter
   /// A label or a marker that is empty once trimmed.
   case emptyLabel
   case tooManyMarkers
-  /// The context and totals markers prefix each other, or a label is both an indicator and a
-  /// section, or two markers repeat.
+  /// The context and totals markers prefix each other, a label is both an indicator and a
+  /// section, two markers repeat, or a listed section or a rule's section or group label would
+  /// be read as an indicator, context or totals row.
   case markersOverlap
 }
 
@@ -112,6 +113,15 @@ public struct WorkbookMapping: Equatable, Sendable {
     let totals: String
     let indicators: Set<String>
     let sections: Set<String>
+
+    /// Whether a label in match form starts with the context or the totals marker.
+    func marked(_ form: String) -> Bool {
+      WorkbookText.starts(form, with: context) || WorkbookText.starts(form, with: totals)
+    }
+
+    /// Whether a header row with this label can be read as a header: the row kinds test the
+    /// indicators and the two prefix markers first.
+    func header(_ form: String) -> Bool { !marked(form) && !indicators.contains(form) }
   }
 
   /// A rule's labels in match form: a group rule has no `group`, its label is the group.
@@ -145,12 +155,14 @@ public struct WorkbookMapping: Equatable, Sendable {
       for rule in version.groups {
         let scope = Scope(
           section: try label(rule.section), group: nil, label: try required(rule.group))
+        try headers(section: scope.section, group: scope.label, matched)
         guard groups.updateValue(rule.target, forKey: scope) == nil else { throw .duplicateRule }
       }
       for rule in version.items {
         let scope = Scope(
           section: try label(rule.section), group: try label(rule.group),
           label: try required(rule.item))
+        try headers(section: scope.section, group: scope.group, matched)
         guard items.updateValue(rule.target, forKey: scope) == nil else { throw .duplicateRule }
       }
       current = Table(
@@ -179,7 +191,21 @@ public struct WorkbookMapping: Equatable, Sendable {
     guard !WorkbookText.starts(context, with: totals), !WorkbookText.starts(totals, with: context),
       indicators.isDisjoint(with: sections)
     else { throw .markersOverlap }
-    return Matched(context: context, totals: totals, indicators: indicators, sections: sections)
+    let matched = Matched(
+      context: context, totals: totals, indicators: indicators, sections: sections)
+    guard sections.allSatisfy({ !matched.marked($0) }) else { throw .markersOverlap }
+    return matched
+  }
+
+  /// A rule's section and group labels must be readable as headers: a label the row kinds take
+  /// for an indicator, context or totals row would never match, and its rows would be dropped
+  /// or keep the scope above them.
+  private static func headers(
+    section: String?, group: String?, _ matched: Matched
+  ) throws(WorkbookMappingProblem) {
+    for form in [section, group].compactMap({ $0 }) where !matched.header(form) {
+      throw .markersOverlap
+    }
   }
 
   private static func required(_ text: String) throws(WorkbookMappingProblem) -> String {

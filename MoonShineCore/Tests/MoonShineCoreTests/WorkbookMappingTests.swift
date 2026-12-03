@@ -90,6 +90,31 @@ import Testing
     #expect(refusal(markers: selector, [version(january)]) == .markersOverlap)
   }
 
+  @Test func aHeaderLabelTheRowKindsReadAsAMarkerIsRefused() {
+    let sections = WorkbookMarkers(
+      context: "📝", totals: "TOTAL", indicators: ["SIGNALS"], sections: ["📝 WRITING"])
+    #expect(refusal(markers: sections, [version(january)]) == .markersOverlap)
+    let groups: [WorkbookGroupRule] = [
+      WorkbookGroupRule(group: "SIGNALS", target: .ignore),
+      WorkbookGroupRule(group: "📝\u{FE0F} Drafts", target: .ignore),
+      WorkbookGroupRule(group: "TOTALS", target: .ignore),
+      WorkbookGroupRule(group: "G", section: "TOTAL work", target: .ignore),
+    ]
+    for rule in groups {
+      #expect(refusal([version(january, groups: [rule])]) == .markersOverlap, "\(rule)")
+    }
+    let items: [WorkbookItemRule] = [
+      WorkbookItemRule(item: "I", group: "SIGNALS", target: .ignore),
+      WorkbookItemRule(item: "I", section: "📝 WRITING", target: .ignore),
+    ]
+    for rule in items {
+      #expect(refusal([version(january, items: [rule])]) == .markersOverlap, "\(rule)")
+    }
+    // A label that only contains a marker is a header.
+    let inner = WorkbookGroupRule(group: "My TOTAL", section: "🌳 CRAFT", target: .ignore)
+    #expect(refusal([version(january, groups: [inner])]) == nil)
+  }
+
   @Test func tooManyMarkersAreRefused() {
     let indicators = WorkbookMarkers(
       context: "📝", totals: "TOTAL", indicators: (0..<51).map { "S\($0)" })

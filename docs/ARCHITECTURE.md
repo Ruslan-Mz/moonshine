@@ -92,7 +92,7 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
 ```
 MoonShineCore/        SwiftPM: Domain, Services, Assistant, Ports, Fixtures
 Adapters/             SwiftPM targets per adapter (OmniFocus, Obsidian, Calendar, Claude, Excel, SQLite),
-                      and InputGuards (bounded reads of outside files, shared by the Excel and Health readers)
+                      and InputGuards (bounded reads of outside files, shared by the Excel and Health readers and the workbook's mapping file)
 Apps/Mac/             SwiftUI app (XcodeGen project.yml)
 Apps/MCP/             swift executable exposing ToolRegistry as MCP server
 bridge/               Omni Automation JS for the OmniFocus adapter

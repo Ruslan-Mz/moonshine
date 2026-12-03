@@ -12,8 +12,8 @@ public enum WorkbookRowProblem: String, Error, Equatable, Sendable, CaseIterable
   case duplicateKey
   /// A day the sheet's month does not have.
   case dayNotInMonth
-  /// A negative count of derived cells.
-  case negativeCount
+  /// A count of derived cells below zero or above 31, the most day columns a month has.
+  case countOutOfRange
   case notWholeNumber, noCachedValue, otherValue
   /// Minutes below 1 or above 1440 (zero is no entry, not a problem).
   case minutesOutOfRange
@@ -117,21 +117,21 @@ public enum WorkbookRows {
     var group: String?
     var inIndicators = false
     for row in rows {
-      if row.derivedCells < 0 { month.problem(.negativeCount) }
+      let derived = (0...31).contains(row.derivedCells) ? row.derivedCells : 0
+      if derived != row.derivedCells { month.problem(.countOutOfRange) }
       let label = row.label.map(WorkbookText.matchForm) ?? ""
-      if label.isEmpty {
-        if !row.days.isEmpty { month.problem(.unlabelledCells) }
-        continue
-      }
+      // Every row from the first indicator down is one, a row without a label included.
       if inIndicators || markers.indicators.contains(label) {
         inIndicators = true
         month.ignored[.indicator, default: 0] += 1
+      } else if label.isEmpty {
+        if !row.days.isEmpty { month.problem(.unlabelledCells) }
       } else if WorkbookText.starts(label, with: markers.totals) {
         month.ignored[.totals, default: 0] += 1
       } else if WorkbookText.starts(label, with: markers.context) {
         month.ignored[.context, default: 0] += 1
       } else if row.label?.first == " " {
-        month.derivedCells += max(row.derivedCells, 0)
+        month.derivedCells += derived
         let rule = mapping.rule(in: sheet.month, section: section, group: group, item: label)
         let subject: TimeSubject
         switch rule {

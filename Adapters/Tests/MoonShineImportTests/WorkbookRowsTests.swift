@@ -65,6 +65,20 @@ import Testing
       #expect(missing.last?.hasSuffix("not conclusive: the vault's lines are not complete") == true)
     }
 
+    @Test func withoutAnUnknownLineNothingIsNotConclusive() throws {
+      let line = TimeSubject.line(LineID(uuid: UUID()))
+      let rows = WorkbookMonthRows(
+        entries: [try entry(1, line, item: "Secretitem")], problems: [.headerMinutes: 1],
+        ignored: [:], sectionHeaders: 0, groupHeaders: 1, derivedCellsInItemRows: 0)
+      let imported = WorkbookImport.read(
+        months: [WorkbookMonthImport(month: march, outcome: .read(rows))], unmappedLabels: 0)
+      for lines in [VaultLines.unavailable, .read([], complete: false)] {
+        #expect(
+          MoonShineImport.rowsLines(imported, lines: lines, linesSkipped: 1).last
+            == "problems: 1 (headerMinutes 1)")
+      }
+    }
+
     @Test func aWorkbookNotReadIsOneKind() {
       #expect(
         MoonShineImport.rowsLines(.notRead(.workbookInvalid), lines: .unavailable, linesSkipped: 0)

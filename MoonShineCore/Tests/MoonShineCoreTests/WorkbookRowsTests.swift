@@ -286,9 +286,68 @@ import Testing
     #expect(rows.entries.count == 1)
   }
 
-  @Test func aNegativeCountIsAProblem() throws {
-    let rows = try rows(june([row(2, "  Novel", derived: -1)]))
-    #expect(rows.problems == [.negativeCount: 1])
+  @Test func aCountOutsideTheMonthsColumnsIsAProblem() throws {
+    let rows = try rows(
+      june([
+        row(2, "  Novel", derived: -1), row(3, "  Essay", derived: Int.max),
+        row(4, "  Poem", derived: 32), row(5, "  Letter", derived: 31),
+      ]))
+    #expect(rows.problems == [.countOutOfRange: 3])
+    #expect(rows.derivedCellsInItemRows == 31)
+  }
+
+  @Test func twoCellsOfOneKeyCollideWhenEitherWouldGiveAProblem() throws {
+    let rows = try rows(
+      june([row(2, "  Novel", [1: .minutes(20)]), row(3, "  Novel ", [1: .notWholeNumber])]))
+    #expect(rows.problems == [.duplicateKey: 2])
+    #expect(rows.entries.isEmpty)
+  }
+
+  // MARK: Kinds and scope
+
+  @Test func anUnlabelledRowInTheIndicatorZoneIsAnIndicatorRow() throws {
+    let rows = try rows(
+      june([
+        row(2, "  Novel", [1: .minutes(10)]), row(3, "SIGNALS"),
+        row(4, "Steps", [1: .minutes(8000)]), row(5, nil, [1: .minutes(30)]),
+      ]))
+    #expect(rows.problems.isEmpty)
+    #expect(rows.ignored == [.indicator: 3])
+  }
+
+  @Test func aTotalsRowIsMatchedByItsPrefix() throws {
+    let rows = try rows(june([row(2, "TOTAL of the day", [1: .minutes(600)])]))
+    #expect(rows.problems.isEmpty)
+    #expect(rows.ignored == [.totals: 1])
+    #expect(rows.groupHeaders == 1)
+  }
+
+  @Test func anItemDirectlyBelowASectionHasNoGroup() throws {
+    let rows = try rows([
+      WorkbookMonth(
+        month: Self.july,
+        read: .success([
+          row(3, "🌳 CRAFT"), row(4, "🎼 Practice"), row(5, "  Scales", [5: .minutes(40)]),
+          row(6, "🏠 HOME"), row(7, "  Novel", [6: .minutes(10)]),
+        ]))
+    ])
+    #expect(
+      rows.entries.last
+        == (try entry(Self.july, 6, 10, .unmapped, section: "🏠 HOME", group: nil, item: "Novel")))
+  }
+
+  @Test func oneUnmappedLabelInManyCellsAndMonthsCountsOnce() {
+    let probe = [row(2, "🧪 Lab"), row(3, "  Probe", [1: .minutes(5), 2: .minutes(6)])]
+    let imported = read([
+      WorkbookMonth(month: Self.june, read: .success(probe)),
+      WorkbookMonth(month: Self.july, read: .success(probe)),
+    ])
+    guard case .read(let months, let unmapped) = imported else {
+      Issue.record("not read")
+      return
+    }
+    #expect(unmapped == 1)
+    #expect(months.map(\.isClean) == [true, true])
   }
 
   @Test func everyProblemKindLeavesTheMonthNotClean() {
@@ -301,7 +360,7 @@ import Testing
         [row(2, "📚 Books"), row(3, "  A", [1: .minutes(5)]), row(4, "  A", [1: .minutes(5)])]
       ),
       (.dayNotInMonth, [row(2, "📚 Books"), row(3, "  A", [31: .minutes(5)])]),
-      (.negativeCount, [row(2, "📚 Books"), row(3, "  A", derived: -2)]),
+      (.countOutOfRange, [row(2, "📚 Books"), row(3, "  A", derived: -2)]),
       (.notWholeNumber, [row(2, "📚 Books"), row(3, "  A", [1: .notWholeNumber])]),
       (.noCachedValue, [row(2, "📚 Books"), row(3, "  A", [1: .noCachedValue])]),
       (.otherValue, [row(2, "📚 Books"), row(3, "  A", [1: .otherValue])]),
