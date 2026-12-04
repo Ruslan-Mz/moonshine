@@ -26,6 +26,7 @@ let package = Package(
       name: "ExcelAdapter",
       dependencies: [
         "InputGuards",
+        .product(name: "MoonShineCore", package: "MoonShineCore"),
         .product(name: "CoreXLSX", package: "CoreXLSX"),
         .product(name: "ZIPFoundation", package: "ZIPFoundation"),
       ]),
@@ -35,6 +36,7 @@ let package = Package(
     .target(
       name: "ObsidianAdapter",
       dependencies: [
+        "InputGuards",
         .product(name: "MoonShineCore", package: "MoonShineCore"),
         .product(name: "Yams", package: "Yams"),
       ]),
@@ -61,7 +63,10 @@ let package = Package(
     .testTarget(name: "InputGuardsTests", dependencies: ["InputGuards"]),
     .testTarget(
       name: "ExcelAdapterTests",
-      dependencies: ["ExcelAdapter", .product(name: "ZIPFoundation", package: "ZIPFoundation")]),
+      dependencies: [
+        "ExcelAdapter", .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+        .product(name: "MoonShineCore", package: "MoonShineCore"),
+      ]),
     .testTarget(
       name: "OmniFocusAdapterTests",
       dependencies: [

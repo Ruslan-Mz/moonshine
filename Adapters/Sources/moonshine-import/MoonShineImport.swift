@@ -70,6 +70,12 @@ import SQLiteStore
             exit(2)
           }
           try workbookSheets(at: file)
+        case ("workbook", _) where arguments.count == 4:
+          if let refusal = rowsRefusal(output: STDOUT_FILENO) {
+            FileHandle.standardError.write(Data((refusal + "\n").utf8))
+            exit(2)
+          }
+          try workbookRows(file: arguments[1], mapping: arguments[2], vault: arguments[3])
         default: usage()
         }
       } catch {
@@ -83,6 +89,7 @@ import SQLiteStore
         """
         usage: moonshine-import full [runs] | incremental <minutes> | probe
                              | vault [--paths] <folder> | timings | workbook-sheets <file>
+                             | workbook <file> <mapping> <vault>
           vault <folder>  reads the vault and prints counts only; writes nothing (no store, no files)
           vault --paths <folder>  also prints each problem's kind, vault-relative path and line;
                           for the owner's own terminal only: never run by an agent, never pasted
@@ -91,6 +98,9 @@ import SQLiteStore
           workbook-sheets <file>  reads the workbook's sheet list and month grids and prints counts
                           and an error kind only; for the owner's own terminal only, like
                           vault --paths
+          workbook <file> <mapping> <vault>  reads the workbook's rows through the mapping file
+                          and the vault's lines and prints counts and kinds only; writes nothing;
+                          for the owner's own terminal only, like vault --paths
         """)
       exit(2)
     }
@@ -250,8 +260,8 @@ import SQLiteStore
     }
 
     /// Counts only: never a month, a label, a day or a value. The cell counts are over rows whose
-    /// label starts with a space, the contract's item rule until X3's row kinds (owner,
-    /// 2026-11-30).
+    /// label starts with a space, the contract's item rule, kept on purpose after X3's row kinds
+    /// (owner, 2026-11-30): `workbook` prints the counts by row kind.
     static func gridLine(_ grid: WorkbookGrid) -> String {
       var layouts: [SheetLayout: Int] = [:]
       var problems: [SheetProblem: Int] = [:]
@@ -279,6 +289,98 @@ import SQLiteStore
         + " derived cells \(sum(\.derivedCells)) · resolved followers \(sum(\.resolvedFollowers))"
         + " · fallbacks \(sum(\.fallbacks)) · not whole numbers \(count(.notWholeNumber))"
         + " · no cached value \(count(.noCachedValue)) · other values \(count(.otherValue))"
+    }
+
+    /// Why `workbook` refuses to run, or nil when `output` is a terminal: its counts are of the
+    /// owner's own workbook, mapping and vault, so they go to his terminal only.
+    static func rowsRefusal(output: Int32) -> String? {
+      guard isatty(output) == 0 else { return nil }
+      return "workbook prints counts of the owner's workbook and is for the owner's own terminal "
+        + "only; it refuses to run when its output is a pipe or a file. Nothing was read."
+    }
+
+    /// Reads the mapping file, the vault's lines and the workbook's rows (X3), and prints their
+    /// counts. Each line key gets a fresh id: no count depends on the ids. A workbook that is not
+    /// read throws the reader's own kind. Writes nothing.
+    static func workbookRows(file: String, mapping: String, vault: String) throws {
+      let rules = try WorkbookMappingFile.read(file: URL(filePath: mapping))
+      let read = try ObsidianVault(
+        root: URL(filePath: vault, directoryHint: .isDirectory), timeZone: .current
+      ).read()
+      let grid = Result { () throws(WorkbookReadError) in
+        try WorkbookReader.grid(file: URL(filePath: file))
+      }
+      if case .failure(let error) = grid { throw error }
+      let lines = Dictionary(
+        read.lines.read.map { ($0.key, LineID(uuid: UUID())) },
+        uniquingKeysWith: { first, _ in first })
+      let imported = WorkbookRows.read(ExcelTimeSource.snapshot(grid), mapping: rules, lines: lines)
+      for line in rowsLines(imported, lines: read.lines, linesSkipped: read.linesSkipped) {
+        print(line)
+      }
+    }
+
+    /// Counts and kinds only: never a label, a month, a day, a key or a value.
+    static func rowsLines(_ imported: WorkbookImport, lines: VaultLines, linesSkipped: Int)
+      -> [String]
+    {
+      let vault =
+        switch lines {
+        case .unavailable: "vault lines: unavailable"
+        case .read(let read, complete: true): "vault lines: complete \(read.count)"
+        case .read(let read, complete: false):
+          "vault lines: incomplete \(read.count) (skipped \(linesSkipped))"
+        }
+      let months: [WorkbookMonthImport]
+      let unmappedLabels: Int
+      switch imported {
+      case .notRead(let kind):
+        return [vault, "months: the workbook was not read (\(kind.rawValue))"]
+      case .read(let read, let labels):
+        months = read
+        unmappedLabels = labels
+      }
+      var read: [WorkbookMonthRows] = []
+      var notRead: [WorkbookSheetUnread: Int] = [:]
+      var noVersion = 0
+      for month in months {
+        switch month.outcome {
+        case .read(let rows): read.append(rows)
+        case .notRead(let kind): notRead[kind, default: 0] += 1
+        case .noMappingVersion: noVersion += 1
+        }
+      }
+      let entries = read.flatMap(\.entries)
+      let count = { (kind: (TimeSubject) -> Bool) in entries.count { kind($0.subject) } }
+      let sum = { (value: (WorkbookMonthRows) -> Int) in read.reduce(0) { $0 + value($1) } }
+      let ignored = { (kind: WorkbookIgnoredRow) in sum { $0.ignored[kind, default: 0] } }
+      let notReadKinds = WorkbookSheetUnread.allCases.compactMap { kind in
+        notRead[kind].map { "\(kind.rawValue) \($0)" }
+      }
+      let problemKinds = WorkbookRowProblem.allCases.compactMap { kind -> String? in
+        let total = sum { $0.problems[kind, default: 0] }
+        return total == 0 ? nil : "\(kind.rawValue) \(total)"
+      }
+      let problems = sum { $0.problems.values.reduce(0, +) }
+      let unknown = read.contains { $0.problems[.unknownLine] != nil } && !lines.isComplete
+      return [
+        vault,
+        "months: read \(read.count) · clean \(months.count(where: \.isClean))"
+          + " · not read \(notRead.values.reduce(0, +))"
+          + (notReadKinds.isEmpty ? "" : " (\(notReadKinds.joined(separator: ", ")))")
+          + " · no mapping version \(noVersion)",
+        "entries: lines \(count { if case .line = $0 { true } else { false } })"
+          + " · life ops \(count { if case .lifeOps = $0 { true } else { false } })"
+          + " · unmapped \(count { $0 == .unmapped }) · unmapped labels \(unmappedLabels)"
+          + " · derived cells in item rows \(sum(\.derivedCellsInItemRows))",
+        "headers: sections \(sum(\.sectionHeaders)) · groups \(sum(\.groupHeaders))"
+          + " · ignored rows: indicators \(ignored(.indicator)) · totals \(ignored(.totals))"
+          + " · context \(ignored(.context)) · unlabelled \(ignored(.unlabelled))"
+          + " · by mapping \(ignored(.mapping))",
+        "problems: \(problems)"
+          + (problemKinds.isEmpty ? "" : " (\(problemKinds.joined(separator: ", ")))")
+          + (unknown ? " · unknownLine not conclusive: the vault's lines are not complete" : ""),
+      ]
     }
 
     /// The target's runs start at PR #49's merge, 2026-11-08 13:41:14 +02:00 (`a79c52c`): rows
@@ -420,7 +522,19 @@ import SQLiteStore
       case VaultReadError.tooManyNotes(let limit):
         return "the vault has more than \(limit) notes; nothing was read"
       case let error as WorkbookReadError: return "workbook: \(error.rawValue)"
+      case let error as WorkbookMappingFileError: return mappingDescription(error)
       default: return "\(type(of: error))"
+      }
+    }
+
+    /// A kind and a fixed key only, never a label from the file.
+    static func mappingDescription(_ error: WorkbookMappingFileError) -> String {
+      switch error {
+      case .missing: "workbook mapping: no file"
+      case .unreadable: "workbook mapping: not a regular file, or it cannot be read"
+      case .tooLarge: "workbook mapping: too large"
+      case .invalid(let kind, let key): "workbook mapping: \(kind.rawValue) at \(key.rawValue)"
+      case .refused(let problem): "workbook mapping: \(problem.rawValue)"
       }
     }
 

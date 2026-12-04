@@ -14,23 +14,40 @@
 
 ## Row kinds (detect by label, not by position — positions shift between sheets)
 
-| Kind               | How to detect (example markers)                                     | Import as                                                                                     |
-| ------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Totals             | label starts with a totals marker (e.g. `ИТОГО`)                    | skip                                                                                          |
-| Context            | label starts with a context marker (e.g. `📝`)                      | ignored in phase 2, not a skipped row; was: calendar context → capacity exceptions (ADR-0006) |
-| Section            | non-indented, all caps after an emoji, no values (layout B sheets)  | hierarchy level 1                                                                             |
-| Group              | non-indented label with an emoji                                    | hierarchy level 2                                                                             |
-| Item               | label indented with spaces                                          | **TimeEntry**(date, minutes, itemLabel, groupLabel, sectionLabel)                             |
-| Indicators         | known labels at the bottom (e.g. wake time, bedtime, steps, travel) | ignored in phase 2, not a skipped row; was: **Measurement** (times as `time`, counts as int)  |
-| Derived indicators | formula rows (daily sums, "unknown = 24 h − logged")                | skip                                                                                          |
+| Kind               | How to detect (example markers)                                  | Import as                                                                                     |
+| ------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Totals             | non-indented label starts with a totals marker (e.g. `ИТОГО`)    | ignored, not a skipped row                                                                    |
+| Context            | non-indented label starts with a context marker (e.g. `📝`)      | ignored in phase 2, not a skipped row; was: calendar context → capacity exceptions (ADR-0006) |
+| Section            | a non-indented label the mapping lists as a section (X3)         | hierarchy level 1; was: all caps after an emoji, no values (layout B sheets)                  |
+| Group              | any other non-indented label                                     | hierarchy level 2                                                                             |
+| Item               | label indented with spaces, whatever it holds (X3)               | **TimeEntry**(date, minutes, itemLabel, groupLabel, sectionLabel)                             |
+| Indicators         | the first non-indented indicator label, and every row below (X3) | ignored in phase 2, not a skipped row; was: **Measurement** (times as `time`, counts as int)  |
+| Unlabelled         | no label above the indicators, only text, zeros or no cell (X3)  | ignored, not a skipped row (e.g. the weekday row); any other cell is a problem                |
+| Derived indicators | formula rows (daily sums, "unknown = 24 h − logged")             | ignored, not a skipped row: their cells are derived (X1b), whatever the row's kind            |
 
-The markers above are examples. The importer reads markers and indicator labels from the mapping file, never from code. Weekday abbreviations would come from it too, but the reader finds the layout without row 2 and does not read it (X1b). Text cells inside the minute grid (e.g. `-`) are "no data", not zero.
+The markers above are examples. The importer reads markers, section labels and indicator labels from the mapping file, never from code (§ Mapping file). Weekday abbreviations would come from it too, but the reader finds the layout without row 2 and does not read it (X1b). Text cells inside the minute grid (e.g. `-`) are "no data", not zero.
 
 ## Taxonomy drift (the main difficulty)
 
 - Item labels change between sheets: renames, new and disappearing items, regrouping into sections.
-- Therefore **mapping item label → MoonShine line is data, not code.** A mapping table (`data/excel-mapping.local.yaml`, git-ignored) holds the markers and the label mappings, versioned by the first sheet each applies to; unmapped labels are reported, never guessed silently.
+- Therefore **mapping item label → MoonShine line is data, not code.** A mapping file, which the owner keeps outside the repository (X3 takes its path; X4 reads it from the data folder), holds the markers and the label mappings, versioned by the first sheet each applies to; unmapped labels are reported, never guessed silently (§ Mapping file).
 - The assistant (phase 4) can propose mappings for new labels; until then the importer lists unmapped labels for manual mapping.
+
+## Mapping file
+
+X3 (`docs/specs/phase-2-plan.md`; the owner's decisions of 2026-12-02). Shape only; the owner's own file never enters the repository, and `fixtures/workbook/mapping.yaml` is an invented one. It is bounded YAML read with the vault's guards (64 KiB, no anchor with an alias, no directive; `Adapters/Sources/ObsidianAdapter/WorkbookMappingFile.swift`). The whole file is valid or none of it is used, and a missing file leaves the import unavailable.
+
+- **Labels**, markers included, follow the line `name` rule (vault contract §1): text of 1–120 characters, no control character.
+- **`markers`**: `context` and `totals` (prefixes), `indicators` (1–50 labels) and `sections` (up to 100 labels, optional). The context and totals markers may not prefix each other, and no label is both an indicator and a section. A listed section, and a rule's `section` or `group`, may not be read as another row kind: none is an indicator label or starts with the context or the totals marker (`markersOverlap`), since such a header would never match; nor is a group rule's label, or an item rule's `group`, a listed section (`markersOverlap`). A rule's `section` must be a listed section (`sectionNotListed`). Sections are one list for every version (owner, 2026-12-03, PR #87 round 1).
+- **`versions`**: 1–50, each with a `from` month (`YYYY-MM`, the year 2000–2099, strictly ascending) and up to 500 rules, as `groups` (`group`, optional `section`, `to`) and `items` (`item`, optional `group` and `section`, `to`). No other key is allowed anywhere.
+- **Targets (`to`)**: a line id of the budget note; `lifeops` (uncategorised) or `lifeops/<category>`, one of the eight default categories; or `ignore`. `ignore` and `lifeops` are reserved, so a line with one of those ids cannot be a target.
+- **Versions inherit without a key.** A month takes the latest version whose `from` is at or before it: that version is the one before it plus its own rules, and its rule replaces an inherited one with the same scope and label. A later version cannot turn an inherited rule back into unmapped, only point it elsewhere, `ignore` included. A month before the first version is not imported and keeps what is stored.
+- **Lookup**, most specific first: the item within its section and group; within its group; within its section; alone; then its group within its section; alone. A rule with a section matches only rows in that section. No rule: an unmapped entry (question 15). The live check counts unmapped labels as distinct (section, group, item) triples over the whole workbook, whatever the number of cells and months (owner, 2026-12-02).
+- **Matching**: labels, markers and rules compare with whitespace trimmed, in NFC, and without the variation selectors U+FE0E and U+FE0F; case is kept, and a prefix compares whole characters (grapheme clusters). So a marker does not match a longer character it only begins: `🧑` does not start `🧑‍🍳 Cooking` nor `🧑🏽 Coach`, and a skin-tone variant needs its own marker (owner, 2026-12-03, PR #87 round 1).
+
+**Row kinds, in order:** the first non-indented row with an indicator label starts the indicators (every row from it down, rows without a label and indented rows included, with or without a section label above); a row with no label is unlabelled; an indented label is an item, whatever it holds, so a stray indented note is an unmapped entry, never dropped; a non-indented label starting with the totals marker is totals, with the context marker context; any other label is a header, a section when the mapping lists it and a group otherwise. A month with no listed section has groups only.
+
+**What is not imported, and what it means for retention** (the spec's § Rules this phase adds). Ignored rows (indicators, totals, context, unlabelled rows of text or zeros, items mapped to `ignore`), zero and text cells, and derived cells are not skipped rows. A problem leaves the month not clean, so a later import removes nothing of it: in a header row, or in a row with no label above the indicators, any cell but text and zero (minutes other than zero, a number that is not whole, no cached value, another value: `headerValue`, `unlabelledCells`); a count of derived cells outside 0–31; an item whose target line the budget note lacks (none of its cells imported); two cells that give one key (only cells that would give an entry or a problem collide; neither is imported); a day the month lacks; a cell that is not a whole number, has no cached value or holds another value; minutes outside 1–1440. A month listed twice fails the whole read.
 
 ## Volume and quality
 
