@@ -120,8 +120,8 @@ public struct SQLiteStore: Store {
 
   /// The store at `path` copied to a new file at `destination` with SQLite's backup, for X4's
   /// live check, which then writes the copy only. The source is opened read-only, as
-  /// `importRuns(readOnlyAt:)` opens it, so it needs its `-wal` and `-shm` (MoonShine running);
-  /// it is opened before the destination, so a source that cannot be opened creates nothing.
+  /// `importRuns(readOnlyAt:)` opens it, so it needs its `-wal` and `-shm` beside it; it is opened
+  /// before the destination, so a source that cannot be opened creates nothing.
   public static func copy(readOnlyFrom path: String, to destination: String) throws {
     var configuration = Configuration()
     configuration.readonly = true
