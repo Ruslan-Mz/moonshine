@@ -118,6 +118,30 @@ public struct SQLiteStore: Store {
     }
   }
 
+  /// The store at `path` copied to a new file at `destination` with SQLite's backup, for X4's
+  /// live check, which then writes the copy only. The source is opened read-only, as
+  /// `importRuns(readOnlyAt:)` opens it, so it needs its `-wal` and `-shm` (MoonShine running);
+  /// it is opened before the destination, so a source that cannot be opened creates nothing.
+  public static func copy(readOnlyFrom path: String, to destination: String) throws {
+    var configuration = Configuration()
+    configuration.readonly = true
+    let source: any DatabaseReader
+    do {
+      source = try DatabaseQueue(path: path, configuration: configuration)
+    } catch let error as DatabaseError where error.resultCode == .SQLITE_CANTOPEN {
+      throw SQLiteStoreError.cannotOpenReadOnly
+    }
+    defer { try? source.close() }
+    let copy = try DatabaseQueue(path: destination)
+    defer { try? copy.close() }
+    try source.backup(to: copy)
+  }
+
+  /// The rows of the append-only `changes` log: X4's live check shows a second import adds none.
+  public func changeCount() async throws -> Int {
+    try await writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM changes") ?? 0 }
+  }
+
   public func workspace() async throws -> Workspace {
     let fallback = fallbackTimeZone
     return try await writer.read { db in

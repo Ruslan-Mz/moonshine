@@ -117,7 +117,7 @@ import Testing
     let time = SettableClock(earlier)
     let service = ImportService(
       tasks: OneTask(source: source), notes: FlakyVault(piano), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: time.clock)
     try await service.run(ImportRequest(trigger: .manual))
     time.set(now)

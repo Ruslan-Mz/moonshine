@@ -6,6 +6,7 @@ public enum WorkbookReadError: String, Error, Equatable, Sendable, CaseIterable 
   case fileMissing
   case fileUnreadable
   case fileTooLarge
+  case permissionDenied
   // The archive (the pre-read).
   case notAnArchive
   case tooManyEntries

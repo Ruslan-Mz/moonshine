@@ -68,20 +68,25 @@ import Testing
     #expect(throws: BoundedFileError.fileUnreadable) { try BoundedFile.read(file, maxBytes: 8) }
   }
 
-  @Test func aFileThatCannotBeOpenedIsUnreadable() throws {
+  /// A refused open is a permission, not a broken file: a folder macOS guards looks like this (X4).
+  @Test func aFileThatCannotBeOpenedIsPermissionDenied() throws {
     _ = try write(10)
     let path = file.path(percentEncoded: false)
     try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
     defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path) }
-    #expect(throws: BoundedFileError.fileUnreadable) { try BoundedFile.read(file, maxBytes: 64) }
+    #expect(throws: BoundedFileError.permissionDenied) {
+      try BoundedFile.read(file, maxBytes: 64)
+    }
   }
 
-  @Test func aFileInAFolderThatCannotBeSearchedIsUnreadable() throws {
+  @Test func aFileInAFolderThatCannotBeSearchedIsPermissionDenied() throws {
     _ = try write(10)
     let path = folder.path(percentEncoded: false)
     try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
     defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path) }
-    #expect(throws: BoundedFileError.fileUnreadable) { try BoundedFile.read(file, maxBytes: 64) }
+    #expect(throws: BoundedFileError.permissionDenied) {
+      try BoundedFile.read(file, maxBytes: 64)
+    }
   }
 
   @Test func theLargestCapIsOneGibibyte() {

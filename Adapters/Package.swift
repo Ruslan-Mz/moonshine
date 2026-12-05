@@ -9,6 +9,8 @@ let package = Package(
     .library(name: "ObsidianAdapter", targets: ["ObsidianAdapter"]),
     .library(name: "SQLiteStore", targets: ["SQLiteStore"]),
     .library(name: "CalendarAdapter", targets: ["CalendarAdapter"]),
+    // The hours workbook (X4); the app links it with X4b.
+    .library(name: "ExcelAdapter", targets: ["ExcelAdapter"]),
   ],
   dependencies: [
     .package(path: "../MoonShineCore"),
@@ -64,7 +66,7 @@ let package = Package(
     .testTarget(
       name: "ExcelAdapterTests",
       dependencies: [
-        "ExcelAdapter", .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+        "ExcelAdapter", "InputGuards", .product(name: "ZIPFoundation", package: "ZIPFoundation"),
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .testTarget(

@@ -60,6 +60,8 @@ const allowed = {
     "DatabasePool(path: path)",
     "DatabaseQueue()",
     "DatabaseQueue(path: path, configuration: configuration)",
+    // X4's live check: the app's store copied into a new file of its own.
+    "DatabaseQueue(path: destination)",
   ],
   // The data folder that holds the stores (S4-4c-1).
   "Adapters/Sources/SQLiteStore/DataFolder.swift": [
@@ -69,6 +71,9 @@ const allowed = {
   "Adapters/Sources/moonshine-import/MoonShineImport.swift": [
     "FileManager.default.removeItem(atPath: storePath + suffix)",
     "FileHandle.standardError.write(",
+    // `workbook-import` (X4): a folder of its own inside the data folder for the store's copy.
+    "FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)",
+    "FileManager.default.removeItem(at: scratch)",
   ],
   // The mapping file: one read-only open that follows no link (S4-4c-2, PR #50 round 1).
   "Adapters/Sources/ObsidianAdapter/MappingFile.swift": [

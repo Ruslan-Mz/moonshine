@@ -37,6 +37,7 @@ import Testing
     let service = ImportService(
       tasks: OneTask(), notes: ObsidianVault(root: vault.root, timeZone: moscow), store: store,
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups), vaultTimeZone: { moscow },
+      workbook: nil,
       clock: time.clock)
     var runs: [Workspace] = []
     for (index, state) in states.enumerated() {
@@ -121,6 +122,7 @@ import Testing
       tasks: OneTask(), notes: ObsidianVault(root: vault.root, timeZone: moscow, limits: limits),
       store: InMemoryStore(timeZone: moscow),
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups), vaultTimeZone: { moscow },
+      workbook: nil,
       clock: .frozen(at: Date(timeIntervalSince1970: 1_790_000_000)))
     return (service, try await service.run(ImportRequest(trigger: .manual)))
   }

@@ -36,7 +36,7 @@ import Testing
     try await ImportService(
       tasks: FixedTaskProvider(source: source), notes: DemoVault(), store: store,
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, clock: .frozen(at: now)
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, clock: .frozen(at: now)
     ).run(ImportRequest(trigger: .manual))
   }
 
@@ -344,7 +344,7 @@ import Testing
     try await ImportService(
       tasks: FixedTaskProvider(source: try fixtureSnapshot()), notes: DemoVault(), store: store,
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, clock: clock
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, clock: clock
     ).run(ImportRequest(trigger: .manual))
 
     let recorded = order.recorded
@@ -410,7 +410,7 @@ import Testing
     try await ImportService(
       tasks: FixedTaskProvider(source: try fixtureSnapshot()), notes: DemoVault(), store: store,
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, clock: .frozen(at: first)
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, clock: .frozen(at: first)
     ).run(ImportRequest(trigger: .manual))
     let kinds = try await store.writer.read { db in
       try String.fetchSet(db, sql: "SELECT DISTINCT kind FROM external_ref")
@@ -424,7 +424,7 @@ import Testing
       tasks: FixedTaskProvider(source: try fixtureSnapshot()), notes: DemoVault(),
       store: try SQLiteStore(path: path),
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, clock: .frozen(at: first)
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, clock: .frozen(at: first)
     ).run(ImportRequest(trigger: .manual))
     expectSame(try await SQLiteStore(path: path).workspace(), committed)
   }

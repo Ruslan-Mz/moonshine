@@ -10,6 +10,8 @@ public enum DataFolder {
   public static let measurementStore = "moonshine-import.sqlite"
   /// The owner's meta tag groups (S4-4c-2), read by `MappingFile`.
   public static let mapping = "mapping.yaml"
+  /// The workbook's mapping file (X4), read by `WorkbookMappingFile`; the owner writes it.
+  public static let workbookMapping = "excel-mapping.yaml"
 
   public static func url(base: URL) -> URL {
     base.appending(path: "MoonShine", directoryHint: .isDirectory)
@@ -33,5 +35,9 @@ public enum DataFolder {
 
   public static func mappingFile(in folder: URL) -> URL {
     folder.appending(path: mapping)
+  }
+
+  public static func workbookMappingFile(in folder: URL) -> URL {
+    folder.appending(path: workbookMapping)
   }
 }

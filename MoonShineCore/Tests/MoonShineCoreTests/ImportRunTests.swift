@@ -81,7 +81,7 @@ import Testing
     let store = InMemoryStore()
     let service = ImportService(
       tasks: HeldTaskProvider(heldFor: .milliseconds(2_700)), notes: DemoVault(), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: time.clock)
     let workspace = try await service.run(
       ImportRequest(trigger: .resignActive, signalledAt: .milliseconds(400)))
@@ -100,7 +100,7 @@ import Testing
     let store = InMemoryStore()
     try await ImportService(
       tasks: HeldTaskProvider(heldFor: nil), notes: DemoVault(), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: .frozen(at: Self.start)
     ).run(ImportRequest(trigger: .manual))
     let run = try #require(try await store.lastCommittedImport())
@@ -114,7 +114,7 @@ import Testing
     let store = InMemoryStore()
     let service = ImportService(
       tasks: OnceTaskProvider(), notes: DemoVault(), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: time.clock)
     try await service.run(ImportRequest(trigger: .launch))
     time.advance(by: .seconds(60))
@@ -154,7 +154,7 @@ import Testing
     let store = InMemoryStore()
     try await ImportService(
       tasks: SlowTaskProvider(time: time, readTime: .seconds(3)), notes: DemoVault(), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: time.clock
     ).run(ImportRequest(trigger: .manual))
     let run = try #require(try await store.lastCommittedImport())
@@ -169,7 +169,7 @@ import Testing
     let store = SlowStore(time: time, writeTime: .milliseconds(250))
     try await ImportService(
       tasks: HeldTaskProvider(heldFor: nil), notes: DemoVault(), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: time.clock
     ).run(ImportRequest(trigger: .manual))
     let run = try #require(try await store.lastCommittedImport())

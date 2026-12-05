@@ -38,7 +38,7 @@ import Testing
     let vault = ZoneVault()
     let service = ImportService(
       tasks: Tasks(timeZone: tasks), notes: vault, store: InMemoryStore(timeZone: tasks),
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { firstRead },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { firstRead }, workbook: nil,
       clock: .frozen(at: Date(timeIntervalSince1970: 1_790_000_000)))
     let workspace = try await service.run(ImportRequest(trigger: .manual))
     return (workspace, await vault.zones)

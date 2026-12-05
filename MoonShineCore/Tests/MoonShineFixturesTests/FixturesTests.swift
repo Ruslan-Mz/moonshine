@@ -55,7 +55,8 @@ import Testing
     let store = InMemoryStore()
     let service = ImportService(
       tasks: OneTaskProvider(), notes: DemoVault(), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { DemoVault.calendar.timeZone })
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { DemoVault.calendar.timeZone },
+      workbook: nil)
     let first = try await service.run(ImportRequest(trigger: .manual))
     let second = try await service.run(ImportRequest(trigger: .manual))
     let stored = await store.workspace()

@@ -227,7 +227,7 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     let service = ImportService(
       tasks: SnapshotFileTaskProvider(url: trackedSnapshot), notes: BookmarkedVault(folder: folder),
       store: store, importer: Importer(metaTagGroups: []),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, clock: DemoEnvironment.clock)
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, clock: DemoEnvironment.clock)
     let first = try await service.run(ImportRequest(trigger: .manual))
     try #require(first.lines.map(\.key) == ["violin"] && first.notes.count == 1)
     try FileManager.default.removeItem(at: root.appending(path: ".obsidian"))
