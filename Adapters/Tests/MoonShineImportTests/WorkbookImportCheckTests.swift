@@ -120,6 +120,42 @@ import Testing
       #expect(lines.contains("  line violin: 50 min"))
     }
 
+    /// PR #88 round 1: a row stored before and kept by a month that is not clean is in the
+    /// totals, which only a read back from the copy can give; the read alone gives 50.
+    @Test func theTotalsHoldARowTheReadNoLongerHas() async throws {
+      let day = LocalDay(year: 2031, month: 6, day: 3)!
+      let kept = try TimeEntry.validated(
+        day: day, clock: nil, minutes: 7, subject: .line(Self.violin.id), source: .excel,
+        sourceKey: SourceKey.workbook(day: day, section: nil, group: "🎻 Music", item: "Scales"))
+      try await store.apply(
+        TimeChange(insertedEntries: [Identified(kept)]),
+        at: Date(timeIntervalSince1970: 1_950_000_000))
+      let lines = try await run(
+        Self.june([WorkbookRow(number: 5, label: "  Etudes", days: [3: .notWholeNumber])]))
+      #expect(lines.contains("  line violin: 57 min"))
+    }
+
+    @Test func everyOutcomeHasItsWords() {
+      var counts = WorkbookStoreCounts()
+      let read = { (outcome: WorkbookMonthImport.Outcome) in
+        WorkbookImport.read(
+          months: [WorkbookMonthImport(month: Self.june, outcome: outcome)], unmappedLabels: 0)
+      }
+      #expect(
+        MoonShineImport.outcome(Self.june, read(.notRead(.layoutNotFound)), counts)
+          == "not read (layoutNotFound)")
+      #expect(
+        MoonShineImport.outcome(Self.june, read(.noMappingVersion), counts)
+          == "no mapping version")
+      #expect(
+        MoonShineImport.outcome(Self.august, read(.noMappingVersion), counts)
+          == "absent from the workbook")
+      counts.leftAlone = [Self.june]
+      #expect(
+        MoonShineImport.outcome(Self.june, read(.noMappingVersion), counts)
+          == "left alone: a stored row does not read")
+    }
+
     @Test func aWorkbookNotReadIsOneLine() async throws {
       let lines = try await run(.notRead(.workbookInvalid))
       #expect(lines == ["workbook: not read (workbookInvalid)"])
@@ -142,6 +178,10 @@ import Testing
       #expect(MoonShineImport.typedMonths(["2031-6", "2031-08"]) == nil)
       #expect(MoonShineImport.typedMonths(["2031-06"]) == nil)
       #expect(MoonShineImport.typedMonths(["2031-06", "2031-13"]) == nil)
+      // PR #88 round 1: `Int` takes a sign; a month is digits only.
+      #expect(MoonShineImport.typedMonths(["2031-+6", "2031-08"]) == nil)
+      #expect(MoonShineImport.typedMonths(["+203-06", "2031-08"]) == nil)
+      #expect(MoonShineImport.typedMonths(["2031-06", "2031--8"]) == nil)
     }
 
     @Test func aPipeIsRefusedBeforeAnythingIsRead() {

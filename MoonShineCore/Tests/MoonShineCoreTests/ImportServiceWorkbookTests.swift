@@ -40,9 +40,12 @@ import Testing
 
   static let stamps = WorkbookStamps(workbook: stamp(1), mapping: stamp(2))
 
-  func service(_ source: FakeWorkbook, store: any Store = InMemoryStore()) -> ImportService {
+  func service(
+    _ source: FakeWorkbook, store: any Store = InMemoryStore(),
+    tasks: GatedTaskProvider = GatedTaskProvider(open: true)
+  ) -> ImportService {
     ImportService(
-      tasks: GatedTaskProvider(open: true), notes: DemoVault(), store: store,
+      tasks: tasks, notes: DemoVault(), store: store,
       importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
       workbook: source, clock: .frozen(at: Self.now))
   }
@@ -80,6 +83,49 @@ import Testing
     await source.set(stamps: WorkbookStamps(workbook: Self.stamp(3), mapping: Self.stamp(4)))
     await service.importWorkbook(lines: Self.lines)
     #expect(await source.reads == 3)
+  }
+
+  /// PR #88 round 1: a failed read forgets what was stored from, so a file that comes back with
+  /// the stamps of the last stored read is read again and its status is not left stale.
+  @Test func aFailedReadForgetsTheKeySoTheSameFileIsReadAgain() async throws {
+    let source = FakeWorkbook(
+      stamps: Self.stamps, input: .read(mapping: Self.mapping, snapshot: Self.snapshot()))
+    let service = service(source)
+    await service.importWorkbook(lines: Self.lines)
+    await source.set(stamps: WorkbookStamps(workbook: Self.stamp(5), mapping: Self.stamp(2)))
+    await source.set(input: .unavailable(.workbook(.fileUnreadable)))
+    await service.importWorkbook(lines: Self.lines)
+    await source.set(stamps: Self.stamps)
+    await source.set(input: .read(mapping: Self.mapping, snapshot: Self.snapshot()))
+    await service.importWorkbook(lines: Self.lines)
+    #expect(await source.reads == 3)
+    var unchanged = WorkbookStoreCounts()
+    unchanged.unchanged = 2
+    #expect(await service.workbookStatus == .stored(unchanged))
+  }
+
+  /// PR #88 round 1: the step runs only once the task import committed.
+  @Test func theWorkbookIsReadAfterTheCommit() async throws {
+    let store = InMemoryStore()
+    let seen = Seen()
+    let source = FakeWorkbook(
+      stamps: Self.stamps, input: .read(mapping: Self.mapping, snapshot: Self.snapshot()),
+      onRead: { await seen.set(await store.lastCommittedImport() != nil) })
+    try await service(source, store: store).run(ImportRequest(trigger: .manual))
+    #expect(await seen.value == true)
+  }
+
+  @Test func aFailedTaskImportImportsNoWorkbook() async throws {
+    let tasks = GatedTaskProvider(open: true)
+    await tasks.setFailing(true)
+    let source = FakeWorkbook(
+      stamps: Self.stamps, input: .read(mapping: Self.mapping, snapshot: Self.snapshot()))
+    let service = service(source, tasks: tasks)
+    await #expect(throws: (any Error).self) {
+      try await service.run(ImportRequest(trigger: .manual))
+    }
+    #expect(await source.reads == 0)
+    #expect(await service.workbookStatus == nil)
   }
 
   @Test func itReadsAgainWhenTheLinesChange() async throws {
@@ -195,12 +241,17 @@ actor FakeWorkbook: TimeSource {
   private var currentStamps: WorkbookStamps
   private var input: WorkbookInput
   private let stampsAfterRead: WorkbookStamps?
+  private let onRead: (@Sendable () async -> Void)?
   private(set) var reads = 0
 
-  init(stamps: WorkbookStamps, input: WorkbookInput, stampsAfterRead: WorkbookStamps? = nil) {
+  init(
+    stamps: WorkbookStamps, input: WorkbookInput, stampsAfterRead: WorkbookStamps? = nil,
+    onRead: (@Sendable () async -> Void)? = nil
+  ) {
     currentStamps = stamps
     self.input = input
     self.stampsAfterRead = stampsAfterRead
+    self.onRead = onRead
   }
 
   func set(stamps: WorkbookStamps) { currentStamps = stamps }
@@ -208,11 +259,18 @@ actor FakeWorkbook: TimeSource {
 
   func stamps() -> WorkbookStamps { currentStamps }
 
-  func read() -> WorkbookInput {
+  func read() async -> WorkbookInput {
     reads += 1
     if let stampsAfterRead { currentStamps = stampsAfterRead }
+    if let onRead { await onRead() }
     return input
   }
+}
+
+/// One value a test records from inside a call.
+actor Seen {
+  private(set) var value: Bool?
+  func set(_ value: Bool) { self.value = value }
 }
 
 /// An `InMemoryStore` whose `apply` refuses until the test accepts.

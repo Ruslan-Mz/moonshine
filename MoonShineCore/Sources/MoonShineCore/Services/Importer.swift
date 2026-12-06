@@ -300,18 +300,20 @@ public actor ImportService {
     self.clock = clock
   }
 
-  /// The workbook step (spec X4), after a task import committed; its own method, so a trigger of
-  /// its own needs no other change (owner, 2026-12-05). The stamps are taken before the read: a
-  /// save during the read leaves a newer stamp than the one recorded, so the next import reads
-  /// again. The key is recorded only once the store took the change, so a read that failed,
-  /// mid-save or not, is read again. It never throws: the task import stands either way.
+  /// The workbook step (spec X4), after a task import committed; its own method (owner,
+  /// 2026-12-05). The stamps are taken before the read: a save during the read leaves a newer
+  /// stamp than the one recorded, so the next import reads again. The key is recorded only once
+  /// the store took the change, and a step that did not store forgets it, so the next import
+  /// reads again even when the file comes back as it was (PR #88 round 1). It never throws: the
+  /// task import stands either way. Not single-flight on its own: its only caller is the import,
+  /// which is; a trigger of its own (X5) must run it on the import's single flight too.
   public func importWorkbook(lines: [LineKey: LineID]) async {
     guard let workbook,
       let step = await WorkbookStep.run(
         workbook, store: store, lines: lines, recorded: workbookKey, now: clock.wall)
     else { return }
     workbookStatus = step.status
-    if let key = step.key { workbookKey = key }
+    workbookKey = step.key
   }
 
   /// Full import. An incremental merge is decided after the S3a-1 measurements (S3a-2).

@@ -9,7 +9,9 @@ import SQLiteStore
 
   /// Measures the live OmniFocus import (phase 1, S3a-1) and checks the vault (S3b-2). Prints
   /// counts and timings only, never titles, ids, paths or note names (except `vault --paths`,
-  /// below). Run from the repository root (OmniFocus running for the first three):
+  /// below, and `workbook-import`, which prints line keys: both for the owner's own terminal
+  /// only, refused when the output is a pipe or a file). Run from the repository root
+  /// (OmniFocus running for the first three):
   ///
   ///     swift run -c release --package-path Adapters moonshine-import full [runs]
   ///     swift run -c release --package-path Adapters moonshine-import incremental <minutes>
@@ -408,7 +410,9 @@ import SQLiteStore
     static func typedMonths(_ arguments: [String]) -> [CalendarMonth]? {
       let months = arguments.compactMap { text -> CalendarMonth? in
         let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        // ASCII digits only: `Int` would take a sign (PR #88 round 1).
         guard parts.count == 2, parts[0].count == 4, parts[1].count == 2,
+          parts.allSatisfy({ $0.allSatisfy { ("0"..."9").contains($0) } }),
           let year = Int(parts[0]), let month = Int(parts[1])
         else { return nil }
         return CalendarMonth(year: year, month: month)

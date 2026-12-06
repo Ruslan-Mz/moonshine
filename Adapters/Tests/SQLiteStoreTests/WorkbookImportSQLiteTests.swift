@@ -89,9 +89,10 @@ import Testing
 
   @Test func aCopyOfNoStoreThrowsAndCreatesNothing() throws {
     let copy = temporaryDatabasePath()
-    #expect(throws: (any Error).self) {
+    #expect(throws: SQLiteStoreError.cannotOpenReadOnly) {
       try SQLiteStore.copy(readOnlyFrom: temporaryDatabasePath(), to: copy)
     }
+    #expect(!FileManager.default.fileExists(atPath: copy))
   }
 }
 
