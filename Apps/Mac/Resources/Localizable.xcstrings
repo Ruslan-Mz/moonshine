@@ -1453,6 +1453,22 @@
         }
       }
     },
+    "Couldn't keep this file — choose it again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't keep this file — choose it again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось запомнить файл — выберите его снова"
+          }
+        }
+      }
+    },
     "Couldn't keep this folder — choose it again": {
       "localizations": {
         "en": {
@@ -1901,6 +1917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Горизонт"
+          }
+        }
+      }
+    },
+    "Hours workbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица часов"
           }
         }
       }
@@ -3417,6 +3449,38 @@
         }
       }
     },
+    "Some workbook months kept as they were": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some workbook months kept as they were"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые месяцы таблицы оставлены как были"
+          }
+        }
+      }
+    },
+    "Some workbook months kept as they were — a stored entry of theirs can't be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some workbook months kept as they were — a stored entry of theirs can't be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые месяцы таблицы оставлены как были — одна из их сохранённых записей не читается"
+          }
+        }
+      }
+    },
     "Source": {
       "localizations": {
         "en": {
@@ -4045,6 +4109,230 @@
           "stringUnit": {
             "state": "translated",
             "value": "Когда"
+          }
+        }
+      }
+    },
+    "Workbook can't be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook can't be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица не читается"
+          }
+        }
+      }
+    },
+    "Workbook hours not saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook hours not saved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы из таблицы не сохранены"
+          }
+        }
+      }
+    },
+    "Workbook hours not saved — press ⌘R to try again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook hours not saved — press ⌘R to try again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы из таблицы не сохранены — нажмите ⌘R, чтобы попробовать снова"
+          }
+        }
+      }
+    },
+    "Workbook mapping file can't be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook mapping file can't be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл соответствий таблицы не читается"
+          }
+        }
+      }
+    },
+    "Workbook mapping file can't be read — fix excel-mapping.yaml": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook mapping file can't be read — fix excel-mapping.yaml"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл соответствий таблицы не читается — исправьте excel-mapping.yaml"
+          }
+        }
+      }
+    },
+    "Workbook mapping file not found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook mapping file not found"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл соответствий таблицы не найден"
+          }
+        }
+      }
+    },
+    "Workbook mapping file not found — add excel-mapping.yaml to the data folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook mapping file not found — add excel-mapping.yaml to the data folder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл соответствий таблицы не найден — добавьте excel-mapping.yaml в папку данных"
+          }
+        }
+      }
+    },
+    "Workbook not allowed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook not allowed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет доступа к таблице"
+          }
+        }
+      }
+    },
+    "Workbook not allowed — allow MoonShine in System Settings → Privacy & Security → Files and Folders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook not allowed — allow MoonShine in System Settings → Privacy & Security → Files and Folders"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет доступа к таблице — разрешите MoonShine в Системных настройках → Конфиденциальность и безопасность → Файлы и папки"
+          }
+        }
+      }
+    },
+    "Workbook not found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook not found"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица не найдена"
+          }
+        }
+      }
+    },
+    "Workbook not found — choose it again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook not found — choose it again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица не найдена — выберите её снова"
+          }
+        }
+      }
+    },
+    "Workbook only in the cloud": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook only in the cloud"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица только в облаке"
+          }
+        }
+      }
+    },
+    "Workbook only in the cloud — download it in Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook only in the cloud — download it in Finder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица только в облаке — загрузите её в Finder"
+          }
+        }
+      }
+    },
+    "Workbook too large to read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook too large to read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица слишком большая — не прочитана"
           }
         }
       }

@@ -53,6 +53,9 @@ targets:
       # Live reads the system calendars, read-only (ADR-0012).
       - package: Adapters
         product: CalendarAdapter
+      # Live reads the hours workbook, read-only (X4b).
+      - package: Adapters
+        product: ExcelAdapter
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.moonshine.mac

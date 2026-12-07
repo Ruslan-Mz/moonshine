@@ -13,11 +13,11 @@ struct StatusBarTests {
   static func notes(
     _ source: AppModel.Source = .live, workspace: Workspace? = Self.workspace(),
     vault: VaultLine = .folder("Vault"), omniFocus: SourceFeed.OmniFocusNote? = nil,
-    mapping: MappingState? = .missing
+    mapping: MappingState? = .missing, workbook: WorkbookLine = .file("Hours")
   ) -> [LiveNote] {
     LiveNote.notes(
       source: source, workspace: workspace, vault: vault, omniFocusNote: omniFocus,
-      mapping: mapping)
+      mapping: mapping, workbook: workbook)
   }
 
   /// The words of the Settings row, while the vault was not read for the workspace shown.
@@ -80,5 +80,22 @@ struct StatusBarTests {
         workspace: Self.workspace(.vaultUnreadable), vault: .unreadable,
         omniFocus: .failure(.timedOut), mapping: .invalid)
         == [.omniFocusUnreadable, .mappingInvalid, .vault(.unreadable)])
+  }
+
+  /// X4b: the workbook's short reason comes after the vault's note.
+  @Test func theWorkbookNoteComesAfterTheVaultsNote() {
+    #expect(
+      Self.notes(
+        workspace: Self.workspace(.vaultUnreadable), vault: .unreadable,
+        workbook: .reason(.notStored)) == [.vault(.unreadable), .workbook(.notStored)])
+    #expect(Self.notes(workbook: .reason(.mappingMissing)) == [.workbook(.mappingMissing)])
+  }
+
+  /// Not chosen, not read yet and a stored file say nothing in the status bar; Demo nothing.
+  @Test func theWorkbookNoteOnlyForAReason() {
+    for line in [WorkbookLine.notChosen, .notReadYet, .file("Hours"), .notReadInDemo] {
+      #expect(Self.notes(workbook: line).isEmpty, "\(line)")
+    }
+    #expect(Self.notes(.demo, workbook: .reason(.notStored)).isEmpty)
   }
 }

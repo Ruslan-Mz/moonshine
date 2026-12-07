@@ -12,6 +12,9 @@ protocol AppSettings {
   /// The vault folder's bookmark (S4-4d); nil while none is chosen.
   var vaultBookmark: StoredBookmark? { get }
   func setVaultBookmark(_ value: StoredBookmark)
+  /// The hours workbook's bookmark (X4b); nil while none is chosen.
+  var workbookBookmark: StoredBookmark? { get }
+  func setWorkbookBookmark(_ value: StoredBookmark)
   /// Which due dates are deadlines (S4-3c-2); all due dates while none is stored.
   var deadlineRule: DeadlineRule { get }
   func setDeadlineRule(_ value: DeadlineRule)
@@ -28,11 +31,12 @@ protocol AppSettings {
   func setCalendarNotNow(_ value: Date)
 }
 
-/// The vault folder's bookmark, its name and when it was chosen: one value under one key, so a
-/// reader never pairs new data with an old time (S4-4d). Kept in the app's defaults only.
+/// A bookmark, its name and when it was chosen: one value under one key, so a reader never pairs
+/// new data with an old time (S4-4d). The vault's and the workbook's (X4b). Kept in the app's
+/// defaults only.
 struct StoredBookmark: Codable, Equatable, Sendable {
   var data: Data
-  /// The folder's own name, which the Settings row shows; never its path.
+  /// The folder's or the file's own name, which the Settings row shows; never its path.
   var name: String
   var savedAt: Date
 }
@@ -49,6 +53,7 @@ extension UserDefaults: SettingsStorage {}
 struct StandardSettings: AppSettings {
   private static let sourceKey = "source"
   private static let vaultKey = "vaultBookmark"
+  private static let workbookKey = "workbookBookmark"
   /// The rule's mode and tag apart: each is meaningful alone, so a reader never pairs them
   /// wrongly (S4-3c-2).
   private static let deadlineModeKey = "deadlineMode"
@@ -80,6 +85,16 @@ struct StandardSettings: AppSettings {
   func setVaultBookmark(_ value: StoredBookmark) {
     guard !isTestHost, let data = try? PropertyListEncoder().encode(value) else { return }
     storage.set(data, forKey: Self.vaultKey)
+  }
+
+  var workbookBookmark: StoredBookmark? {
+    guard !isTestHost, let data = storage.data(forKey: Self.workbookKey) else { return nil }
+    return try? PropertyListDecoder().decode(StoredBookmark.self, from: data)
+  }
+
+  func setWorkbookBookmark(_ value: StoredBookmark) {
+    guard !isTestHost, let data = try? PropertyListEncoder().encode(value) else { return }
+    storage.set(data, forKey: Self.workbookKey)
   }
 
   /// An absent or unknown mode reads as all due dates, the spec's default; an absent tag as
@@ -234,6 +249,10 @@ final class AppModel {
   let vaultFolder: VaultFolder
   /// Why the last folder picked was not kept; cleared by a kept one.
   private(set) var vaultRefusal: VaultFolder.Refusal?
+  /// The hours workbook Live reads (X4b).
+  let workbookFile: WorkbookFile
+  /// The last file picked could not be kept; cleared by a kept one.
+  private(set) var workbookRefused = false
   /// Which due dates are deadlines; every source's overview is built with it (S4-3c-2).
   private(set) var deadlineRule: DeadlineRule
   /// The one way the app opens a task, project or note (S4-5).
@@ -275,7 +294,7 @@ final class AppModel {
   /// system's, so no test reaches a live calendar store (CLAUDE.md rule 5).
   init(
     isTestHost: Bool = AppModel.isTestHost, settings: any AppSettings,
-    vaultFolder: VaultFolder? = nil,
+    vaultFolder: VaultFolder? = nil, workbookFile: WorkbookFile? = nil,
     linkOpener: @MainActor (VaultFolder) -> LinkOpener = LinkOpener.production,
     calendars: @escaping @MainActor (Source) -> any CalendarProvider = { _ in
       DemoEnvironment.calendarProvider()
@@ -288,6 +307,7 @@ final class AppModel {
     calendarProviders = calendars
     let vaultFolder = vaultFolder ?? VaultFolder(settings: settings)
     self.vaultFolder = vaultFolder
+    self.workbookFile = workbookFile ?? WorkbookFile(settings: settings)
     self.linkOpener = linkOpener(vaultFolder)
     source = Self.source(isTestHost: isTestHost, settings: settings)
     deadlineRule = settings.deadlineRule
@@ -315,8 +335,9 @@ final class AppModel {
   static func production() -> AppModel {
     let settings = StandardSettings()
     let vault = VaultFolder(settings: settings)
+    let workbook = WorkbookFile(settings: settings)
     let model = AppModel(
-      settings: settings, vaultFolder: vault,
+      settings: settings, vaultFolder: vault, workbookFile: workbook,
       calendars: {
         calendarProvider(for: $0, isTestHost: isTestHost, live: { EventKitCalendarProvider() })
       },
@@ -325,7 +346,9 @@ final class AppModel {
         case .demo:
           DemoEnvironment.bundledSnapshot.flatMap { try? AppEnvironment.demo(snapshot: $0) }
         case .live:
-          applicationSupport().flatMap { AppEnvironment.live(base: $0, vault: vault) }
+          applicationSupport().flatMap {
+            AppEnvironment.live(base: $0, vault: vault, workbook: workbook)
+          }
         }
       })
     model.closeStores(onTerminationOf: .default)
@@ -365,6 +388,8 @@ final class AppModel {
   var omniFocusState: OmniFocusState? { feed?.omniFocusState }
   var lastFailure: ImportFailure? { feed?.lastFailure }
   var omniFocusNote: SourceFeed.OmniFocusNote? { feed?.omniFocusNote }
+  /// The last workbook step's outcome; nil before one, and in Demo (X4b).
+  var workbookStatus: WorkbookStatus? { feed?.workbookStatus }
   /// Nil when the source's environment could not be built.
   var mapping: MappingState? { feed?.environment?.mapping }
   var storeUnreadable: Bool { feed?.storeUnreadable ?? false }
@@ -412,6 +437,18 @@ final class AppModel {
       if source == .live { refresh() }
     } catch {
       vaultRefusal = error
+    }
+  }
+
+  /// The file a picker returned (X4b): kept as a bookmark, then read at once in Live, as the
+  /// vault's row does; otherwise nothing is saved and the row says so.
+  func chooseWorkbook(_ url: URL) {
+    do throws(VaultFolder.Refusal) {
+      try workbookFile.choose(url)
+      workbookRefused = false
+      if source == .live { refresh() }
+    } catch {
+      workbookRefused = true
     }
   }
 
@@ -531,6 +568,8 @@ struct NoSettings: AppSettings {
   func setSource(_ value: String) {}
   var vaultBookmark: StoredBookmark? { nil }
   func setVaultBookmark(_ value: StoredBookmark) {}
+  var workbookBookmark: StoredBookmark? { nil }
+  func setWorkbookBookmark(_ value: StoredBookmark) {}
   var deadlineRule: DeadlineRule { .allDueDates }
   func setDeadlineRule(_ value: DeadlineRule) {}
   var calendarVisibility: CalendarVisibility { CalendarVisibility() }
