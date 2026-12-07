@@ -61,7 +61,7 @@ Rule: active lines with no completion and no logged minute for ≥ 14 days (the 
 
 ## NoActivityCard
 
-Dashed border, no fill: emoji + name + `no completions since 6 July`, the first day of OmniFocus' completed-task window, or `no activity yet` while that day is not known (S4-4c-3, owner 2026-11-09); "First step: …", the same next-action rule as the QuietLineCard, with the same "Open in OmniFocus" link (S4-5, owner 2026-11-25), or `no next action`. An active line with no completions and no logged minute in the store, foundation lines included (owner, 2026-10-28; the logged minutes since U-3, owner 2026-12-07).
+Dashed border, no fill: emoji + name + `no completions since 6 July`, the first day of OmniFocus' completed-task window, or `no activity yet` while that day is not known (S4-4c-3, owner 2026-11-09); "First step: …", the same next-action rule as the QuietLineCard, with the same "Open in OmniFocus" link (S4-5, owner 2026-11-25), or `no next action`. An active line with no completions in the store and no logged minute in the days the app reads, foundation lines included (owner, 2026-10-28; the logged minutes since U-3, owner 2026-12-07).
 
 ## LineRemovalNotice
 

@@ -1216,6 +1216,24 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(italianLast(model) == .daysAgo(4))
   }
 
+  /// PR #90 round 1: a day stored ahead counts when it comes, with no import (OmniFocus is not
+  /// running): the day change reads the entries again.
+  @MainActor @Test func aDayStoredAheadCountsWhenItComes() async throws {
+    let store = try await storeWithAnImport()
+    try await logItalian(store, daysBefore: -1)
+    let time = SettableClock(DemoEnvironment.now)
+    let model = liveModel(live(.notRunning, store: store, clock: time.clock))
+    model.start()
+    await waitFor { isLoaded(model.state) && model.omniFocusState == .notRunning }
+    #expect(italianLast(model) == .quiet(days: 29))
+    let tomorrow = DemoEnvironment.now.addingTimeInterval(9 * 3_600)
+    time.set(tomorrow)
+    NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
+    await waitFor { italianLast(model) == .today }
+    #expect(italianLast(model) == .today)
+    #expect(model.importOutcomes == 0)
+  }
+
   /// Finding 2: a committed import reads the entries again.
   @MainActor @Test func theReloadAfterAnImportReadsNewEntries() async throws {
     let store = InMemoryStore(timeZone: DemoVault.calendar.timeZone)

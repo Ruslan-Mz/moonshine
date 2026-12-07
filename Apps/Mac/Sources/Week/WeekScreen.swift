@@ -76,8 +76,6 @@ struct WeekScreen: Equatable {
   let cells: [Cell]
   let days: [Day]
   let noPlan: [Card]
-  /// The start of the task provider's completion window, nil when not known.
-  let completedSince: Date?
   let timeZone: TimeZone
 
   /// `week` nil is this week; a week outside the navigation's bounds is clamped to them.
@@ -141,7 +139,6 @@ struct WeekScreen: Equatable {
         summary: summary)
     }
     noPlan = week.noPlan.map(card)
-    completedSince = workspace.completedSince
     timeZone = workspace.timeZone
   }
 }

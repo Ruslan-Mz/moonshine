@@ -19,7 +19,7 @@ public struct LoggedDay: Hashable, Sendable {
 /// Life ops and unmapped minutes are no line's.
 public struct LoggedTime: Sendable {
   public static let none = LoggedTime(entries: [])
-  /// How far back the app reads at least: a year (`readDays`).
+  /// How far back the app reads at least: 365 calendar days (`readDays`).
   public static let lookBackDays = 365
 
   /// Each line's days with minutes above 0, oldest first.
@@ -44,7 +44,7 @@ public struct LoggedTime: Sendable {
     days[line]?.last { $0.day <= day }
   }
 
-  /// The days the app reads: from the earlier of the day of `Overview.knownSince` and a year
+  /// The days the app reads: from the earlier of the day of `Overview.knownSince` and 365 days
   /// before today, through today, in the workspace's zone. It holds every day the no-activity
   /// text names (`no completions since 6 July`). Nil when today has no day.
   public static func readDays(workspace: Workspace, now: Date) -> ClosedRange<LocalDay>? {

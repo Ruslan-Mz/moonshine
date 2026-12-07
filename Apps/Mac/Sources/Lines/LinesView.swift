@@ -329,7 +329,10 @@ struct LastActivityText: View {
   var body: some View {
     if let event {
       let detail = ActivityWords.detail(event, today: today, timeZone: timeZone, locale: locale)
+      // `.help` also sets the hint; an empty one keeps VoiceOver from reading the detail twice
+      // (PR #90 round 1).
       words.help(Text(verbatim: detail)).accessibilityValue(Text(verbatim: detail))
+        .accessibilityHint(Text(verbatim: ""))
     } else {
       words
     }

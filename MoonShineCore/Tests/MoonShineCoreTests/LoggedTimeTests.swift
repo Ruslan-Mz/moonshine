@@ -99,7 +99,8 @@ import Testing
     #expect(quiet(violin, shown)?.reason == .noActivity(since: nil))
     #expect(try row("violin", shown).last == .noCompletions(since: nil))
     #expect(try row("violin", shown).lastEvent == nil)
-    // From that day on it counts, with no new read: the midnight rebuild.
+    // From that day on it counts; in the app the day change reads the entries again (PR #90
+    // round 1: the last read ended at the old day).
     let next = overview(
       world, [try workbook(.line(violin.id), 2026, 10, 1)], at: W.date(2026, 10, 1))
     #expect(try row("violin", next).last == .today)

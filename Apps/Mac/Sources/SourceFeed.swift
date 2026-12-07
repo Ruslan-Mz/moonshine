@@ -72,9 +72,14 @@ final class SourceFeed {
     if case .loaded(let shown) = state { shown.logged } else { .none }
   }
 
+  /// Counts the entry reads started, so the day change's read applies only when no later read
+  /// started while it waited (PR #90 round 1).
+  private var loggedReads = 0
+
   /// The store's entries for the days `LoggedTime.readDays` names (U-3). A failed read keeps
   /// what is shown and sets `loggedTimeUnreadable`; a read clears it.
   private func readLogged(_ store: any Store, _ workspace: Workspace) async -> LoggedTime {
+    loggedReads += 1
     guard let days = LoggedTime.readDays(workspace: workspace, now: clock.wall()) else {
       return shownLogged
     }
@@ -248,11 +253,25 @@ final class SourceFeed {
   }
 
   /// A new calendar day, or a wake from sleep past midnight, rebuilds Today from the workspace
-  /// already shown: no import and no store write (owner, 2026-11-06).
+  /// already shown: no import and no store write (owner, 2026-11-06). The entries are read
+  /// again, for the new day: the last read ended at the old one (PR #90 round 1).
   func dayMayHaveChanged() {
     guard case .loaded(let shown) = state else { return }
     guard !shown.calendar.isDate(shown.now, inSameDayAs: clock.wall()) else { return }
     state = .loaded(overview(shown.workspace, logged: shown.logged))
+    guard let store = environment?.store else { return }
+    Task { [weak self] in await self?.readLoggedForTheDay(store) }
+  }
+
+  /// Applies to what is shown then, and only when no later read started meanwhile: a reload's
+  /// read is as new, and its workspace newer.
+  private func readLoggedForTheDay(_ store: any Store) async {
+    guard case .loaded(let shown) = state else { return }
+    // `readLogged` counts itself before its first suspension, so this is its number.
+    let mine = loggedReads + 1
+    let logged = await readLogged(store, shown.workspace)
+    guard case .loaded(let current) = state, mine == loggedReads else { return }
+    state = .loaded(overview(current.workspace, logged: logged))
   }
 
   private func observeDayChanges() {

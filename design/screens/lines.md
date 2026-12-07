@@ -41,7 +41,7 @@ The selected row has the `selection` fill and a chevron: ↵ opens Line detail.
 - [ ] Checked in Russian at 1440×900 and 1100×700 (no clipped labels).
 - [ ] Current week visibly partial in every sparkline.
 - [ ] Rhythm and progress never summed; both visible even when one is zero (baseline only).
-- [ ] The word "hours" or "h" appears only in the Budget column, tier summaries, estimates labelled `est.`, and Last activity's tooltip and VoiceOver next to logged minutes, which are real time data (U-3, decision 3, owner 2026-12-07).
+- [ ] The word "hours" or "h" appears only in the Budget column, tier summaries, estimates labelled `est.`, and Last activity's tooltip and VoiceOver next to logged minutes, which are real time data (U-3: the tooltip is decision 3 of the start note, its words accepted in Q1, and this exception the plan critic's finding 3; owner, 2026-12-07).
 
 ## My take (draft-4)
 
