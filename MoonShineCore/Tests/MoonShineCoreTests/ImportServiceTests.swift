@@ -9,7 +9,7 @@ import Testing
     let provider = GatedTaskProvider()
     let service = ImportService(
       tasks: provider, notes: DemoVault(), store: InMemoryStore(),
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: .frozen(at: Date(timeIntervalSince1970: 1_790_000_000)))
 
     let running = Task { try await service.run(ImportRequest(trigger: .launch)) }
@@ -33,7 +33,7 @@ import Testing
     let store = InMemoryStore()
     let service = ImportService(
       tasks: provider, notes: DemoVault(), store: store, importer: Importer(metaTagGroups: []),
-      vaultTimeZone: { TestWorld.timeZone }, clock: time.clock)
+      vaultTimeZone: { TestWorld.timeZone }, workbook: nil, clock: time.clock)
 
     let running = Task { try await service.run(ImportRequest(trigger: .launch)) }
     await eventually { await provider.calls == 1 }
@@ -61,7 +61,7 @@ import Testing
     let store = InMemoryStore()
     let service = ImportService(
       tasks: provider, notes: DemoVault(), store: store, importer: Importer(metaTagGroups: []),
-      vaultTimeZone: { TestWorld.timeZone }, clock: time.clock)
+      vaultTimeZone: { TestWorld.timeZone }, workbook: nil, clock: time.clock)
 
     let running = Task { try await service.run(ImportRequest(trigger: .launch)) }
     await eventually { await provider.calls == 1 }
@@ -84,7 +84,7 @@ import Testing
     await provider.open()
     let service = ImportService(
       tasks: provider, notes: DemoVault(), store: InMemoryStore(),
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone })
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil)
     try await service.run(ImportRequest(trigger: .manual))
     try await service.run(ImportRequest(trigger: .manual))
     #expect(await provider.calls == 2)
@@ -106,7 +106,7 @@ import Testing
     let provider = PartialTaskProvider()
     let service = ImportService(
       tasks: provider, notes: DemoVault(), store: store, importer: Importer(metaTagGroups: []),
-      vaultTimeZone: { TestWorld.timeZone })
+      vaultTimeZone: { TestWorld.timeZone }, workbook: nil)
     await #expect(throws: PartialSnapshotError(modifiedSince: provider.since)) {
       try await service.run(ImportRequest(trigger: .manual))
     }
@@ -130,14 +130,14 @@ import Testing
     let now = Date(timeIntervalSince1970: 1_790_000_000)
     try await ImportService(
       tasks: TimedTaskProvider(defaultTimes: times), notes: DemoVault(), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: .frozen(at: now)
     ).run(ImportRequest(trigger: .manual))
     #expect(try await store.workspace().defaultTimeSettings == times)
 
     try await ImportService(
       tasks: TimedTaskProvider(defaultTimes: nil), notes: DemoVault(), store: store,
-      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone }, workbook: nil,
       clock: .frozen(at: now.addingTimeInterval(60))
     ).run(ImportRequest(trigger: .manual))
     let after = try await store.workspace()

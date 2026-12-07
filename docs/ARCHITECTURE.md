@@ -35,6 +35,7 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
  NativeTaskProvider — the Own phase, same ports; notes stay Markdown files in the vault (ADR-0015)
  UserNotificationsAdapter — the Notifier on each device (local notifications), from whichever of the Timer or Reminders slice ships first (ADR-0017)
  AI adapters — the AIProvider: Claude API (LT3), OpenAI-compatible with a configurable base URL, local servers included (AP2; the endpoint rule of ADR-0005: loopback parsed from the URL, never from DNS, and labelled as a server on this Mac that may send further; HTTPS for any other host); the only target allowed the network API (ADR-0005, amendment 2026-11-01)
+ ExcelAdapter — the TimeSource (X4): the workbook's and the mapping file's stamps from one stat each, nothing opened; then the mapping file and the workbook's rows. `ImportService` reads again only when a stamp or the lines changed, and keeps everything stored from a read that fails (`docs/specs/phase-2-plan.md`, X4)
  HealthBridgeAdapter — the HealthSource in phase 2: daily CSV files from an iOS Shortcuts automation in iCloud Drive, read-only (slice H); whether HealthKit on the iPhone replaces it is decided at 3b's planning, with an ADR-0010 amendment (`docs/specs/phase-2-plan.md`, open question 38)
 ```
 

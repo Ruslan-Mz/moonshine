@@ -278,18 +278,42 @@ public actor ImportService {
   /// An import read the approval and kept it, because its read of the budget note was not
   /// complete (S4-4d). Cleared with the approval and by a new one.
   public private(set) var approvalKeptByIncompleteRead = false
+  /// The hours workbook (X4); nil where there is none (Demo). No default: every caller says it.
+  public let workbook: (any TimeSource)?
+  /// The last workbook step's outcome; memory only. Nil before the first, and with no workbook.
+  public private(set) var workbookStatus: WorkbookStatus?
+  /// What the last stored read saw: both stamps and the lines; memory only, so the first import
+  /// after a launch reads the workbook.
+  private var workbookKey: WorkbookKey?
 
   public init(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store,
     importer: Importer, vaultTimeZone: @escaping @Sendable () -> TimeZone,
-    clock: ImportClock = .system
+    workbook: (any TimeSource)?, clock: ImportClock = .system
   ) {
     self.tasks = tasks
     self.notes = notes
     self.store = store
     self.importer = importer
     self.vaultTimeZone = vaultTimeZone
+    self.workbook = workbook
     self.clock = clock
+  }
+
+  /// The workbook step (spec X4), after a task import committed; its own method (owner,
+  /// 2026-12-05). The stamps are taken before the read: a save during the read leaves a newer
+  /// stamp than the one recorded, so the next import reads again. The key is recorded only once
+  /// the store took the change, and a step that did not store forgets it, so the next import
+  /// reads again even when the file comes back as it was (PR #88 round 1). It never throws: the
+  /// task import stands either way. Not single-flight on its own: its only caller is the import,
+  /// which is; a trigger of its own (X5) must run it on the import's single flight too.
+  public func importWorkbook(lines: [LineKey: LineID]) async {
+    guard let workbook,
+      let step = await WorkbookStep.run(
+        workbook, store: store, lines: lines, recorded: workbookKey, now: clock.wall)
+    else { return }
+    workbookStatus = step.status
+    workbookKey = step.key
   }
 
   /// Full import. An incremental merge is decided after the S3a-1 measurements (S3a-2).
@@ -374,6 +398,7 @@ public actor ImportService {
       } else if !vault.lines.isComplete, !approved.isEmpty, approvedLineRemovals == approved {
         approvalKeptByIncompleteRead = true
       }
+      await importWorkbook(lines: WorkbookStoreChange.lines(workspace.lines))
       return workspace
     } catch {
       // A record that cannot be written is dropped: the import's own error wins.

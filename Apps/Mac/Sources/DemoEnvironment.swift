@@ -72,7 +72,8 @@ struct AppEnvironment {
   ) -> AppEnvironment {
     let service = ImportService(
       tasks: tasks, notes: notes, store: store, importer: importer,
-      vaultTimeZone: vaultTimeZone, clock: clock)
+      // The workbook comes to the app with X4b.
+      vaultTimeZone: vaultTimeZone, workbook: nil, clock: clock)
     return AppEnvironment(
       store: store,
       coordinator: RefreshCoordinator(

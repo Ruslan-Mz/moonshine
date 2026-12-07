@@ -14,8 +14,11 @@ public enum BoundedFile {
     let path = file.path(percentEncoded: false)
     let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
     guard descriptor >= 0 else {
-      if errno == ENOENT { throw .fileMissing }
-      throw .fileUnreadable
+      switch errno {
+      case ENOENT: throw .fileMissing
+      case EACCES, EPERM: throw .permissionDenied
+      default: throw .fileUnreadable
+      }
     }
     let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
     var info = stat()
@@ -41,6 +44,8 @@ public enum BoundedFileError: Error, Equatable, Sendable {
   case fileMissing
   /// Not a regular file (a link, a folder, a FIFO), or the open, the stat or the read failed.
   case fileUnreadable
+  /// The open was refused (`EACCES`, `EPERM`): a folder macOS guards, or the file's own mode (X4).
+  case permissionDenied
   /// Larger than the caller's cap.
   case fileTooLarge
 }

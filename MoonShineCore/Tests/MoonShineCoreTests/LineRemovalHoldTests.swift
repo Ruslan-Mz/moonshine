@@ -205,7 +205,7 @@ import Testing
     let store = InMemoryStore(timeZone: TestWorld.timeZone)
     let service = ImportService(
       tasks: tasks, notes: vault, store: store, importer: Importer(metaTagGroups: []),
-      vaultTimeZone: { TestWorld.timeZone }, clock: .frozen(at: Self.now))
+      vaultTimeZone: { TestWorld.timeZone }, workbook: nil, clock: .frozen(at: Self.now))
     try await service.run(ImportRequest(trigger: .launch))
     await vault.set(.read(Self.lines(["drum", "violin"]), complete: true))
     let held = try await service.run(ImportRequest(trigger: .manual))

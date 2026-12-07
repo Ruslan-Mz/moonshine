@@ -62,7 +62,7 @@ import Testing
   ) -> ImportService {
     ImportService(
       tasks: provider, notes: DemoVault(), store: store, importer: Importer(metaTagGroups: []),
-      vaultTimeZone: { TestWorld.timeZone }, clock: time.clock)
+      vaultTimeZone: { TestWorld.timeZone }, workbook: nil, clock: time.clock)
   }
 
   @Test func aFailedImportIsRecordedWithItsKindAndTheLastCommittedRunStays() async throws {

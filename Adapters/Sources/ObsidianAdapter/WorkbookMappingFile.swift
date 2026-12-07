@@ -18,7 +18,8 @@ public enum WorkbookMappingFile {
     } catch {
       switch error {
       case .fileMissing: throw .missing
-      case .fileUnreadable: throw .unreadable
+      // The data folder is not a folder macOS guards: a refused open is one more unreadable file.
+      case .fileUnreadable, .permissionDenied: throw .unreadable
       case .fileTooLarge: throw .tooLarge
       }
     }
@@ -39,6 +40,17 @@ public enum WorkbookMappingFile {
       return try WorkbookMapping.validated(markers: read.markers, versions: read.versions)
     } catch {
       throw .refused(error)
+    }
+  }
+
+  /// `read` for the import (X4): a missing file and any other problem as the import's kinds.
+  public static func forImport(file: URL) -> Result<WorkbookMapping, WorkbookUnavailable> {
+    do {
+      return .success(try read(file: file))
+    } catch .missing {
+      return .failure(.mappingMissing)
+    } catch {
+      return .failure(.mappingInvalid)
     }
   }
 

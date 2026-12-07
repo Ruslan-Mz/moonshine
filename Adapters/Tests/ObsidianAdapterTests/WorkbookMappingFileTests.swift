@@ -115,6 +115,18 @@ private let markers = """
     #expect(throws: WorkbookMappingFileError.unreadable) { try read() }
   }
 
+  /// For the import (X4): a missing file is its own kind, every other problem one more.
+  @Test func theImportSeesAMissingFileAndAnyOtherProblemAsKinds() throws {
+    #expect(WorkbookMappingFile.forImport(file: file) == .failure(.mappingMissing))
+    try write("markers: [\n")
+    #expect(WorkbookMappingFile.forImport(file: file) == .failure(.mappingInvalid))
+    try write(markers + "versions: [{ from: \"2031-01\" }]\n")
+    #expect(try WorkbookMappingFile.forImport(file: file).get() == read())
+    try FileManager.default.removeItem(at: file)
+    try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+    #expect(WorkbookMappingFile.forImport(file: file) == .failure(.mappingInvalid))
+  }
+
   @Test func aFileOverSixtyFourKiBIsTooLarge() throws {
     #expect(try refusal("#" + String(repeating: "x", count: 64 * 1024) + "\n") == .tooLarge)
   }

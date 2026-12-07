@@ -17,7 +17,7 @@ import Testing
     ImportService(
       tasks: FixedTaskProvider(source: source), notes: DemoVault(), store: store,
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, clock: clock)
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, clock: clock)
   }
 
   func importer(_ source: TaskSourceSnapshot, into store: any Store, at now: Date) -> ImportService

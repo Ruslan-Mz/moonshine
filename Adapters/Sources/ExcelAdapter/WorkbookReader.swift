@@ -90,6 +90,7 @@ public enum WorkbookReader {
       case .fileMissing: throw .fileMissing
       case .fileUnreadable: throw .fileUnreadable
       case .fileTooLarge: throw .fileTooLarge
+      case .permissionDenied: throw .permissionDenied
       }
     }
   }

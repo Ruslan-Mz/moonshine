@@ -51,4 +51,13 @@ import Testing
       DataFolder.mappingFile(in: folder).path(percentEncoded: false)
         == "/base/MoonShine/mapping.yaml")
   }
+
+  /// The workbook's mapping file: a fixed name in the folder (X4).
+  @Test func theWorkbookMappingFileIsExcelMappingYAMLInTheFolder() {
+    let folder = URL(filePath: "/base/MoonShine/", directoryHint: .isDirectory)
+    #expect(DataFolder.workbookMapping == "excel-mapping.yaml")
+    #expect(
+      DataFolder.workbookMappingFile(in: folder).path(percentEncoded: false)
+        == "/base/MoonShine/excel-mapping.yaml")
+  }
 }

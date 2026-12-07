@@ -9,7 +9,9 @@ import SQLiteStore
 
   /// Measures the live OmniFocus import (phase 1, S3a-1) and checks the vault (S3b-2). Prints
   /// counts and timings only, never titles, ids, paths or note names (except `vault --paths`,
-  /// below). Run from the repository root (OmniFocus running for the first three):
+  /// below, and `workbook-import`, which prints line keys: both for the owner's own terminal
+  /// only, refused when the output is a pipe or a file). Run from the repository root
+  /// (OmniFocus running for the first three):
   ///
   ///     swift run -c release --package-path Adapters moonshine-import full [runs]
   ///     swift run -c release --package-path Adapters moonshine-import incremental <minutes>
@@ -76,6 +78,20 @@ import SQLiteStore
             exit(2)
           }
           try workbookRows(file: arguments[1], mapping: arguments[2], vault: arguments[3])
+        case ("workbook-import", let file?) where arguments.count == 4:
+          // Checked before anything is read, as for `vault --paths` (owner, 2026-12-05).
+          if let refusal = importRefusal(output: STDOUT_FILENO) {
+            FileHandle.standardError.write(Data((refusal + "\n").utf8))
+            exit(2)
+          }
+          guard let months = typedMonths(Array(arguments[2...])) else { usage() }
+          let folder = DataFolder.url(base: try applicationSupport())
+          let source = ExcelTimeSource(
+            file: URL(filePath: file), mappingFile: DataFolder.workbookMappingFile(in: folder),
+            readMapping: { WorkbookMappingFile.forImport(file: $0) })
+          for line in try await workbookImport(source: source, months: months, dataFolder: folder) {
+            print(line)
+          }
         default: usage()
         }
       } catch {
@@ -90,6 +106,7 @@ import SQLiteStore
         usage: moonshine-import full [runs] | incremental <minutes> | probe
                              | vault [--paths] <folder> | timings | workbook-sheets <file>
                              | workbook <file> <mapping> <vault>
+                             | workbook-import <file> <YYYY-MM> <YYYY-MM>
           vault <folder>  reads the vault and prints counts only; writes nothing (no store, no files)
           vault --paths <folder>  also prints each problem's kind, vault-relative path and line;
                           for the owner's own terminal only: never run by an agent, never pasted
@@ -100,6 +117,10 @@ import SQLiteStore
                           vault --paths
           workbook <file> <mapping> <vault>  reads the workbook's rows through the mapping file
                           and the vault's lines and prints counts and kinds only; writes nothing;
+                          for the owner's own terminal only, like vault --paths
+          workbook-import <file> <month> <month>  imports the workbook twice into a copy of the
+                          app's store, through excel-mapping.yaml in the data folder, and prints
+                          the two months' totals by line key; the app's store is never written;
                           for the owner's own terminal only, like vault --paths
         """)
       exit(2)
@@ -381,6 +402,138 @@ import SQLiteStore
           + (problemKinds.isEmpty ? "" : " (\(problemKinds.joined(separator: ", ")))")
           + (unknown ? " · unknownLine not conclusive: the vault's lines are not complete" : ""),
       ]
+    }
+
+    // MARK: workbook-import (X4)
+
+    /// Two months the owner typed, strict `YYYY-MM`, not the same one twice; nil otherwise.
+    static func typedMonths(_ arguments: [String]) -> [CalendarMonth]? {
+      let months = arguments.compactMap { text -> CalendarMonth? in
+        let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        // ASCII digits only: `Int` would take a sign (PR #88 round 1).
+        guard parts.count == 2, parts[0].count == 4, parts[1].count == 2,
+          parts.allSatisfy({ $0.allSatisfy { ("0"..."9").contains($0) } }),
+          let year = Int(parts[0]), let month = Int(parts[1])
+        else { return nil }
+        return CalendarMonth(year: year, month: month)
+      }
+      guard arguments.count == 2, months.count == 2, months[0] != months[1] else { return nil }
+      return months
+    }
+
+    /// Why `workbook-import` refuses to run, or nil when `output` is a terminal: it prints line
+    /// keys and sums of the owner's hours, for his own terminal only (owner, 2026-12-05).
+    static func importRefusal(output: Int32) -> String? {
+      guard isatty(output) == 0 else { return nil }
+      return "workbook-import prints the owner's line keys and hours and is for his own terminal "
+        + "only; it refuses to run when its output is a pipe or a file. Nothing was read."
+    }
+
+    /// X4's live check: the workbook imported twice into a copy of the app's store, made in a
+    /// folder inside the data folder (so a copy left by a Ctrl-C stays where the data is) and
+    /// removed at the end and on any error. The second import runs on a fresh step, so it reads
+    /// the file again. The totals are read back from the copy, never taken from the read.
+    static func workbookImport(
+      source: any TimeSource, months: [CalendarMonth], dataFolder: URL,
+      afterCopy: () throws -> Void = {}
+    ) async throws -> [String] {
+      let app = DataFolder.appStorePath(in: dataFolder)
+      guard FileManager.default.fileExists(atPath: app) else { throw NoAppStore() }
+      let scratch = dataFolder.appending(
+        path: "workbook-import-\(UUID().uuidString)", directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+      defer { try? FileManager.default.removeItem(at: scratch) }
+      let path = scratch.appending(path: DataFolder.appStore).path(percentEncoded: false)
+      try SQLiteStore.copy(readOnlyFrom: app, to: path)
+      try afterCopy()
+      let copy = try SQLiteStore(path: path)
+      defer { try? copy.close() }
+      let lines = WorkbookStoreChange.lines(try await copy.workspace().lines)
+      let started = ContinuousClock.now
+      let first = await WorkbookStep.run(
+        source, store: copy, lines: lines, recorded: nil, now: { Date() })
+      let seconds = ContinuousClock.now - started
+      guard let first, case .stored(let counts) = first.status, let imported = first.imported
+      else { return [statusLine(first?.status)] }
+      let changesBefore = try await copy.changeCount()
+      let second = await WorkbookStep.run(
+        source, store: copy, lines: lines, recorded: nil, now: { Date() })
+      let changesAfter = try await copy.changeCount()
+      var output = [
+        "workbook: read · " + countsLine(counts),
+        String(
+          format: "step: %.2f s",
+          Double(seconds.components.seconds)
+            + Double(seconds.components.attoseconds) / 1e18),
+      ]
+      let keys = Dictionary(
+        lines.map { ($0.value, $0.key) }, uniquingKeysWith: { first, _ in first })
+      for (index, month) in months.enumerated() {
+        output.append("month \(index + 1): " + outcome(month, imported, counts))
+        let days = month.days.first!...month.days.last!
+        let entries = try await copy.timeEntries(in: days).rows.map(\.value)
+          .filter { $0.source == .excel }
+        var byLine: [String: Int] = [:]
+        var lifeOps = 0
+        var unmapped = 0
+        for entry in entries {
+          switch entry.subject {
+          case .line(let id):
+            byLine[keys[id]?.rawValue ?? "(not in the budget note)", default: 0] += entry.minutes
+          case .lifeOps: lifeOps += entry.minutes
+          case .unmapped: unmapped += entry.minutes
+          }
+        }
+        output += byLine.sorted { $0.key < $1.key }.map { "  line \($0.key): \($0.value) min" }
+        output.append("  life ops: \(lifeOps) min · unmapped: \(unmapped) min")
+      }
+      let again: String
+      if let second, case .stored(let counts) = second.status {
+        again =
+          "inserted \(counts.inserted) · replaced \(counts.replaced) · removed \(counts.removed)"
+      } else {
+        again = statusLine(second?.status)
+      }
+      output.append("second import: \(again) · changes rows +\(changesAfter - changesBefore)")
+      return output
+    }
+
+    static func countsLine(_ counts: WorkbookStoreCounts) -> String {
+      "inserted \(counts.inserted) · replaced \(counts.replaced) · removed \(counts.removed)"
+        + " · unchanged \(counts.unchanged) · months left alone \(counts.leftAlone.count)"
+    }
+
+    /// A kind only.
+    static func statusLine(_ status: WorkbookStatus?) -> String {
+      switch status {
+      case nil: "workbook: nothing read"
+      case .stored: "workbook: read"
+      case .notStored: "workbook: not stored (the store refused the change)"
+      case .unavailable(.notChosen): "workbook: not chosen"
+      case .unavailable(.mappingMissing):
+        "workbook: no \(DataFolder.workbookMapping) in the data folder"
+      case .unavailable(.mappingInvalid): "workbook: \(DataFolder.workbookMapping) cannot be used"
+      case .unavailable(.workbook(let kind)): "workbook: not read (\(kind.rawValue))"
+      }
+    }
+
+    /// The typed month's outcome, as a kind and counts.
+    static func outcome(
+      _ month: CalendarMonth, _ imported: WorkbookImport, _ counts: WorkbookStoreCounts
+    ) -> String {
+      guard case .read(let months, _) = imported,
+        let read = months.first(where: { $0.month == month })
+      else { return "absent from the workbook" }
+      if counts.leftAlone.contains(month) { return "left alone: a stored row does not read" }
+      switch read.outcome {
+      case .notRead(let kind): return "not read (\(kind.rawValue))"
+      case .noMappingVersion: return "no mapping version"
+      case .read(let rows):
+        let derived = "derived cells in item rows \(rows.derivedCellsInItemRows)"
+        let problems = rows.problems.values.reduce(0, +)
+        return problems == 0
+          ? "clean · \(derived)" : "not clean · problems \(problems) · \(derived)"
+      }
     }
 
     /// The target's runs start at PR #49's merge, 2026-11-08 13:41:14 +02:00 (`a79c52c`): rows

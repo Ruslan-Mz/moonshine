@@ -311,6 +311,7 @@ import Testing
       tasks: Tasks(source: source),
       notes: Vaults([vault([yearNote()], [artifact("a")]), vault([], [], unread: unread)]),
       store: store, importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      workbook: nil,
       clock: time.clock)
     let before = try await service.run(ImportRequest(trigger: .manual))
     time.set(second)
