@@ -1139,13 +1139,14 @@ test("P-GX round 1: the link and .task patterns stay linear on a long run of spa
 
 // P-GQ item 4 (owner, 2026-11-30): Core is plain by placement. Derived/ holds the pure derivations
 // the owner placed there (PR #83 round 1: Horizon and DayLoad went back); a new file in it changes
-// this list, a risky path, so the owner merges that PR and sees why.
+// this list, a risky path, so the owner merges that PR and sees why. U-3 (owner, 2026-12-07) adds
+// LoggedTime.swift, the latest logged day per line read through the hours ledger.
 const derivedFolder = "MoonShineCore/Sources/MoonShineCore/Derived/";
 const derivedFiles = () => repoGit(["ls-files", "-z", "--", derivedFolder]).split("\0").filter(Boolean);
-test("P-GQ: Derived/ holds only the four files the owner placed there", () => {
+test("P-GQ: Derived/ holds only the files the owner placed there", () => {
   assert.deepEqual(
     derivedFiles().map((path) => path.slice(derivedFolder.length)).sort(),
-    ["HoursLedger.swift", "Overview.swift", "Stats.swift", "Trace.swift"],
+    ["HoursLedger.swift", "LoggedTime.swift", "Overview.swift", "Stats.swift", "Trace.swift"],
   );
 });
 
