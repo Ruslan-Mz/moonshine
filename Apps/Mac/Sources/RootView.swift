@@ -235,9 +235,13 @@ enum WorkbookWords {
     case .mappingMissing:
       Text("Workbook mapping file not found — add excel-mapping.yaml to the data folder")
     case .mappingInvalid: Text("Workbook mapping file can't be read — fix excel-mapping.yaml")
-    case .notStored: Text("Workbook hours not saved — press ⌘R to try again")
+    // It holds when the refusal repeats too: a damaged stored entry (owner, PR #89 round 1).
+    case .notStored:
+      Text(
+        "Workbook hours not saved — ⌘R tries again; if it repeats, a stored entry may be damaged"
+      )
     case .leftAlone:
-      Text("Some workbook months kept as they were — a stored entry of theirs can't be read")
+      Text("Some workbook months kept as they were — one of their stored entries can't be read")
     case .tooLarge, .unreadable: short(reason)
     }
   }

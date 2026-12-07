@@ -3465,12 +3465,12 @@
         }
       }
     },
-    "Some workbook months kept as they were — a stored entry of theirs can't be read": {
+    "Some workbook months kept as they were — one of their stored entries can't be read": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some workbook months kept as they were — a stored entry of theirs can't be read"
+            "value": "Some workbook months kept as they were — one of their stored entries can't be read"
           }
         },
         "ru": {
@@ -4145,18 +4145,18 @@
         }
       }
     },
-    "Workbook hours not saved — press ⌘R to try again": {
+    "Workbook hours not saved — ⌘R tries again; if it repeats, a stored entry may be damaged": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Workbook hours not saved — press ⌘R to try again"
+            "value": "Workbook hours not saved — ⌘R tries again; if it repeats, a stored entry may be damaged"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Часы из таблицы не сохранены — нажмите ⌘R, чтобы попробовать снова"
+            "value": "Часы из таблицы не сохранены — ⌘R пробует снова; если повторяется, возможно, повреждена сохранённая запись"
           }
         }
       }

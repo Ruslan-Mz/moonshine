@@ -13,10 +13,11 @@ The second half of X4 (plan revision 2, § 4; split under the owner's rule of 20
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 311 | 334   | 23      |
-| round-1 | 321 | 344   | 23      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 311 | 334   | 23      |
+| round-1           | 321 | 344   | 23      |
+| round-1 decisions | 325 | 348   | 23      |
 
 First head, against `main`: 311 net, 1.17 × the estimate, under the ~364 planned. The `round-1` head, with round 1's author fixes, is 321 net, 1.21 × the estimate: `WorkbookFile.swift` +12 −4 (a stale bookmark that cannot be made again still reads the file; a bookmark that does not resolve reads the mapping file first), `SourceFeed.swift` +3 −1 (the step's status is read before `reload()` moves `lastImport`).
 
@@ -64,7 +65,7 @@ Round 1 (PR #89, head `7870408`): 15 distinct findings after merging 20. All 7 M
 
 - **Low, owner:** `notStored`'s "— press ⌘R to try again" repeats when a damaged stored row's key collides. It waits for the owner.
 
-No High, so no round 2 is needed for the fixes; the owner's decision on `notStored` and on the drafted sentences may still change words.
+No High, so no round 2 (risky; owner, 2026-12-07). The owner's decisions (`Claude outputs/next/pr89-round1.md`): `notStored`'s next step reworded so it holds when the refusal repeats (`… — ⌘R tries again; if it repeats, a stored entry may be damaged`), with no kind of its own; the left-alone tail reworded (`… — one of their stored entries can't be read`); the other drafted words and the RU confirmed. The `round-1 decisions` head is these two strings: `RootView.swift` +6 −2, 325 net, 1.22 × the estimate; the String Catalog's two keys renamed, +5 −5.
 
 ## Method log
 
