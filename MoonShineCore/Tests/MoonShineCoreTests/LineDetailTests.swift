@@ -53,7 +53,8 @@ import Testing
       #expect(try detail(line, world).last == lines)
     }
     #expect(try detail(italian, world).last == .quiet(days: 28))
-    #expect(try detail(calligraphy, world).last == .paused(last: W.date(2026, 7, 14)))
+    #expect(
+      try detail(calligraphy, world).last == .paused(last: LocalDay(year: 2026, month: 7, day: 14)))
   }
 
   // MARK: Projects

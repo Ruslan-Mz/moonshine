@@ -128,7 +128,8 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0, _ min: Int = 0) ->
     #expect(cells["AI/ML"]?.hasRhythm == false)
     #expect(cells["AI/ML"]?.hasProgress == true)
     #expect(cells["Violin"]?.hasRhythm == true)
-    #expect(cells["Japanese"]?.hasNoCompletions == true)
+    #expect(cells["Japanese"]?.showsLast == true)
+    #expect(cells["Violin"]?.showsLast == false)
     #expect(screen.completedSince != nil)
   }
 

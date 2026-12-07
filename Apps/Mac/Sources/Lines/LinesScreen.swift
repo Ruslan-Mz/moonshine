@@ -16,6 +16,8 @@ struct LinesScreen: Equatable {
     let budget: LinesFormat.Budget
     let sparkline: [WeekPoint]
     let last: LastActivity
+    /// What `last` counts from: the tooltip and VoiceOver say which (U-3).
+    let lastEvent: ActivityEvent?
     let nextActions: Int
     let estimateMinutes: Int
 
@@ -65,7 +67,8 @@ struct LinesScreen: Equatable {
             id: line.id, emoji: line.emoji, name: line.name, block: line.block, state: line.state,
             isFoundation: line.foundation, isHeld: overview.isHeld(line.id),
             budget: LinesFormat.budget(line), sparkline: row.activity.sparkline,
-            last: row.activity.last, nextActions: row.activity.nextActions,
+            last: row.activity.last, lastEvent: row.activity.lastEvent,
+            nextActions: row.activity.nextActions,
             estimateMinutes: row.activity.estimatedThisWeekMinutes)
         },
         weeklyBudgetHours: tier.weeklyBudgetHours,

@@ -13,11 +13,22 @@ struct StatusBarTests {
   static func notes(
     _ source: AppModel.Source = .live, workspace: Workspace? = Self.workspace(),
     vault: VaultLine = .folder("Vault"), omniFocus: SourceFeed.OmniFocusNote? = nil,
-    mapping: MappingState? = .missing, workbook: WorkbookLine = .file("Hours")
+    mapping: MappingState? = .missing, workbook: WorkbookLine = .file("Hours"),
+    loggedTimeUnreadable: Bool = false
   ) -> [LiveNote] {
     LiveNote.notes(
       source: source, workspace: workspace, vault: vault, omniFocusNote: omniFocus,
-      mapping: mapping, workbook: workbook)
+      mapping: mapping, workbook: workbook, loggedTimeUnreadable: loggedTimeUnreadable)
+  }
+
+  /// U-3, Q2 (owner, 2026-12-07): after the workbook's note, Live only.
+  @Test func theLoggedTimeNoteComesAfterTheWorkbooks() {
+    #expect(Self.notes(loggedTimeUnreadable: true) == [.loggedTimeUnreadable])
+    #expect(
+      Self.notes(workbook: .reason(.notStored), loggedTimeUnreadable: true) == [
+        .workbook(.notStored), .loggedTimeUnreadable,
+      ])
+    #expect(Self.notes(.demo, loggedTimeUnreadable: true).isEmpty)
   }
 
   /// The words of the Settings row, while the vault was not read for the workspace shown.

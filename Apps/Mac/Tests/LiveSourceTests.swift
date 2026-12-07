@@ -1123,3 +1123,145 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     #expect(!model.removalApproved)
   }
 }
+
+// MARK: - U-3: the store's logged time on the feed's paths
+
+/// A store whose time-entry reads fail while `failing` is set; everything else is the inner one.
+final class EntriesFailingStore: Store {
+  let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
+  private let flag = Mutex(false)
+  struct Unreadable: Error {}
+
+  func setFailing(_ failing: Bool) { flag.withLock { $0 = failing } }
+
+  func identityMap() async throws -> VersionedIdentityMap { try await inner.identityMap() }
+  func commit(
+    _ workspace: Workspace, identities: IdentityMap, expectedVersion: Int, at now: Date,
+    run: PendingImportRun?
+  ) async throws {
+    try await inner.commit(
+      workspace, identities: identities, expectedVersion: expectedVersion, at: now, run: run)
+  }
+  func lastCommittedImport() async throws -> ImportRun? { try await inner.lastCommittedImport() }
+  func recordFailure(_ run: PendingImportRun, _ kind: ImportFailure) async throws {
+    try await inner.recordFailure(run, kind)
+  }
+  func lastImportAttempt() async throws -> ImportRun? { try await inner.lastImportAttempt() }
+  func workspace() async throws -> Workspace { try await inner.workspace() }
+  func stored() async throws -> StoredWorkspace { try await inner.stored() }
+  func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
+    if flag.withLock({ $0 }) { throw Unreadable() }
+    return try await inner.timeEntries(in: days)
+  }
+  func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
+    try await inner.dayBoundaries(in: days)
+  }
+  func apply(_ change: TimeChange, at now: Date) async throws {
+    try await inner.apply(change, at: now)
+  }
+}
+
+/// One invented workbook entry for Italian, `daysBefore` days before Demo's now.
+private func logItalian(_ store: any Store, daysBefore: Int) async throws {
+  let workspace = try await store.workspace()
+  let italian = try #require(workspace.lines.first { $0.key == "italian" })
+  let today = try #require(LocalDay(containing: DemoEnvironment.now, timeZone: workspace.timeZone))
+  let day = try #require(today.adding(days: -daysBefore))
+  let entry = try TimeEntry.validated(
+    day: day, clock: nil, minutes: 45, subject: .line(italian.id), source: .excel,
+    sourceKey: SourceKey.workbook(day: day, section: nil, group: nil, item: "Lesson"))
+  try await store.apply(TimeChange(insertedEntries: [Identified(entry)]), at: DemoEnvironment.now)
+}
+
+/// Italian's last activity on Lines, as the model shows it; nil while nothing is shown.
+@MainActor private func italianLast(_ model: AppModel) -> LastActivity? {
+  guard case .loaded(let overview) = model.state else { return nil }
+  return overview.lines().tiers.flatMap(\.rows).first { $0.line.key == "italian" }?.activity.last
+}
+
+/// Demo's Italian: last completion 2 September, `quiet for 29 days` without logged time.
+@Suite(.serialized) struct LoggedTimeFeedTests {
+  @MainActor @Test func theLaunchReadShowsLoggedTime() async throws {
+    let store = try await storeWithAnImport()
+    try await logItalian(store, daysBefore: 3)
+    let model = liveModel(live(.notRunning, store: store))
+    model.start()
+    await waitFor { isLoaded(model.state) && model.omniFocusState == .notRunning }
+    #expect(italianLast(model) == .daysAgo(3))
+    #expect(!model.loggedTimeUnreadable)
+  }
+
+  /// Finding 1: both rebuilds from what is shown keep the logged time.
+  @MainActor @Test func midnightAndTheDeadlineRuleKeepTheLoggedTime() async throws {
+    let store = try await storeWithAnImport()
+    try await logItalian(store, daysBefore: 3)
+    let time = SettableClock(DemoEnvironment.now)
+    let model = liveModel(live(.notRunning, store: store, clock: time.clock))
+    model.start()
+    await waitFor { isLoaded(model.state) && model.omniFocusState == .notRunning }
+    #expect(italianLast(model) == .daysAgo(3))
+    let tomorrow = DemoEnvironment.now.addingTimeInterval(9 * 3_600)
+    time.set(tomorrow)
+    NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
+    await waitFor {
+      if case .loaded(let overview) = model.state { overview.now == tomorrow } else { false }
+    }
+    #expect(italianLast(model) == .daysAgo(4))
+    model.setDeadlineRule(DeadlineRule(mode: .dueDateAndTag, tag: "deadline"))
+    guard case .loaded(let ruled) = model.state else {
+      Issue.record("not loaded")
+      return
+    }
+    #expect(ruled.deadlineRule.mode == .dueDateAndTag)
+    #expect(italianLast(model) == .daysAgo(4))
+  }
+
+  /// Finding 2: a committed import reads the entries again.
+  @MainActor @Test func theReloadAfterAnImportReadsNewEntries() async throws {
+    let store = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
+    let model = liveModel(live(.background, store: store))
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    #expect(italianLast(model) == .quiet(days: 29))
+    try await logItalian(store, daysBefore: 3)
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    #expect(italianLast(model) == .daysAgo(3))
+  }
+
+  /// Q2 (owner, 2026-12-07): a failed read at launch shows completions only, with the note.
+  @MainActor @Test func aFailedLaunchReadShowsTodayWithTheNote() async throws {
+    let store = EntriesFailingStore()
+    try await AppEnvironment.demo(snapshot: trackedSnapshot, store: store).coordinator.service
+      .run(ImportRequest(trigger: .launch))
+    try await logItalian(store, daysBefore: 3)
+    store.setFailing(true)
+    let model = liveModel(live(.notRunning, store: store))
+    model.start()
+    await waitFor { isLoaded(model.state) && model.omniFocusState == .notRunning }
+    #expect(italianLast(model) == .quiet(days: 29))
+    #expect(model.loggedTimeUnreadable)
+    #expect(LiveNote.notes(model).contains(.loggedTimeUnreadable))
+  }
+
+  /// Q2: a failed read on a reload keeps what was shown; a good read clears the note.
+  @MainActor @Test func aFailedReloadKeepsTheLoggedTimeShown() async throws {
+    let store = EntriesFailingStore()
+    let model = liveModel(live(.background, store: store))
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    try await logItalian(store, daysBefore: 3)
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    #expect(italianLast(model) == .daysAgo(3))
+    store.setFailing(true)
+    model.refresh()
+    await waitFor { model.importOutcomes == 3 }
+    #expect(italianLast(model) == .daysAgo(3))
+    #expect(model.loggedTimeUnreadable)
+    store.setFailing(false)
+    model.refresh()
+    await waitFor { model.importOutcomes == 4 }
+    #expect(!model.loggedTimeUnreadable)
+  }
+}

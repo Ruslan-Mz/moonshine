@@ -142,9 +142,14 @@ struct TodayScreen: Equatable {
     let emoji: String?
     let name: String
     let days: Int
-    let lastTitle: String
-    let lastDate: Date
+    let last: Last
     let next: NextStep?
+
+    /// The card's `Last:`: a completed task, or a day with logged time (U-3).
+    enum Last: Hashable {
+      case task(title: String, date: Date)
+      case logged(LoggedDay)
+    }
   }
 
   struct NoActivity: Identifiable, Hashable {
@@ -369,12 +374,18 @@ struct TodayScreen: Equatable {
         NextStep(id: $0.id, title: $0.title, estimateMinutes: $0.estimateMinutes)
       }
       switch line.reason {
-      case .quiet(let days, let last):
-        guard let done = last.completedAt else { continue }
+      case .quiet(let days, let event):
+        let last: Quiet.Last
+        switch event {
+        case .completed(let task, _):
+          guard let done = task.completedAt else { continue }
+          last = .task(title: task.title, date: done)
+        case .logged(let logged): last = .logged(logged)
+        }
         quiet.append(
           Quiet(
             id: line.line.id, emoji: line.line.emoji, name: line.line.name, days: days,
-            lastTitle: last.title, lastDate: done, next: next))
+            last: last, next: next))
       case .noActivity(let since):
         noActivity.append(
           NoActivity(

@@ -55,13 +55,13 @@ Title (colour square + "Rhythm" + subtitle), big number (30 bold) + context ("th
 
 ## QuietLineCard
 
-Card (radius 10, `card` + `cardBorder`, padding 14): emoji + name, and on the right a moon symbol + `quiet for 29 days` (secondary). Below: "Last: Lesson 14 review, 2 September", a divider, "Suggested next step" (11 tertiary), the action (13), then `≈ 10 min est.` and the link "Open in OmniFocus".
+Card (radius 10, `card` + `cardBorder`, padding 14): emoji + name, and on the right a moon symbol + `quiet for 29 days` (secondary). Below: "Last: Lesson 14 review, 2 September" (or, when the last activity is logged time, "Last: 1 h 30 min on 20 November, workbook"; U-3, owner 2026-12-07), a divider, "Suggested next step" (11 tertiary), the action (13), then `≈ 10 min est.` and the link "Open in OmniFocus".
 
-Rule: active lines with no completion for ≥ 14 days. Never maintenance, never paused, never foundation. The suggested next step is the line's first available next action in source order (an available task that is not the parent of another available task; owner, 2026-10-24); a line with none shows `no next action` in its place. The link "Open in OmniFocus" opens the next step's task through the link opener (built in S4-5).
+Rule: active lines with no completion and no logged minute for ≥ 14 days (the logged minutes since U-3). Never maintenance, never paused, never foundation. The suggested next step is the line's first available next action in source order (an available task that is not the parent of another available task; owner, 2026-10-24); a line with none shows `no next action` in its place. The link "Open in OmniFocus" opens the next step's task through the link opener (built in S4-5).
 
 ## NoActivityCard
 
-Dashed border, no fill: emoji + name + `no completions since 6 July`, the first day of OmniFocus' completed-task window, or `no activity yet` while that day is not known (S4-4c-3, owner 2026-11-09); "First step: …", the same next-action rule as the QuietLineCard, with the same "Open in OmniFocus" link (S4-5, owner 2026-11-25), or `no next action`. An active line with no completions in the store, foundation lines included (owner, 2026-10-28).
+Dashed border, no fill: emoji + name + `no completions since 6 July`, the first day of OmniFocus' completed-task window, or `no activity yet` while that day is not known (S4-4c-3, owner 2026-11-09); "First step: …", the same next-action rule as the QuietLineCard, with the same "Open in OmniFocus" link (S4-5, owner 2026-11-25), or `no next action`. An active line with no completions and no logged minute in the store, foundation lines included (owner, 2026-10-28; the logged minutes since U-3, owner 2026-12-07).
 
 ## LineRemovalNotice
 

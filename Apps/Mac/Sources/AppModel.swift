@@ -390,6 +390,8 @@ final class AppModel {
   var omniFocusNote: SourceFeed.OmniFocusNote? { feed?.omniFocusNote }
   /// The last workbook step's outcome; nil before one, and in Demo (X4b).
   var workbookStatus: WorkbookStatus? { feed?.workbookStatus }
+  /// The last read of the store's time entries did not succeed (U-3).
+  var loggedTimeUnreadable: Bool { feed?.loggedTimeUnreadable ?? false }
   /// Nil when the source's environment could not be built.
   var mapping: MappingState? { feed?.environment?.mapping }
   var storeUnreadable: Bool { feed?.storeUnreadable ?? false }

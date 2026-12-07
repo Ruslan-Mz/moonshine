@@ -331,7 +331,8 @@ private struct CardView: View {
 }
 
 /// A line's emoji and name in the strip: rhythm and progress against the 4-week average, `—`
-/// for a series that does not apply, or `no completions since …` for a line without any.
+/// for a series that does not apply, or, for a line with no completion, its last activity in
+/// Lines' words (`3 days ago`, `no completions since …`; U-3).
 private struct StripCell: View {
   let cell: WeekScreen.Cell
   let screen: WeekScreen
@@ -341,10 +342,9 @@ private struct StripCell: View {
       Text(verbatim: [cell.emoji, cell.name].compactMap { $0 }.joined(separator: " "))
         .fontWeight(.semibold)
         .lineLimit(1)
-      if cell.hasNoCompletions {
+      if cell.showsLast {
         LastActivityText(
-          last: .noCompletions(since: screen.completedSince), today: screen.today,
-          timeZone: screen.timeZone)
+          last: cell.last, event: cell.lastEvent, today: screen.today, timeZone: screen.timeZone)
       } else {
         Series(
           color: Tokens.rhythm, applies: cell.hasRhythm, count: cell.thisWeek?.rhythm,

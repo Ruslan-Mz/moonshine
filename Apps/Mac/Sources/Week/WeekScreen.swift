@@ -55,9 +55,14 @@ struct WeekScreen: Equatable {
     let average: WeekAverage?
     let hasRhythm: Bool
     let hasProgress: Bool
+    /// The line's last activity as Lines words it, as of now (U-3).
+    let last: LastActivity
+    let lastEvent: ActivityEvent?
 
-    /// No completion in the store: the cell reads `no completions since …` (`copy.md`).
-    var hasNoCompletions: Bool { !hasRhythm && !hasProgress }
+    /// No completion in the store, so no series applies: the cell reads its last activity as
+    /// Lines does, `3 days ago` with logged time (owner, 2026-12-07, Q3), else `no completions
+    /// since …` (`copy.md`).
+    var showsLast: Bool { !hasRhythm && !hasProgress }
   }
 
   let week: Int
@@ -123,7 +128,7 @@ struct WeekScreen: Equatable {
       return Cell(
         id: id, emoji: line.emoji, name: line.name, thisWeek: header.thisWeek,
         average: header.previousAverage, hasRhythm: header.hasRhythm,
-        hasProgress: header.hasProgress)
+        hasProgress: header.hasProgress, last: header.last, lastEvent: header.lastEvent)
     }
     days = week.days.map { day in
       let isToday = day.day.contains(overview.now)

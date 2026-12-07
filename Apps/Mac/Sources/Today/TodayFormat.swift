@@ -26,6 +26,17 @@ enum TodayFormat {
     date.formatted(withYear(style(timeZone, locale).day().month(.wide), date, today, timeZone))
   }
 
+  /// `2 September` for a day label: a logged day or a paused line's last day (U-3). Written as
+  /// the label in no zone, so a day `timeZone` skipped still reads as its calendar day (owner,
+  /// 2026-12-07); its year when not `today`'s in `timeZone`.
+  static func lastDay(_ day: LocalDay, today: Date, timeZone: TimeZone, locale: Locale) -> String {
+    let parts = DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)
+    guard let noon = calendar(.gmt).date(from: parts) else { return day.description }
+    let style = style(.gmt, locale).day().month(.wide)
+    let sameYear = calendar(timeZone).component(.year, from: today) == day.year
+    return noon.formatted(sameYear ? style : style.year())
+  }
+
   /// `style` with the year added when `date`'s year is not `today`'s.
   private static func withYear(
     _ style: Date.FormatStyle, _ date: Date, _ today: Date, _ timeZone: TimeZone

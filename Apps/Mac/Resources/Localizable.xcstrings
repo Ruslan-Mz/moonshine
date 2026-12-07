@@ -49,6 +49,38 @@
         }
       }
     },
+    "%@ on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ on %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ on %@, workbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ on %2$@, workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, таблица часов"
+          }
+        }
+      }
+    },
     "%@ planned": {
       "localizations": {
         "en": {
@@ -2017,6 +2049,38 @@
         }
       }
     },
+    "Last: %@ on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last: %1$@ on %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последнее: %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Last: %@ on %@, workbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last: %1$@ on %2$@, workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последнее: %1$@ %2$@, таблица часов"
+          }
+        }
+      }
+    },
     "Last: %@, %@": {
       "localizations": {
         "en": {
@@ -2141,6 +2205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Живые данные не удалось открыть."
+          }
+        }
+      }
+    },
+    "Logged hours can't be read — quiet lines may be off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged hours can't be read — quiet lines may be off"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записанные часы не читаются — тихие линии могут быть неточны"
           }
         }
       }
@@ -3109,18 +3189,18 @@
         }
       }
     },
-    "Quiet: an active line with no completed task for %lld days or more. Foundation, maintenance and paused lines are never quiet.": {
+    "Quiet: an active line with no completed task and no logged time for %lld days or more. Foundation, maintenance and paused lines are never quiet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quiet: an active line with no completed task for %lld days or more. Foundation, maintenance and paused lines are never quiet."
+            "value": "Quiet: an active line with no completed task and no logged time for %lld days or more. Foundation, maintenance and paused lines are never quiet."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тихая линия — активная линия без выполненных задач %lld дней и дольше. Фундамент, линии на поддержании и на паузе тихими не бывают."
+            "value": "Тихая линия — активная линия без выполненных задач и без записанного времени %lld дней и дольше. Фундамент, линии на поддержании и на паузе тихими не бывают."
           }
         }
       }
@@ -5281,6 +5361,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "задача"
+          }
+        }
+      }
+    },
+    "task completed %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "task completed %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "задача выполнена %@"
           }
         }
       }
