@@ -10,8 +10,9 @@ extension AppEnvironment {
   /// `<base>/MoonShine/MoonShine.sqlite`. Nil in a test host, read from the process before
   /// anything is opened or started (CLAUDE.md rule 5), and when the folder, the store or the
   /// bridge script is missing. The meta tag groups come from `mapping.yaml` in the folder
-  /// (`LiveMapping`).
-  static func live(base: URL, vault: VaultFolder) -> AppEnvironment? {
+  /// (`LiveMapping`). The hours workbook is the file `workbook` names, with the mapping file
+  /// `excel-mapping.yaml` in the same folder (X4b).
+  static func live(base: URL, vault: VaultFolder, workbook: WorkbookFile) -> AppEnvironment? {
     guard !AppModel.isTestHost,
       let script = Bundle.main.url(forResource: "snapshot", withExtension: "js"),
       let folder = try? DataFolder.create(base: base),
@@ -24,9 +25,15 @@ extension AppEnvironment {
       tasks: OmniFocusBridge(script: script))
     return make(
       tasks: mapping.tasks, notes: BookmarkedVault(folder: vault), store: store,
-      importer: mapping.importer, vaultTimeZone: localTimeZone, mapping: mapping.state,
+      importer: mapping.importer, vaultTimeZone: localTimeZone,
+      workbook: liveWorkbook(workbook, folder: folder), mapping: mapping.state,
       clock: .system, source: MacChangeSignals(), omniFocusReading: RunningOmniFocus.now,
       close: { try? store.close() })
+  }
+
+  /// Live's hours workbook: the chosen file and the data folder's mapping file.
+  static func liveWorkbook(_ file: WorkbookFile, folder: URL) -> any TimeSource {
+    BookmarkedWorkbook(file: file, mappingFile: DataFolder.workbookMappingFile(in: folder))
   }
 }
 

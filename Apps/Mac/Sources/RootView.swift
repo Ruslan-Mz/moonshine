@@ -145,6 +145,8 @@ enum LiveNote: Hashable {
   /// then open: reopening a running app keeps the file it read).
   case mappingInvalid
   case vault(VaultReason)
+  /// After the vault's note: why the workbook's hours are not as the file has them (X4b).
+  case workbook(WorkbookReason)
 
   /// Why the vault was not read for the workspace shown, in the words of the Settings row.
   enum VaultReason: Hashable {
@@ -159,13 +161,13 @@ enum LiveNote: Hashable {
     if case .loaded(let overview) = model.state { workspace = overview.workspace }
     return notes(
       source: model.source, workspace: workspace, vault: VaultLine(model),
-      omniFocusNote: model.omniFocusNote, mapping: model.mapping)
+      omniFocusNote: model.omniFocusNote, mapping: model.mapping, workbook: WorkbookLine(model))
   }
 
   /// `workspace` is the one shown, nil while none is.
   static func notes(
     source: AppModel.Source, workspace: Workspace?, vault: VaultLine,
-    omniFocusNote: SourceFeed.OmniFocusNote?, mapping: MappingState?
+    omniFocusNote: SourceFeed.OmniFocusNote?, mapping: MappingState?, workbook: WorkbookLine
   ) -> [LiveNote] {
     guard source == .live else { return [] }
     var notes: [LiveNote] = []
@@ -175,6 +177,8 @@ enum LiveNote: Hashable {
     // Only while the vault was not read for the workspace shown (owner, 2026-11-10), in the
     // Settings row's words (owner, 2026-11-24).
     if VaultLine.vaultNotRead(workspace) { notes.append(.vault(VaultReason(vault))) }
+    // The Settings row's reason, shorter; never for a workbook not chosen or not read yet (X4b).
+    if case .reason(let reason) = workbook { notes.append(.workbook(reason)) }
     return notes
   }
 
@@ -199,6 +203,46 @@ extension LiveNote.VaultReason {
     case .unreadable: self = .unreadable
     case .tooLarge: self = .tooLarge
     case .notReadYet, .notReadInDemo, .folder: self = .notReadYet
+    }
+  }
+}
+
+/// The workbook's sentences (`design/copy.md` § Live source): the status bar's short reason, and
+/// the Settings row's, which adds the next step. None says "failed" (owner, 2026-12-05).
+enum WorkbookWords {
+  static func short(_ reason: WorkbookReason) -> Text {
+    switch reason {
+    case .fileMissing: Text("Workbook not found")
+    case .permissionDenied: Text("Workbook not allowed")
+    case .notDownloaded: Text("Workbook only in the cloud")
+    case .tooLarge: Text("Workbook too large to read")
+    case .unreadable: Text("Workbook can't be read")
+    case .mappingMissing: Text("Workbook mapping file not found")
+    case .mappingInvalid: Text("Workbook mapping file can't be read")
+    case .notStored: Text("Workbook hours not saved")
+    case .leftAlone: Text("Some workbook months kept as they were")
+    }
+  }
+
+  static func withNextStep(_ reason: WorkbookReason) -> Text {
+    switch reason {
+    case .fileMissing: Text("Workbook not found — choose it again")
+    case .permissionDenied:
+      Text(
+        "Workbook not allowed — allow MoonShine in System Settings → Privacy & Security → Files and Folders"
+      )
+    case .notDownloaded: Text("Workbook only in the cloud — download it in Finder")
+    case .mappingMissing:
+      Text("Workbook mapping file not found — add excel-mapping.yaml to the data folder")
+    case .mappingInvalid: Text("Workbook mapping file can't be read — fix excel-mapping.yaml")
+    // It holds when the refusal repeats too: a damaged stored entry (owner, PR #89 round 1).
+    case .notStored:
+      Text(
+        "Workbook hours not saved — ⌘R tries again; if it repeats, a stored entry may be damaged"
+      )
+    case .leftAlone:
+      Text("Some workbook months kept as they were — one of their stored entries can't be read")
+    case .tooLarge, .unreadable: short(reason)
     }
   }
 }
@@ -236,6 +280,7 @@ struct StatusBar: View {
         case .vault(.unreadable): Text("Vault can't be read")
         case .vault(.tooLarge): Text("Vault too large to read")
         case .vault(.notReadYet): Text("Vault not read yet")
+        case .workbook(let reason): WorkbookWords.short(reason)
         }
       }
       if model.isImporting {

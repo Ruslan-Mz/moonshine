@@ -8,8 +8,14 @@ import UniformTypeIdentifiers
 /// Deadlines groups, and the Calendars tab (S4-3d-2).
 struct SettingsView: View {
   @Bindable var model: AppModel
-  /// The vault picker: `Choose…`, and a switch to Live with no folder chosen (S4-4d).
-  @State private var choosingVault = false
+  /// What the one file picker chooses: the vault (`Choose…`, and a switch to Live with no folder
+  /// chosen; S4-4d) or the hours workbook (X4b). One picker, so neither row's hides the other's.
+  private enum Picking {
+    case vault, workbook
+  }
+
+  @State private var picking = Picking.vault
+  @State private var isPicking = false
   /// The deadline tag as typed, seeded with the stored tag, so a commit before it is edited
   /// changes nothing; committed on Return, focus loss, any window resigning key and closing,
   /// never per keystroke: a cleared field would revert to `deadline` while typing.
@@ -41,7 +47,7 @@ struct SettingsView: View {
             set: { new in
               model.select(new)
               // Switching to Live without a vault asks for one, not an error (settings.md).
-              if model.source == .live, model.vaultFolder.chosen == nil { choosingVault = true }
+              if model.source == .live, model.vaultFolder.chosen == nil { pick(.vault) }
             })
         ) {
           Text("Demo").tag(AppModel.Source.demo)
@@ -51,7 +57,7 @@ struct SettingsView: View {
         LabeledContent("Obsidian vault") {
           HStack(spacing: 8) {
             line(VaultLine(model))
-            Button("Choose…") { choosingVault = true }
+            Button("Choose…") { pick(.vault) }
               .disabled(model.source != .live)
           }
         }
@@ -78,6 +84,18 @@ struct SettingsView: View {
         LabeledContent("Tag groups") {
           line(TagGroupsLine(model))
         }
+        LabeledContent("Hours workbook") {
+          HStack(spacing: 8) {
+            line(WorkbookLine(model))
+            Button("Choose…") { pick(.workbook) }
+              .disabled(model.source != .live)
+          }
+        }
+        if model.workbookRefused {
+          Text("Couldn't keep this file — choose it again")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
         VStack(alignment: .leading, spacing: 2) {
           Text(
             "Demo shows bundled sample data — nothing is read from OmniFocus or your vault."
@@ -91,8 +109,15 @@ struct SettingsView: View {
     }
     .formStyle(.grouped)
     .frame(width: 580)
-    .fileImporter(isPresented: $choosingVault, allowedContentTypes: [.folder]) { result in
-      if case .success(let url) = result { model.chooseVault(url) }
+    .fileImporter(
+      isPresented: $isPicking,
+      allowedContentTypes: picking == .vault ? [.folder] : WorkbookFile.contentTypes
+    ) { result in
+      guard case .success(let url) = result else { return }
+      switch picking {
+      case .vault: model.chooseVault(url)
+      case .workbook: model.chooseWorkbook(url)
+      }
     }
     .onChange(of: tagFocused) { _, focused in
       if !focused { commitTag() }
@@ -147,6 +172,11 @@ struct SettingsView: View {
     if case .loaded(let overview) = model.state { overview.workspace } else { nil }
   }
 
+  private func pick(_ what: Picking) {
+    picking = what
+    isPicking = true
+  }
+
   /// The field shows the stored tag after it, so an empty one shows `deadline` again.
   private func commitTag() {
     tagDraft = model.commitDeadlineTag(tagDraft)
@@ -161,6 +191,18 @@ struct SettingsView: View {
       case .unreadable: Text("Can't be read — choose it again")
       case .tooLarge(let limit): Text("More than \(limit) notes — not read")
       case .folder(let name): Label(name, systemImage: "folder")
+      }
+    }
+  }
+
+  private func line(_ line: WorkbookLine) -> some View {
+    Group {
+      switch line {
+      case .notReadInDemo: Text("not read in Demo mode")
+      case .notChosen: Text("Not chosen")
+      case .notReadYet: Text("Not read yet")
+      case .file(let name): Label(name, systemImage: "tablecells")
+      case .reason(let reason): WorkbookWords.withNextStep(reason)
       }
     }
   }
@@ -251,6 +293,73 @@ enum VaultLine: Equatable {
       (workspace?.issues ?? []).compactMap { issue in
         if case .vaultWide(let problem) = issue { problem.kind } else { nil }
       })
+  }
+}
+
+/// Why the workbook's hours are not as the file has them (X4b): the status bar's short reason,
+/// and with its next step the Settings row's sentence (`design/copy.md` § Live source). Nil for
+/// a stored step with no month left alone, and for `notChosen`, which the status bar never says.
+enum WorkbookReason: Hashable {
+  case fileMissing, permissionDenied, notDownloaded, tooLarge, unreadable
+  case mappingMissing, mappingInvalid
+  case notStored
+  /// Stored, with months kept as they were: a stored entry of theirs does not read (X4a).
+  case leftAlone
+
+  init?(_ status: WorkbookStatus) {
+    switch status {
+    case .unavailable(.notChosen): return nil
+    case .unavailable(.mappingMissing): self = .mappingMissing
+    case .unavailable(.mappingInvalid): self = .mappingInvalid
+    case .unavailable(.workbook(.fileMissing)): self = .fileMissing
+    case .unavailable(.workbook(.permissionDenied)): self = .permissionDenied
+    case .unavailable(.workbook(.notDownloaded)): self = .notDownloaded
+    case .unavailable(.workbook(.fileTooLarge)): self = .tooLarge
+    case .unavailable(.workbook(.fileUnreadable)), .unavailable(.workbook(.workbookInvalid)):
+      self = .unreadable
+    case .notStored: self = .notStored
+    case .stored(let counts):
+      guard !counts.leftAlone.isEmpty else { return nil }
+      self = .leftAlone
+    }
+  }
+}
+
+/// The Hours workbook row of the Data group (X4b): the file's name only, never its path.
+enum WorkbookLine: Equatable {
+  case notReadInDemo
+  case notChosen
+  /// Chosen after the shown import started, or no workbook step has run since.
+  case notReadYet
+  case file(String)
+  case reason(WorkbookReason)
+
+  @MainActor init(_ model: AppModel) {
+    self.init(
+      source: model.source, chosen: model.workbookFile.chosen, status: model.workbookStatus,
+      lastImport: model.lastImport)
+  }
+
+  init(
+    source: AppModel.Source, chosen: StoredBookmark?, status: WorkbookStatus?,
+    lastImport: ImportRun?
+  ) {
+    guard source == .live else {
+      self = .notReadInDemo
+      return
+    }
+    guard let chosen else {
+      self = .notChosen
+      return
+    }
+    // The step runs inside a committed import: one that started before the choice read the
+    // file chosen before, or none.
+    let readSince = lastImport.map { $0.startedAt >= chosen.savedAt } ?? false
+    guard readSince, let status, status != .unavailable(.notChosen) else {
+      self = .notReadYet
+      return
+    }
+    self = WorkbookReason(status).map { .reason($0) } ?? .file(chosen.name)
   }
 }
 

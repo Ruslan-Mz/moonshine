@@ -56,24 +56,24 @@ struct AppEnvironment {
       tasks: SnapshotFileTaskProvider(url: snapshot), notes: DemoVault(),
       store: try store ?? SQLiteStore(timeZone: DemoVault.calendar.timeZone),
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone },
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil,
       mapping: .demo(groups: DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
       source: source)
   }
 
-  /// `importer`, `vaultTimeZone` and `mapping` have no default: every environment names its
-  /// meta tag groups and the zone its vault is first read in.
+  /// `importer`, `vaultTimeZone`, `workbook` and `mapping` have no default: every environment
+  /// names its meta tag groups, the zone its vault is first read in, and its hours workbook
+  /// (none in Demo; X4b).
   static func make(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store, importer: Importer,
-    vaultTimeZone: @escaping @Sendable () -> TimeZone,
+    vaultTimeZone: @escaping @Sendable () -> TimeZone, workbook: (any TimeSource)?,
     mapping: MappingState, clock: ImportClock, source: any ChangeSignalSource,
     omniFocusReading: (@Sendable () -> OmniFocusState)? = nil,
     close: (@Sendable () -> Void)? = nil
   ) -> AppEnvironment {
     let service = ImportService(
       tasks: tasks, notes: notes, store: store, importer: importer,
-      // The workbook comes to the app with X4b.
-      vaultTimeZone: vaultTimeZone, workbook: nil, clock: clock)
+      vaultTimeZone: vaultTimeZone, workbook: workbook, clock: clock)
     return AppEnvironment(
       store: store,
       coordinator: RefreshCoordinator(

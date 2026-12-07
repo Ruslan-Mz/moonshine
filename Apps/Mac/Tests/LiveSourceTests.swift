@@ -47,6 +47,15 @@ final class CountingSettings: AppSettings, @unchecked Sendable {
     vaultWrites.append(value)
   }
 
+  /// The workbook's bookmark (X4b).
+  private(set) var workbookWrites: [StoredBookmark] = []
+
+  var workbookBookmark: StoredBookmark? { workbookWrites.last }
+
+  func setWorkbookBookmark(_ value: StoredBookmark) {
+    workbookWrites.append(value)
+  }
+
   /// The deadline rule (S4-3c-2).
   var storedRule = DeadlineRule.allDueDates
   private(set) var ruleWrites: [DeadlineRule] = []
@@ -275,7 +284,8 @@ private func live(
   if let closes { close = { @Sendable in closes.count.withLock { $0 += 1 } } }
   return AppEnvironment.make(
     tasks: mapped.tasks, notes: notes, store: store, importer: mapped.importer,
-    vaultTimeZone: { DemoVault.calendar.timeZone }, mapping: mapped.state, clock: clock,
+    vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, mapping: mapped.state,
+    clock: clock,
     source: source ?? OneState(state: state), omniFocusReading: now, close: close)
 }
 
@@ -643,7 +653,10 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     let base = FileManager.default.temporaryDirectory.appending(path: "base-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: base, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: base) }
-    #expect(AppEnvironment.live(base: base, vault: VaultFolder(settings: NoSettings())) == nil)
+    #expect(
+      AppEnvironment.live(
+        base: base, vault: VaultFolder(settings: NoSettings()),
+        workbook: WorkbookFile(settings: NoSettings())) == nil)
     #expect(try FileManager.default.contentsOfDirectory(atPath: base.path).isEmpty)
   }
 

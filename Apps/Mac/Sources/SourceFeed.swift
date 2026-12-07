@@ -32,6 +32,9 @@ final class SourceFeed {
   private(set) var approvedLineRemovals: Set<LineKey> = []
   /// An import read the approval and kept it, its read of the budget note incomplete (S4-4d).
   private(set) var approvalKept = false
+  /// The import service's last workbook step (X4b), read after every committed import: the step
+  /// runs only after a commit.
+  private(set) var workbookStatus: WorkbookStatus?
   /// Nil when it could not be built: Today is then unavailable.
   let environment: AppEnvironment?
   private var starting: Task<Void, Never>?
@@ -194,6 +197,9 @@ final class SourceFeed {
       isImporting = true
     case .committed:
       lastFailure = nil
+      // Before `reload()` moves `lastImport`: until then a newly chosen file reads "not read
+      // yet", never the previous file's reason (PR #89 round 1).
+      workbookStatus = await environment?.coordinator.service.workbookStatus
       await reload()
       await readApproval()
       isImporting = false
