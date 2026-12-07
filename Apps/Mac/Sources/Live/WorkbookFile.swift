@@ -47,7 +47,10 @@ final class WorkbookFile {
 
   /// The file for one import, resolved off the main actor. A stale bookmark is made again and
   /// saved only if the stored one is still the one resolved (compare-and-set, on the main actor),
-  /// keeping the time it was chosen, as `VaultFolder.resolve` does.
+  /// keeping the time it was chosen, as `VaultFolder.resolve` does. A stale bookmark that cannot
+  /// be made again still names the file it resolved to: that file is read, and the stored
+  /// bookmark is kept (PR #89 round 1; a save that renames a new copy over the file makes it
+  /// stale).
   @concurrent nonisolated func resolve() async -> Resolved {
     guard let stored = await storedBookmark() else { return .notChosen }
     guard let resolved = try? bookmarks.resolve(stored.data) else { return .unreadable }
@@ -55,7 +58,7 @@ final class WorkbookFile {
     let url = resolved.url
     let scoped = url.startAccessingSecurityScopedResource()
     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-    guard let data = try? bookmarks.make(url) else { return .unreadable }
+    guard let data = try? bookmarks.make(url) else { return .file(url) }
     await replace(
       stored, with: StoredBookmark(data: data, name: url.lastPathComponent, savedAt: stored.savedAt)
     )
@@ -76,7 +79,8 @@ final class WorkbookFile {
 
 /// The import's workbook (X4b): the chosen file, read through its bookmark, with the mapping
 /// file of the data folder (`ExcelTimeSource`). It never throws: a bookmark that does not
-/// resolve reads as a file not found, and everything stored from the workbook stays (X4a).
+/// resolve reads as a file not found, after the mapping file as the port's order says, and
+/// everything stored from the workbook stays (X4a).
 struct BookmarkedWorkbook: TimeSource {
   let file: WorkbookFile
   let mappingFile: URL
@@ -91,7 +95,11 @@ struct BookmarkedWorkbook: TimeSource {
   func read() async -> WorkbookInput {
     switch await file.resolve() {
     case .notChosen: .unavailable(.notChosen)
-    case .unreadable: .unavailable(.workbook(.fileMissing))
+    case .unreadable:
+      switch WorkbookMappingFile.forImport(file: mappingFile) {
+      case .failure(let kind): .unavailable(kind)
+      case .success: .unavailable(.workbook(.fileMissing))
+      }
     case .file(let url): await scoped(url) { await $0.read() }
     }
   }

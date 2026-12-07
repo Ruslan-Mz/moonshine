@@ -197,9 +197,11 @@ final class SourceFeed {
       isImporting = true
     case .committed:
       lastFailure = nil
+      // Before `reload()` moves `lastImport`: until then a newly chosen file reads "not read
+      // yet", never the previous file's reason (PR #89 round 1).
+      workbookStatus = await environment?.coordinator.service.workbookStatus
       await reload()
       await readApproval()
-      workbookStatus = await environment?.coordinator.service.workbookStatus
       isImporting = false
       importOutcomes += 1
     case .notCommitted(let failure):

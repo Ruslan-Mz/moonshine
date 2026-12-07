@@ -13,11 +13,12 @@ The second half of X4 (plan revision 2, § 4; split under the owner's rule of 20
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 311 | 334   | 23      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 311 | 334   | 23      |
+| round-1 | 321 | 344   | 23      |
 
-First head, against `main`: 311 net, 1.17 × the estimate, under the ~364 planned.
+First head, against `main`: 311 net, 1.17 × the estimate, under the ~364 planned. The `round-1` head, with round 1's author fixes, is 321 net, 1.21 × the estimate: `WorkbookFile.swift` +12 −4 (a stale bookmark that cannot be made again still reads the file; a bookmark that does not resolve reads the mapping file first), `SourceFeed.swift` +3 −1 (the step's status is read before `reload()` moves `lastImport`).
 
 - `Live/WorkbookFile.swift` +108, new: the bookmark (`WorkbookFile`, as `VaultFolder` keeps the vault's) and the source (`BookmarkedWorkbook`: the bookmark resolved for each `stamps()` and `read()`, its scope started, then `ExcelTimeSource` with the data folder's `excel-mapping.yaml`; a bookmark that does not resolve reads as the file not found);
 - `Settings/SettingsView.swift` +115 −6: the Hours workbook row, one file picker for both rows, `WorkbookLine` and `WorkbookReason`;
@@ -30,6 +31,40 @@ First head, against `main`: 311 net, 1.17 × the estimate, under the ~364 planne
   - tests: +268 in `WorkbookFileTests` (new), +34 −4 in `LiveSourceTests` and `StatusBarTests`;
   - the String Catalog: 18 keys, EN and RU, +288 lines;
   - the docs: `design/screens/settings.md`, `design/copy.md` and the spec.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 3      | 12  | 1     |
+
+Round 1 (PR #89, head `7870408`): 15 distinct findings after merging 20. All 7 Mediums went to the verifiers and all 7 were confirmed; 4 were lowered to Low. The 8 Lows were not verified.
+
+- **Medium, author, all three about tests:**
+  - a choice in Live did not provably import;
+  - the stale refresh's compare-and-set had no test;
+  - the stale step's test could not fail.
+
+  All three fixed: four tests added, one rewritten.
+
+- **Low, author:** eight fixed:
+  - the mapping file first;
+  - a stale bookmark that cannot be made again still reads;
+  - the status read before `reload()`;
+  - the phase-1 lines;
+  - the platform claim marked "not seen live yet";
+  - the drafted sentences marked;
+  - the parent X4 ticked;
+  - the main-actor test.
+
+  Three deferred, with reasons in the answer:
+  - `live` itself cannot be built in a test host;
+  - `WorkbookWords` returns `Text`;
+  - the two resolves heal on the next import.
+
+- **Low, owner:** `notStored`'s "— press ⌘R to try again" repeats when a damaged stored row's key collides. It waits for the owner.
+
+No High, so no round 2 is needed for the fixes; the owner's decision on `notStored` and on the drafted sentences may still change words.
 
 ## Method log
 

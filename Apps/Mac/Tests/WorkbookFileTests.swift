@@ -2,6 +2,7 @@ import Foundation
 import MoonShineCore
 import MoonShineFixtures
 import OmniFocusAdapter
+import Synchronization
 import Testing
 import UniformTypeIdentifiers
 
@@ -11,6 +12,10 @@ import UniformTypeIdentifiers
 private let trackedSnapshot = URL(fileURLWithPath: #filePath)
   .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
   .deletingLastPathComponent().appendingPathComponent("fixtures/omnifocus.snapshot.json")
+
+/// The invented workbook mapping file (X3), tracked in the checkout.
+private let trackedMapping = trackedSnapshot.deletingLastPathComponent()
+  .appendingPathComponent("workbook/mapping.yaml")
 
 /// A workbook that reads as one fixed input; its stamps are never taken, so every step reads.
 private struct FixedWorkbook: TimeSource {
@@ -27,7 +32,8 @@ private struct FixedWorkbook: TimeSource {
   final class Folders {
     private var made: [URL] = []
 
-    /// A folder holding `Hours.xlsx` (invented bytes) and, when asked, `excel-mapping.yaml`.
+    /// A folder holding `Hours.xlsx` (invented bytes) and, when asked, `excel-mapping.yaml`, a
+    /// copy of the tracked invented mapping.
     func make(mapping: Bool = false) throws -> (folder: URL, file: URL) {
       let root = FileManager.default.temporaryDirectory
         .appending(path: "workbook-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -36,7 +42,8 @@ private struct FixedWorkbook: TimeSource {
       let file = root.appending(path: "Hours.xlsx")
       try Data("not a workbook".utf8).write(to: file)
       if mapping {
-        try Data("invented: true\n".utf8).write(to: root.appending(path: "excel-mapping.yaml"))
+        try FileManager.default.copyItem(
+          at: trackedMapping, to: root.appending(path: "excel-mapping.yaml"))
       }
       return (root, file)
     }
@@ -80,17 +87,114 @@ private struct FixedWorkbook: TimeSource {
   @Test func theBookmarkResolves() async throws {
     let settings = CountingSettings("live")
     let fake = VaultFolderTests.FakeBookmarks()
-    let file = WorkbookFile(settings: settings, bookmarks: fake.bookmarks, now: { Self.chosenAt })
+    // The clock moves on after the choice, so a remade bookmark that took the time now fails.
+    let times = Times(Self.chosenAt)
+    let file = WorkbookFile(settings: settings, bookmarks: fake.bookmarks, now: times.next)
     #expect(await file.resolve() == .notChosen)
     let chosen = try folders.make().file
     try file.choose(chosen)
-    #expect(await file.resolve() == .file(URL(filePath: chosen.path(percentEncoded: false))))
+    let resolved = URL(filePath: chosen.path(percentEncoded: false))
+    #expect(await file.resolve() == .file(resolved))
     fake.stale = true
-    _ = await file.resolve()
+    #expect(await file.resolve() == .file(resolved))
     #expect(settings.workbookWrites.count == 2)
     #expect(settings.workbookWrites.last?.savedAt == Self.chosenAt)
     fake.fails = true
     #expect(await file.resolve() == .unreadable)
+  }
+
+  /// A stale bookmark that cannot be made again still reads the file, and keeps the stored one.
+  @Test func aStaleBookmarkThatCannotBeMadeAgainStillReadsTheFile() async throws {
+    let settings = CountingSettings("live")
+    let fake = VaultFolderTests.FakeBookmarks()
+    let file = WorkbookFile(settings: settings, bookmarks: fake.bookmarks)
+    let chosen = try folders.make().file
+    try file.choose(chosen)
+    fake.stale = true
+    fake.makeFails = true
+    #expect(await file.resolve() == .file(URL(filePath: chosen.path(percentEncoded: false))))
+    #expect(settings.workbookWrites.count == 1)
+  }
+
+  /// Compare-and-set: a choice that lands while a stale bookmark is made again wins.
+  @Test func aRefreshNeverOverwritesANewerChoice() async throws {
+    let settings = CountingSettings("live")
+    let fake = VaultFolderTests.FakeBookmarks()
+    let file = WorkbookFile(settings: settings, bookmarks: fake.bookmarks)
+    try file.choose(folders.make().file)
+    let newer = try folders.make().file
+    fake.stale = true
+    fake.duringMake = { try? file.choose(newer) }
+    _ = await file.resolve()
+    #expect(settings.workbookWrites.count == 2)
+    #expect(settings.workbookWrites.last?.data == Data(newer.path(percentEncoded: false).utf8))
+    #expect(file.chosen?.data == Data(newer.path(percentEncoded: false).utf8))
+  }
+
+  /// Resolving runs off the main actor, so a slow file never blocks the window, as the vault's.
+  @Test func resolvingNeverBlocksTheMainActor() async throws {
+    let fake = VaultFolderTests.FakeBookmarks()
+    let file = WorkbookFile(settings: CountingSettings("live"), bookmarks: fake.bookmarks)
+    try file.choose(folders.make().file)
+    let mainRan = DispatchSemaphore(value: 0)
+    let mainWasFree = Mutex(false)
+    fake.whileResolving = {
+      let ran = mainRan.wait(timeout: .now() + .seconds(5)) == .success
+      mainWasFree.withLock { $0 = ran }
+    }
+    Task { @MainActor in mainRan.signal() }
+    _ = await file.resolve()
+    #expect(mainWasFree.withLock { $0 })
+  }
+
+  /// Choosing a file in Live imports at once, as ⌘R; in Demo it imports nothing.
+  @Test func choosingAFileInLiveImportsAtOnceAndInDemoDoesNot() async throws {
+    let chosen = try folders.make().file
+    let settings = CountingSettings("live")
+    let live = AppModel(
+      isTestHost: false, settings: settings,
+      workbookFile: WorkbookFile(
+        settings: settings, bookmarks: VaultFolderTests.FakeBookmarks().bookmarks)
+    ) { $0 == .live ? Self.environment(nil) : nil }
+    await live.load()
+    let before = live.importOutcomes
+    live.chooseWorkbook(chosen)
+    await waitUntil { live.importOutcomes == before + 1 }
+    #expect(live.importOutcomes == before + 1)
+
+    let demo = AppModel(
+      isTestHost: true, settings: NoSettings(),
+      workbookFile: WorkbookFile(
+        settings: CountingSettings(nil), bookmarks: VaultFolderTests.FakeBookmarks().bookmarks)
+    ) { $0 == .demo ? try? AppEnvironment.demo(snapshot: trackedSnapshot) : nil }
+    await demo.load()
+    let demoBefore = demo.importOutcomes
+    demo.chooseWorkbook(chosen)
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(demo.importOutcomes == demoBefore)
+  }
+
+  /// One time per call: the first, then each a minute later.
+  final class Times: @unchecked Sendable {
+    private var current: Date
+
+    init(_ first: Date) { current = first }
+
+    func next() -> Date {
+      defer { current = current.addingTimeInterval(60) }
+      return current
+    }
+  }
+
+  /// A Live-like environment over the tracked snapshot and Demo's vault.
+  static func environment(_ workbook: (any TimeSource)?) -> AppEnvironment {
+    AppEnvironment.make(
+      tasks: SnapshotFileTaskProvider(url: trackedSnapshot), notes: DemoVault(),
+      store: InMemoryStore(timeZone: DemoVault.calendar.timeZone),
+      importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: workbook,
+      mapping: .groups(DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
+      source: DemoSignals())
   }
 
   /// The real security-scoped bookmark of a temporary file, made and resolved in the test host.
@@ -119,7 +223,8 @@ private struct FixedWorkbook: TimeSource {
     #expect(await source.stamps() == WorkbookStamps(workbook: nil, mapping: nil))
   }
 
-  @Test func aBookmarkThatDoesNotResolveIsAFileNotFound() async throws {
+  /// After the mapping file, as the port's order says (PR #89 round 1).
+  @Test func aBookmarkThatDoesNotResolveIsAFileNotFoundAfterTheMappingFile() async throws {
     let fake = VaultFolderTests.FakeBookmarks()
     let file = WorkbookFile(settings: CountingSettings("live"), bookmarks: fake.bookmarks)
     let made = try folders.make(mapping: true)
@@ -128,6 +233,10 @@ private struct FixedWorkbook: TimeSource {
     let source = BookmarkedWorkbook(
       file: file, mappingFile: made.folder.appending(path: "excel-mapping.yaml"))
     #expect(await source.read() == .unavailable(.workbook(.fileMissing)))
+    let bare = try folders.make()
+    let noMapping = BookmarkedWorkbook(
+      file: file, mappingFile: bare.folder.appending(path: "excel-mapping.yaml"))
+    #expect(await noMapping.read() == .unavailable(.mappingMissing))
   }
 
   /// The chosen file is read with the data folder's mapping file: absent here, so nothing opens
@@ -172,14 +281,7 @@ private struct FixedWorkbook: TimeSource {
       settings: settings, bookmarks: VaultFolderTests.FakeBookmarks().bookmarks,
       now: { .distantPast })
     try? file.choose(URL(filePath: "/invented/Hours.xlsx"))
-    let environment = AppEnvironment.make(
-      tasks: SnapshotFileTaskProvider(url: trackedSnapshot), notes: DemoVault(),
-      store: InMemoryStore(timeZone: DemoVault.calendar.timeZone),
-      importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone },
-      workbook: FixedWorkbook(input: .unavailable(.mappingMissing)),
-      mapping: .groups(DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
-      source: DemoSignals())
+    let environment = Self.environment(FixedWorkbook(input: .unavailable(.mappingMissing)))
     let model = AppModel(isTestHost: false, settings: settings, workbookFile: file) {
       $0 == .live ? environment : nil
     }
