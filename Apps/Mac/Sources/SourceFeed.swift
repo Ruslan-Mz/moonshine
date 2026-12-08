@@ -77,7 +77,8 @@ final class SourceFeed {
   private var loggedReads = 0
 
   /// The store's entries for the days `LoggedTime.readDays` names (U-3). A failed read keeps
-  /// what is shown and sets `loggedTimeUnreadable`; a read clears it.
+  /// what is shown and sets `loggedTimeUnreadable`; a read that returns unreadable rows sets it
+  /// too and counts the readable ones (owner, PR #90 round 1); a clean read clears it.
   private func readLogged(_ store: any Store, _ workspace: Workspace) async -> LoggedTime {
     loggedReads += 1
     guard let days = LoggedTime.readDays(workspace: workspace, now: clock.wall()) else {
@@ -85,7 +86,7 @@ final class SourceFeed {
     }
     do {
       let rows = try await store.timeEntries(in: days)
-      loggedTimeUnreadable = false
+      loggedTimeUnreadable = !rows.problems.isEmpty
       return LoggedTime(entries: rows.rows.map(\.value))
     } catch {
       loggedTimeUnreadable = true
