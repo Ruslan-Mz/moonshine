@@ -482,7 +482,11 @@ private struct NotLoaded: Error {}
     // `quiet for 29 days · Last: 2 September` (owner, 2026-10-24).
     let last = try #require(
       DemoVault.calendar.date(from: DateComponents(year: 2026, month: 9, day: 2, hour: 19)))
-    #expect(italian.lastDate == last)
+    guard case .task(_, let lastDate) = italian.last else {
+      Issue.record("Italian's last is not a task")
+      return
+    }
+    #expect(lastDate == last)
     let calendar = overview.calendar
     #expect(
       italian.days
@@ -510,12 +514,12 @@ private struct NotLoaded: Error {}
     #expect(screen.touched.map(\.tasks) == touched.map(\.counts.progress))
     // The card carries Core's last task and next step; the paused-line rule is pinned in Core.
     let core = try #require(overview.today().quietLines.first { $0.line.id == italian.id })
-    guard case .quiet(_, let lastTask) = core.reason else {
-      Issue.record("Italian is not quiet in Core")
+    guard case .quiet(_, .completed(let lastTask, _)) = core.reason else {
+      Issue.record("Italian is not quiet from a completion in Core")
       return
     }
     let next = try #require(core.nextStep)
-    #expect(italian.lastTitle == lastTask.title)
+    #expect(italian.last == .task(title: lastTask.title, date: last))
     #expect(italian.next?.title == next.title)
     #expect(italian.next?.estimateMinutes == next.estimateMinutes)
     // "Open in OmniFocus" opens that task (S4-5).

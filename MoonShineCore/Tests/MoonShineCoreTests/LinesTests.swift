@@ -162,7 +162,9 @@ import Testing
     world.line("chess", state: .paused)
     world.workspace.completedSince = W.date(2026, 7, 6, 0)
     world.task("Strokes", line: .line(calligraphy.id), completed: W.date(2026, 7, 14))
-    #expect(try activity("calligraphy", world).last == .paused(last: W.date(2026, 7, 14)))
+    #expect(
+      try activity("calligraphy", world).last
+        == .paused(last: LocalDay(year: 2026, month: 7, day: 14)))
     #expect(try activity("chess", world).last == .paused(last: nil))
   }
 

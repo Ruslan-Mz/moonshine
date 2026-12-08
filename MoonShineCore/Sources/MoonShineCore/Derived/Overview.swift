@@ -22,12 +22,27 @@ public struct LineGroup: Hashable, Sendable {
   public let items: [TodayItem]
 }
 
-/// An active line without recent completions: a fact with a next step, never a warning.
+/// A line's last activity (U-3, owner 2026-12-07): its last completion or its last day with
+/// logged minutes, the later of the two; on the same day, the completion.
+public enum ActivityEvent: Hashable, Sendable {
+  /// A completed task, with its completion's day in the workspace's zone.
+  case completed(TaskItem, on: LocalDay)
+  case logged(LoggedDay)
+
+  public var day: LocalDay {
+    switch self {
+    case .completed(_, let day): day
+    case .logged(let logged): logged.day
+    }
+  }
+}
+
+/// An active line without recent activity: a fact with a next step, never a warning.
 /// Foundation lines are never quiet.
 public struct QuietLine: Hashable, Sendable {
   public enum Reason: Hashable, Sendable {
-    /// Calendar days since the line's last completion, and that completed task.
-    case quiet(days: Int, last: TaskItem)
+    /// Calendar days since the line's last activity, and that activity.
+    case quiet(days: Int, last: ActivityEvent)
     /// No completed task in the store since `since`, the start of the task provider's
     /// window; nil when the window start is not known (owner, 2026-10-27; S4-4c-3).
     case noActivity(since: Date?)
@@ -224,6 +239,10 @@ public struct LineWeekHeader: Hashable, Sendable {
   /// The store holds a completed one-off task of the line: progress applies. Neither: the
   /// line has no completion in the store.
   public let hasProgress: Bool
+  /// The line's last activity as of now, whatever the week, in Lines' words: the strip shows it
+  /// when neither series applies (owner, 2026-12-07, U-3).
+  public let last: LastActivity
+  public let lastEvent: ActivityEvent?
 }
 
 public struct WeekOverview: Hashable, Sendable {
@@ -237,24 +256,27 @@ public struct WeekOverview: Hashable, Sendable {
 
 // MARK: - Lines
 
-/// A line's last completion as Lines shows it; the same rule as Today's quiet lines.
+/// A line's last activity (`ActivityEvent`) as Lines shows it; the same rule as Today's quiet
+/// lines.
 public enum LastActivity: Hashable, Sendable {
   case today
   case yesterday
   /// Two days or more, and not quiet: maintenance and foundation lines are never quiet.
   case daysAgo(Int)
   case quiet(days: Int)
-  /// No completed task in the store since `since`, the start of the task provider's window;
-  /// nil when the window start is not known.
+  /// No completed task and no logged minute in the store; `since` is the start of the task
+  /// provider's window, nil when not known.
   case noCompletions(since: Date?)
-  /// Paused on purpose; its last completion, nil when the store has none (owner, 2026-10-30).
-  case paused(last: Date?)
+  /// Paused on purpose; the day of its last activity, nil when there is none (owner, 2026-10-30).
+  case paused(last: LocalDay?)
 }
 
 public struct LineActivity: Hashable, Sendable {
   /// 8 weeks, oldest first; the last one is the current, partial week.
   public let sparkline: [WeekPoint]
   public let last: LastActivity
+  /// What `last` counts from; nil without one. Life ops' is its last completion only.
+  public let lastEvent: ActivityEvent?
   public let nextActions: Int
   /// Sum of the positive estimates of the tasks placed in the current week: an estimate
   /// (`Overview.estimatedThisWeek`).
@@ -361,8 +383,9 @@ public struct LineCompletion: Hashable, Sendable {
 
 public struct LineDetail: Hashable, Sendable {
   public let line: Line
-  /// The same value Lines shows.
+  /// The same values Lines shows.
   public let last: LastActivity
+  public let lastEvent: ActivityEvent?
   public let target: TraceTarget?
   /// The target artifact's note, or the parent note itself; nil without a target.
   public let targetNote: NoteRef?
@@ -392,8 +415,12 @@ public struct Overview: Sendable {
   /// import at least every 12 weeks, so the kept completions have no gap from the earliest on.
   /// Nil when neither is known.
   public let knownSince: Date?
+  /// The store's logged minutes per line (U-3); a rebuild from what is shown passes it back.
+  public let logged: LoggedTime
   /// Nil when every due date is a deadline.
   private let deadlines: Set<TaskItemID>?
+  /// `now`'s day in the workspace's zone; nil outside year 1…9999.
+  private let today: LocalDay?
 
   public static let quietAfterDays = 14
   public static let anchorsShown = 5
@@ -402,8 +429,12 @@ public struct Overview: Sendable {
   public static let anchorTag = "anchor"
   public static let sparklineWeeks = 8
 
-  /// The app passes its rule; the default is the spec's, all due dates.
-  public init(workspace: Workspace, now: Date, deadlineRule: DeadlineRule = .allDueDates) {
+  /// The app passes its rule and its logged time through one builder that has no default for
+  /// either (`SourceFeed.overview`); the defaults here are the spec's rule and no logged time.
+  public init(
+    workspace: Workspace, now: Date, deadlineRule: DeadlineRule = .allDueDates,
+    logged: LoggedTime = .none
+  ) {
     self.workspace = workspace
     self.now = now
     self.calendar = .iso8601(in: workspace.timeZone)
@@ -411,9 +442,16 @@ public struct Overview: Sendable {
     self.tracer = Tracer(workspace: workspace, now: now)
     self.deadlineRule = deadlineRule
     self.deadlines = deadlineRule.deadlineTasks(in: workspace)
+    self.knownSince = Self.knownSince(workspace)
+    self.logged = logged
+    self.today = LocalDay(containing: now, timeZone: workspace.timeZone)
+  }
+
+  /// The earlier of the provider's window start and the earliest completion the store keeps.
+  static func knownSince(_ workspace: Workspace) -> Date? {
     let earliest = workspace.tasks.lazy.filter { $0.status == .completed }.compactMap(\.completedAt)
       .min()
-    self.knownSince = [workspace.completedSince, earliest].compactMap { $0 }.min()
+    return [workspace.completedSince, earliest].compactMap { $0 }.min()
   }
 
   /// Whether a task's due date counts as a deadline under the rule; urgency and the due badge
@@ -558,7 +596,7 @@ public struct Overview: Sendable {
     return artifacts.isEmpty ? nil : QuarterFocus(note: note, artifacts: artifacts)
   }
 
-  /// Active lines with no completion for `quietAfterDays`, foundation lines never (owner,
+  /// Active lines with no activity for `quietAfterDays`, foundation lines never (owner,
   /// 2026-10-24), or with none at all, foundation lines included (owner, 2026-10-28).
   private func quietLines(_ day: Horizon) -> [QuietLine] {
     let lastDone = lastCompletions
@@ -566,18 +604,39 @@ public struct Overview: Sendable {
       nextActions.map { ($0.line, $0) }, uniquingKeysWith: { first, _ in first })
     return workspace.lines.filter { $0.state == .active }.compactMap { line in
       let next = firstNext[.line(line.id)]
-      guard let last = lastDone[.line(line.id)], let done = last.completedAt else {
+      guard let last = latest(.line(line.id), completed: lastDone[.line(line.id)], day: day) else {
         return QuietLine(
           line: line, reason: .noActivity(since: workspace.completedSince), nextStep: next)
       }
-      let days = calendarDays(from: done, to: day)
-      guard isQuiet(line, days: days) else { return nil }
-      return QuietLine(line: line, reason: .quiet(days: days, last: last), nextStep: next)
+      guard isQuiet(line, days: last.days) else { return nil }
+      return QuietLine(
+        line: line, reason: .quiet(days: last.days, last: last.event), nextStep: next)
     }
   }
 
-  /// Each line's latest completion; the first in source order on a tie. Today and Lines both
-  /// read it, so the two cannot disagree.
+  /// A line's last activity and the calendar days since it (U-3): the later of its last
+  /// completion and its last logged day on or before today; on the same day, the completion.
+  /// Life ops reads its completions only. A completion outside year 1…9999 has no day and counts
+  /// for nothing.
+  private func latest(_ line: LineAssignment, completed task: TaskItem?, day: Horizon) -> (
+    event: ActivityEvent, days: Int
+  )? {
+    var completion: (event: ActivityEvent, days: Int)?
+    if let task, let done = task.completedAt,
+      let doneDay = LocalDay(containing: done, timeZone: workspace.timeZone)
+    {
+      completion = (.completed(task, on: doneDay), calendarDays(from: done, to: day))
+    }
+    guard case .line(let id) = line, let today,
+      let loggedDay = logged.last(id, onOrBefore: today)
+    else { return completion }
+    if let completion, loggedDay.day <= completion.event.day { return completion }
+    // On the labels: a day the zone skipped still counts as its calendar day (owner, 2026-12-07).
+    return (.logged(loggedDay), loggedDay.day.days(to: today))
+  }
+
+  /// Each line's latest completion; the first in source order on a tie. Today, Lines, Line
+  /// detail and Week read it through `latest`, so they cannot disagree.
   private var lastCompletions: [LineAssignment: TaskItem] {
     var lastDone: [LineAssignment: TaskItem] = [:]
     for task in workspace.tasks where task.status == .completed {
@@ -675,6 +734,10 @@ public struct Overview: Sendable {
     let knownFrom = knownSince.flatMap {
       ISOWeek(containing: $0, calendar: calendar).horizon(calendar: calendar)?.start
     }
+    let lastDone = lastCompletions
+    let today = day(containing: now)
+    let lines = Dictionary(
+      workspace.lines.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     return WeekOverview(
       week: week,
       days: days.indices.map { index in
@@ -684,10 +747,14 @@ public struct Overview: Sendable {
       },
       noPlan: noPlan,
       header: lineOrder.map { line in
-        LineWeekHeader(
+        var vaultLine: Line?
+        if case .line(let id) = line { vaultLine = lines[id] }
+        let last = lastActivity(line, vaultLine, completed: lastDone[line], day: today)
+        return LineWeekHeader(
           line: line, thisWeek: isFuture ? nil : stats.counts(line, in: week),
           previousAverage: stats.average(line, before: averageBefore, knownFrom: knownFrom),
-          hasRhythm: rhythmLines.contains(line), hasProgress: progressLines.contains(line))
+          hasRhythm: rhythmLines.contains(line), hasProgress: progressLines.contains(line),
+          last: last.last, lastEvent: last.event)
       })
   }
 
@@ -699,10 +766,11 @@ public struct Overview: Sendable {
     let estimates = estimatedThisWeek()
     let day = day(containing: now)
     func activity(_ assignment: LineAssignment, _ line: Line?) -> LineActivity {
-      LineActivity(
+      let last = lastActivity(assignment, line, completed: lastDone[assignment], day: day)
+      return LineActivity(
         sparkline: stats.series(
           assignment, endingAt: stats.currentWeek, count: Self.sparklineWeeks),
-        last: lastActivity(line, completed: lastDone[assignment]?.completedAt, day: day),
+        last: last.last, lastEvent: last.event,
         nextActions: nextActions[assignment]?.count ?? 0,
         estimatedThisWeekMinutes: estimates[assignment] ?? 0)
     }
@@ -726,16 +794,19 @@ public struct Overview: Sendable {
       lifeOps: activity(.lifeOps, nil))
   }
 
-  /// `nil` for Life ops, which is never quiet and never paused.
-  private func lastActivity(_ line: Line?, completed: Date?, day: Horizon) -> LastActivity {
-    if line?.state == .paused { return .paused(last: completed) }
-    guard let completed else { return .noCompletions(since: workspace.completedSince) }
-    let days = calendarDays(from: completed, to: day)
+  /// `line` is nil for Life ops, which is never quiet and never paused.
+  private func lastActivity(
+    _ assignment: LineAssignment, _ line: Line?, completed: TaskItem?, day: Horizon
+  ) -> (last: LastActivity, event: ActivityEvent?) {
+    let latest = latest(assignment, completed: completed, day: day)
+    if line?.state == .paused { return (.paused(last: latest?.event.day), latest?.event) }
+    guard let latest else { return (.noCompletions(since: workspace.completedSince), nil) }
+    let days = latest.days
     // A completion after today's start (a clock set back) reads today, never a negative count.
-    if days <= 0 { return .today }
-    if days == 1 { return .yesterday }
-    if let line, isQuiet(line, days: days) { return .quiet(days: days) }
-    return .daysAgo(days)
+    if days <= 0 { return (.today, latest.event) }
+    if days == 1 { return (.yesterday, latest.event) }
+    if let line, isQuiet(line, days: days) { return (.quiet(days: days), latest.event) }
+    return (.daysAgo(days), latest.event)
   }
 
   /// Estimated this week (owner, 2026-11-12; `docs/specs/phase-1-see.md` → S4-2): the positive
@@ -805,9 +876,10 @@ public struct Overview: Sendable {
     case nil: targetNote = nil
     }
 
-    let last = lastActivity(line, completed: lastCompletions[assignment]?.completedAt, day: day)
+    let last = lastActivity(assignment, line, completed: lastCompletions[assignment], day: day)
     return LineDetail(
-      line: line, last: last, target: target, targetNote: targetNote, projects: projects,
+      line: line, last: last.last, lastEvent: last.event, target: target, targetNote: targetNote,
+      projects: projects,
       nextActions: items, completions: completions(own),
       weeks: stats.series(assignment, endingAt: stats.currentWeek, count: Self.sparklineWeeks),
       average: stats.average(assignment, before: stats.currentWeek))

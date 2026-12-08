@@ -160,8 +160,8 @@ import Testing
     let today = overview.today()
     #expect(today.quietLines.map(\.line.key) == ["italian", "japanese"])
     let italian = try #require(today.quietLines.first)
-    guard case .quiet(let days, let last) = italian.reason else {
-      Issue.record("Italian is not quiet")
+    guard case .quiet(let days, .completed(let last, _)) = italian.reason else {
+      Issue.record("Italian is not quiet from a completion")
       return
     }
     #expect(days == 29)

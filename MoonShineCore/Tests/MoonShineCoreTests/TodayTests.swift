@@ -149,7 +149,7 @@ import Testing
     #expect(today.fromEarlier.map(\.isUrgent) == [true, false])
   }
 
-  @Test func quietLinesAreActiveOnlyAndNoActivityYetIsItsOwnCase() {
+  @Test func quietLinesAreActiveOnlyAndNoActivityYetIsItsOwnCase() throws {
     var world = W()
     let quiet = world.line("violin")
     let recent = world.line("piano")
@@ -166,9 +166,12 @@ import Testing
     let first = world.task("Warm-up", line: .line(newFoundation.id))
     _ = (fresh, paused)
     let today = Overview(workspace: world.workspace, now: now).today()
+    let lastDay = try #require(LocalDay(year: 2026, month: 9, day: 16))
     #expect(
       today.quietLines == [
-        QuietLine(line: quiet, reason: .quiet(days: 14, last: last), nextStep: nil),
+        QuietLine(
+          line: quiet, reason: .quiet(days: 14, last: .completed(last, on: lastDay)),
+          nextStep: nil),
         QuietLine(line: fresh, reason: .noActivity(since: nil), nextStep: nil),
         QuietLine(line: newFoundation, reason: .noActivity(since: nil), nextStep: first),
       ])
@@ -183,7 +186,8 @@ import Testing
     world.task("Same time, second", line: line, completed: W.date(2026, 9, 2, 9))
     let today = Overview(workspace: world.workspace, now: now).today()
     let quiet = try #require(today.quietLines.first)
-    #expect(quiet.reason == .quiet(days: 28, last: first))
+    let day = try #require(LocalDay(year: 2026, month: 9, day: 2))
+    #expect(quiet.reason == .quiet(days: 28, last: .completed(first, on: day)))
   }
 
   @Test func nextStepIsTheFirstAvailableNextActionInSourceOrder() throws {

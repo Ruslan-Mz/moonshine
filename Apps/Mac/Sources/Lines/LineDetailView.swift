@@ -240,7 +240,8 @@ private struct LineDetailLastText: View {
   }
 
   private var words: LastActivityText {
-    LastActivityText(last: screen.last, today: screen.today, timeZone: screen.timeZone)
+    LastActivityText(
+      last: screen.last, event: screen.lastEvent, today: screen.today, timeZone: screen.timeZone)
   }
 }
 

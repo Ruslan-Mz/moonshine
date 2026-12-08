@@ -43,12 +43,16 @@ final class SourceFeed {
   private var control: Task<Void, Never>?
   private var observers: [any NSObjectProtocol] = []
 
+  /// The last read of the store's time entries did not succeed (U-3): the logged time shown is
+  /// the last one read, or none; the status bar says so (owner, 2026-12-07).
+  private(set) var loggedTimeUnreadable = false
+
   /// Every overview this feed builds uses it; a change rebuilds the one shown from the workspace
-  /// it holds: no import and no store read or write (S4-3c-2).
+  /// and logged time it holds: no import and no store read or write (S4-3c-2).
   var deadlineRule: DeadlineRule {
     didSet {
       guard deadlineRule != oldValue, case .loaded(let shown) = state else { return }
-      state = .loaded(overview(shown.workspace))
+      state = .loaded(overview(shown.workspace, logged: shown.logged))
     }
   }
 
@@ -57,8 +61,37 @@ final class SourceFeed {
     self.deadlineRule = deadlineRule
   }
 
-  private func overview(_ workspace: Workspace) -> Overview {
-    Overview(workspace: workspace, now: clock.wall(), deadlineRule: deadlineRule)
+  /// The one way this feed builds an overview: the rule and the logged time have no default, so
+  /// no rebuild can drop them (U-3, finding 1).
+  private func overview(_ workspace: Workspace, logged: LoggedTime) -> Overview {
+    Overview(workspace: workspace, now: clock.wall(), deadlineRule: deadlineRule, logged: logged)
+  }
+
+  /// The logged time shown now; none before anything is shown.
+  private var shownLogged: LoggedTime {
+    if case .loaded(let shown) = state { shown.logged } else { .none }
+  }
+
+  /// Counts the entry reads started, so the day change's read applies only when no later read
+  /// started while it waited (PR #90 round 1).
+  private var loggedReads = 0
+
+  /// The store's entries for the days `LoggedTime.readDays` names (U-3). A failed read keeps
+  /// what is shown and sets `loggedTimeUnreadable`; a read that returns unreadable rows sets it
+  /// too and counts the readable ones (owner, PR #90 round 1); a clean read clears it.
+  private func readLogged(_ store: any Store, _ workspace: Workspace) async -> LoggedTime {
+    loggedReads += 1
+    guard let days = LoggedTime.readDays(workspace: workspace, now: clock.wall()) else {
+      return shownLogged
+    }
+    do {
+      let rows = try await store.timeEntries(in: days)
+      loggedTimeUnreadable = !rows.problems.isEmpty
+      return LoggedTime(entries: rows.rows.map(\.value))
+    } catch {
+      loggedTimeUnreadable = true
+      return shownLogged
+    }
   }
 
   /// The clock the import was timed by, so "updated …" counts from the same origin.
@@ -181,10 +214,12 @@ final class SourceFeed {
     do {
       guard try await store.identityMap().version > 0 else { return }
       let workspace = try await store.workspace()
+      // Its own error handling: a failed read never makes Today unavailable (U-3, finding 7).
+      let logged = await readLogged(store, workspace)
       let last = try? await store.lastCommittedImport()
       guard case .loading = state else { return }
       lastImport = last
-      state = .loaded(overview(workspace))
+      state = .loaded(overview(workspace, logged: logged))
     } catch {
       storeUnreadable = true
       if case .loading = state { state = .unavailable }
@@ -219,12 +254,25 @@ final class SourceFeed {
   }
 
   /// A new calendar day, or a wake from sleep past midnight, rebuilds Today from the workspace
-  /// already shown: no import and no store write (owner, 2026-11-06).
+  /// already shown: no import and no store write (owner, 2026-11-06). The entries are read
+  /// again, for the new day: the last read ended at the old one (PR #90 round 1).
   func dayMayHaveChanged() {
-    guard case .loaded(let overview) = state else { return }
-    let now = clock.wall()
-    guard !overview.calendar.isDate(overview.now, inSameDayAs: now) else { return }
-    state = .loaded(Overview(workspace: overview.workspace, now: now, deadlineRule: deadlineRule))
+    guard case .loaded(let shown) = state else { return }
+    guard !shown.calendar.isDate(shown.now, inSameDayAs: clock.wall()) else { return }
+    state = .loaded(overview(shown.workspace, logged: shown.logged))
+    guard let store = environment?.store else { return }
+    Task { [weak self] in await self?.readLoggedForTheDay(store) }
+  }
+
+  /// Applies to what is shown then, and only when no later read started meanwhile: a reload's
+  /// read is as new, and its workspace newer.
+  private func readLoggedForTheDay(_ store: any Store) async {
+    guard case .loaded(let shown) = state else { return }
+    // `readLogged` counts itself before its first suspension, so this is its number.
+    let mine = loggedReads + 1
+    let logged = await readLogged(store, shown.workspace)
+    guard case .loaded(let current) = state, mine == loggedReads else { return }
+    state = .loaded(overview(current.workspace, logged: logged))
   }
 
   private func observeDayChanges() {
@@ -246,7 +294,8 @@ final class SourceFeed {
     guard let store = environment?.store else { return }
     lastImport = try? await store.lastCommittedImport()
     do {
-      state = .loaded(overview(try await store.workspace()))
+      let workspace = try await store.workspace()
+      state = .loaded(overview(workspace, logged: await readLogged(store, workspace)))
     } catch {
       if case .loading = state { state = .unavailable }
     }

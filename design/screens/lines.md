@@ -24,7 +24,7 @@ Cells:
 - State: `LineStateLabel`.
 - Budget: `6 h / week` from the vault, `—` when unset.
 - Sparkline: see `components.md`.
-- Last activity: `today` / `yesterday` / `29 days ago` (maintenance: neutral) / moon + `quiet for 29 days` / `no completions since 6 July` (`no activity yet` while the window start is not known) / `14 July` for a paused line (its last completion as neutral text, the date alone, `—` without one; Q1.1, owner 2026-10-30; the last-activity wording, owner 2026-11-16, `docs/specs/phase-1-see.md` → S4-2b).
+- Last activity: `today` / `yesterday` / `29 days ago` (maintenance: neutral) / moon + `quiet for 29 days` / `no completions since 6 July` (`no activity yet` while the window start is not known) / `14 July` for a paused line (its last activity as neutral text, the date alone, `—` without one; Q1.1, owner 2026-10-30; the last-activity wording, owner 2026-11-16, `docs/specs/phase-1-see.md` → S4-2b). The last activity is the later of the last completion and the last day with logged minutes; the tooltip and VoiceOver say which: `task completed 2 December` or `1 h 30 min on 2 December, workbook` (U-3, owner 2026-12-07).
 - Next actions: count of available next actions.
 - Estimated this week: `≈ 6 h 40 min est.` (sum of task estimates planned this week); `—` if none.
 
@@ -41,7 +41,7 @@ The selected row has the `selection` fill and a chevron: ↵ opens Line detail.
 - [ ] Checked in Russian at 1440×900 and 1100×700 (no clipped labels).
 - [ ] Current week visibly partial in every sparkline.
 - [ ] Rhythm and progress never summed; both visible even when one is zero (baseline only).
-- [ ] The word "hours" or "h" appears only in the Budget column, tier summaries and estimates labelled `est.`.
+- [ ] The word "hours" or "h" appears only in the Budget column, tier summaries, estimates labelled `est.`, and Last activity's tooltip and VoiceOver next to logged minutes, which are real time data (U-3: the tooltip is decision 3 of the start note, its words accepted in Q1, and this exception the plan critic's finding 3; owner, 2026-12-07).
 
 ## My take (draft-4)
 
@@ -92,7 +92,7 @@ Artboards: `Lines-Periods`, `Lines-Periods-RU` (+ `-Dark`). It also restores �
 
   This is the exact form the vault contract (`docs/discovery/vault-contract.md` § 1) and the phase-1 spec (S4) leave to the design round: the weekly budget stays the line's main number; the floor is a daily minimum under it, or the only number when there is no budget. **Floor format:** `floor_h_day` × 60, rounded to the whole minute. Under 60 min it is written in minutes, at least `1 min/day` (`floor_h_day: 0.33` → `20 min/day`; `0.99` → `59 min/day`; `0.02` → `1 min/day`). From 60 min on it is written in hours with up to two decimals and no trailing zeros, in the locale's decimal separator (`1 h/day`, `1.5 h/day`, `1.25 h/day`, `1,5 ч/день`). `0` is no floor. The tier header sums floors of foundation lines only (`floor 4 h/day`), in the same format.
 
-- **Last activity:** `today` · `yesterday` · `2 days ago` · moon + `quiet for 29 days` (active lines) · `no completions since 6 July` (`no activity yet` while the window start is not known) · `29 days ago` (maintenance, neutral) · `14 July` (paused: the last completion as neutral text, the date alone, `—` without one; Q1.1, owner 2026-10-30; the last-activity wording of 2026-11-16).
+- **Last activity:** `today` · `yesterday` · `2 days ago` · moon + `quiet for 29 days` (active lines) · `no completions since 6 July` (`no activity yet` while the window start is not known) · `29 days ago` (maintenance, neutral) · `14 July` (paused: the last activity as neutral text, the date alone, `—` without one; Q1.1, owner 2026-10-30; the last-activity wording of 2026-11-16). Since U-3 (owner, 2026-12-07) the last activity is the later of the last completion and the last day with logged minutes, the tooltip and VoiceOver saying which (`task completed 2 December` · `1 h 30 min on 2 December, workbook`).
 - **Next actions:** the count of available next actions (the rule of `components.md` § QuietLineCard). **Estimated this week:** `≈ 6 h 40 min est.` or `—`.
 - No ▶ in S4-2: the start affordance on a Lines row (`timer-mac.md`) comes with the Timer slice.
 

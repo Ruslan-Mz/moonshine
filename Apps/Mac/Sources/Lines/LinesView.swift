@@ -119,8 +119,11 @@ struct LinesView: View {
       .width(LinesColumns.sparkline)
       TableColumn("Last activity") { row in
         if case .line(let line) = row {
-          LastActivityText(last: line.last, today: screen.today, timeZone: screen.timeZone)
-            .dimmed(line)
+          LastActivityText(
+            last: line.last, event: line.lastEvent, today: screen.today,
+            timeZone: screen.timeZone
+          )
+          .dimmed(line)
         }
       }
       .width(min: LinesColumns.lastMinimum, ideal: LinesColumns.lastIdeal)
@@ -313,15 +316,29 @@ struct BudgetText: View {
 }
 
 /// `today`, `yesterday`, `N days ago`, moon + `quiet for N days`, `no completions since 6 July`,
-/// a paused line's last completion as the date alone, `14 July` (owner, 2026-11-16); Line
-/// detail shows it too.
+/// a paused line's last day as the date alone, `14 July` (owner, 2026-11-16); Line detail and
+/// Week's strip show it too. With an event, the tooltip and VoiceOver say which it was: `task
+/// completed 2 December` or `1 h 30 min on 2 December, workbook` (U-3, owner 2026-12-07).
 struct LastActivityText: View {
   let last: LastActivity
+  let event: ActivityEvent?
   let today: Date
   let timeZone: TimeZone
   @Environment(\.locale) private var locale
 
   var body: some View {
+    if let event {
+      let detail = ActivityWords.detail(event, today: today, timeZone: timeZone, locale: locale)
+      // `.help` also sets the hint; an empty one keeps VoiceOver from reading the detail twice
+      // (PR #90 round 1).
+      words.help(Text(verbatim: detail)).accessibilityValue(Text(verbatim: detail))
+        .accessibilityHint(Text(verbatim: ""))
+    } else {
+      words
+    }
+  }
+
+  @ViewBuilder private var words: some View {
     switch last {
     case .today: Text("today")
     case .yesterday: Text("yesterday")
@@ -329,15 +346,16 @@ struct LastActivityText: View {
     case .quiet(let days):
       Label("quiet for \(days) days", systemImage: "moon").foregroundStyle(.secondary)
     case .noCompletions(let since?):
-      Text("no completions since \(date(since))").foregroundStyle(.secondary)
+      Text(
+        "no completions since \(TodayFormat.lastDate(since, today: today, timeZone: timeZone, locale: locale))"
+      )
+      .foregroundStyle(.secondary)
     case .noCompletions(nil): Text("no activity yet").foregroundStyle(.secondary)
-    case .paused(let last?): Text(verbatim: date(last))
+    case .paused(let last?):
+      Text(
+        verbatim: TodayFormat.lastDay(last, today: today, timeZone: timeZone, locale: locale))
     case .paused(nil): Text(verbatim: "—")
     }
-  }
-
-  private func date(_ date: Date) -> String {
-    TodayFormat.lastDate(date, today: today, timeZone: timeZone, locale: locale)
   }
 }
 

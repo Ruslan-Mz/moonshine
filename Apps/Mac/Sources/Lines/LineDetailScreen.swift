@@ -59,6 +59,7 @@ struct LineDetailScreen: Equatable {
   let isFoundation: Bool
   let budget: LinesFormat.Budget
   let last: LastActivity
+  let lastEvent: ActivityEvent?
   let counts: [Count]
   /// The weeks of the cards, oldest first; the last one is the current, partial week.
   let weeks: [Int]
@@ -86,6 +87,7 @@ struct LineDetailScreen: Equatable {
     isFoundation = line.foundation
     budget = LinesFormat.budget(line)
     last = detail.last
+    lastEvent = detail.lastEvent
     projects = detail.projects.map {
       ProjectRow(
         id: $0.project.id, title: $0.project.title, kind: $0.kind, nextActions: $0.nextActions,

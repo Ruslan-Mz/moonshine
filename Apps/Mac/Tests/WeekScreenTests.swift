@@ -122,14 +122,17 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0, _ min: Int = 0) ->
   }
 
   @MainActor @Test func theStripSaysWhichSeriesApply() async throws {
-    let screen = WeekScreen(try await demoOverview())
+    let overview = try await demoOverview()
+    let screen = WeekScreen(overview)
     let cells = Dictionary(uniqueKeysWithValues: screen.cells.map { ($0.name, $0) })
     #expect(screen.cells.count == 10)
     #expect(cells["AI/ML"]?.hasRhythm == false)
     #expect(cells["AI/ML"]?.hasProgress == true)
     #expect(cells["Violin"]?.hasRhythm == true)
-    #expect(cells["Japanese"]?.hasNoCompletions == true)
-    #expect(screen.completedSince != nil)
+    #expect(cells["Japanese"]?.showsLast == true)
+    #expect(cells["Violin"]?.showsLast == false)
+    let since = try #require(overview.workspace.completedSince)
+    #expect(cells["Japanese"]?.last == .noCompletions(since: since))
   }
 
   @MainActor @Test func theTrayHoldsOnlyActiveLinesUndatedTasks() async throws {

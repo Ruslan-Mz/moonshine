@@ -83,7 +83,7 @@ struct TodayRail: View {
           NoActivityCard(line: $0, today: screen.day, timeZone: screen.timeZone)
         }
         Text(
-          "Quiet: an active line with no completed task for \(Overview.quietAfterDays) days or more. Foundation, maintenance and paused lines are never quiet."
+          "Quiet: an active line with no completed task and no logged time for \(Overview.quietAfterDays) days or more. Foundation, maintenance and paused lines are never quiet."
         )
         .font(.system(size: 11))
         .foregroundStyle(.tertiary)
@@ -205,9 +205,18 @@ private struct QuietLineCard: View {
           .foregroundStyle(.secondary)
           .lineLimit(1)
       }
-      Text(
-        "Last: \(line.lastTitle), \(TodayFormat.lastDate(line.lastDate, today: today, timeZone: timeZone, locale: locale))"
-      )
+      Group {
+        switch line.last {
+        case .task(let title, let date):
+          Text(
+            "Last: \(title), \(TodayFormat.lastDate(date, today: today, timeZone: timeZone, locale: locale))"
+          )
+        case .logged(let logged):
+          Text(
+            verbatim: ActivityWords.quietLast(
+              logged, today: today, timeZone: timeZone, locale: locale))
+        }
+      }
       .foregroundStyle(.secondary)
       Divider()
       NextStepBlock(label: "Suggested next step", next: line.next)

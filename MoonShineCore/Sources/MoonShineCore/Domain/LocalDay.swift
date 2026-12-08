@@ -49,6 +49,28 @@ public struct LocalDay: Hashable, Comparable, Sendable, CustomStringConvertible 
     return LocalDay(containing: before, timeZone: .gmt)
   }
 
+  /// This day moved by `days` calendar days, on the labels in no zone (U-3); nil outside year
+  /// 1…9999.
+  public func adding(days: Int) -> LocalDay? {
+    let calendar = Calendar.iso8601(in: .gmt)
+    guard let noon = noon(calendar),
+      let moved = calendar.date(byAdding: .day, value: days, to: noon)
+    else { return nil }
+    return LocalDay(containing: moved, timeZone: .gmt)
+  }
+
+  /// Calendar days from this day to `other`, on the labels in no zone, so a day a zone skipped
+  /// still counts as its calendar day (owner, 2026-12-07, U-3); negative when `other` is earlier.
+  public func days(to other: LocalDay) -> Int {
+    let calendar = Calendar.iso8601(in: .gmt)
+    guard let from = noon(calendar), let to = other.noon(calendar) else { return 0 }
+    return calendar.dateComponents([.day], from: from, to: to).day ?? 0
+  }
+
+  private func noon(_ calendar: Calendar) -> Date? {
+    calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+  }
+
   /// The day's first instant to the next day's first one: 23 or 25 hours on a daylight-saving
   /// day; nil for a day the zone skipped (Pacific/Apia 2011-12-30).
   public func interval(in timeZone: TimeZone) -> DateInterval? {

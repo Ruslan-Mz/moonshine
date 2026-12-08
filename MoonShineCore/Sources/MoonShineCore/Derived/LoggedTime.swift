@@ -1,0 +1,60 @@
+import Foundation
+
+/// A line's day with logged minutes: the hours ledger's shown figure and the side it comes from
+/// (U-3).
+public struct LoggedDay: Hashable, Sendable {
+  public let day: LocalDay
+  public let minutes: Int
+  public let side: TimeSide
+
+  public init(day: LocalDay, minutes: Int, side: TimeSide) {
+    self.day = day
+    self.minutes = minutes
+    self.side = side
+  }
+}
+
+/// The days each line has logged minutes on (U-3, owner 2026-12-07): every entry given but
+/// estimates, whatever its source (the workbook today; the timer, dictation and Health later).
+/// Life ops and unmapped minutes are no line's.
+public struct LoggedTime: Sendable {
+  public static let none = LoggedTime(entries: [])
+  /// How far back the app reads at least: 365 calendar days (`readDays`).
+  public static let lookBackDays = 365
+
+  /// Each line's days with minutes above 0, oldest first.
+  private let days: [LineID: [LoggedDay]]
+
+  /// Through the hours ledger, so a day's minutes are its shown figure: native over the
+  /// workbook (ADR-0016 § Two sources), never an estimate.
+  public init(entries: [TimeEntry]) {
+    let ledger = HoursLedger(entries: entries.filter { $0.source.side != .derived })
+    var days: [LineID: [LoggedDay]] = [:]
+    for (unit, cell) in ledger.cells {
+      guard case .line(let line) = unit.subject, let minutes = cell.shown, minutes > 0,
+        let side = cell.countedSide
+      else { continue }
+      days[line, default: []].append(LoggedDay(day: unit.day, minutes: minutes, side: side))
+    }
+    self.days = days.mapValues { $0.sorted { $0.day < $1.day } }
+  }
+
+  /// The line's latest logged day on or before `day`; nil when it has none.
+  public func last(_ line: LineID, onOrBefore day: LocalDay) -> LoggedDay? {
+    days[line]?.last { $0.day <= day }
+  }
+
+  /// The days the app reads: from the earlier of the day of `Overview.knownSince` and 365 days
+  /// before today, through today, in the workspace's zone. It holds every day the no-activity
+  /// text names (`no completions since 6 July`). Nil when today has no day.
+  public static func readDays(workspace: Workspace, now: Date) -> ClosedRange<LocalDay>? {
+    let zone = workspace.timeZone
+    guard let today = LocalDay(containing: now, timeZone: zone) else { return nil }
+    let starts = [
+      today.adding(days: -lookBackDays),
+      Overview.knownSince(workspace).flatMap { LocalDay(containing: $0, timeZone: zone) },
+    ]
+    let start = starts.compactMap { $0 }.filter { $0 <= today }.min() ?? today
+    return start...today
+  }
+}

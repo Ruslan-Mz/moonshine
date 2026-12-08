@@ -29,8 +29,8 @@ import Testing
     #expect(try last("piano", in: overview) == .daysAgo(29))
     let quiet = overview.today().quietLines
     #expect(quiet.map(\.line.key) == ["italian", "japanese"])
-    guard case .quiet(let days, let last) = quiet.first?.reason else {
-      Issue.record("Italian is not quiet")
+    guard case .quiet(let days, .completed(let last, _)) = quiet.first?.reason else {
+      Issue.record("Italian is not quiet from a completion")
       return
     }
     #expect(days == 29)

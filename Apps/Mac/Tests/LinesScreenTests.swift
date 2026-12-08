@@ -120,7 +120,7 @@ private func line(
       LinesScreen.Row(
         id: .generate(), emoji: nil, name: "Line", block: "Block", state: state,
         isFoundation: false, isHeld: false, budget: .none, sparkline: [], last: last,
-        nextActions: 0, estimateMinutes: 0)
+        lastEvent: nil, nextActions: 0, estimateMinutes: 0)
     }
     #expect(row(.active, .quiet(days: 14)).isStateSecondary)
     #expect(row(.active, .noCompletions(since: nil)).isStateSecondary)
