@@ -1873,6 +1873,22 @@
         }
       }
     },
+    "Fold earlier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fold earlier"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свернуть прошедшие"
+          }
+        }
+      }
+    },
     "Foundation": {
       "localizations": {
         "en": {

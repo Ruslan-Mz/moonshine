@@ -33,7 +33,7 @@ SwiftUI: `Text` + `.background(.quaternary, in: .rect(cornerRadius: 5))`, `.line
 
 ## LineGroupHeader
 
-30 high, with a hairline below. Emoji 15 · name 14 semibold · artifact 12 tertiary · right-aligned summary `4 open · ≈ 1 h 35 min est.` 12 tertiary. Variant with an SF Symbol instead of emoji for "From earlier" (`arrow.uturn.backward`). Variant for Life ops: a disclosure chevron and 🧺, collapsed by default.
+30 high, with a hairline below. Emoji 15 · name 14 semibold · artifact 12 tertiary · right-aligned summary `4 open · ≈ 1 h 35 min est.` 12 tertiary (as built in Today, U-2: the table's header font, regular, secondary, as Top 3's caption). Variant with an SF Symbol instead of emoji for "From earlier" (`arrow.uturn.backward`). Variant for Life ops: a disclosure chevron and 🧺, collapsed by default.
 
 SwiftUI: `Section(header:)` content, or a `DisclosureGroup` label for Life ops.
 

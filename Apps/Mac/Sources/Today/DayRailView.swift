@@ -123,6 +123,21 @@ struct CalendarAccessRow: View {
   }
 }
 
+/// The row on the rail's start line: none with no rows to fold; `8 earlier · … · Show all` while
+/// they are folded; `Fold earlier` after Show all, for the rest of that day (U-1, U-2).
+enum RailFoldRow: Equatable {
+  case none, showAll, foldEarlier
+
+  /// `shownDay`: the day Show all was clicked, as its start's reference-date seconds; 0 for none.
+  init(folded: Int, shownDay: Double, dayStart: Date) {
+    if folded == 0 {
+      self = .none
+    } else {
+      self = shownDay == dayStart.timeIntervalSinceReferenceDate ? .foldEarlier : .showAll
+    }
+  }
+}
+
 /// The Day rail's scroll target: now's place on the timeline (U-1).
 enum RailAnchor: Hashable {
   case now
@@ -161,7 +176,9 @@ struct DayRailView: View {
 
   var body: some View {
     let fold = rail.folding(before: now)
-    let folds = fold.folded > 0 && earlierShownDay != dayStart.timeIntervalSinceReferenceDate
+    let row = RailFoldRow(
+      folded: fold.folded, shownDay: earlierShownDay, dayStart: dayStart)
+    let folds = row == .showAll
     let shown = folds ? fold.rail : rail
     let timeline = DayTimeline.layout(shown, now: now, from: folds ? fold.start : nil)
     VStack(alignment: .leading, spacing: 6) {
@@ -185,8 +202,13 @@ struct DayRailView: View {
         .frame(height: 16)
         .lineLimit(1)
       }
-      // The fold stands where the folded rows were: on the start line (owner, 2026-11-30).
-      if folds { foldRow(fold) }
+      // The fold stands where the folded rows were: on the start line (owner, 2026-11-30); after
+      // Show all, `Fold earlier` stands there (U-2).
+      switch row {
+      case .showAll: foldRow(fold)
+      case .foldEarlier: foldEarlierRow
+      case .none: EmptyView()
+      }
       ForEach(Array(shown.above.enumerated()), id: \.offset) { pinned($0.element) }
       scale(timeline)
       ForEach(Array(shown.below.enumerated()), id: \.offset) { pinned($0.element) }
@@ -258,6 +280,15 @@ struct DayRailView: View {
     .frame(height: 18)
   }
 
+  /// `Fold earlier`: the past rows fold again; folded is each day's default (U-2).
+  private var foldEarlierRow: some View {
+    Button("Fold earlier") { earlierShownDay = 0 }
+      .buttonStyle(.link)
+      .font(.system(size: 11))
+      .padding(.leading, Self.gutter)
+      .frame(height: 18)
+  }
+
   /// The window's start or end line, its time in the gutter unless the now label covers it.
   private func edge(_ date: Date, y: CGFloat, showsTime: Bool) -> some View {
     ZStack(alignment: .topLeading) {
@@ -327,7 +358,9 @@ struct DayRailView: View {
       )
       .frame(height: row.height)
       .padding(.leading, Self.gutter)
-      .offset(y: row.top)
+      // Padding, not an offset, so the row's frame is where it is drawn: the `×3` tooltip
+      // follows the frame (U-2), as the scroll anchor does.
+      .padding(.top, row.top)
     }
   }
 

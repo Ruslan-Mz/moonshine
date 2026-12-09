@@ -44,14 +44,34 @@ struct TodayScreen: Equatable {
     let isDone: Bool
   }
 
-  /// An action group: the group and its first child in this list, so a group with children in
-  /// two lists has two ids.
+  /// An action group's row: the group, the list it stands in and its children's line, which is
+  /// what tells apart its rows on one screen (`TaskAncestry.entries`; the trace target follows
+  /// the line). A child coming or going keeps it (U-2).
   struct GroupID: Hashable {
+    enum List: Hashable {
+      case section(LineID)
+      case fromEarlier, lifeOps
+    }
+
     let head: TaskItemID
-    let first: TaskItemID
+    let list: List
+    let line: LineAssignment
 
     /// Its line in the stored collapsed state: internal ids only.
-    var storageKey: String { "\(head.uuid.uuidString)/\(first.uuid.uuidString)" }
+    var storageKey: String {
+      let list =
+        switch self.list {
+        case .section(let id): "line:\(id.uuid.uuidString)"
+        case .fromEarlier: "earlier"
+        case .lifeOps: "lifeops"
+        }
+      let line =
+        switch self.line {
+        case .line(let id): id.uuid.uuidString
+        case .lifeOps: "lifeops"
+        }
+      return "\(head.uuid.uuidString)/\(list)/\(line)"
+    }
   }
 
   /// An action group with two or more of its children in one list (U-1; `today.md` § Action
@@ -309,7 +329,7 @@ struct TodayScreen: Equatable {
         item, trace: Self.trace(item.trace, groups: ancestry.groupPath(of: item.trace.taskID)),
         day: today.day, defaultTimes: defaultTimes)
     }
-    let entries = { (list: [TodayItem]) -> [Entry] in
+    let entries = { (list: [TodayItem], place: GroupID.List) -> [Entry] in
       ancestry.entries(list, today: today).map { entry in
         switch entry {
         case .item(let item): return .row(row(item))
@@ -322,7 +342,8 @@ struct TodayScreen: Equatable {
           let first = group.children[0]
           return .group(
             ActionGroup(
-              id: GroupID(head: group.head.id, first: first.task.id), title: group.head.title,
+              id: GroupID(head: group.head.id, list: place, line: first.trace.line),
+              title: group.head.title,
               trace: Self.trace(first.trace, groups: ancestry.groupPath(of: group.head.id)),
               done: group.done,
               total: group.total, children: children,
@@ -335,15 +356,15 @@ struct TodayScreen: Equatable {
     sections = today.groups.compactMap { group in
       guard case .line(let id) = group.line, let line = lines[id] else { return nil }
       return Section(
-        id: id, emoji: line.emoji, name: line.name, entries: entries(group.items),
+        id: id, emoji: line.emoji, name: line.name, entries: entries(group.items, .section(id)),
         taskCount: group.items.count,
         estimateMinutes: Self.estimateSum(group.items.map(\.task.estimateMinutes)))
     }
     // The headers count the lists' items, not their rows: a group row never changes a count.
     let lifeOpsItems = today.groups.first { $0.line == .lifeOps }?.items ?? []
-    fromEarlierEntries = entries(today.fromEarlier)
+    fromEarlierEntries = entries(today.fromEarlier, .fromEarlier)
     fromEarlierCount = today.fromEarlier.count
-    lifeOpsEntries = entries(lifeOpsItems)
+    lifeOpsEntries = entries(lifeOpsItems, .lifeOps)
     lifeOpsCount = lifeOpsItems.count
     lifeOpsEstimateMinutes = Self.estimateSum(lifeOpsItems.map(\.task.estimateMinutes)) ?? 0
     anchors = today.anchors.prefix(Overview.anchorsShown).map { item in
