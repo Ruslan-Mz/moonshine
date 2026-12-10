@@ -269,6 +269,15 @@ import Testing
     let attrs = Data(#"{"issues":[]}"#.utf8)
     let decoded = try JSONDecoder().decode(WorkspaceRecord.Attrs.self, from: attrs)
     #expect(decoded.completedSince == nil)
+    #expect(decoded.budgetNote == nil)
+  }
+
+  /// U-4: a stored budget note that is no UUID is refused, as any other malformed attribute.
+  @Test func aWorkspaceRowWithABudgetNoteThatIsNoIdIsRefused() throws {
+    let attrs = Data(#"{"issues":[],"budgetNote":"not-an-id"}"#.utf8)
+    #expect(throws: DecodingError.self) {
+      try JSONDecoder().decode(WorkspaceRecord.Attrs.self, from: attrs)
+    }
   }
 
   func sideFiles(_ path: String) -> [String] {

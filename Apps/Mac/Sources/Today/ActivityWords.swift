@@ -33,17 +33,19 @@ enum ActivityWords {
   }
 
   /// `1 h 30 min` in the estimate's shapes, never with `≈`: these are logged minutes.
+  static func length(_ minutes: Int, _ locale: Locale) -> String {
+    switch TodayFormat.duration(minutes) {
+    case .minutes(let minutes): TodayFormat.localized("\(minutes) min", locale)
+    case .hours(let hours): TodayFormat.localized("\(hours) h", locale)
+    case .hoursAndMinutes(let hours, let minutes):
+      TodayFormat.localized("\(hours) h \(minutes) min", locale)
+    }
+  }
+
   private static func parts(
     _ logged: LoggedDay, _ today: Date, _ timeZone: TimeZone, _ locale: Locale
   ) -> (length: String, date: String) {
-    let length =
-      switch TodayFormat.duration(logged.minutes) {
-      case .minutes(let minutes): TodayFormat.localized("\(minutes) min", locale)
-      case .hours(let hours): TodayFormat.localized("\(hours) h", locale)
-      case .hoursAndMinutes(let hours, let minutes):
-        TodayFormat.localized("\(hours) h \(minutes) min", locale)
-      }
     let date = TodayFormat.lastDay(logged.day, today: today, timeZone: timeZone, locale: locale)
-    return (length, date)
+    return (length(logged.minutes, locale), date)
   }
 }

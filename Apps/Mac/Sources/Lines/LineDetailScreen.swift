@@ -45,6 +45,70 @@ struct LineDetailScreen: Equatable {
     let note: NoteID?
   }
 
+  /// What the Hours workbook row reads besides the overview (U-4).
+  struct WorkbookSource: Equatable {
+    /// Demo's, and a test's that is not about the workbook.
+    static let none = WorkbookSource(mapping: nil, workbookChosen: true)
+    /// The mapping file as last read; nil in Demo and before the first read.
+    let mapping: Result<WorkbookMapping, WorkbookUnavailable>?
+    /// False only on Live with no workbook chosen (Settings → Data).
+    let workbookChosen: Bool
+  }
+
+  /// The inspector's Sources block (U-4): what each system binds to the line.
+  struct Sources: Equatable {
+    struct Note: Hashable {
+      let id: NoteID
+      let title: String
+      let path: String
+    }
+
+    struct Binding: Hashable {
+      let kind: LineBindingRule.Kind
+      let name: String
+      /// Opens in OmniFocus; nil for a folder, a tag, or a project not stored on this line.
+      let project: ProjectID?
+      /// The line that took the rule instead: `also claimed by 🎻 Violin — not used here`.
+      let claimedBy: String?
+    }
+
+    struct MappingRule: Hashable {
+      enum Kind: Hashable { case group, item }
+      let kind: Kind
+      let label: String
+      /// An item's group, else its section; a group's section.
+      let within: String?
+    }
+
+    enum Rules: Equatable {
+      /// No rule names the line this month, or there is no mapping to read (Demo).
+      case notBound
+      case rules([MappingRule])
+      /// `.mappingMissing` or `.mappingInvalid`, in the workbook's own words.
+      case unavailable(WorkbookReason)
+    }
+
+    /// Nil while the budget note is not known.
+    let budgetNote: Note?
+    let binding: [Binding]
+    let rules: Rules
+    /// The workbook's minutes this month; nil when today has no day.
+    let month: LoggedTotal?
+    let workbookNotChosen: Bool
+  }
+
+  /// The progress card's hours strip (U-4); nil when the 8 weeks hold no logged minute.
+  struct Hours: Equatable {
+    /// One per week of `weeks`.
+    let minutes: [Int]
+    let days: [Int]
+    /// `budget_h_week` in minutes; nil without one, and for 0 (owner, 2026-12-10).
+    let budgetMinutes: Int?
+
+    /// The scale's top: the highest week or the budget, at least 1, as the tasks chart's.
+    var top: Int { max(minutes.max() ?? 0, budgetMinutes ?? 0, 1) }
+  }
+
   /// One count of the subtitle; zero counts are left out, as on Lines.
   enum Count: Hashable {
     case projects(Int)
@@ -70,13 +134,16 @@ struct LineDetailScreen: Equatable {
   let completions: [CompletionRow]
   /// Nil when the thread ends at the line.
   let parent: Parent?
+  let sources: Sources
+  let hours: Hours?
   /// The first day of the current week, for the cards' `Mon–Thu`.
   let weekStart: Date?
   let today: Date
   let timeZone: TimeZone
 
-  /// Nil for a line that is not in the overview.
-  init?(_ overview: Overview, line id: LineID) {
+  /// Nil for a line that is not in the overview. `workbook` has no default: Live passes the
+  /// mapping file it read (U-4).
+  init?(_ overview: Overview, line id: LineID, workbook: WorkbookSource) {
     guard let detail = overview.lineDetail(id) else { return nil }
     let line = detail.line
     self.id = id
@@ -131,6 +198,55 @@ struct LineDetailScreen: Equatable {
     weekStart = week?.start
     today = overview.now
     timeZone = overview.workspace.timeZone
+    sources = Sources(detail, overview: overview, workbook: workbook)
+    hours = Hours(detail)
+  }
+}
+
+extension LineDetailScreen.Sources {
+  init(_ detail: LineDetail, overview: Overview, workbook: LineDetailScreen.WorkbookSource) {
+    budgetNote = detail.budgetNote.map { Note(id: $0.id, title: $0.title, path: $0.path) }
+    let lines = overview.workspace.lines
+    binding = detail.binding.map { rule in
+      Binding(
+        kind: rule.kind, name: rule.name, project: rule.project,
+        claimedBy: rule.claimedBy.map { key in
+          // `🎻 Violin`, as the header names a line; the key when the line is not stored.
+          lines.first { $0.key == key }.map {
+            [$0.emoji, $0.name].compactMap { $0 }.joined(separator: " ")
+          } ?? key.rawValue
+        })
+    }
+    month = detail.monthHours
+    workbookNotChosen = !workbook.workbookChosen
+    switch workbook.mapping {
+    case nil: rules = .notBound
+    case .failure(.mappingMissing): rules = .unavailable(.mappingMissing)
+    case .failure: rules = .unavailable(.mappingInvalid)
+    case .success(let mapping):
+      let day = LocalDay(containing: overview.now, timeZone: overview.workspace.timeZone)
+      let found = day.flatMap { CalendarMonth(year: $0.year, month: $0.month) }.flatMap {
+        mapping.rules(for: detail.line.key, in: $0)
+      }
+      let rows =
+        (found?.groups ?? []).map { MappingRule(kind: .group, label: $0.group, within: $0.section) }
+        + (found?.items ?? []).map {
+          MappingRule(kind: .item, label: $0.item, within: $0.group ?? $0.section)
+        }
+      rules = rows.isEmpty ? .notBound : .rules(rows)
+    }
+  }
+}
+
+extension LineDetailScreen.Hours {
+  /// Nil without a logged minute in the weeks.
+  init?(_ detail: LineDetail) {
+    guard detail.hours.contains(where: { $0.minutes > 0 }) else { return nil }
+    minutes = detail.hours.map(\.minutes)
+    days = detail.hours.map(\.days)
+    budgetMinutes = detail.line.budgetHoursPerWeek.flatMap { hours in
+      hours > 0 ? Int((hours * 60).rounded()) : nil
+    }
   }
 }
 
@@ -191,6 +307,26 @@ enum LineDetailFormat {
       return .quarter((calendar.component(.month, from: period.start) - 1) / 3 + 1, year: year)
     default: return nil
     }
+  }
+
+  /// A week of the progress card (U-4): `6 h 40 min · 5 days · 1 task`. Hours and days only for
+  /// a week with logged minutes; tasks when there are any, and always when nothing else is said.
+  static func weekHint(minutes: Int, days: Int, tasks: Int, locale: Locale) -> String {
+    var parts: [String] = []
+    if minutes > 0 { parts += [ActivityWords.length(minutes, locale), Self.days(days, locale)] }
+    if tasks > 0 || parts.isEmpty { parts.append(TodayFormat.localized("\(tasks) tasks", locale)) }
+    return parts.joined(separator: " · ")
+  }
+
+  /// The Hours workbook row's month: `14 h 50 min · 18 days`, or `no logged time`.
+  static func logged(_ total: LoggedTotal, locale: Locale) -> String {
+    guard total.minutes > 0 else { return TodayFormat.localized("no logged time", locale) }
+    return [ActivityWords.length(total.minutes, locale), days(total.days, locale)]
+      .joined(separator: " · ")
+  }
+
+  private static func days(_ count: Int, _ locale: Locale) -> String {
+    TodayFormat.localized("\(count) days", locale)
   }
 
   /// `Fri`.

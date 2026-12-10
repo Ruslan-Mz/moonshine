@@ -398,6 +398,38 @@ public struct LineDetail: Hashable, Sendable {
   public let weeks: [WeekPoint]
   /// The 4 weeks before the current one.
   public let average: WeekAverage
+  /// The line's logged time in each of `weeks`, Monday to Sunday, the current week through
+  /// today (U-4).
+  public let hours: [LoggedTotal]
+  /// The workbook's minutes this calendar month through today; nil when today has no day.
+  public let monthHours: LoggedTotal?
+  /// The note that defines the lines (`Workspace.budgetNoteID`); nil while it is not known.
+  public let budgetNote: NoteRef?
+  /// The line's `omnifocus:` rules: folders, then projects, then tags, each in note order.
+  public let binding: [LineBindingRule]
+}
+
+/// One rule of a line's `omnifocus:` binding (U-4), as Line detail's Sources show it.
+public struct LineBindingRule: Hashable, Sendable {
+  /// Named as `LineMapper` names its rules: `tag violin`.
+  public enum Kind: String, Hashable, Sendable {
+    case folder, project, tag
+  }
+
+  public let kind: Kind
+  public let name: String
+  /// A project rule's stored project on this line: active or on hold first, then any, each in
+  /// source order; nil for a folder, a tag, or a name with none.
+  public let project: ProjectID?
+  /// The line the rule went to instead (`ImportIssue.ruleClaimedTwice`): it maps nothing here.
+  public let claimedBy: LineKey?
+
+  public init(kind: Kind, name: String, project: ProjectID?, claimedBy: LineKey?) {
+    self.kind = kind
+    self.name = name
+    self.project = project
+    self.claimedBy = claimedBy
+  }
 }
 
 // MARK: - Service
@@ -877,12 +909,58 @@ public struct Overview: Sendable {
     }
 
     let last = lastActivity(assignment, line, completed: lastCompletions[assignment], day: day)
+    let weeks = stats.series(assignment, endingAt: stats.currentWeek, count: Self.sparklineWeeks)
     return LineDetail(
       line: line, last: last.last, lastEvent: last.event, target: target, targetNote: targetNote,
       projects: projects,
       nextActions: items, completions: completions(own),
-      weeks: stats.series(assignment, endingAt: stats.currentWeek, count: Self.sparklineWeeks),
-      average: stats.average(assignment, before: stats.currentWeek))
+      weeks: weeks, average: stats.average(assignment, before: stats.currentWeek),
+      hours: weeks.map { loggedTotal(id, in: $0.week) }, monthHours: monthHours(id),
+      budgetNote: workspace.budgetNoteID.flatMap { id in workspace.notes.first { $0.id == id } },
+      binding: binding(line))
+  }
+
+  /// A week's logged time: Monday's day plus 0…6 (never the next Monday, whose instant the
+  /// week's horizon ends at), through today.
+  private func loggedTotal(_ line: LineID, in week: ISOWeek) -> LoggedTotal {
+    guard let today, let start = week.horizon(calendar: calendar)?.start,
+      let monday = LocalDay(containing: start, timeZone: workspace.timeZone),
+      let sunday = monday.adding(days: 6), monday <= today
+    else { return .zero }
+    return logged.total(line, in: monday...min(sunday, today))
+  }
+
+  /// The workbook's minutes from the first of this month through today.
+  private func monthHours(_ line: LineID) -> LoggedTotal? {
+    guard let today, let first = LocalDay(year: today.year, month: today.month, day: 1) else {
+      return nil
+    }
+    return logged.total(line, in: first...today, side: .workbook)
+  }
+
+  /// The line's `omnifocus:` rules as `LineMapper` claims them (`tag violin`), each with the line
+  /// a `ruleClaimedTwice` issue gave it to instead.
+  private func binding(_ line: Line) -> [LineBindingRule] {
+    var claimed: [String: LineKey] = [:]
+    for issue in workspace.issues {
+      if case .ruleClaimedTwice(let rule, let kept, let ignored) = issue, ignored == line.key {
+        claimed[rule] = claimed[rule] ?? kept
+      }
+    }
+    let own = workspace.projects.filter { $0.line == .line(line.id) }
+    let isOpen = { (project: Project) in project.status == .active || project.status == .onHold }
+    func rule(_ kind: LineBindingRule.Kind, _ name: String) -> LineBindingRule {
+      var project: ProjectID?
+      if kind == .project {
+        let named = own.filter { $0.title == name }
+        project = (named.first(where: isOpen) ?? named.first)?.id
+      }
+      return LineBindingRule(
+        kind: kind, name: name, project: project, claimedBy: claimed["\(kind.rawValue) \(name)"])
+    }
+    let rules = line.taskRules
+    return rules.folders.map { rule(.folder, $0) } + rules.projects.map { rule(.project, $0) }
+      + rules.tags.map { rule(.tag, $0) }
   }
 
   /// One row per one-off and per completed repeating group, most recent first, ties in source

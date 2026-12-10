@@ -47,6 +47,16 @@ final class SourceFeed {
   /// the last one read, or none; the status bar says so (owner, 2026-12-07).
   private(set) var loggedTimeUnreadable = false
 
+  /// The hours workbook's mapping file as last read, for Line detail's Sources (U-4); nil in
+  /// Demo and before the first read. Read with the store, in its order, so an older read never
+  /// lands after a newer one (critic finding 6).
+  private(set) var workbookMapping: Result<WorkbookMapping, WorkbookUnavailable>?
+
+  private func readWorkbookMapping() async {
+    guard let reader = environment?.workbookMapping else { return }
+    workbookMapping = await reader()
+  }
+
   /// Every overview this feed builds uses it; a change rebuilds the one shown from the workspace
   /// and logged time it holds: no import and no store read or write (S4-3c-2).
   var deadlineRule: DeadlineRule {
@@ -216,6 +226,7 @@ final class SourceFeed {
       let workspace = try await store.workspace()
       // Its own error handling: a failed read never makes Today unavailable (U-3, finding 7).
       let logged = await readLogged(store, workspace)
+      await readWorkbookMapping()
       let last = try? await store.lastCommittedImport()
       guard case .loading = state else { return }
       lastImport = last
@@ -295,7 +306,9 @@ final class SourceFeed {
     lastImport = try? await store.lastCommittedImport()
     do {
       let workspace = try await store.workspace()
-      state = .loaded(overview(workspace, logged: await readLogged(store, workspace)))
+      let logged = await readLogged(store, workspace)
+      await readWorkbookMapping()
+      state = .loaded(overview(workspace, logged: logged))
     } catch {
       if case .loading = state { state = .unavailable }
     }

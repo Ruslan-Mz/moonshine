@@ -17,12 +17,12 @@ struct TestWorld {
   mutating func line(
     _ key: LineKey, block: String = "Creative", state: LineState = .active,
     budget: Double? = nil, parent: String? = nil, emoji: String? = nil, foundation: Bool = false,
-    floor: Double? = nil
+    floor: Double? = nil, rules: LineTaskRules = LineTaskRules()
   ) -> Line {
     let line = Line(
       id: .generate(), refs: [], key: key, name: key.rawValue.capitalized, emoji: emoji,
       block: block, state: state, budgetHoursPerWeek: budget, parentLink: parent,
-      taskRules: LineTaskRules(), foundation: foundation, floorHoursPerDay: floor)
+      taskRules: rules, foundation: foundation, floorHoursPerDay: floor)
     workspace.lines.append(line)
     return line
   }

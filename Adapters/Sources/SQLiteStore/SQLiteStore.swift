@@ -251,7 +251,8 @@ public struct SQLiteStore: Store {
       notes: try rows(NoteRecord.self), projects: try rows(ProjectRecord.self),
       tasks: try rows(TaskRecord.self), tags: try rows(TagRecord.self),
       issues: record?.issues ?? [],
-      completedSince: record?.attrs.completedSince.map(Date.init(millis:)))
+      completedSince: record?.attrs.completedSince.map(Date.init(millis:)),
+      budgetNoteID: record?.attrs.budgetNote.map(NoteID.init(uuid:)))
   }
 
   /// The refs entities carry (those with `last_seen`), grouped by MoonShine id.

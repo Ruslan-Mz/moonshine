@@ -14,6 +14,19 @@ public struct LoggedDay: Hashable, Sendable {
   }
 }
 
+/// A line's logged minutes over some days, and how many of those days have minutes (U-4).
+public struct LoggedTotal: Hashable, Sendable {
+  public static let zero = LoggedTotal(minutes: 0, days: 0)
+  /// Saturating at `Int.max`.
+  public let minutes: Int
+  public let days: Int
+
+  public init(minutes: Int, days: Int) {
+    self.minutes = minutes
+    self.days = days
+  }
+}
+
 /// The days each line has logged minutes on (U-3, owner 2026-12-07): every entry given but
 /// estimates, whatever its source (the workbook today; the timer, dictation and Health later).
 /// Life ops and unmapped minutes are no line's.
@@ -42,6 +55,22 @@ public struct LoggedTime: Sendable {
   /// The line's latest logged day on or before `day`; nil when it has none.
   public func last(_ line: LineID, onOrBefore day: LocalDay) -> LoggedDay? {
     days[line]?.last { $0.day <= day }
+  }
+
+  /// The line's minutes and days with minutes in `days` (U-4), from the same shown figures as
+  /// `last`; only the days counted on `side` when one is given. The sum saturates.
+  public func total(_ line: LineID, in range: ClosedRange<LocalDay>, side: TimeSide? = nil)
+    -> LoggedTotal
+  {
+    var minutes = 0
+    var count = 0
+    for logged in days[line] ?? [] where range.contains(logged.day) {
+      if let side, logged.side != side { continue }
+      let (sum, overflow) = minutes.addingReportingOverflow(logged.minutes)
+      minutes = overflow ? .max : sum
+      count += 1
+    }
+    return LoggedTotal(minutes: minutes, days: count)
   }
 
   /// The days the app reads: from the earlier of the day of `Overview.knownSince` and 365 days

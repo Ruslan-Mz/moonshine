@@ -50,6 +50,7 @@ public struct ObsidianVault: NoteProvider {
       notesFound: scan.noteCount, frontmatterRead: scan.notes.count,
       rejected: Self.count(scan.noteIssues), skipped: Self.count(scan.walkIssues),
       anchorLikeAccepted: scan.anchorLikeAccepted, budget: budget,
+      budgetNote: budget == .found ? marked.first?.path : nil,
       linesSkipped: lines.skipped, lineProblems: Self.count(lineIssues),
       notesByType: notes.byType, noteProblems: Self.count(notes.issues),
       noteProblemKeys: notes.issues.reduce(into: [:]) { counts, issue in
@@ -77,7 +78,7 @@ public struct ObsidianVault: NoteProvider {
     }
     return VaultSnapshot(
       lines: read.lines, artifacts: read.artifacts, notes: read.notes, issues: read.issues,
-      unread: read.unread)
+      unread: read.unread, budgetNote: read.budgetNote)
   }
 
   /// `ambiguousLink` on each read line whose `parent` matches more than one note read.
@@ -127,6 +128,8 @@ public struct VaultRead: Sendable {
   public let anchorLikeAccepted: Int
   /// The budget note, or why there is none.
   public let budget: BudgetNoteStatus
+  /// The budget note's path when `budget` is `.found`; nil otherwise (U-4). Never in `report`.
+  public let budgetNote: String?
   /// `lines:` items skipped for a missing, invalid or duplicate value.
   public let linesSkipped: Int
   /// Problems in the budget note's `lines:`, by kind.

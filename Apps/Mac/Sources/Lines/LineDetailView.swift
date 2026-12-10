@@ -17,11 +17,12 @@ enum LineDetailColumns {
 /// Line detail pushed from Lines: its own back button, `Lines` with ⌘[ (rule 9).
 struct LineDetailDestination: View {
   let overview: Overview
+  let workbook: LineDetailScreen.WorkbookSource
   let id: LineID
   @Binding var path: [LineID]
 
   var body: some View {
-    let screen = LineDetailScreen(overview, line: id)
+    let screen = LineDetailScreen(overview, line: id, workbook: workbook)
     Group {
       if let screen {
         LineDetailView(screen: screen)
@@ -62,8 +63,8 @@ struct LineDetailView: View {
       VStack(alignment: .leading, spacing: 20) {
         header
         HStack(alignment: .top, spacing: LineDetailColumns.cardSpacing) {
-          MetricCard(kind: .rhythm, metric: screen.rhythm, screen: screen)
-          MetricCard(kind: .progress, metric: screen.progress, screen: screen)
+          MetricCard(kind: .rhythm, metric: screen.rhythm, hours: nil, screen: screen)
+          MetricCard(kind: .progress, metric: screen.progress, hours: screen.hours, screen: screen)
         }
         projects
         nextActions
@@ -280,16 +281,15 @@ private struct LineDetailWhenText: View {
   }
 }
 
-/// The parent card and the last 10 completions.
+/// The Sources card, which holds the parent card (U-4), and the last 10 completions.
 private struct LineDetailInspector: View {
   let screen: LineDetailScreen
   @Environment(\.locale) private var locale
-  @Environment(\.openTarget) private var openTarget
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        parentCard
+        LineSourcesCard(screen: screen)
         Text("Last 10 completions").font(.headline)
         if screen.completions.isEmpty {
           // The line's own last-activity words: `no completions since 6 July`, or `—`.
@@ -313,44 +313,6 @@ private struct LineDetailInspector: View {
       }
       .padding(16)
       .frame(maxWidth: .infinity, alignment: .leading)
-    }
-  }
-
-  @ViewBuilder private var parentCard: some View {
-    if let parent = screen.parent {
-      VStack(alignment: .leading, spacing: 8) {
-        Text(parent.isArtifact ? "Parent artifact" : "Parent note")
-          .font(.caption).foregroundStyle(.secondary)
-        Text(verbatim: parent.title).font(.system(size: 17, weight: .bold))
-        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
-          if let horizon = parent.horizon {
-            GridRow {
-              Text("Horizon").foregroundStyle(.secondary)
-              switch horizon {
-              // `2026 · year`, as the mockup writes it.
-              case .year(let year): Text("\(String(year)) · year")
-              case .quarter(let quarter, let year): Text("Q\(quarter) \(String(year)) · quarter")
-              }
-            }
-          }
-          if let path = parent.path {
-            GridRow {
-              Text("Note").foregroundStyle(.secondary)
-              Text(verbatim: path).lineLimit(2).truncationMode(.middle)
-            }
-          }
-        }
-        .font(.callout)
-        if let note = parent.note {
-          Button("Open in Obsidian") { openTarget(.note(note)) }
-        }
-      }
-      .padding(14)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Tokens.card, in: RoundedRectangle(cornerRadius: 10))
-      .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Tokens.cardBorder))
-    } else {
-      Text("The line has no parent artifact or note.").foregroundStyle(.secondary)
     }
   }
 

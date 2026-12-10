@@ -392,6 +392,12 @@ final class AppModel {
   var workbookStatus: WorkbookStatus? { feed?.workbookStatus }
   /// The last read of the store's time entries did not succeed (U-3).
   var loggedTimeUnreadable: Bool { feed?.loggedTimeUnreadable ?? false }
+  /// What Line detail's Hours workbook row reads besides the overview (U-4).
+  var lineWorkbook: LineDetailScreen.WorkbookSource {
+    LineDetailScreen.WorkbookSource(
+      mapping: feed?.workbookMapping,
+      workbookChosen: source != .live || workbookFile.chosen != nil)
+  }
   /// Nil when the source's environment could not be built.
   var mapping: MappingState? { feed?.environment?.mapping }
   var storeUnreadable: Bool { feed?.storeUnreadable ?? false }

@@ -53,7 +53,7 @@ struct RootView: View {
       Group {
         switch model.selection {
         case .week: WeekView(overview: overview)
-        case .lines: LinesDetail(overview: overview)
+        case .lines: LinesDetail(overview: overview, workbook: model.lineWorkbook)
         case .today, nil: TodayDetail(model: model, overview: overview)
         }
       }

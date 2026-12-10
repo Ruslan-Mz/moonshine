@@ -7,6 +7,12 @@ import Testing
 @Suite struct DemoVaultTests {
   let vault = DemoVault.snapshot
 
+  /// U-4: Demo's Line detail shows its budget note.
+  @Test func namesItsBudgetNote() {
+    #expect(vault.budgetNote == "00_Strategy/Hours_budget_by_line.md")
+    #expect(vault.notes.contains { $0.path == vault.budgetNote })
+  }
+
   @Test func mirrorsTheFixtureBudgetNote() {
     #expect(
       vault.lines.read.map(\.key.rawValue) == [

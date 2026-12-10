@@ -88,7 +88,8 @@ import Testing
     var identities = IdentityMap()
     let workspace = Importer(metaTagGroups: DemoMapping.metaTagGroups).makeWorkspace(
       tasks: try fixtureSnapshot(),
-      vault: VaultSnapshot(lines: lines, artifacts: [], notes: [], unread: .nothing),
+      vault: VaultSnapshot(
+        lines: lines, artifacts: [], notes: [], unread: .nothing, budgetNote: nil),
       stored: Workspace(timeZone: .gmt), approvedLineRemovals: [], identities: &identities,
       now: first)
     try await store.commit(
@@ -382,5 +383,24 @@ import Testing
     #expect(workspace.completedSince == since)
     #expect(workspace.issues == [.lineRemovalHeld(["piano", "cello"])])
     #expect(try await store.stored().completedSince == since)
+  }
+
+  /// U-4: the budget note is named once, on the workspace row, and kept by the next commit
+  /// that names it again.
+  @Test(arguments: StoreKind.allCases)
+  func theBudgetNoteRoundTrips(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let note = NoteRef(
+      id: .generate(), refs: [], path: "Strategy/Budget.md", title: "Budget", type: "strategic",
+      scale: nil, period: nil, parentLink: nil, lineKey: nil, status: nil)
+    try await store.commit(
+      Workspace(timeZone: .gmt, notes: [note], budgetNoteID: note.id),
+      identities: IdentityMap(), expectedVersion: 0, at: first, run: nil)
+    #expect(try await store.workspace().budgetNoteID == note.id)
+    #expect(try await store.stored().budgetNoteID == note.id)
+    try await store.commit(
+      Workspace(timeZone: .gmt, notes: [note]), identities: IdentityMap(), expectedVersion: 1,
+      at: first, run: nil)
+    #expect(try await store.workspace().budgetNoteID == nil)
   }
 }

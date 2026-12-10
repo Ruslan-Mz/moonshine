@@ -38,12 +38,59 @@ import Testing
   }
 
   func vault(
-    _ notes: [SourceNote], _ artifacts: [SourceArtifact], unread: VaultUnread = .nothing
+    _ notes: [SourceNote], _ artifacts: [SourceArtifact], unread: VaultUnread = .nothing,
+    budget: String? = nil
   ) -> VaultSnapshot {
     let violin = SourceLine(
       key: "violin", name: "Violin", block: "Creative", state: .active, tags: ["violin"])
     return VaultSnapshot(
-      lines: .read([violin], complete: true), artifacts: artifacts, notes: notes, unread: unread)
+      lines: .read([violin], complete: true), artifacts: artifacts, notes: notes, unread: unread,
+      budgetNote: budget)
+  }
+
+  // MARK: The budget note (U-4)
+
+  func budgetNote(_ path: String) -> SourceNote {
+    SourceNote(path: path, title: "Budget", type: "strategic")
+  }
+
+  func id(_ path: String, in workspace: Workspace) -> NoteID? {
+    workspace.notes.first { $0.path == path }?.id
+  }
+
+  @Test func aReadThatFoundTheBudgetNoteNamesItAndTheStoreKeepsIt() throws {
+    let path = "Strategy/Budget_2026.md"
+    let (runs, stored) = importing(vault([budgetNote(path)], [], budget: path))
+    let id = try #require(id(path, in: runs[0]))
+    #expect(runs[0].budgetNoteID == id)
+    #expect(stored.workspace.budgetNoteID == id)
+  }
+
+  /// The owner copies the note and moves the marker: the old note is carried, not recognised;
+  /// the new one is the budget note (critic finding 1, owner 2026-12-10).
+  @Test func aMovedMarkerMovesTheBudgetNote() throws {
+    let old = "Strategy/Budget_2026.md"
+    let new = "Strategy/Budget_2027.md"
+    let (runs, _) = importing(
+      vault([budgetNote(old)], [], budget: old),
+      vault(
+        [budgetNote(new)], [],
+        unread: VaultUnread(paths: [], artifactLists: [], notRecognised: [old]), budget: new))
+    #expect(runs[1].notes.contains { $0.path == old })
+    #expect(runs[1].budgetNoteID == id(new, in: runs[1]))
+    #expect(runs[1].budgetNoteID != id(old, in: runs[1]))
+  }
+
+  @Test func aReadThatFoundNoSingleBudgetNoteKeepsTheStoredOne() throws {
+    let path = "Strategy/Budget_2026.md"
+    let (runs, stored) = importing(
+      vault([budgetNote(path)], [], budget: path),
+      vault([], [], unread: VaultUnread(paths: [path], artifactLists: [], notRecognised: [])),
+      .notRead())
+    let id = try #require(id(path, in: runs[0]))
+    #expect(runs[1].budgetNoteID == id)
+    #expect(runs[2].budgetNoteID == id)
+    #expect(stored.workspace.budgetNoteID == id)
   }
 
   /// Imports the snapshots in order into one store; returns each import's workspace and the

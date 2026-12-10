@@ -26,7 +26,11 @@ extension AppEnvironment {
     return make(
       tasks: mapping.tasks, notes: BookmarkedVault(folder: vault), store: store,
       importer: mapping.importer, vaultTimeZone: localTimeZone,
-      workbook: liveWorkbook(workbook, folder: folder), mapping: mapping.state,
+      workbook: liveWorkbook(workbook, folder: folder),
+      workbookMapping: WorkbookMappingReader {
+        WorkbookMappingFile.forImport(file: DataFolder.workbookMappingFile(in: folder))
+      },
+      mapping: mapping.state,
       clock: .system, source: MacChangeSignals(), omniFocusReading: RunningOmniFocus.now,
       close: { try? store.close() })
   }

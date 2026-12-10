@@ -48,6 +48,8 @@ struct AppEnvironment {
   let clock: ImportClock
   /// Where the meta tag groups came from (Settings, the status bar).
   let mapping: MappingState
+  /// Live only: the hours workbook's mapping file, for Line detail's Sources (U-4).
+  let workbookMapping: WorkbookMappingReader?
 
   static func demo(
     snapshot: URL, store: (any Store)? = nil, source: any ChangeSignalSource = DemoSignals()
@@ -56,17 +58,18 @@ struct AppEnvironment {
       tasks: SnapshotFileTaskProvider(url: snapshot), notes: DemoVault(),
       store: try store ?? SQLiteStore(timeZone: DemoVault.calendar.timeZone),
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil,
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, workbookMapping: nil,
       mapping: .demo(groups: DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
       source: source)
   }
 
-  /// `importer`, `vaultTimeZone`, `workbook` and `mapping` have no default: every environment
-  /// names its meta tag groups, the zone its vault is first read in, and its hours workbook
-  /// (none in Demo; X4b).
+  /// `importer`, `vaultTimeZone`, `workbook`, `workbookMapping` and `mapping` have no default:
+  /// every environment names its meta tag groups, the zone its vault is first read in, and its
+  /// hours workbook and mapping file (none in Demo; X4b, U-4).
   static func make(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store, importer: Importer,
     vaultTimeZone: @escaping @Sendable () -> TimeZone, workbook: (any TimeSource)?,
+    workbookMapping: WorkbookMappingReader?,
     mapping: MappingState, clock: ImportClock, source: any ChangeSignalSource,
     omniFocusReading: (@Sendable () -> OmniFocusState)? = nil,
     close: (@Sendable () -> Void)? = nil
@@ -79,6 +82,16 @@ struct AppEnvironment {
       coordinator: RefreshCoordinator(
         service: service, timerInterval: RefreshCoordinator.minimumTimerInterval),
       source: source, omniFocusReading: omniFocusReading, close: close, clock: clock,
-      mapping: mapping)
+      mapping: mapping, workbookMapping: workbookMapping)
+  }
+}
+
+/// Reads the hours workbook's mapping file off the main actor (U-4): the import's own reader,
+/// so Line detail lists the rules the import applies.
+struct WorkbookMappingReader: Sendable {
+  let read: @Sendable () -> Result<WorkbookMapping, WorkbookUnavailable>
+
+  @concurrent func callAsFunction() async -> Result<WorkbookMapping, WorkbookUnavailable> {
+    read()
   }
 }

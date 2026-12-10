@@ -53,6 +53,13 @@ SwiftUI (S4-2a): drawn with shapes, not Swift Charts, so the 5 · 1 · 5 · 6 ge
 
 Title (colour square + "Rhythm" + subtitle), big number (30 bold) + context ("this week so far · Mon–Thu"), a bar chart of 8 weeks with a dashed 4-week average rule labelled "avg 4.0", week labels W33…W40. The current bar is at 50 % opacity, has a dashed outline and the label "4 so far". Two separate cards for rhythm and progress.
 
+**Hours strip** (U-4, owner 2026-12-10): the progress card of a line with a logged minute in the eight weeks gets a second strip under its bars, on the same week labels. Each strip is 64 pt instead of 96.
+
+- The strip has a caption, `hours per week · 6 h 40 min this week so far`, then bars in the progress colour at 55 %. The current bar is drawn like the tasks chart's.
+- With `budget_h_week` above 0, a dotted rule marks the budget, labelled `budget 6 h`. The scale's top is the larger of the highest week and the budget, at least 1.
+- A transparent column over each week carries its tooltip, `6 h 40 min · 5 days · 1 task`, with an empty VoiceOver hint. The chart's VoiceOver value lists the weeks in those words.
+- No colour changes with the budget (CLAUDE.md rule 8).
+
 ## QuietLineCard
 
 Card (radius 10, `card` + `cardBorder`, padding 14): emoji + name, and on the right a moon symbol + `quiet for 29 days` (secondary). Below: "Last: Lesson 14 review, 2 September" (or, when the last activity is logged time, "Last: 1 h 30 min on 20 November, workbook"; U-3, owner 2026-12-07), a divider, "Suggested next step" (11 tertiary), the action (13), then `≈ 10 min est.` and the link "Open in OmniFocus".
