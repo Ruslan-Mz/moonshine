@@ -1,6 +1,26 @@
 import MoonShineCore
 import SwiftUI
 
+/// When the rail scrolls to now (U-1, U-2): each time Today appears, and once more when the
+/// calendar's events first arrive after that (Live reads them later); never on a later change
+/// of the events, so a refresh does not move the rail while it is being read.
+struct RailScroll: Equatable {
+  private var awaitsEvents = false
+
+  /// Always scrolls; remembers whether the events are still to come.
+  mutating func appeared(eventCount: Int?) -> Bool {
+    awaitsEvents = eventCount == nil
+    return true
+  }
+
+  /// Scrolls only for the events' first arrival after an appearance.
+  mutating func eventsChanged(to count: Int?) -> Bool {
+    guard awaitsEvents, count != nil else { return false }
+    awaitsEvents = false
+    return true
+  }
+}
+
 /// `design/screens/today.md` § Right rail: Day, Quarter focus, Touched today, Quiet lines,
 /// Paused on purpose. "Open in OmniFocus" and "Open quarter note" go through the opener (S4-5).
 struct TodayRail: View {
@@ -10,19 +30,26 @@ struct TodayRail: View {
   let calendars: [CalendarInfo]
   let selected: TaskItemID?
   let reveal: (TaskItemID) -> Void
+  @State private var scroll = RailScroll()
 
   var body: some View {
     ScrollViewReader { proxy in
       content
         // On open, and each time Today appears again, now sits in the rail's upper third
         // (U-1); never on the minute tick, so the rail does not move while being read.
-        .onAppear { proxy.scrollTo(RailAnchor.now, anchor: Self.nowAnchor) }
-        // And once the calendar's events arrive after the first draw (Live reads them later):
-        // the event count does not change with the minute (PR #84 round 1).
-        .onChange(of: rail.load.eventCount) {
-          proxy.scrollTo(RailAnchor.now, anchor: Self.nowAnchor)
+        .onAppear {
+          if scroll.appeared(eventCount: rail.load.eventCount) { scrollToNow(proxy) }
+        }
+        // And once when the calendar's events first arrive after that (Live reads them
+        // later), never on a later change (U-2, PR #84 round 2).
+        .onChange(of: rail.load.eventCount) { _, count in
+          if scroll.eventsChanged(to: count) { scrollToNow(proxy) }
         }
     }
+  }
+
+  private func scrollToNow(_ proxy: ScrollViewProxy) {
+    proxy.scrollTo(RailAnchor.now, anchor: Self.nowAnchor)
   }
 
   /// Now in the rail's upper third.

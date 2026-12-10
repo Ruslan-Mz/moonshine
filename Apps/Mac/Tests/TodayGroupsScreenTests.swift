@@ -31,14 +31,15 @@ import Testing
 
   static func make(
     _ title: String, line: Line = violin, lifeOps: Bool = false, project: ProjectID? = nil,
-    parent: TaskItemID? = nil, planned: Date? = nil, estimate: Int? = nil
+    parent: TaskItemID? = nil, planned: Date? = nil, estimate: Int? = nil,
+    id: TaskItemID = .generate(), done: Bool = false, flagged: Bool = false
   ) -> TaskItem {
     TaskItem(
-      id: .generate(), refs: [], title: title, projectID: project, parentTaskID: parent,
-      tagIDs: [], status: .available, flagged: false, plannedAt: planned, deferUntil: nil,
-      dueAt: nil, effectivePlannedAt: planned, effectiveDeferUntil: nil, effectiveDueAt: nil,
-      estimateMinutes: estimate, completedAt: nil, modifiedAt: nil, occurrenceOf: nil,
-      line: lifeOps ? .lifeOps : .line(line.id))
+      id: id, refs: [], title: title, projectID: project, parentTaskID: parent,
+      tagIDs: [], status: done ? .completed : .available, flagged: flagged, plannedAt: planned,
+      deferUntil: nil, dueAt: nil, effectivePlannedAt: planned, effectiveDeferUntil: nil,
+      effectiveDueAt: nil, estimateMinutes: estimate, completedAt: done ? now : nil,
+      modifiedAt: nil, occurrenceOf: nil, line: lifeOps ? .lifeOps : .line(line.id))
   }
 
   /// A group whose own task is on Today with two of its children, in From earlier, in Life ops
@@ -108,12 +109,11 @@ import Testing
     let one = Self.make("A one", parent: group.id, planned: Self.monday)
     let two = Self.make("A two", parent: group.id, planned: Self.monday)
     let (_, screen) = Self.screen([group, one, two])
+    let id = try #require(screen.groupIDs.first)
+    #expect(screen.groupIDs.count == 1)
     let reveal = try #require(screen.reveal(one.id))
     #expect(reveal.row == .task(one.id))
-    #expect(
-      reveal.opens == [
-        .disclosure(.fromEarlier), .group(TodayScreen.GroupID(head: group.id, first: one.id)),
-      ])
+    #expect(reveal.opens == [.disclosure(.fromEarlier), .group(id)])
   }
 
   @Test func aRailClickOnTheGroupsOwnTaskSelectsTheGroupRow() throws {
@@ -122,7 +122,8 @@ import Testing
     let two = Self.make("A two", parent: group.id, planned: Self.today9)
     let (_, screen) = Self.screen([group, one, two])
     let reveal = try #require(screen.reveal(group.id))
-    let id = TodayScreen.GroupID(head: group.id, first: one.id)
+    let id = try #require(screen.groupIDs.first)
+    #expect(id.head == group.id)
     #expect(reveal.row == .group(id))
     #expect(reveal.opens == [])
     #expect(screen.groupIDs == [id])
@@ -132,7 +133,7 @@ import Testing
   /// before U-1 (PR #84 round 1).
   @Test func aSelectedGroupRowSelectsItsOwnTaskOnTheRail() {
     let head = TaskItemID.generate()
-    let id = TodayScreen.GroupID(head: head, first: TaskItemID.generate())
+    let id = TodayScreen.GroupID(head: head, list: .lifeOps, line: .lifeOps)
     #expect(TodayTableRow.ID.group(id).railTask == head)
     #expect(TodayTableRow.ID.fromEarlier.railTask == nil)
     let row = TaskItemID.generate()
@@ -152,6 +153,90 @@ import Testing
     #expect(Set(ids.map(\.head)) == [group.id])
     // Each row keeps its own collapsed state (PR #84 round 1).
     #expect(Set(ids.map(\.storageKey)).count == 2)
+  }
+
+  /// The collapsed state is the group's own: its first child leaving the list (done, it moves to
+  /// Done today) neither changes its row id nor reopens it (U-2, #84 round 2).
+  @Test func aGroupKeepsItsIDWhenItsFirstChildIsDone() throws {
+    let group = Self.make("Group A")
+    let first = TaskItemID.generate()
+    let children = { (done: Bool) in
+      [
+        Self.make("A one", parent: group.id, planned: Self.today9, id: first, done: done),
+        Self.make("A two", parent: group.id, planned: Self.today9),
+        Self.make("A three", parent: group.id, planned: Self.today9),
+      ]
+    }
+    let open = children(false)
+    var done = children(true)
+    done[1] = open[1]
+    done[2] = open[2]
+    let (_, before) = Self.screen([group] + open)
+    let (_, after) = Self.screen([group] + done)
+    let id = try #require(before.groupIDs.first)
+    try #require(before.groupIDs.count == 1 && after.groupIDs.count == 1)
+    #expect(after.groupIDs.first == id)
+    #expect(after.groupIDs.first?.storageKey == id.storageKey)
+    #expect(after.doneToday.map(\.id) == [first])
+  }
+
+  /// In From earlier, which mixes lines, one group's children on two lines are two rows with
+  /// two ids and two keys.
+  @Test func aGroupOnTwoLinesInFromEarlierHasTwoIDs() {
+    let group = Self.make("Group A")
+    let tasks = [Self.violin, Self.violin, Self.math, Self.math].enumerated().map {
+      Self.make("Child \($0.offset)", line: $0.element, parent: group.id, planned: Self.monday)
+    }
+    let (_, screen) = Self.screen([group] + tasks)
+    let ids = Self.groups(screen.fromEarlierEntries).map(\.id)
+    #expect(ids.count == 2)
+    #expect(Set(ids).count == 2)
+    #expect(Set(ids.map(\.storageKey)).count == 2)
+    #expect(Set(ids.map(\.head)) == [group.id])
+  }
+
+  /// One group on one line, two children planned earlier and two today, is a row in From earlier
+  /// and a row in its line section: the same head and line, told apart only by the list, so two
+  /// ids and two keys (PR #91 round 1).
+  @Test func aGroupInFromEarlierAndItsSectionHasTwoIDs() throws {
+    let group = Self.make("Group A")
+    let tasks = [Self.monday, Self.monday, Self.today9, Self.today9].enumerated().map {
+      Self.make("Child \($0.offset)", parent: group.id, planned: $0.element)
+    }
+    let (_, screen) = Self.screen([group] + tasks)
+    let earlier = try #require(Self.groups(screen.fromEarlierEntries).first?.id)
+    let section = try #require(
+      screen.sections.flatMap { Self.groups($0.entries) }.first?.id)
+    #expect(earlier.head == section.head)
+    #expect(earlier.line == section.line)
+    #expect(earlier != section)
+    #expect(earlier.storageKey != section.storageKey)
+    #expect(Set(screen.groupIDs) == [earlier, section])
+  }
+
+  /// A group whose children Show all lifts into Top 3 keeps its collapsed state through the
+  /// toggle: the stored rows are trimmed to the group rows with and without Show all (owner,
+  /// PR #91 round 1).
+  @Test func aShowAllToggleKeepsACollapsedGroup() throws {
+    let group = Self.make("Group A")
+    let others = (0..<3).map {
+      Self.make("Flagged \($0)", line: Self.math, planned: Self.today9, flagged: true)
+    }
+    let children = (0..<2).map {
+      Self.make("Child \($0)", parent: group.id, planned: Self.today9, flagged: true)
+    }
+    let (overview, fewer) = Self.screen(others + [group] + children)
+    let all = TodayScreen(overview, showAllFlagged: true)
+    let id = try #require(fewer.groupIDs.first)
+    try #require(fewer.groupIDs.count == 1)
+    try #require(all.groupIDs.isEmpty)
+    let collapsed = CollapsedGroups(text: "").setting(
+      id.storageKey, expanded: false, shown: [id.storageKey])
+    for showAll in [true, false] {
+      let kept = TodayScreen.keptGroupIDs(
+        overview, shown: showAll ? all : fewer, showAllFlagged: showAll)
+      #expect(collapsed.trimmed(to: Set(kept.map(\.storageKey))).contains(id.storageKey))
+    }
   }
 
   /// Every header counts as before U-1, a group's own task and its estimate included; the group

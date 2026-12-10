@@ -59,6 +59,36 @@ enum TodayColumns {
   }
 }
 
+/// The collapsed group rows as `@SceneStorage` keeps them: their storage keys, one per line,
+/// sorted (U-1, U-2).
+struct CollapsedGroups: Equatable {
+  let keys: Set<String>
+
+  init(text: String) {
+    keys = Set(text.split(separator: "\n").map(String.init))
+  }
+
+  private init(keys: Set<String>) {
+    self.keys = keys
+  }
+
+  var text: String { keys.sorted().joined(separator: "\n") }
+
+  func contains(_ key: String) -> Bool { keys.contains(key) }
+
+  /// The row collapsed or expanded; only the rows shown are kept.
+  func setting(_ key: String, expanded: Bool, shown: Set<String>) -> CollapsedGroups {
+    var keys = keys.intersection(shown)
+    if expanded { keys.remove(key) } else { keys.insert(key) }
+    return CollapsedGroups(keys: keys)
+  }
+
+  /// Only the rows shown.
+  func trimmed(to shown: Set<String>) -> CollapsedGroups {
+    CollapsedGroups(keys: keys.intersection(shown))
+  }
+}
+
 /// "Show all" of Top 3, as the View menu's command sees it in the key window.
 struct FlaggedToggle {
   let isAvailable: Bool
@@ -106,7 +136,10 @@ struct TodayContainer<Notice: View>: View {
       let screen = TodayScreen(overview, showAllFlagged: showAllFlagged)
       let now = railInput.isFrozen ? overview.now : context.date
       TodayView(
-        screen: screen, rail: screen.rail(now: now, input: railInput), now: now,
+        screen: screen,
+        keptGroups: TodayScreen.keptGroupIDs(
+          overview, shown: screen, showAllFlagged: showAllFlagged),
+        rail: screen.rail(now: now, input: railInput), now: now,
         calendars: railInput.calendars, notice: notice, showAllFlagged: $showAllFlagged
       )
       .focusedSceneValue(
@@ -121,6 +154,8 @@ struct TodayContainer<Notice: View>: View {
 /// click on one, ↵ and a double-click open the task in OmniFocus through the opener (S4-5).
 struct TodayView<Notice: View>: View {
   let screen: TodayScreen
+  /// The group rows the stored collapsed ones are trimmed to, with Show all on and off.
+  let keptGroups: Set<TodayScreen.GroupID>
   let rail: DayRail
   let now: Date
   let calendars: [CalendarInfo]
@@ -180,11 +215,19 @@ struct TodayView<Notice: View>: View {
       TableColumn("Task") { row in
         switch row {
         case .task(let task):
-          Text(task.title)
-            .strikethrough(task.isDone)
-            .foregroundStyle(task.isDone ? Tokens.doneText : Color.primary)
-            // A child under its group row reads the group's name once; its trace cell is empty.
-            .accessibilityValue(task.inGroup.map { Text("in \($0)") } ?? Text(verbatim: ""))
+          if let group = task.inGroup {
+            // A child's trace cell is empty, so its title may take two lines: the table gives
+            // the row its height (U-2's probe). Its full title is its tooltip; the empty hint is
+            // meant to keep VoiceOver from reading it again (the owner's live check confirms).
+            title(task)
+              .lineLimit(2)
+              .fixedSize(horizontal: false, vertical: true)
+              .help(Text(verbatim: task.title))
+              .accessibilityHint(Text(verbatim: ""))
+              .accessibilityValue(Text("in \(group)"))
+          } else {
+            title(task)
+          }
         case .group(let group):
           HStack(spacing: 6) {
             Text(group.title).fontWeight(.semibold)
@@ -243,7 +286,7 @@ struct TodayView<Notice: View>: View {
         Section {
           entryRows(section.entries)
         } header: {
-          Text(verbatim: [section.emoji, section.name].compactMap { $0 }.joined(separator: " "))
+          sectionHeader(section)
         }
       }
       if !screen.fromEarlier.isEmpty {
@@ -298,6 +341,33 @@ struct TodayView<Notice: View>: View {
     .onChange(of: selection) { _, selected in
       if selected != nil { listFocused = true }
     }
+    // Only the rows shown, with Show all on or off, are kept, at each change of the groups;
+    // never on appearance, so a switch to Demo and back keeps Live's (U-2).
+    .onChange(of: keptGroups) { _, ids in
+      let trimmed = stored.trimmed(to: Set(ids.map(\.storageKey)))
+      if trimmed != stored { collapsedGroups = trimmed.text }
+    }
+  }
+
+  private func title(_ task: TodayScreen.Row) -> some View {
+    Text(task.title)
+      .strikethrough(task.isDone)
+      .foregroundStyle(task.isDone ? Tokens.doneText : Color.primary)
+  }
+
+  /// `🎻 Violin`, then `4 open · ≈ 1 h 35 min est.` on the right, as Top 3's caption.
+  private func sectionHeader(_ section: TodayScreen.Section) -> some View {
+    HStack(spacing: 8) {
+      Text(verbatim: [section.emoji, section.name].compactMap { $0 }.joined(separator: " "))
+      Spacer()
+      Text(
+        verbatim: TodayFormat.sectionSummary(
+          count: section.taskCount, estimateMinutes: section.estimateMinutes, locale: locale)
+      )
+      .fontWeight(.regular)
+      .foregroundStyle(.secondary)
+    }
+    .accessibilityElement(children: .combine)
   }
 
   /// A list's rows: a task, or an action group's row with its children under it.
@@ -315,19 +385,18 @@ struct TodayView<Notice: View>: View {
     }
   }
 
+  private var stored: CollapsedGroups { CollapsedGroups(text: collapsedGroups) }
+
   /// A group row's state: expanded unless its row id is stored as collapsed, so two rows of one
   /// group (in two lists) keep their own. A write keeps only the group rows on today's screen,
   /// so the stored value never outgrows the day's groups.
   private func expanded(_ id: TodayScreen.GroupID) -> Binding<Bool> {
     let key = id.storageKey
     return Binding {
-      !collapsedGroups.split(separator: "\n").contains(Substring(key))
+      !stored.contains(key)
     } set: { isExpanded in
-      let shown = Set(screen.groupIDs.map(\.storageKey))
-      var collapsed = Set(collapsedGroups.split(separator: "\n").map(String.init))
-        .intersection(shown)
-      if isExpanded { collapsed.remove(key) } else { collapsed.insert(key) }
-      collapsedGroups = collapsed.sorted().joined(separator: "\n")
+      let shown = Set(keptGroups.map(\.storageKey))
+      collapsedGroups = stored.setting(key, expanded: isExpanded, shown: shown).text
     }
   }
 

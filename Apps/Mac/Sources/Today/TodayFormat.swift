@@ -89,6 +89,22 @@ enum TodayFormat {
     return row.plannedTime.map { .planned(time($0, timeZone: timeZone, locale: locale)) }
   }
 
+  /// A line section's header summary, `4 open · ≈ 1 h 35 min est.`; `4 open` without an
+  /// estimate (`design/components.md` § LineGroupHeader; U-2).
+  static func sectionSummary(count: Int, estimateMinutes: Int?, locale: Locale) -> String {
+    let open = localized("\(count) open", locale)
+    let total: String? =
+      switch estimate(estimateMinutes) {
+      case .minutes(let minutes)?: localized("≈ \(minutes) min est.", locale)
+      case .hours(let hours)?: localized("≈ \(hours) h est.", locale)
+      case .hoursAndMinutes(let hours, let minutes)?:
+        localized("≈ \(hours) h \(minutes) min est.", locale)
+      case nil: nil
+      }
+    guard let total else { return open }
+    return localized("\(open) · \(total)", locale)
+  }
+
   /// The catalog's string in `locale`'s language, as `Text` reads it from the environment.
   static func localized(_ value: String.LocalizationValue, _ locale: Locale) -> String {
     var resource = LocalizedStringResource(value)
