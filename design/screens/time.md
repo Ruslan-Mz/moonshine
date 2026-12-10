@@ -93,7 +93,7 @@ The selected cell: `🤖 AI/ML · Mon 28 Sep`, `5 h 40 min · 9 intervals · tim
 
 ## SwiftUI
 
-Day: a `ScrollView` with a fixed-height `ZStack` timeline, blocks placed with top padding from minutes (as `DayRail` since U-2: an offset moves the drawing but not the frame, so a tooltip and a click would stay at the old place), `TimelineView(.everyMinute)` for "now" and the running block; the inspector is `.inspector`. Week: `Grid` (not `Table`: the cells are uniform and the column count is fixed), `.monospacedDigit()`.
+Day: a `ScrollView` with a fixed-height `ZStack` timeline, blocks placed with top padding from minutes (as `DayRail` since U-2: an offset moves the drawing but not the frame, so a tooltip would stay at the old place), `TimelineView(.everyMinute)` for "now" and the running block; the inspector is `.inspector`. Week: `Grid` (not `Table`: the cells are uniform and the column count is fixed), `.monospacedDigit()`.
 
 ## Acceptance
 
