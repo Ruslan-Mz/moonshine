@@ -82,21 +82,29 @@ function judge(base, head, setUp) {
 // P-SP (owner, 2026-12-10): about 800 table cases only add text files to the empty base. Under the
 // sandbox each git process costs about 55 ms, and the file took 630 s; such a case is built in
 // memory in readChanges' shape instead, and the parity test below holds the two equal.
-const baseFiles = new Set(["README.md", today, spec]);
+const baseFiles = new Set(["README.md", today, spec].map((path) => path.toLowerCase()));
 
 /// Whether `readChanges` on this case is the in-memory `addedChanges(head)`: new text files only, on
 /// the empty base, with no setUp, no NUL (git's binary test), an ASCII path (no Unicode form for
-/// git to change) and no `.gitattributes` (which could change how git diffs).
+/// git to change) whose segments git keeps as they are (no empty, `.` or `..` segment, no `.git`
+/// folder, and no `.gitattributes`, `.gitignore` or `.gitmodules`, which change what git adds or
+/// how it diffs), and no two paths, nor a path and a base file, that differ only in case, which
+/// macOS stores as one file (PR #93 round 1).
 function inMemory(base, head, setUp) {
   if (Object.keys(base).length !== 0 || setUp !== undefined) return false;
-  return Object.entries(head).every(
-    ([path, text]) =>
+  const gitNames = new Set([".git", ".gitattributes", ".gitignore", ".gitmodules"]);
+  const folded = new Set();
+  return Object.entries(head).every(([path, text]) => {
+    const lower = path.toLowerCase();
+    if (folded.has(lower) || baseFiles.has(lower)) return false;
+    folded.add(lower);
+    return (
       typeof text === "string" &&
       !text.includes("\0") &&
       /^[\x21-\x7e]+$/.test(path) &&
-      !baseFiles.has(path) &&
-      !path.split("/").includes(".gitattributes"),
-  );
+      lower.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".." && !gitNames.has(segment))
+    );
+  });
 }
 
 /// The changes git reports for `head`'s new text files: paths in byte order, as `diff-tree -r`
@@ -149,6 +157,22 @@ test("P-SP: binary, base-file, Unicode, attribute and setUp cases keep git", () 
   assert.equal(inMemory({ "fixtures/a.md": "a\n" }, { "fixtures/b.md": "b\n" }), false);
   assert.equal(inMemory({}, { "fixtures/a.md": "a\n" }, () => {}), false);
   assert.equal(inMemory({}, { "fixtures/a.md": null }), false);
+  // PR #93 round 1: paths git normalises, drops or reads as config keep git.
+  for (const path of [
+    "fixtures/../docs/VISION.md",
+    "fixtures/./a.md",
+    "fixtures//a.md",
+    "/fixtures/a.md",
+    "fixtures/a.md/",
+    "fixtures/.git/config",
+    "fixtures/.GIT/x.md",
+    "fixtures/a/.gitignore",
+    "fixtures/a/.GitIgnore",
+    "readme.md",
+    "Apps/Mac/Sources/Today/todayview.swift",
+  ]) {
+    assert.equal(inMemory({}, { [path]: "a\n" }), false, path);
+  }
 });
 
 function plain(base, head, setUp) {
