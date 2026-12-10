@@ -45,7 +45,7 @@ import Testing
     #expect(row.last == .daysAgo(3))
     #expect(row.lastEvent == .logged(logged))
     #expect(!row.isStateSecondary)
-    let detail = try #require(LineDetailScreen(overview, line: italian.id))
+    let detail = try #require(LineDetailScreen(overview, line: italian.id, workbook: .none))
     #expect(detail.last == .daysAgo(3))
     #expect(detail.lastEvent == .logged(logged))
   }

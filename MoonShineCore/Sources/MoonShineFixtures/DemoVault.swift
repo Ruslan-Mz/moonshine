@@ -98,7 +98,7 @@ public struct DemoVault: NoteProvider {
         path: quarter, title: "Q4 2026 focus",
         type: "quarter_focus", scale: .quarter, period: period(.quarter, 2026, 10),
         parentLink: "[[Artifacts_2026]]", status: "active"),
-    ], unread: .nothing)
+    ], unread: .nothing, budgetNote: budget)
 
   private enum Period { case year, quarter }
 

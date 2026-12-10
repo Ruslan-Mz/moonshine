@@ -131,13 +131,13 @@ import Testing
 
   @Test func aLineNotInTheOverviewHasNoScreen() {
     let overview = Overview(workspace: Workspace(timeZone: Self.zone), now: Self.now)
-    #expect(LineDetailScreen(overview, line: .generate()) == nil)
+    #expect(LineDetailScreen(overview, line: .generate(), workbook: .none) == nil)
   }
 
   @Test func zeroCountsAreLeftOutOfTheSubtitle() throws {
     let overview = Overview(
       workspace: Workspace(timeZone: Self.zone, lines: [Self.violin]), now: Self.now)
-    let screen = try #require(LineDetailScreen(overview, line: Self.violin.id))
+    let screen = try #require(LineDetailScreen(overview, line: Self.violin.id, workbook: .none))
     #expect(screen.counts.isEmpty)
     #expect(screen.title == "🎻 Violin")
     #expect(screen.parent == nil)
@@ -168,13 +168,13 @@ import Testing
         timeZone: Self.zone, lines: [Self.violin, sketching], artifacts: [artifact],
         notes: [yearNote, quarterNote]),
       now: Self.now)
-    let violin = try #require(LineDetailScreen(overview, line: Self.violin.id))
+    let violin = try #require(LineDetailScreen(overview, line: Self.violin.id, workbook: .none))
     #expect(
       violin.parent
         == .init(
           isArtifact: true, title: "Spring recital", horizon: .year(2026),
           path: "Years/Artifacts_2026.md", note: yearNote.id))
-    let note = try #require(LineDetailScreen(overview, line: sketching.id))
+    let note = try #require(LineDetailScreen(overview, line: sketching.id, workbook: .none))
     #expect(
       note.parent
         == .init(
@@ -196,7 +196,7 @@ import Testing
   @MainActor @Test func demoViolin() async throws {
     let overview = try await demoOverview()
     let violin = try #require(overview.workspace.lines.first { $0.key == "violin" })
-    let screen = try #require(LineDetailScreen(overview, line: violin.id))
+    let screen = try #require(LineDetailScreen(overview, line: violin.id, workbook: .none))
     #expect(screen.weeks == Array(33...40))
     #expect(screen.rhythm.values == [6, 5, 2, 1, 3, 6, 6, 4])
     #expect(screen.progress.values == [1, 2, 0, 0, 1, 2, 1, 1])
@@ -219,7 +219,7 @@ import Testing
   @MainActor @Test func openInOmniFocusTargetsTheFirstProjectInProjectsOrder() async throws {
     let overview = try await demoOverview()
     let violin = try #require(overview.workspace.lines.first { $0.key == "violin" })
-    let screen = try #require(LineDetailScreen(overview, line: violin.id))
+    let screen = try #require(LineDetailScreen(overview, line: violin.id, workbook: .none))
     let first = try #require(screen.projects.first)
     #expect(screen.projects.count > 1)
     #expect(OpenCommands.target(screen) == .project(first.id))
@@ -228,7 +228,7 @@ import Testing
   @Test func aLineWithNoProjectHasNoOpenTarget() throws {
     let overview = Overview(
       workspace: Workspace(timeZone: Self.zone, lines: [Self.violin]), now: Self.now)
-    let screen = try #require(LineDetailScreen(overview, line: Self.violin.id))
+    let screen = try #require(LineDetailScreen(overview, line: Self.violin.id, workbook: .none))
     #expect(screen.projects.isEmpty)
     #expect(OpenCommands.target(screen) == nil)
   }

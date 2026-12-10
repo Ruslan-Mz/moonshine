@@ -96,6 +96,20 @@ public enum WorkbookRule: Equatable, Sendable {
   case target(WorkbookTarget)
 }
 
+/// The mapping's rules for one line in one month (U-4): what Line detail's Sources list.
+public struct LineMappingRules: Equatable, Sendable {
+  /// The first month of the version in force.
+  public let from: CalendarMonth
+  public let groups: [WorkbookGroupRule]
+  public let items: [WorkbookItemRule]
+
+  public init(from: CalendarMonth, groups: [WorkbookGroupRule], items: [WorkbookItemRule]) {
+    self.from = from
+    self.groups = groups
+    self.items = items
+  }
+}
+
 /// The owner's mapping of workbook labels to targets, versioned by first month. Built only
 /// through `validated`.
 public struct WorkbookMapping: Equatable, Sendable {
@@ -224,6 +238,44 @@ public struct WorkbookMapping: Equatable, Sendable {
   private static func label(_ text: String?) throws(WorkbookMappingProblem) -> String? {
     guard let text else { return nil }
     return try required(text)
+  }
+
+  /// The rules in force in `month` whose target is the line `key` (U-4): the month's version
+  /// with every rule it inherits, a later rule of the same scope replacing an earlier one, as
+  /// `validated` builds its tables; labels as the file holds them, in file order. Nil when no
+  /// version applies to the month.
+  public func rules(for key: LineKey, in month: CalendarMonth) -> LineMappingRules? {
+    let applying = versions.filter { $0.from <= month }
+    guard let current = applying.last else { return nil }
+    // `validated` has checked every label, so the match forms here are the tables' keys.
+    let form = { (text: String?) in text.map(WorkbookText.matchForm) }
+    var groups: [(scope: Scope, rule: WorkbookGroupRule)] = []
+    var items: [(scope: Scope, rule: WorkbookItemRule)] = []
+    for version in applying {
+      for rule in version.groups {
+        let scope = Scope(
+          section: form(rule.section), group: nil, label: WorkbookText.matchForm(rule.group))
+        if let index = groups.firstIndex(where: { $0.scope == scope }) {
+          groups[index].rule = rule
+        } else {
+          groups.append((scope, rule))
+        }
+      }
+      for rule in version.items {
+        let scope = Scope(
+          section: form(rule.section), group: form(rule.group),
+          label: WorkbookText.matchForm(rule.item))
+        if let index = items.firstIndex(where: { $0.scope == scope }) {
+          items[index].rule = rule
+        } else {
+          items.append((scope, rule))
+        }
+      }
+    }
+    let target = WorkbookTarget.line(key)
+    return LineMappingRules(
+      from: current.from, groups: groups.map(\.rule).filter { $0.target == target },
+      items: items.map(\.rule).filter { $0.target == target })
   }
 
   /// Whether a version applies to `month`.

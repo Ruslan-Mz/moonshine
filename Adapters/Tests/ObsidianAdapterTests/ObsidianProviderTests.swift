@@ -56,6 +56,23 @@ import Testing
     #expect(snapshot == DemoVault.snapshot)
   }
 
+  /// U-4: the snapshot names the budget note only when exactly one marked note parsed.
+  @Test func theSnapshotNamesTheBudgetNoteOnlyWhenOneIsFound() async throws {
+    let vault = try TemporaryVault()
+    try vault.write("Strategy/budget.md", note(Self.budget))
+    let provider = ObsidianVault(root: vault.root, timeZone: moscow)
+    #expect(await provider.vault(timeZone: moscow).budgetNote == "Strategy/budget.md")
+    try vault.write("Strategy/copy.md", note(Self.budget))
+    #expect(await provider.vault(timeZone: moscow).budgetNote == nil)
+  }
+
+  @Test func anImportNamesTheBudgetNoteOnTheWorkspace() async throws {
+    let (runs, stored) = try await importing([:])
+    let budget = try #require(runs[0].notes.first { $0.path == "budget.md" })
+    #expect(runs[0].budgetNoteID == budget.id)
+    #expect(stored.budgetNoteID == budget.id)
+  }
+
   @Test func theSnapshotCarriesWhatTheReadSawAndCouldNotUse() async throws {
     let vault = try TemporaryVault()
     try vault.write("a.md", note("type: year_artifacts\nyear: 2026\nartifacts: [{id: A}]"))

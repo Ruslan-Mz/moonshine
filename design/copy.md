@@ -304,6 +304,30 @@ Reminder texts are user data, shown as written.
 
 RU plurals: неделя / недели / недель подряд; линия / линии / линий; практика / практики / практик. The kind of an entry (`diary`, `report`) is the owner's word from the vault and is shown as written.
 
+## Line detail: Sources and hours (U-4)
+
+Owner, 2026-12-09 and 2026-12-10. The RU column is the author's draft for the owner to check in the PR. `Obsidian` and `OmniFocus` are product names, the same in both languages; mapping labels, note titles and rule names are shown as written.
+
+| Context                                                                                                                     | EN                                                                | RU                                                               |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Inspector card label                                                                                                        | `Sources`                                                         | `Источники`                                                      |
+| Obsidian row                                                                                                                | `Budget note`                                                     | `Заметка бюджета`                                                |
+| Obsidian row, until an import stores the budget note (the first import after U-4; a note skipped for an invalid value)      | `Budget note not known yet`                                       | `Заметка бюджета пока не известна`                               |
+| OmniFocus rule kinds                                                                                                        | `Folder` · `Project` · `Tag`                                      | `Папка` · `Проект` · `Тег`                                       |
+| OmniFocus, a rule another line took                                                                                         | `also claimed by 🎻 Cello — not used here`                        | `также у линии 🎻 Cello — здесь не действует`                    |
+| OmniFocus, no rule                                                                                                          | `not bound · set in the budget note`                              | `не привязано · задаётся в заметке бюджета`                      |
+| Hours workbook section                                                                                                      | `Hours workbook` (Settings' key)                                  | its existing RU                                                  |
+| Mapping rule kinds (`in Drills` has its own key, `mapping rule in %@`: Today's `in %@` reads `в группе %@`; PR #92 round 1) | `Group` · `Item` · `in Drills`                                    | `Группа` · `Строка` · `в Drills`                                 |
+| Hours workbook, no rule this month                                                                                          | `not bound · set in excel-mapping.yaml in the data folder`        | `не привязано · задаётся в excel-mapping.yaml в папке данных`    |
+| Hours workbook, mapping file missing or unreadable                                                                          | the status bar's sentences with their next step (`WorkbookWords`) | their existing RU                                                |
+| Hours workbook, month                                                                                                       | `This month` `14 h 50 min · 18 days` · `no logged time`           | `Этот месяц` `14 ч 50 мин · 18 дней` · `нет записанного времени` |
+| Hours workbook, Live without a workbook                                                                                     | `Workbook not chosen`                                             | `Таблица не выбрана`                                             |
+| Progress card, hours strip                                                                                                  | `hours per week · 6 h 40 min this week so far`                    | `часов в неделю · 6 ч 40 мин на этой неделе пока`                |
+| Progress card, budget mark                                                                                                  | `budget 6 h`                                                      | `бюджет 6 ч`                                                     |
+| Progress card, a week's tooltip                                                                                             | `6 h 40 min · 5 days · 1 task`                                    | `6 ч 40 мин · 5 дней · 1 задача`                                 |
+
+RU plurals: день / дня / дней; задача / задачи / задач (the catalog's existing key).
+
 ## Week navigation (S5-1b)
 
 Owner, 2026-11-28 (PR #77 and its round 1). The toolbar's `‹ Today ›` keeps `Today` (`Сегодня`, the catalog's existing key). Week's View menu item is `Go to This Week`, not `Go to Today`, which is the palette's command for the Today screen.

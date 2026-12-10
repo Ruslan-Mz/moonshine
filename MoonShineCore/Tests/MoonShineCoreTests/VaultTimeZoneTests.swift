@@ -30,7 +30,7 @@ import Testing
             SourceLine(
               key: "zone", name: timeZone.identifier, block: "B", state: .active, tags: ["z"])
           ], complete: true),
-        artifacts: [], notes: [], unread: .nothing)
+        artifacts: [], notes: [], unread: .nothing, budgetNote: nil)
     }
   }
 

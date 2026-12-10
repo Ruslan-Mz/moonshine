@@ -409,6 +409,58 @@
         }
       }
     },
+    "%lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld день"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дня"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дней"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дня"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld days ago": {
       "localizations": {
         "en": {
@@ -1229,6 +1281,38 @@
         }
       }
     },
+    "Budget note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка бюджета"
+          }
+        }
+      }
+    },
+    "Budget note not known yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget note not known yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка бюджета пока не известна"
+          }
+        }
+      }
+    },
     "Busy": {
       "localizations": {
         "en": {
@@ -1889,6 +1973,22 @@
         }
       }
     },
+    "Folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка"
+          }
+        }
+      }
+    },
     "Foundation": {
       "localizations": {
         "en": {
@@ -1953,6 +2053,22 @@
         }
       }
     },
+    "Group": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа"
+          }
+        }
+      }
+    },
     "Horizon": {
       "localizations": {
         "en": {
@@ -1997,6 +2113,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Инспектор"
+          }
+        }
+      }
+    },
+    "Item": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка"
           }
         }
       }
@@ -3593,6 +3725,22 @@
         }
       }
     },
+    "Sources": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источники"
+          }
+        }
+      }
+    },
     "Start": {
       "localizations": {
         "en": {
@@ -3901,6 +4049,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Этой линии нет в показанных данных."
+          }
+        }
+      }
+    },
+    "This month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот месяц"
           }
         }
       }
@@ -4353,6 +4517,22 @@
         }
       }
     },
+    "Workbook not chosen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook not chosen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица не выбрана"
+          }
+        }
+      }
+    },
     "Workbook not found": {
       "localizations": {
         "en": {
@@ -4465,6 +4645,22 @@
         }
       }
     },
+    "also claimed by %@ — not used here": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "also claimed by %@ — not used here"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "также у линии %@ — здесь не действует"
+          }
+        }
+      }
+    },
     "avg %@": {
       "localizations": {
         "en": {
@@ -4477,6 +4673,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ср. %@"
+          }
+        }
+      }
+    },
+    "budget %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "budget %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "бюджет %@"
           }
         }
       }
@@ -4713,6 +4925,22 @@
         }
       }
     },
+    "hours per week · %@ this week so far": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hours per week · %@ this week so far"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "часов в неделю · %@ на этой неделе пока"
+          }
+        }
+      }
+    },
     "in %@": {
       "localizations": {
         "en": {
@@ -4845,6 +5073,22 @@
         }
       }
     },
+    "mapping rule in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в %@"
+          }
+        }
+      }
+    },
     "no activity yet": {
       "localizations": {
         "en": {
@@ -4909,6 +5153,22 @@
         }
       }
     },
+    "no logged time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no logged time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нет записанного времени"
+          }
+        }
+      }
+    },
     "no mapping file — no tag group is read as attributes. Add mapping.yaml to the data folder, then quit MoonShine (⌘Q) and open it again.": {
       "localizations": {
         "en": {
@@ -4937,6 +5197,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "нет следующего шага"
+          }
+        }
+      }
+    },
+    "not bound · set in excel-mapping.yaml in the data folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not bound · set in excel-mapping.yaml in the data folder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не привязано · задаётся в excel-mapping.yaml в папке данных"
+          }
+        }
+      }
+    },
+    "not bound · set in the budget note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not bound · set in the budget note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не привязано · задаётся в заметке бюджета"
           }
         }
       }

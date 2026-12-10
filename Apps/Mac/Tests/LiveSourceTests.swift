@@ -275,7 +275,8 @@ private func live(
   reading: Reading? = nil, clock: ImportClock = DemoEnvironment.clock,
   source: (any ChangeSignalSource)? = nil, closes: Closes? = nil,
   mapping: Result<MappingFile.Read, MappingFileError> = .success(
-    .groups(DemoMapping.metaTagGroups))
+    .groups(DemoMapping.metaTagGroups)),
+  workbookMapping: WorkbookMappingReader? = nil
 ) -> AppEnvironment {
   let mapped = LiveMapping(mapping, tasks: tasks)
   var now: (@Sendable () -> OmniFocusState)?
@@ -284,8 +285,8 @@ private func live(
   if let closes { close = { @Sendable in closes.count.withLock { $0 += 1 } } }
   return AppEnvironment.make(
     tasks: mapped.tasks, notes: notes, store: store, importer: mapped.importer,
-    vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, mapping: mapped.state,
-    clock: clock,
+    vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil,
+    workbookMapping: workbookMapping, mapping: mapped.state, clock: clock,
     source: source ?? OneState(state: state), omniFocusReading: now, close: close)
 }
 
@@ -303,7 +304,8 @@ actor ShrinkingVault: NoteProvider {
       lines: unavailable
         ? .unavailable
         : .read(full.lines.read.filter { !dropped.contains($0.key) }, complete: true),
-      artifacts: full.artifacts, notes: full.notes, issues: full.issues, unread: full.unread)
+      artifacts: full.artifacts, notes: full.notes, issues: full.issues, unread: full.unread,
+      budgetNote: full.budgetNote)
   }
 }
 
@@ -1310,5 +1312,43 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     await waitFor { model.importOutcomes == 3 }
     #expect(italianLast(model) == .daysAgo(3))
     #expect(!model.loggedTimeUnreadable)
+  }
+}
+
+/// U-4: Live reads the workbook's mapping file with the store, at launch and after each
+/// committed import; Demo has none.
+@Suite(.serialized) struct WorkbookMappingFeedTests {
+  final class Reads: Sendable {
+    let count = Mutex(0)
+    let result = Mutex<Result<WorkbookMapping, WorkbookUnavailable>>(.failure(.mappingMissing))
+  }
+
+  @MainActor @Test func theLaunchAndEachImportReadTheMappingFile() async throws {
+    let reads = Reads()
+    let reader = WorkbookMappingReader {
+      reads.count.withLock { $0 += 1 }
+      return reads.result.withLock { $0 }
+    }
+    let store = try await storeWithAnImport()
+    let model = liveModel(live(.background, store: store, workbookMapping: reader))
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    #expect(reads.count.withLock { $0 } == 2)
+    #expect(model.lineWorkbook.mapping == .failure(.mappingMissing))
+    // Live with no workbook chosen (owner decision 5; PR #92 round 1).
+    #expect(!model.lineWorkbook.workbookChosen)
+    reads.result.withLock { $0 = .failure(.mappingInvalid) }
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    #expect(model.lineWorkbook.mapping == .failure(.mappingInvalid))
+  }
+
+  @MainActor @Test func demoHasNoMappingFile() async throws {
+    let model = AppModel(isTestHost: false, settings: CountingSettings("demo")) {
+      $0 == .demo ? try? AppEnvironment.demo(snapshot: trackedSnapshot) : nil
+    }
+    model.start()
+    await waitFor { isLoaded(model.state) }
+    #expect(model.lineWorkbook == .none)
   }
 }

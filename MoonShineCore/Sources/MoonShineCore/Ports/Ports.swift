@@ -324,19 +324,22 @@ public struct VaultSnapshot: Equatable, Sendable {
   public let unread: VaultUnread
   /// False only for `notRead`: then every stored line, note and artifact is kept.
   public let isRead: Bool
+  /// The budget note's path when the read found exactly one marked note that parsed; nil when
+  /// it found none, a rejected one or several (U-4). No default: every reader says it.
+  public let budgetNote: String?
 
   public init(
     lines: VaultLines, artifacts: [SourceArtifact], notes: [SourceNote],
-    issues: [ImportIssue] = [], unread: VaultUnread
+    issues: [ImportIssue] = [], unread: VaultUnread, budgetNote: String?
   ) {
     self.init(
       lines: lines, artifacts: artifacts, notes: notes, issues: issues, unread: unread,
-      isRead: true)
+      isRead: true, budgetNote: budgetNote)
   }
 
   private init(
     lines: VaultLines, artifacts: [SourceArtifact], notes: [SourceNote], issues: [ImportIssue],
-    unread: VaultUnread, isRead: Bool
+    unread: VaultUnread, isRead: Bool, budgetNote: String?
   ) {
     self.lines = lines
     self.artifacts = artifacts
@@ -344,6 +347,7 @@ public struct VaultSnapshot: Equatable, Sendable {
     self.issues = issues
     self.unread = unread
     self.isRead = isRead
+    self.budgetNote = budgetNote
   }
 
   /// The vault was not read at all. The only way to say so, and it fixes the rest: lines
@@ -351,7 +355,7 @@ public struct VaultSnapshot: Equatable, Sendable {
   public static func notRead(issues: [ImportIssue] = []) -> VaultSnapshot {
     VaultSnapshot(
       lines: .unavailable, artifacts: [], notes: [], issues: issues, unread: .nothing,
-      isRead: false)
+      isRead: false, budgetNote: nil)
   }
 }
 

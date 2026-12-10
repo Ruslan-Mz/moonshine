@@ -192,7 +192,7 @@ private struct FixedWorkbook: TimeSource {
       tasks: SnapshotFileTaskProvider(url: trackedSnapshot), notes: DemoVault(),
       store: InMemoryStore(timeZone: DemoVault.calendar.timeZone),
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: workbook,
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: workbook, workbookMapping: nil,
       mapping: .groups(DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
       source: DemoSignals())
   }

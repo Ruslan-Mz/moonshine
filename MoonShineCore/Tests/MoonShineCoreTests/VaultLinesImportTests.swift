@@ -23,7 +23,7 @@ import Testing
   }
 
   func vault(_ lines: VaultLines) -> VaultSnapshot {
-    VaultSnapshot(lines: lines, artifacts: [], notes: [], unread: .nothing)
+    VaultSnapshot(lines: lines, artifacts: [], notes: [], unread: .nothing, budgetNote: nil)
   }
 
   /// A store that already holds violin and piano from a clean read, and its identities.
@@ -103,7 +103,7 @@ import Testing
       reads += 1
       return VaultSnapshot(
         lines: reads == 1 ? .read([lines], complete: true) : .unavailable, artifacts: [],
-        notes: [], unread: .nothing)
+        notes: [], unread: .nothing, budgetNote: nil)
     }
   }
 

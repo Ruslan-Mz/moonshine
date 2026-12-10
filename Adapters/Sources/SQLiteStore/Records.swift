@@ -355,6 +355,8 @@ struct WorkspaceRecord: Codable, FetchableRecord, PersistableRecord {
     var defaultTimes: Times?
     /// Absent from a row written before S4-4c-3.
     var completedSince: Millis?
+    /// `Workspace.budgetNoteID`; absent from a row written before U-4, and while not known.
+    var budgetNote: UUID?
   }
   var id = 1
   var timeZone: String
@@ -382,7 +384,7 @@ struct WorkspaceRecord: Codable, FetchableRecord, PersistableRecord {
         }
       },
       defaultTimes: Self.times(stored.defaultTimeSettings),
-      completedSince: stored.completedSince?.millis)
+      completedSince: stored.completedSince?.millis, budgetNote: stored.budgetNoteID?.uuid)
   }
 
   private static func times(_ settings: DefaultTimeSettings) -> Times? {

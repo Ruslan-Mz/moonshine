@@ -172,7 +172,10 @@ public struct Importer: Sendable {
       timeZone: source.timeZone,
       defaultTimeSettings: source.defaultTimes ?? stored.defaultTimeSettings, lines: lines,
       artifacts: artifacts, notes: notes, projects: projects, tasks: tasks, tags: tags,
-      issues: issues, completedSince: source.completedSince ?? stored.completedSince)
+      issues: issues, completedSince: source.completedSince ?? stored.completedSince,
+      // Only a read that found exactly one marked note says which it is (U-4); a moved marker
+      // re-points it, and any other read keeps what was stored.
+      budgetNoteID: vault.budgetNote.map { noteByPath[$0] } ?? stored.budgetNoteID)
   }
 
   /// The artifacts read, plus the stored ones the read could not see: those of a carried note

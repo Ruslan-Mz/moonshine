@@ -47,13 +47,15 @@ enum LinesColumns {
 /// Lines in the detail column, from the store's overview; ↵ pushes Line detail.
 struct LinesDetail: View {
   let overview: Overview
+  /// Line detail's Hours workbook row (U-4).
+  let workbook: LineDetailScreen.WorkbookSource
   @State private var path: [LineID] = []
 
   var body: some View {
     NavigationStack(path: $path) {
       LinesView(screen: LinesScreen(overview), path: $path)
         .navigationDestination(for: LineID.self) { id in
-          LineDetailDestination(overview: overview, id: id, path: $path)
+          LineDetailDestination(overview: overview, workbook: workbook, id: id, path: $path)
         }
     }
   }

@@ -261,15 +261,19 @@ public struct Workspace: Sendable {
   public var issues: [ImportIssue]
   /// The start of the task provider's completed-task window, as last read; nil = not known.
   public var completedSince: Date?
+  /// The budget note (vault contract § 1), as the last read that found exactly one marked note
+  /// named it (U-4); nil = not known yet.
+  public var budgetNoteID: NoteID?
 
   public init(
     timeZone: TimeZone, defaultTimeSettings: DefaultTimeSettings = DefaultTimeSettings(),
     lines: [Line] = [], artifacts: [Artifact] = [], notes: [NoteRef] = [],
     projects: [Project] = [], tasks: [TaskItem] = [], tags: [Tag] = [], issues: [ImportIssue] = [],
-    completedSince: Date? = nil
+    completedSince: Date? = nil, budgetNoteID: NoteID? = nil
   ) {
     self.timeZone = timeZone
     self.completedSince = completedSince
+    self.budgetNoteID = budgetNoteID
     self.defaultTimeSettings = defaultTimeSettings
     self.lines = lines
     self.artifacts = artifacts
