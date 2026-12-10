@@ -32,11 +32,11 @@ import Testing
   static func make(
     _ title: String, line: Line = violin, lifeOps: Bool = false, project: ProjectID? = nil,
     parent: TaskItemID? = nil, planned: Date? = nil, estimate: Int? = nil,
-    id: TaskItemID = .generate(), done: Bool = false
+    id: TaskItemID = .generate(), done: Bool = false, flagged: Bool = false
   ) -> TaskItem {
     TaskItem(
       id: id, refs: [], title: title, projectID: project, parentTaskID: parent,
-      tagIDs: [], status: done ? .completed : .available, flagged: false, plannedAt: planned,
+      tagIDs: [], status: done ? .completed : .available, flagged: flagged, plannedAt: planned,
       deferUntil: nil, dueAt: nil, effectivePlannedAt: planned, effectiveDeferUntil: nil,
       effectiveDueAt: nil, estimateMinutes: estimate, completedAt: done ? now : nil,
       modifiedAt: nil, occurrenceOf: nil, line: lifeOps ? .lifeOps : .line(line.id))
@@ -212,6 +212,31 @@ import Testing
     #expect(earlier != section)
     #expect(earlier.storageKey != section.storageKey)
     #expect(Set(screen.groupIDs) == [earlier, section])
+  }
+
+  /// A group whose children Show all lifts into Top 3 keeps its collapsed state through the
+  /// toggle: the stored rows are trimmed to the group rows with and without Show all (owner,
+  /// PR #91 round 1).
+  @Test func aShowAllToggleKeepsACollapsedGroup() throws {
+    let group = Self.make("Group A")
+    let others = (0..<3).map {
+      Self.make("Flagged \($0)", line: Self.math, planned: Self.today9, flagged: true)
+    }
+    let children = (0..<2).map {
+      Self.make("Child \($0)", parent: group.id, planned: Self.today9, flagged: true)
+    }
+    let (overview, fewer) = Self.screen(others + [group] + children)
+    let all = TodayScreen(overview, showAllFlagged: true)
+    let id = try #require(fewer.groupIDs.first)
+    try #require(fewer.groupIDs.count == 1)
+    try #require(all.groupIDs.isEmpty)
+    let collapsed = CollapsedGroups(text: "").setting(
+      id.storageKey, expanded: false, shown: [id.storageKey])
+    for showAll in [true, false] {
+      let kept = TodayScreen.keptGroupIDs(
+        overview, shown: showAll ? all : fewer, showAllFlagged: showAll)
+      #expect(collapsed.trimmed(to: Set(kept.map(\.storageKey))).contains(id.storageKey))
+    }
   }
 
   /// Every header counts as before U-1, a group's own task and its estimate included; the group

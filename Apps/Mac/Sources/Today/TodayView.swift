@@ -136,7 +136,10 @@ struct TodayContainer<Notice: View>: View {
       let screen = TodayScreen(overview, showAllFlagged: showAllFlagged)
       let now = railInput.isFrozen ? overview.now : context.date
       TodayView(
-        screen: screen, rail: screen.rail(now: now, input: railInput), now: now,
+        screen: screen,
+        keptGroups: TodayScreen.keptGroupIDs(
+          overview, shown: screen, showAllFlagged: showAllFlagged),
+        rail: screen.rail(now: now, input: railInput), now: now,
         calendars: railInput.calendars, notice: notice, showAllFlagged: $showAllFlagged
       )
       .focusedSceneValue(
@@ -151,6 +154,8 @@ struct TodayContainer<Notice: View>: View {
 /// click on one, ↵ and a double-click open the task in OmniFocus through the opener (S4-5).
 struct TodayView<Notice: View>: View {
   let screen: TodayScreen
+  /// The group rows the stored collapsed ones are trimmed to, with Show all on and off.
+  let keptGroups: Set<TodayScreen.GroupID>
   let rail: DayRail
   let now: Date
   let calendars: [CalendarInfo]
@@ -336,9 +341,9 @@ struct TodayView<Notice: View>: View {
     .onChange(of: selection) { _, selected in
       if selected != nil { listFocused = true }
     }
-    // Only the rows shown are kept, at each change of the groups; never on appearance, so a
-    // switch to Demo and back keeps Live's (U-2).
-    .onChange(of: screen.groupIDs) { _, ids in
+    // Only the rows shown, with Show all on or off, are kept, at each change of the groups;
+    // never on appearance, so a switch to Demo and back keeps Live's (U-2).
+    .onChange(of: keptGroups) { _, ids in
       let trimmed = stored.trimmed(to: Set(ids.map(\.storageKey)))
       if trimmed != stored { collapsedGroups = trimmed.text }
     }
@@ -390,7 +395,7 @@ struct TodayView<Notice: View>: View {
     return Binding {
       !stored.contains(key)
     } set: { isExpanded in
-      let shown = Set(screen.groupIDs.map(\.storageKey))
+      let shown = Set(keptGroups.map(\.storageKey))
       collapsedGroups = stored.setting(key, expanded: isExpanded, shown: shown).text
     }
   }

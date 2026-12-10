@@ -260,6 +260,15 @@ struct TodayScreen: Equatable {
     return Set(entries.compactMap { if case .group(let group) = $0 { group.id } else { nil } })
   }
 
+  /// The group rows the stored collapsed rows are trimmed to: the shown screen's and those of
+  /// the same day with Show all toggled, so a toggle never drops a collapsed group (owner,
+  /// PR #91 round 1).
+  static func keptGroupIDs(
+    _ overview: Overview, shown: TodayScreen, showAllFlagged: Bool
+  ) -> Set<GroupID> {
+    shown.groupIDs.union(TodayScreen(overview, showAllFlagged: !showAllFlagged).groupIDs)
+  }
+
   /// Every row the table can show, in a collapsed group or not.
   var tableRows: [Row] { top + sections.flatMap(\.rows) + fromEarlier + lifeOps + doneToday }
 
