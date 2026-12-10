@@ -25,7 +25,7 @@ public struct TagNames: Hashable, Sendable {
 /// Which tag makes a dated task, action group or project a milestone (U-5). Matched by leaf
 /// name on the item's own tags (`Tag.matchesLeafName`), as the anchor tag is.
 public struct MilestoneRule: Hashable, Sendable {
-  /// English names, for tests and `Overview`'s default.
+  /// English names, for tests and the overview's default.
   public static let english = MilestoneRule(tag: "", fallback: TagNames.english.milestone)
 
   /// The tag as typed, trimmed; empty means `fallback`. This is what is stored.

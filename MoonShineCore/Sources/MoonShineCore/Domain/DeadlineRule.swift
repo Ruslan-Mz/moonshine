@@ -10,7 +10,7 @@ public struct DeadlineRule: Hashable, Sendable {
   }
 
   /// The spec's default with English names: every due date is a deadline. For tests and
-  /// `Overview`'s default; the app builds its rule with the names of its language (U-5).
+  /// the overview's default; the app builds its rule with the names of its language (U-5).
   public static let allDueDates = DeadlineRule(
     mode: .allDueDates, tag: "", fallback: TagNames.english.deadline)
 
