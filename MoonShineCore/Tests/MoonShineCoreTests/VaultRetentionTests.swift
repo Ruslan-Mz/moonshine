@@ -54,14 +54,15 @@ import Testing
     SourceNote(path: path, title: "Budget", type: "strategic")
   }
 
-  func id(_ path: String, in workspace: Workspace) -> NoteID? {
+  /// Not `id`: Swift 6.3's `#require` takes a local `let id` for the function (CI, PR #92).
+  func noteID(_ path: String, in workspace: Workspace) -> NoteID? {
     workspace.notes.first { $0.path == path }?.id
   }
 
   @Test func aReadThatFoundTheBudgetNoteNamesItAndTheStoreKeepsIt() throws {
     let path = "Strategy/Budget_2026.md"
     let (runs, stored) = importing(vault([budgetNote(path)], [], budget: path))
-    let id = try #require(id(path, in: runs[0]))
+    let id = try #require(noteID(path, in: runs[0]))
     #expect(runs[0].budgetNoteID == id)
     #expect(stored.workspace.budgetNoteID == id)
   }
@@ -77,8 +78,8 @@ import Testing
         [budgetNote(new)], [],
         unread: VaultUnread(paths: [], artifactLists: [], notRecognised: [old]), budget: new))
     #expect(runs[1].notes.contains { $0.path == old })
-    #expect(runs[1].budgetNoteID == id(new, in: runs[1]))
-    #expect(runs[1].budgetNoteID != id(old, in: runs[1]))
+    #expect(runs[1].budgetNoteID == noteID(new, in: runs[1]))
+    #expect(runs[1].budgetNoteID != noteID(old, in: runs[1]))
   }
 
   @Test func aReadThatFoundNoSingleBudgetNoteKeepsTheStoredOne() throws {
@@ -87,7 +88,7 @@ import Testing
       vault([budgetNote(path)], [], budget: path),
       vault([], [], unread: VaultUnread(paths: [path], artifactLists: [], notRecognised: [])),
       .notRead())
-    let id = try #require(id(path, in: runs[0]))
+    let id = try #require(noteID(path, in: runs[0]))
     #expect(runs[1].budgetNoteID == id)
     #expect(runs[2].budgetNoteID == id)
     #expect(stored.workspace.budgetNoteID == id)
