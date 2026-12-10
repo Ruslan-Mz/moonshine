@@ -930,12 +930,13 @@ public struct Overview: Sendable {
     return logged.total(line, in: monday...min(sunday, today))
   }
 
-  /// The workbook's minutes from the first of this month through today.
+  /// The workbook's own minutes and days from the first of this month through today, as
+  /// stored (owner, PR #92 round 1).
   private func monthHours(_ line: LineID) -> LoggedTotal? {
     guard let today, let first = LocalDay(year: today.year, month: today.month, day: 1) else {
       return nil
     }
-    return logged.total(line, in: first...today, side: .workbook)
+    return logged.workbookTotal(line, in: first...today)
   }
 
   /// The line's `omnifocus:` rules as `LineMapper` claims them (`tag violin`), each with the line

@@ -22,6 +22,7 @@ Main (scroll):
    - The strip's caption reads `hours per week · 6 h 40 min this week so far`. With `budget_h_week` above 0, a dotted rule marks the budget, labelled `budget 6 h`; the scale's top is the larger of the highest week and the budget, and at least 1. The rule is a fact: no "under" or "missed", and no colour change (rule 8).
    - A week's tooltip reads `6 h 40 min · 5 days · 1 task`, with an empty VoiceOver hint as in U-2. Hours and days appear only for a week with logged minutes; tasks (the card's own count) appear when there are any, and always when nothing else is said.
    - Without logged time, the card is as before, a budgeted line included.
+   - The strip's hours are the ledger's figure, native over the workbook on a day with both (U-3's rule): how much time went to the line (owner, PR #92 round 1).
 3. **Projects** table: Project (folder symbol + name; no project due badge in phase 1, Q1.4, owner 2026-10-30) · Kind (`plan · 4 steps`, `repeating sessions`, `one-off tasks`) · Next actions · Remaining (`≈ 2 h 15 min est.`). A row counts only this line's own tasks: a task of another line in the same project does not count, nor an open child task of another line under this line's task (S4-2b, owner 2026-11-16).
 4. **Next actions** (count): `TaskRow`s; the When column shows a due badge, or `today` / `Fri` / `12 Oct` / `no date`; a date in another year shows its year (`5 Jan 2027`). The due badge follows Today's: `Due 18:00` for a due time today, the date otherwise, a due today at OmniFocus' default time included (owner, 2026-11-16; built in S4-3c-1, 2026-11-24). The rule is in `docs/specs/phase-1-see.md` → S4-2b.
 
@@ -32,6 +33,7 @@ Inspector 360, shown by default; ⌃⌘I and the toolbar button hide and show it
   - **Obsidian:** `Budget note` with the note's title and `Open in Obsidian`, or `Budget note not known yet`; then the parent card's rows and button as above.
   - **OmniFocus:** one row per rule of the line's `omnifocus:` binding, folders, then projects, then tags: `Folder Music`, `Project Etudes` with `Open in OmniFocus` when this line has a stored project of that title, `Tag bow`. A rule another line took reads `also claimed by 🎻 Cello — not used here`. With no rule: `not bound · set in the budget note`.
   - **Hours workbook:** the current month's group and item rules for the line, `Group Music` and `Item Bowing in Drills`; or `not bound · set in excel-mapping.yaml in the data folder`; or the workbook's own words for a missing or unreadable mapping file (`WorkbookWords`). Then `This month 14 h 50 min · 18 days` (`no logged time`), and on Live with no workbook chosen, `Workbook not chosen`. No action: Excel does not open at a row.
+  - The row's month is the workbook's own minutes and days as stored, whatever the hours ledger counts on a day another source also holds: it describes the source, to check against the sheet (owner, PR #92 round 1).
   - Everything in the card is secondary text, with no red and no warning glyph (rule 8). Mapping labels show only here (rule 5).
 - **Last 10 completions**: date (`Today`, `Wed 30 Sep`) · title · tag (`session` rhythm colour / `task` progress colour).
 

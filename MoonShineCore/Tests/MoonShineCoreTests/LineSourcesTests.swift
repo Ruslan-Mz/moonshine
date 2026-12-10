@@ -48,7 +48,7 @@ import Testing
     #expect(total == LoggedTotal(minutes: 100, days: 2))
   }
 
-  @Test func aTotalOnOneSideLeavesTheOtherOut() throws {
+  @Test func theWorkbooksTotalLeavesOtherSourcesOut() throws {
     var world = W()
     let violin = world.line("violin")
     let logged = LoggedTime(entries: [
@@ -56,7 +56,7 @@ import Testing
       try entry(violin, 2026, 9, 29, minutes: 25, source: .timer),
     ])
     let days = try Self.day(2026, 9, 28)...Self.day(2026, 9, 30)
-    #expect(logged.total(violin.id, in: days, side: .workbook) == LoggedTotal(minutes: 40, days: 1))
+    #expect(logged.workbookTotal(violin.id, in: days) == LoggedTotal(minutes: 40, days: 1))
     #expect(logged.total(violin.id, in: days) == LoggedTotal(minutes: 65, days: 2))
   }
 
@@ -112,6 +112,22 @@ import Testing
         try entry(violin, 2026, 9, 15, minutes: 15, source: .timer),
       ])
     #expect(detail.monthHours == LoggedTotal(minutes: 60, days: 2))
+  }
+
+  /// PR #92 round 1, the owner's decision (a): on a day that holds a native entry and a
+  /// workbook entry, the row counts the workbook's minutes and the day; the card counts the
+  /// ledger's figure (native over the workbook, ADR-0016).
+  @Test func theMonthIsTheWorkbooksOwnMinutesAndTheCardTheLedgers() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let detail = try detail(
+      violin, world,
+      [
+        try entry(violin, 2026, 9, 29, minutes: 60),
+        try entry(violin, 2026, 9, 29, minutes: 30, source: .timer),
+      ])
+    #expect(detail.monthHours == LoggedTotal(minutes: 60, days: 1))
+    #expect(detail.hours.last == LoggedTotal(minutes: 30, days: 1))
   }
 
   // MARK: Budget note

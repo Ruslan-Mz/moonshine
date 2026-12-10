@@ -37,9 +37,12 @@ public struct LoggedTime: Sendable {
 
   /// Each line's days with minutes above 0, oldest first.
   private let days: [LineID: [LoggedDay]]
+  /// Each line's workbook minutes per day, as stored, whatever the ledger shows (PR #92 round 1).
+  private let workbook: [LineID: [LocalDay: Int]]
 
   /// Through the hours ledger, so a day's minutes are its shown figure: native over the
-  /// workbook (ADR-0016 § Two sources), never an estimate.
+  /// workbook (ADR-0016 § Two sources), never an estimate. The workbook's own minutes are kept
+  /// beside them, for the source's row.
   public init(entries: [TimeEntry]) {
     let ledger = HoursLedger(entries: entries.filter { $0.source.side != .derived })
     var days: [LineID: [LoggedDay]] = [:]
@@ -50,6 +53,14 @@ public struct LoggedTime: Sendable {
       days[line, default: []].append(LoggedDay(day: unit.day, minutes: minutes, side: side))
     }
     self.days = days.mapValues { $0.sorted { $0.day < $1.day } }
+    var workbook: [LineID: [LocalDay: Int]] = [:]
+    for entry in entries where entry.source.side == .workbook {
+      guard case .line(let line) = entry.subject else { continue }
+      let (sum, overflow) = workbook[line, default: [:]][entry.day, default: 0]
+        .addingReportingOverflow(entry.minutes)
+      workbook[line, default: [:]][entry.day] = overflow ? .max : sum
+    }
+    self.workbook = workbook
   }
 
   /// The line's latest logged day on or before `day`; nil when it has none.
@@ -57,20 +68,25 @@ public struct LoggedTime: Sendable {
     days[line]?.last { $0.day <= day }
   }
 
-  /// The line's minutes and days with minutes in `days` (U-4), from the same shown figures as
-  /// `last`; only the days counted on `side` when one is given. The sum saturates.
-  public func total(_ line: LineID, in range: ClosedRange<LocalDay>, side: TimeSide? = nil)
-    -> LoggedTotal
-  {
-    var minutes = 0
-    var count = 0
-    for logged in days[line] ?? [] where range.contains(logged.day) {
-      if let side, logged.side != side { continue }
-      let (sum, overflow) = minutes.addingReportingOverflow(logged.minutes)
-      minutes = overflow ? .max : sum
-      count += 1
+  /// The line's minutes and days with minutes in `range` (U-4), from the same shown figures as
+  /// `last`: the progress card's question, how much time went to the line. The sum saturates.
+  public func total(_ line: LineID, in range: ClosedRange<LocalDay>) -> LoggedTotal {
+    Self.sum((days[line] ?? []).filter { range.contains($0.day) }.map(\.minutes))
+  }
+
+  /// The workbook's own minutes and days for the line in `range`, as stored, whatever the
+  /// ledger counts on a day another source also holds: what the source holds, to check
+  /// against the sheet (owner, PR #92 round 1). The sum saturates.
+  public func workbookTotal(_ line: LineID, in range: ClosedRange<LocalDay>) -> LoggedTotal {
+    Self.sum((workbook[line] ?? [:]).filter { range.contains($0.key) && $0.value > 0 }.map(\.value))
+  }
+
+  private static func sum(_ minutes: [Int]) -> LoggedTotal {
+    let total = minutes.reduce(0) {
+      let (sum, overflow) = $0.addingReportingOverflow($1)
+      return overflow ? .max : sum
     }
-    return LoggedTotal(minutes: minutes, days: count)
+    return LoggedTotal(minutes: total, days: minutes.count)
   }
 
   /// The days the app reads: from the earlier of the day of `Overview.knownSince` and 365 days
