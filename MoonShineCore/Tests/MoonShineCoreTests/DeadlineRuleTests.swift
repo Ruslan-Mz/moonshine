@@ -8,7 +8,11 @@ import Testing
   typealias W = TestWorld
   /// Wednesday of ISO week 40.
   let now = W.date(2026, 9, 30)
-  static let tagged = DeadlineRule(mode: .dueDateAndTag, tag: "deadline")
+  static let tagged = DeadlineRule(mode: .dueDateAndTag, tag: "deadline", fallback: "deadline")
+
+  static func rule(_ mode: DeadlineRule.Mode, _ tag: String) -> DeadlineRule {
+    DeadlineRule(mode: mode, tag: tag, fallback: "deadline")
+  }
 
   func urgent(_ world: W, _ rule: DeadlineRule = Self.tagged) -> Set<String> {
     let today = Overview(workspace: world.workspace, now: now, deadlineRule: rule).today()
@@ -17,21 +21,60 @@ import Testing
 
   // MARK: The tag
 
-  @Test func anEmptyOrBlankTagRevertsToDeadline() {
-    #expect(DeadlineRule(mode: .dueDateAndTag, tag: "").tag == "deadline")
-    #expect(DeadlineRule(mode: .dueDateAndTag, tag: "  \n").tag == "deadline")
-    #expect(DeadlineRule(mode: .allDueDates, tag: " ").tag == "deadline")
+  @Test func anEmptyOrBlankTagRevertsToTheLanguagesName() {
+    #expect(Self.rule(.dueDateAndTag, "").tag == "deadline")
+    #expect(Self.rule(.dueDateAndTag, "  \n").tag == "deadline")
+    #expect(Self.rule(.allDueDates, " ").tag == "deadline")
+    // U-5: the name follows the app's language when nothing is typed.
+    let russian = DeadlineRule(mode: .dueDateAndTag, tag: " ", fallback: "срок")
+    #expect(russian.tag == "срок")
+    #expect(russian.typed == "")
+  }
+
+  /// U-5 (critic finding 1): what is stored is what was typed, so clearing a typed name that
+  /// equals the default is a change, and an untouched field stores nothing typed.
+  @Test func theTypedNameIsKeptApartFromTheDefault() {
+    let typed = DeadlineRule(mode: .dueDateAndTag, tag: "срок", fallback: "срок")
+    let cleared = DeadlineRule(mode: .dueDateAndTag, tag: "", fallback: "срок")
+    #expect(typed.tag == cleared.tag)
+    #expect(typed != cleared)
+    #expect(typed.typed == "срок")
+    #expect(cleared.typed == "")
   }
 
   @Test func theTagIsTrimmedAndKeepsItsSpelling() {
-    #expect(DeadlineRule(mode: .dueDateAndTag, tag: " Deadline ").tag == "Deadline")
-    #expect(DeadlineRule(mode: .allDueDates, tag: "Hard").tag == "Hard")
+    #expect(Self.rule(.dueDateAndTag, " Deadline ").tag == "Deadline")
+    #expect(Self.rule(.allDueDates, "Hard").tag == "Hard")
+    #expect(Self.rule(.allDueDates, "Hard").typed == "Hard")
   }
 
   @Test func theStoredModeNamesArePinned() {
     #expect(DeadlineRule.Mode.allDueDates.rawValue == "allDueDates")
     #expect(DeadlineRule.Mode.dueDateAndTag.rawValue == "dueDateAndTag")
-    #expect(DeadlineRule.allDueDates == DeadlineRule(mode: .allDueDates, tag: "deadline"))
+    #expect(DeadlineRule.allDueDates == Self.rule(.allDueDates, ""))
+    #expect(DeadlineRule.allDueDates.tag == "deadline")
+  }
+
+  /// U-5 (critic finding 3): by the language code, whatever the region or separator.
+  @Test func theDefaultNamesFollowTheLanguageCode() {
+    for russian in ["ru", "ru-RU", "ru_LV", "RU", "ru-Latn"] {
+      #expect(TagNames.defaults(language: russian) == TagNames(milestone: "веха", deadline: "срок"))
+    }
+    for other in ["en", "en-GB", "de", "", nil, "rus", "r"] as [String?] {
+      #expect(
+        TagNames.defaults(language: other)
+          == TagNames(milestone: "milestone", deadline: "deadline"))
+    }
+  }
+
+  @Test func theMilestoneRuleTrimsAndFallsBack() {
+    #expect(MilestoneRule(tag: "  ", fallback: "веха").tag == "веха")
+    #expect(MilestoneRule(tag: " Goal ", fallback: "веха").tag == "Goal")
+    #expect(MilestoneRule(tag: " Goal ", fallback: "веха").typed == "Goal")
+    var world = W()
+    world.tag(" Веха ")
+    #expect(MilestoneRule(tag: "", fallback: "веха").tagFound(in: world.workspace))
+    #expect(!MilestoneRule(tag: "milestone", fallback: "веха").tagFound(in: world.workspace))
   }
 
   /// The Settings caption's fact (owner, 2026-11-25): no tag of the workspace has the name.
@@ -40,7 +83,7 @@ import Testing
     world.tag("Work")
     world.tag("Deadline")
     let found = { (mode: DeadlineRule.Mode, tag: String) in
-      DeadlineRule(mode: mode, tag: tag).tagFound(in: world.workspace)
+      Self.rule(mode, tag).tagFound(in: world.workspace)
     }
     #expect(found(.dueDateAndTag, "deadline"))
     #expect(!found(.dueDateAndTag, "Deadlne"))
@@ -96,7 +139,7 @@ import Testing
     let leaf = world.tag(" Deadline ", parent: work).id
     world.task("Under a group", line: violin, due: W.date(2026, 9, 30, 18), tags: [leaf])
     world.task("Group only", line: violin, due: W.date(2026, 9, 30, 18), tags: [work])
-    let upper = DeadlineRule(mode: .dueDateAndTag, tag: "DEADLINE")
+    let upper = Self.rule(.dueDateAndTag, "DEADLINE")
     #expect(urgent(world, upper) == ["Under a group"])
   }
 

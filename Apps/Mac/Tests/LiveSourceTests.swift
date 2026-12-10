@@ -66,6 +66,16 @@ final class CountingSettings: AppSettings, @unchecked Sendable {
     ruleWrites.append(value)
   }
 
+  /// The milestone tag (U-5).
+  var storedMilestone = MilestoneRule.english
+  private(set) var milestoneWrites: [MilestoneRule] = []
+
+  var milestoneRule: MilestoneRule { milestoneWrites.last ?? storedMilestone }
+
+  func setMilestoneRule(_ value: MilestoneRule) {
+    milestoneWrites.append(value)
+  }
+
   /// The calendar rules (S4-3d).
   var storedVisibility = CalendarVisibility()
   private(set) var calendarSettingWrites: [CalendarID] = []
@@ -657,8 +667,8 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     defer { try? FileManager.default.removeItem(at: base) }
     #expect(
       AppEnvironment.live(
-        base: base, vault: VaultFolder(settings: NoSettings()),
-        workbook: WorkbookFile(settings: NoSettings())) == nil)
+        base: base, vault: VaultFolder(settings: NoSettings(names: .english)),
+        workbook: WorkbookFile(settings: NoSettings(names: .english))) == nil)
     #expect(try FileManager.default.contentsOfDirectory(atPath: base.path).isEmpty)
   }
 
@@ -666,12 +676,12 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
   @Test func standardSettingsReadAndWriteNothingInATestHost() throws {
     try #require(AppModel.isTestHost)
     let storage = RecordingStorage()
-    let host = StandardSettings(storage: storage)
+    let host = StandardSettings(storage: storage, names: .english)
     #expect(host.source == nil)
     host.setSource("live")
     #expect(storage.reads.isEmpty)
     #expect(storage.writes.isEmpty)
-    let app = StandardSettings(storage: storage, isTestHost: false)
+    let app = StandardSettings(storage: storage, isTestHost: false, names: .english)
     app.setSource("live")
     #expect(app.source == "live")
     #expect(storage.writes == ["source"])
@@ -683,11 +693,11 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     let storage = RecordingStorage()
     let bookmark = StoredBookmark(
       data: Data([1, 2]), name: "Vault", savedAt: Date(timeIntervalSince1970: 1_790_000_000))
-    let host = StandardSettings(storage: storage)
+    let host = StandardSettings(storage: storage, names: .english)
     #expect(host.vaultBookmark == nil)
     host.setVaultBookmark(bookmark)
     #expect(storage.reads.isEmpty && storage.writes.isEmpty)
-    let app = StandardSettings(storage: storage, isTestHost: false)
+    let app = StandardSettings(storage: storage, isTestHost: false, names: .english)
     app.setVaultBookmark(bookmark)
     #expect(app.vaultBookmark == bookmark)
     #expect(storage.writes == ["vaultBookmark"])
@@ -697,18 +707,19 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
   @Test func theDeadlineRuleIsStoredAsTwoStrings() throws {
     try #require(AppModel.isTestHost)
     let storage = RecordingStorage()
-    let rule = DeadlineRule(mode: .dueDateAndTag, tag: " Hard ")
-    let host = StandardSettings(storage: storage)
+    let rule = DeadlineRule(mode: .dueDateAndTag, tag: " Hard ", fallback: "deadline")
+    let host = StandardSettings(storage: storage, names: .english)
     #expect(host.deadlineRule == .allDueDates)
     host.setDeadlineRule(rule)
     #expect(storage.reads.isEmpty && storage.writes.isEmpty)
-    let app = StandardSettings(storage: storage, isTestHost: false)
+    let app = StandardSettings(storage: storage, isTestHost: false, names: .english)
     #expect(app.deadlineRule == .allDueDates)
     app.setDeadlineRule(rule)
     #expect(storage.writes == ["deadlineMode", "deadlineTag"])
     #expect(storage.string(forKey: "deadlineMode") == "dueDateAndTag")
     #expect(storage.string(forKey: "deadlineTag") == "Hard")
-    #expect(app.deadlineRule == DeadlineRule(mode: .dueDateAndTag, tag: "Hard"))
+    #expect(
+      app.deadlineRule == DeadlineRule(mode: .dueDateAndTag, tag: "Hard", fallback: "deadline"))
   }
 
   @Test func anUnknownStoredModeReadsAsAllDueDates() {
@@ -716,8 +727,8 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     storage.set("everyOtherDate", forKey: "deadlineMode")
     storage.set("Hard", forKey: "deadlineTag")
     #expect(
-      StandardSettings(storage: storage, isTestHost: false).deadlineRule
-        == DeadlineRule(mode: .allDueDates, tag: "Hard"))
+      StandardSettings(storage: storage, isTestHost: false, names: .english).deadlineRule
+        == DeadlineRule(mode: .allDueDates, tag: "Hard", fallback: "deadline"))
   }
 
   /// S4-3c-2: the launch build from the stored workspace (`showStored`; OmniFocus is not running,
@@ -726,7 +737,7 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     let store = try await storeWithAnImport()
     let time = SettableClock(DemoEnvironment.now)
     let settings = CountingSettings("live")
-    settings.storedRule = DeadlineRule(mode: .dueDateAndTag, tag: "deadline")
+    settings.storedRule = DeadlineRule(mode: .dueDateAndTag, tag: "deadline", fallback: "deadline")
     let model = AppModel(isTestHost: false, settings: settings) {
       $0 == .live ? live(.notRunning, store: store, clock: time.clock) : nil
     }
@@ -762,7 +773,7 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     await model.load()
     #expect(model.source == .demo)
     model.select(.live)
-    model.setDeadlineRule(DeadlineRule(mode: .dueDateAndTag, tag: "deadline"))
+    model.setDeadlineRule(DeadlineRule(mode: .dueDateAndTag, tag: "deadline", fallback: "deadline"))
     model.select(.demo)
     guard case .loaded(let shown) = model.state else {
       Issue.record("not loaded")
@@ -772,16 +783,18 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     #expect(fridayBadge(shown) == false)
   }
 
-  /// S4-3c-2: the tag commits through the model; an empty draft stores and shows `deadline`, an
-  /// unchanged one writes nothing.
+  /// S4-3c-2: the tag commits through the model; an unchanged one writes nothing. Since U-5 an
+  /// empty draft stores no name and the field stays empty, its placeholder showing `deadline`.
   @MainActor @Test func aCommittedTagIsTheStoredOne() async throws {
     let settings = CountingSettings(nil)
-    settings.storedRule = DeadlineRule(mode: .dueDateAndTag, tag: "Hard")
+    settings.storedRule = DeadlineRule(mode: .dueDateAndTag, tag: "Hard", fallback: "deadline")
     let model = AppModel(isTestHost: false, settings: settings) { _ in nil }
     #expect(model.commitDeadlineTag("Hard") == "Hard")
     #expect(settings.ruleWrites.isEmpty)
-    #expect(model.commitDeadlineTag("  ") == "deadline")
-    #expect(settings.ruleWrites == [DeadlineRule(mode: .dueDateAndTag, tag: "deadline")])
+    #expect(model.commitDeadlineTag("  ") == "")
+    #expect(
+      settings.ruleWrites == [DeadlineRule(mode: .dueDateAndTag, tag: "", fallback: "deadline")])
+    #expect(model.deadlineRule.tag == "deadline")
   }
 
   @MainActor @Test func aReadableIdentityMapOverAnUnreadableWorkspaceIsUnavailable() async {
@@ -1217,7 +1230,7 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
       if case .loaded(let overview) = model.state { overview.now == tomorrow } else { false }
     }
     #expect(italianLast(model) == .daysAgo(4))
-    model.setDeadlineRule(DeadlineRule(mode: .dueDateAndTag, tag: "deadline"))
+    model.setDeadlineRule(DeadlineRule(mode: .dueDateAndTag, tag: "deadline", fallback: "deadline"))
     guard case .loaded(let ruled) = model.state else {
       Issue.record("not loaded")
       return

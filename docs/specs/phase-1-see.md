@@ -225,6 +225,34 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   - The app reads the mapping file with the store, at launch and after each committed import, through the import's own reader. Demo has none.
   - **The progress card** gains an hours strip under its tasks chart, on the same eight weeks, from U-3's logged minutes, each week Monday to Sunday through today. It shows only when the line has a logged minute in the eight weeks. With `budget_h_week` above 0 it draws a dotted `budget 6 h` mark: a fact, never a shortfall. A week's tooltip reads `6 h 40 min · 5 days · 1 task` (`6 ч 40 мин · 5 дней · 1 задача`), with an empty VoiceOver hint as in U-2; the owner's live check confirms the tooltips.
   - Mapping labels show in the app only (rule 5).
+- [x] **U-5 — Line detail's Ahead: milestones by tag** (risky: it reads a project's due date and a task's repeat rule from the snapshot and stores them, and stores the milestone tag; planned ~575 × 1.17 ≈ 673; the actual is in its slice file; owner, 2026-12-09 and 2026-12-10, `design/screens/line-detail.md` § Ahead, `settings.md` § Milestones). A line's dated goals show in a new **Ahead** section between the cards and Projects, for a paused line too.
+  - **Milestones.** A task, action group or project of the line with its own due date and the milestone tag among its own tags, open. It shows within 8 weeks (today + 56 days), when past due, or when one of its open steps falls within the 8 weeks (answer 1): then with all its steps and its own words (`in 70 days`).
+    - Without the tag nothing is guessed.
+    - A past-due milestone stays, with neutral words (`was due 3 days ago`), never "missed" or "overdue" (rule 8).
+  - **Steps.** The line's tasks with their own due date inside the group, or in the project, by date, with `N of M` done.
+    - An open milestone inside is its own; a done one is an ordinary step.
+    - Occurrences and dropped tasks are no steps.
+  - **Hard date** (answer 3). A milestone that is a deadline under the active rule (every one in "All due dates", a tagged one in "Due date + tag") is amber when its day is 6 days away or nearer (7: not), and after its day while open, as Today's badge; never red.
+  - **Next.** The line's 3 nearest open tasks outside every milestone (a hidden one included), never a repeating one (answer 2), dated by the earliest of their own planned and due dates from today through the 8 weeks.
+    - Next places by **own dates**, an exception to the contract's "consumers place by effective dates" (`docs/discovery/snapshot-contract.md` § Task, decision 2026-09-30): an inherited project due date would bring in every task of a dated project.
+  - **The header** names the first open milestone, past due included (answer 4): `next milestone Workshop 2026 · Fri 16 Oct · in 15 days`.
+  - **Tag names follow the app's language** (EN `milestone` and `deadline`, RU `веха` and `срок`; the language the system chose for the app, ADR-0009). A Settings field overrides each, Settings → Milestones being new.
+    - What is stored is what was typed, empty meaning the language's name.
+    - A deadline tag stored before U-5 stays exactly as stored (answer 5).
+  - **Stored.** A project's own due date and a task's repeat flag (the snapshot's `repetition`) go into each row's `attrs`, with no migration.
+    - A row written before U-5 reads neither, so project milestones and the repeat rule apply from the first import after U-5; there is no forced import (answer 8).
+  - **Demo.** It tags `Workshop 2026` with both `milestone` and `веха`, and its deadline tasks also with `срок`, so either language shows the same.
+  - **Later, not here:** milestones as MoonShine's own records, the tag as a one-time import, dates back to OmniFocus through `confirm` (Act).
+    - A milestone names its source (a task or a project) and holds no tag, so none of these changes its type.
+  - [ ] **The owner's live check after the merge, counts only.**
+    1. Set both Settings fields by hand, Milestones to `веха` and Deadlines' tag to `срок` (the app runs in English).
+    2. Press ⌘R.
+    3. A line with a tagged action group shows it in Ahead with its steps and `N of M`.
+    4. A tagged project with a due date shows as a milestone.
+    5. A past-due one reads `was due …` and leads the header.
+    6. A hard date is amber only within 6 days of its day or after it.
+    7. Next holds at most 3 rows, with no repeating task.
+    8. Repeat in RU at 1100×700.
 
 ## Acceptance
 

@@ -16,15 +16,19 @@ struct SettingsView: View {
 
   @State private var picking = Picking.vault
   @State private var isPicking = false
-  /// The deadline tag as typed, seeded with the stored tag, so a commit before it is edited
+  /// The deadline tag as typed, seeded with the stored one, so a commit before it is edited
   /// changes nothing; committed on Return, focus loss, any window resigning key and closing,
-  /// never per keystroke: a cleared field would revert to `deadline` while typing.
+  /// never per keystroke. Empty means the language's name, which the placeholder shows (U-5).
   @State private var tagDraft: String
   @FocusState private var tagFocused: Bool
+  /// The milestone tag as typed (U-5), committed the same way.
+  @State private var milestoneDraft: String
+  @FocusState private var milestoneFocused: Bool
 
   init(model: AppModel) {
     self.model = model
-    _tagDraft = State(initialValue: model.deadlineRule.tag)
+    _tagDraft = State(initialValue: model.deadlineRule.typed)
+    _milestoneDraft = State(initialValue: model.milestoneRule.typed)
   }
 
   var body: some View {
@@ -106,6 +110,7 @@ struct SettingsView: View {
         .foregroundStyle(.secondary)
       }
       deadlines
+      milestones
     }
     .formStyle(.grouped)
     .frame(width: 580)
@@ -122,12 +127,37 @@ struct SettingsView: View {
     .onChange(of: tagFocused) { _, focused in
       if !focused { commitTag() }
     }
+    .onChange(of: milestoneFocused) { _, focused in
+      if !focused { commitMilestone() }
+    }
     // A click into the main window keeps the field's focus; ⌘W closes without a focus change.
     // Any window's notification commits: an unchanged draft writes nothing.
     .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) {
-      _ in commitTag()
+      _ in commitTags()
     }
-    .onDisappear(perform: commitTag)
+    .onDisappear(perform: commitTags)
+  }
+
+  /// `design/screens/settings.md` § Milestones (U-5).
+  private var milestones: some View {
+    Section("Milestones") {
+      TextField("Tag", text: $milestoneDraft, prompt: Text(verbatim: model.milestoneRule.fallback))
+        .focused($milestoneFocused)
+        .onSubmit(commitMilestone)
+      if let line = MilestoneTagLine(rule: model.milestoneRule, workspace: shownWorkspace) {
+        Group {
+          switch line {
+          case .notFound(let tag):
+            Text("No tag is named “\(tag)” — no milestones are shown")
+          }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+      }
+      Text("A task, action group or project with this tag and a due date is a milestone.")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
   }
 
   /// `design/screens/settings.md` § Deadlines.
@@ -138,8 +168,10 @@ struct SettingsView: View {
         selection: Binding(
           get: { model.deadlineRule.mode },
           set: { mode in
-            model.setDeadlineRule(DeadlineRule(mode: mode, tag: tagDraft))
-            tagDraft = model.deadlineRule.tag
+            // The draft is what was typed: an untouched field stores no name (U-5, finding 1).
+            model.setDeadlineRule(
+              DeadlineRule(mode: mode, tag: tagDraft, fallback: model.deadlineRule.fallback))
+            tagDraft = model.deadlineRule.typed
           })
       ) {
         Text("All due dates").tag(DeadlineRule.Mode.allDueDates)
@@ -148,7 +180,7 @@ struct SettingsView: View {
       .pickerStyle(.radioGroup)
       .labelsHidden()
       if model.deadlineRule.mode == .dueDateAndTag {
-        TextField("Tag", text: $tagDraft)
+        TextField("Tag", text: $tagDraft, prompt: Text(verbatim: model.deadlineRule.fallback))
           .focused($tagFocused)
           .onSubmit(commitTag)
         if let line = DeadlineTagLine(rule: model.deadlineRule, workspace: shownWorkspace) {
@@ -177,9 +209,19 @@ struct SettingsView: View {
     isPicking = true
   }
 
-  /// The field shows the stored tag after it, so an empty one shows `deadline` again.
+  /// The field shows the stored tag after it; an empty one shows the language's name as its
+  /// placeholder.
   private func commitTag() {
     tagDraft = model.commitDeadlineTag(tagDraft)
+  }
+
+  private func commitMilestone() {
+    milestoneDraft = model.commitMilestoneTag(milestoneDraft)
+  }
+
+  private func commitTags() {
+    commitTag()
+    commitMilestone()
   }
 
   private func line(_ line: VaultLine) -> some View {
@@ -416,6 +458,16 @@ enum DeadlineTagLine: Equatable {
   case notFound(String)
 
   init?(rule: DeadlineRule, workspace: Workspace?) {
+    guard let workspace, !rule.tagFound(in: workspace) else { return nil }
+    self = .notFound(rule.tag)
+  }
+}
+
+/// The caption under the milestone tag field (U-5): no tag of the workspace shown has the name.
+enum MilestoneTagLine: Equatable {
+  case notFound(String)
+
+  init?(rule: MilestoneRule, workspace: Workspace?) {
     guard let workspace, !rule.tagFound(in: workspace) else { return nil }
     self = .notFound(rule.tag)
   }

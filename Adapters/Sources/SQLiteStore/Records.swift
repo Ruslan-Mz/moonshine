@@ -242,6 +242,8 @@ struct ProjectRecord: EntityRecord {
   static let databaseTableName = "project"
   struct Attrs: Codable, Equatable, Sendable {
     var tagIds: [UUID]
+    /// The project's own due date (U-5); absent in rows written before it, which read nil.
+    var dueAt: Millis?
   }
   var id: UUID
   var ordinal: Int
@@ -257,14 +259,14 @@ struct ProjectRecord: EntityRecord {
     status = project.status.rawValue
     lineId = project.line.lineId
     self.removedAt = removedAt
-    attrs = Attrs(tagIds: project.tagIDs.map(\.uuid))
+    attrs = Attrs(tagIds: project.tagIDs.map(\.uuid), dueAt: project.dueAt?.millis)
   }
 
   func entity(refs: [ExternalRef]) throws -> Project {
     Project(
       id: ProjectID(uuid: id), refs: refs, title: title,
       status: try decode(status, "project.status"), tagIDs: attrs.tagIds.map(TagID.init),
-      line: LineAssignment(lineId: lineId))
+      line: LineAssignment(lineId: lineId), dueAt: attrs.dueAt.map(Date.init(millis:)))
   }
 }
 
@@ -272,6 +274,9 @@ struct TaskRecord: EntityRecord {
   static let databaseTableName = "task"
   struct Attrs: Codable, Equatable, Sendable {
     var tagIds: [UUID]
+    /// Written only when true (U-5), so a row of a task that does not repeat keeps its form;
+    /// absent reads false.
+    var repeats: Bool?
   }
   var id: UUID
   var ordinal: Int
@@ -307,7 +312,7 @@ struct TaskRecord: EntityRecord {
     modifiedAt = task.modifiedAt?.millis
     occurrenceOf = task.occurrenceOf?.uuid
     self.removedAt = removedAt
-    attrs = Attrs(tagIds: task.tagIDs.map(\.uuid))
+    attrs = Attrs(tagIds: task.tagIDs.map(\.uuid), repeats: task.repeats ? true : nil)
   }
 
   func entity(refs: [ExternalRef]) throws -> TaskItem {
@@ -323,7 +328,7 @@ struct TaskRecord: EntityRecord {
       estimateMinutes: estimateMinutes, completedAt: completedAt.map(Date.init(millis:)),
       modifiedAt: modifiedAt.map(Date.init(millis:)),
       occurrenceOf: occurrenceOf.map(TaskItemID.init),
-      line: LineAssignment(lineId: lineId))
+      line: LineAssignment(lineId: lineId), repeats: attrs.repeats == true)
   }
 }
 

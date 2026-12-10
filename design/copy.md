@@ -328,6 +328,25 @@ Owner, 2026-12-09 and 2026-12-10. The RU column is the author's draft for the ow
 
 RU plurals: день / дня / дней; задача / задачи / задач (the catalog's existing key).
 
+## Line detail: Ahead, and the milestone tag (U-5)
+
+Owner, 2026-12-09 and 2026-12-10. The RU column is the author's draft for the owner to check in the PR. Milestone and task titles are shown as written. No "missed", "overdue" or "late" (rule 8): a past date is a fact.
+
+| Context                                                        | EN                                                                              | RU                                                                                |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Section                                                        | `Ahead`                                                                         | `Впереди`                                                                         |
+| A milestone's distance                                         | `today` · `tomorrow` · `in 9 days` · `was due yesterday` · `was due 3 days ago` | `сегодня` · `завтра` · `через 9 дней` · `срок был вчера` · `срок был 3 дня назад` |
+| A milestone's steps                                            | `1 of 3` (VoiceOver `1 of 3 done`, the catalog's existing keys)                 | `1 из 3`                                                                          |
+| Next tasks, heading and dates                                  | `Next` · `due Fri 16 Oct` · `planned Fri 16 Oct`                                | `Далее` · `срок пт, 16 окт.` · `план пт, 16 окт.`                                 |
+| Nothing dated                                                  | `Nothing dated in the next 8 weeks`                                             | `На 8 недель вперёд ничего не назначено`                                          |
+| Header, the first open milestone                               | `next milestone Workshop 2026 · Fri 16 Oct · in 15 days`                        | `ближайшая веха Workshop 2026 · пт, 16 окт. · через 15 дней`                      |
+| Settings section and field                                     | `Milestones` · `Tag`                                                            | `Вехи` · `Тег`                                                                    |
+| Settings caption                                               | `A task, action group or project with this tag and a due date is a milestone.`  | `Задача, группа действий или проект с этим тегом и сроком — веха.`                |
+| Settings, no tag has the name                                  | `No tag is named “…” — no milestones are shown`                                 | `Нет тега «…» — вехи не показываются`                                             |
+| Default tag names (the app's language; a typed name overrides) | `milestone` · `deadline`                                                        | `веха` · `срок`                                                                   |
+
+RU plurals: день / дня / дней (`через 1 день`, `через 2 дня`, `через 5 дней`; `срок был 21 день назад`).
+
 ## Week navigation (S5-1b)
 
 Owner, 2026-11-28 (PR #77 and its round 1). The toolbar's `‹ Today ›` keeps `Today` (`Сегодня`, the catalog's existing key). Week's View menu item is `Go to This Week`, not `Go to Today`, which is the palette's command for the Today screen.

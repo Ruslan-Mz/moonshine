@@ -158,7 +158,8 @@ import Testing
   @MainActor func liveModel(_ storage: RecordingStorage) -> AppModel {
     storage.set(AppModel.Source.live.rawValue, forKey: "source")
     return AppModel(
-      isTestHost: false, settings: StandardSettings(storage: storage, isTestHost: false),
+      isTestHost: false,
+      settings: StandardSettings(storage: storage, isTestHost: false, names: .english),
       environments: { _ in nil })
   }
 
@@ -166,7 +167,8 @@ import Testing
   @MainActor @Test func demosSwitchesStoreNothing() {
     let storage = RecordingStorage()
     let model = AppModel(
-      isTestHost: false, settings: StandardSettings(storage: storage, isTestHost: false),
+      isTestHost: false,
+      settings: StandardSettings(storage: storage, isTestHost: false, names: .english),
       environments: { _ in nil })
     #expect(model.source == .demo)
     let off = CalendarSetting(show: true, countsAsBusy: false)
@@ -213,7 +215,7 @@ import Testing
   @MainActor @Test func countsAsBusyOffChangesOnlyTheTotals() async throws {
     let overview = try await demoOverview()
     let screen = TodayScreen(overview)
-    let model = AppModel(isTestHost: true, settings: NoSettings()) { _ in nil }
+    let model = AppModel(isTestHost: true, settings: NoSettings(names: .english)) { _ in nil }
     func rail() -> DayRail {
       screen.rail(
         now: overview.now,

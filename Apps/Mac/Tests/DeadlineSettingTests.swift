@@ -11,7 +11,7 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
 
 /// Friday's due task of `design/demo-data.md`, the one without the `deadline` tag.
 private let friday = "Book rehearsal room for November"
-private let tagged = DeadlineRule(mode: .dueDateAndTag, tag: "deadline")
+private let tagged = DeadlineRule(mode: .dueDateAndTag, tag: "deadline", fallback: "deadline")
 
 /// Demo through the model, with `settings`.
 @MainActor private func demo(_ settings: CountingSettings = CountingSettings(nil)) throws
@@ -104,7 +104,7 @@ private func urgent(_ overview: Overview) -> Set<TaskItemID> {
     let workspace = try overview(model).workspace
     #expect(DeadlineTagLine(rule: tagged, workspace: workspace) == nil)
     #expect(DeadlineTagLine(rule: .allDueDates, workspace: workspace) == nil)
-    let typo = DeadlineRule(mode: .dueDateAndTag, tag: "Deadlne")
+    let typo = DeadlineRule(mode: .dueDateAndTag, tag: "Deadlne", fallback: "deadline")
     #expect(DeadlineTagLine(rule: typo, workspace: workspace) == .notFound("Deadlne"))
     #expect(DeadlineTagLine(rule: typo, workspace: nil) == nil)
   }

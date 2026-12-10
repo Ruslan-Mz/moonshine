@@ -252,16 +252,19 @@ public struct SourceProject: Sendable {
   public let tagExternalIds: [String]
   /// Folder names from the top level down; the first one drives folder mapping.
   public let folderPath: [String]
+  /// The project's own due date (U-5).
+  public let dueAt: Date?
 
   public init(
     externalId: String, name: String, status: ProjectStatus = .active,
-    tagExternalIds: [String] = [], folderPath: [String] = []
+    tagExternalIds: [String] = [], folderPath: [String] = [], dueAt: Date? = nil
   ) {
     self.externalId = externalId
     self.name = name
     self.status = status
     self.tagExternalIds = tagExternalIds
     self.folderPath = folderPath
+    self.dueAt = dueAt
   }
 }
 
@@ -284,6 +287,8 @@ public struct SourceTask: Sendable {
   public let completedAt: Date?
   public let modifiedAt: Date?
   public let repeatOfExternalId: String?
+  /// The task has a repetition rule (U-5).
+  public let repeats: Bool
 
   public init(
     externalId: String, name: String, projectExternalId: String? = nil,
@@ -291,7 +296,8 @@ public struct SourceTask: Sendable {
     status: TaskItemStatus = .available, flagged: Bool = false, plannedAt: Date? = nil,
     deferUntil: Date? = nil, dueAt: Date? = nil, effectivePlannedAt: Date? = nil,
     effectiveDeferUntil: Date? = nil, effectiveDueAt: Date? = nil, estimateMinutes: Int? = nil,
-    completedAt: Date? = nil, modifiedAt: Date? = nil, repeatOfExternalId: String? = nil
+    completedAt: Date? = nil, modifiedAt: Date? = nil, repeatOfExternalId: String? = nil,
+    repeats: Bool = false
   ) {
     self.externalId = externalId
     self.name = name
@@ -310,6 +316,7 @@ public struct SourceTask: Sendable {
     self.completedAt = completedAt
     self.modifiedAt = modifiedAt
     self.repeatOfExternalId = repeatOfExternalId
+    self.repeats = repeats
   }
 }
 

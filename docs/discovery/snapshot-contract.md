@@ -62,6 +62,8 @@ Tasks reference tags **by id**. Leaf names are not unique (e.g. `Low` can exist 
 | `completionDate`                      | string \| null                                      |                                                  |
 | `nextReviewDate`                      | string \| null                                      | informative only                                 |
 
+**Read since U-5** (owner, 2026-12-10): the app reads a project's own `dueDate`, checks its offset as a task's dates are checked, and stores it in the project row's `attrs`; a malformed value makes the snapshot invalid, naming the path only. A project has no effective date. Line detail's Ahead reads it for a project milestone (`docs/specs/phase-1-see.md` → U-5). It also stores whether a task has a `repetition` (a flag in the task row's `attrs`), so a repeating task is never one of Ahead's next tasks. Ahead's next tasks are placed by **own** planned and due dates, an exception to the rule of the `effective…` row below: an inherited project due date would bring in every task of a dated project.
+
 ### Task
 
 | Field                                                            | Type                                                         | Notes                                                                                                                                                                                                                       |

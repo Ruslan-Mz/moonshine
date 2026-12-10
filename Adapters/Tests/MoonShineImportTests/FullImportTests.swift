@@ -126,7 +126,7 @@ import Testing
       try plantStores()
       try await MoonShineImport.full(runs: 1, base: base, bridge: bridge(try succeeding()))
       try unchanged([app])
-      #expect(try await storedTags().count == 14)
+      #expect(try await storedTags().count == 17)
     }
 
     @Test func anInvalidMappingFileStopsBeforeTheBridge() async throws {

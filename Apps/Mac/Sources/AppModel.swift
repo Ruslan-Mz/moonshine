@@ -15,9 +15,15 @@ protocol AppSettings {
   /// The hours workbook's bookmark (X4b); nil while none is chosen.
   var workbookBookmark: StoredBookmark? { get }
   func setWorkbookBookmark(_ value: StoredBookmark)
-  /// Which due dates are deadlines (S4-3c-2); all due dates while none is stored.
+  /// Which due dates are deadlines (S4-3c-2); all due dates while none is stored. Its tag is the
+  /// one typed, or the language's name when none is (U-5).
   var deadlineRule: DeadlineRule { get }
+  /// Stores the mode and the tag as typed (`DeadlineRule.typed`), never the language's name.
   func setDeadlineRule(_ value: DeadlineRule)
+  /// Which tag makes a milestone (U-5); the language's name while none is typed.
+  var milestoneRule: MilestoneRule { get }
+  /// Stores the tag as typed (`MilestoneRule.typed`).
+  func setMilestoneRule(_ value: MilestoneRule)
   /// Show and Counts as busy per calendar (S4-3d), each entry checked on read.
   var calendarVisibility: CalendarVisibility { get }
   /// Stores one calendar's setting; every other stored entry stays as it is.
@@ -58,14 +64,21 @@ struct StandardSettings: AppSettings {
   /// wrongly (S4-3c-2).
   private static let deadlineModeKey = "deadlineMode"
   private static let deadlineTagKey = "deadlineTag"
+  private static let milestoneTagKey = "milestoneTag"
   private let storage: any SettingsStorage
   private let isTestHost: Bool
+  /// The app language's tag names (U-5), which an untyped tag stands for.
+  private let names: TagNames
 
+  /// `names` has no default: the app passes its language's, a test names its own (U-5, critic
+  /// finding 3).
   init(
-    storage: any SettingsStorage = UserDefaults.standard, isTestHost: Bool = AppModel.isTestHost
+    storage: any SettingsStorage = UserDefaults.standard, isTestHost: Bool = AppModel.isTestHost,
+    names: TagNames
   ) {
     self.storage = storage
     self.isTestHost = isTestHost
+    self.names = names
   }
 
   var source: String? {
@@ -97,19 +110,34 @@ struct StandardSettings: AppSettings {
     storage.set(data, forKey: Self.workbookKey)
   }
 
-  /// An absent or unknown mode reads as all due dates, the spec's default; an absent tag as
-  /// `deadline`.
+  /// An absent or unknown mode reads as all due dates, the spec's default; an absent or empty
+  /// tag as the language's name. A stored name stays as stored, `deadline` included (owner,
+  /// 2026-12-10).
   var deadlineRule: DeadlineRule {
-    guard !isTestHost else { return .allDueDates }
+    guard !isTestHost else {
+      return DeadlineRule(mode: .allDueDates, tag: "", fallback: names.deadline)
+    }
     let mode = storage.string(forKey: Self.deadlineModeKey).flatMap(DeadlineRule.Mode.init)
     return DeadlineRule(
-      mode: mode ?? .allDueDates, tag: storage.string(forKey: Self.deadlineTagKey) ?? "")
+      mode: mode ?? .allDueDates, tag: storage.string(forKey: Self.deadlineTagKey) ?? "",
+      fallback: names.deadline)
   }
 
   func setDeadlineRule(_ value: DeadlineRule) {
     guard !isTestHost else { return }
     storage.set(value.mode.rawValue, forKey: Self.deadlineModeKey)
-    storage.set(value.tag, forKey: Self.deadlineTagKey)
+    storage.set(value.typed, forKey: Self.deadlineTagKey)
+  }
+
+  /// An absent or empty tag reads as the language's name (U-5).
+  var milestoneRule: MilestoneRule {
+    let typed = isTestHost ? nil : storage.string(forKey: Self.milestoneTagKey)
+    return MilestoneRule(tag: typed ?? "", fallback: names.milestone)
+  }
+
+  func setMilestoneRule(_ value: MilestoneRule) {
+    guard !isTestHost else { return }
+    storage.set(value.typed, forKey: Self.milestoneTagKey)
   }
 
   /// Read in key order; an entry without both booleans, or with an id the system would not
@@ -255,6 +283,8 @@ final class AppModel {
   private(set) var workbookRefused = false
   /// Which due dates are deadlines; every source's overview is built with it (S4-3c-2).
   private(set) var deadlineRule: DeadlineRule
+  /// Which tag makes a milestone; every source's overview is built with it (U-5).
+  private(set) var milestoneRule: MilestoneRule
   /// The one way the app opens a task, project or note (S4-5).
   let linkOpener: LinkOpener
   private let calendarProviders: @MainActor (Source) -> any CalendarProvider
@@ -311,15 +341,17 @@ final class AppModel {
     self.linkOpener = linkOpener(vaultFolder)
     source = Self.source(isTestHost: isTestHost, settings: settings)
     deadlineRule = settings.deadlineRule
+    milestoneRule = settings.milestoneRule
     liveCalendarVisibility = settings.calendarVisibility
     liveDayWindow = settings.dayWindow
     calendarNotNow = settings.calendarNotNow
   }
 
-  /// Demo only, with no settings.
+  /// Demo only, with no settings; for tests, which name no language unless they test one.
+  /// `production()` passes the app language's names through `StandardSettings` (U-5).
   convenience init(environment: AppEnvironment?, isTestHost: Bool = AppModel.isTestHost) {
     self.init(
-      isTestHost: isTestHost, settings: NoSettings(),
+      isTestHost: isTestHost, settings: NoSettings(names: .english),
       environments: { $0 == .demo ? environment : nil })
   }
 
@@ -333,7 +365,10 @@ final class AppModel {
 
   /// The app's own: the setting, the bundled Demo and Live in Application Support.
   static func production() -> AppModel {
-    let settings = StandardSettings()
+    // The app's language: there is no language picker yet (ADR-0009), so the localization
+    // the system chose for this bundle (U-5).
+    let settings = StandardSettings(
+      names: TagNames.defaults(language: Bundle.main.preferredLocalizations.first))
     let vault = VaultFolder(settings: settings)
     let workbook = WorkbookFile(settings: settings)
     let model = AppModel(
@@ -541,11 +576,28 @@ final class AppModel {
     for feed in feeds.values { feed.deadlineRule = rule }
   }
 
-  /// The Tag field's draft, committed with the current mode; returns the tag stored, which the
-  /// field then shows (an empty draft shows `deadline`). An unchanged draft writes nothing.
+  /// The Tag field's draft, committed with the current mode; returns the tag as stored, which
+  /// the field then shows: empty for the language's name, its placeholder (U-5). An unchanged
+  /// draft writes nothing; clearing a typed name equal to the default is a change.
   func commitDeadlineTag(_ draft: String) -> String {
-    setDeadlineRule(DeadlineRule(mode: deadlineRule.mode, tag: draft))
-    return deadlineRule.tag
+    setDeadlineRule(
+      DeadlineRule(mode: deadlineRule.mode, tag: draft, fallback: deadlineRule.fallback))
+    return deadlineRule.typed
+  }
+
+  /// Settings → Milestones (U-5): stored, then every source built shows it at once, without an
+  /// import.
+  func setMilestoneRule(_ rule: MilestoneRule) {
+    guard rule != milestoneRule else { return }
+    milestoneRule = rule
+    settings.setMilestoneRule(rule)
+    for feed in feeds.values { feed.milestoneRule = rule }
+  }
+
+  /// The milestone Tag field's draft, as `commitDeadlineTag`.
+  func commitMilestoneTag(_ draft: String) -> String {
+    setMilestoneRule(MilestoneRule(tag: draft, fallback: milestoneRule.fallback))
+    return milestoneRule.typed
   }
 
   /// For tests: `start()`, then wait until the first import has ended (bounded).
@@ -559,7 +611,8 @@ final class AppModel {
 
   private func feed(for source: Source) -> SourceFeed {
     if let feed = feeds[source] { return feed }
-    let feed = SourceFeed(environment: environments(source), deadlineRule: deadlineRule)
+    let feed = SourceFeed(
+      environment: environments(source), deadlineRule: deadlineRule, milestoneRule: milestoneRule)
     feeds[source] = feed
     return feed
   }
@@ -572,14 +625,20 @@ final class AppModel {
 
 /// No setting is read or written.
 struct NoSettings: AppSettings {
+  /// The tag names an untyped tag stands for (U-5).
+  let names: TagNames
   var source: String? { nil }
   func setSource(_ value: String) {}
   var vaultBookmark: StoredBookmark? { nil }
   func setVaultBookmark(_ value: StoredBookmark) {}
   var workbookBookmark: StoredBookmark? { nil }
   func setWorkbookBookmark(_ value: StoredBookmark) {}
-  var deadlineRule: DeadlineRule { .allDueDates }
+  var deadlineRule: DeadlineRule {
+    DeadlineRule(mode: .allDueDates, tag: "", fallback: names.deadline)
+  }
   func setDeadlineRule(_ value: DeadlineRule) {}
+  var milestoneRule: MilestoneRule { MilestoneRule(tag: "", fallback: names.milestone) }
+  func setMilestoneRule(_ value: MilestoneRule) {}
   var calendarVisibility: CalendarVisibility { CalendarVisibility() }
   func setCalendarSetting(_ value: CalendarSetting, for id: CalendarID) {}
   var dayWindow: DayWindow { .standard }

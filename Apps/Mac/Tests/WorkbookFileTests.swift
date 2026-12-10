@@ -163,7 +163,7 @@ private struct FixedWorkbook: TimeSource {
     #expect(live.importOutcomes == before + 1)
 
     let demo = AppModel(
-      isTestHost: true, settings: NoSettings(),
+      isTestHost: true, settings: NoSettings(names: .english),
       workbookFile: WorkbookFile(
         settings: CountingSettings(nil), bookmarks: VaultFolderTests.FakeBookmarks().bookmarks)
     ) { $0 == .demo ? try? AppEnvironment.demo(snapshot: trackedSnapshot) : nil }
@@ -358,11 +358,11 @@ private struct FixedWorkbook: TimeSource {
   @Test func theBookmarkIsStoredUnderItsOwnKey() throws {
     try #require(AppModel.isTestHost)
     let storage = RecordingStorage()
-    let host = StandardSettings(storage: storage)
+    let host = StandardSettings(storage: storage, names: .english)
     #expect(host.workbookBookmark == nil)
     host.setWorkbookBookmark(Self.bookmark)
     #expect(storage.reads.isEmpty && storage.writes.isEmpty)
-    let app = StandardSettings(storage: storage, isTestHost: false)
+    let app = StandardSettings(storage: storage, isTestHost: false, names: .english)
     app.setWorkbookBookmark(Self.bookmark)
     #expect(app.workbookBookmark == Self.bookmark)
     #expect(storage.writes == ["workbookBookmark"])

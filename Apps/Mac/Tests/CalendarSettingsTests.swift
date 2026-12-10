@@ -18,7 +18,7 @@ import Testing
   {
     let storage = RecordingStorage()
     for (key, value) in values { storage.set(value, forKey: key) }
-    return (StandardSettings(storage: storage, isTestHost: isTestHost), storage)
+    return (StandardSettings(storage: storage, isTestHost: isTestHost, names: .english), storage)
   }
 
   func json(_ text: String) -> Data { Data(text.utf8) }

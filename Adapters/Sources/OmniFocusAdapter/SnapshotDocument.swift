@@ -35,6 +35,8 @@ public struct SnapshotDocument: Decodable, Sendable {
     public var folderId: String?
     public var status: String
     public var tagIds: [String]
+    /// The project's own due date (U-5); absent or null means none.
+    public var dueDate: String?
     public var completionDate: String?
   }
 

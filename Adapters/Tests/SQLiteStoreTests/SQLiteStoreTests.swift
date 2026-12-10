@@ -116,6 +116,31 @@ import Testing
     }
   }
 
+  /// U-5: a project's due date and a task's repeat flag live in `attrs`; a row written before
+  /// them reads with neither, and no migration is needed.
+  @Test func aProjectsDueDateAndATasksRepeatFlagRoundTripAndOldRowsReadWithout() throws {
+    let due = Date(timeIntervalSince1970: 1_790_000_000)
+    let project = Project(
+      id: ProjectID(uuid: UUID()), refs: [], title: "P", status: .active, tagIDs: [],
+      line: .lifeOps, dueAt: due)
+    #expect(try ProjectRecord(project, ordinal: 0, removedAt: nil).entity(refs: []) == project)
+    let task = TaskItem(
+      id: TaskItemID(uuid: UUID()), refs: [], title: "T", projectID: nil, parentTaskID: nil,
+      tagIDs: [], status: .available, flagged: false, plannedAt: nil, deferUntil: nil,
+      dueAt: nil, effectivePlannedAt: nil, effectiveDeferUntil: nil, effectiveDueAt: nil,
+      estimateMinutes: nil, completedAt: nil, modifiedAt: nil, occurrenceOf: nil,
+      line: .lifeOps, repeats: true)
+    #expect(try TaskRecord(task, ordinal: 0, removedAt: nil).entity(refs: []) == task)
+
+    let old = Data(#"{"tagIds":[]}"#.utf8)
+    var projectRecord = ProjectRecord(project, ordinal: 0, removedAt: nil)
+    projectRecord.attrs = try JSONDecoder().decode(ProjectRecord.Attrs.self, from: old)
+    #expect(try projectRecord.entity(refs: []).dueAt == nil)
+    var taskRecord = TaskRecord(task, ordinal: 0, removedAt: nil)
+    taskRecord.attrs = try JSONDecoder().decode(TaskRecord.Attrs.self, from: old)
+    #expect(try !taskRecord.entity(refs: []).repeats)
+  }
+
   @Test func aLineStoredBeforeTheVersionPointTwoKeysReadsWithoutThem() throws {
     let attrs = Data(#"{"parentLink":null,"tags":["a"],"folders":[],"projects":[]}"#.utf8)
     let decoded = try JSONDecoder().decode(LineRecord.Attrs.self, from: attrs)

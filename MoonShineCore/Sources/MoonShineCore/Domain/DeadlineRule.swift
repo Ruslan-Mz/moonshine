@@ -9,19 +9,25 @@ public struct DeadlineRule: Hashable, Sendable {
     case dueDateAndTag = "dueDateAndTag"
   }
 
-  public static let defaultTag = "deadline"
-  /// The spec's default: every due date is a deadline.
-  public static let allDueDates = DeadlineRule(mode: .allDueDates, tag: defaultTag)
+  /// The spec's default with English names: every due date is a deadline. For tests and
+  /// `Overview`'s default; the app builds its rule with the names of its language (U-5).
+  public static let allDueDates = DeadlineRule(
+    mode: .allDueDates, tag: "", fallback: TagNames.english.deadline)
 
   public let mode: Mode
-  /// Trimmed; an empty or blank value reverts to `deadline`. Kept in both modes, so switching
-  /// back to the tag keeps its name.
-  public let tag: String
+  /// The tag as typed, trimmed; empty means the language's name, `fallback` (U-5). This is what
+  /// is stored: a stored name stays as stored (owner, 2026-12-10).
+  public let typed: String
+  /// The language's name, which an empty `typed` stands for.
+  public let fallback: String
+  /// The name matched. Kept in both modes, so switching back to the tag keeps its name.
+  public var tag: String { typed.isEmpty ? fallback : typed }
 
-  public init(mode: Mode, tag: String) {
+  /// `fallback` has no default, so every caller names its language's tag (U-5, finding 2).
+  public init(mode: Mode, tag: String, fallback: String) {
     self.mode = mode
-    let trimmed = tag.trimmingCharacters(in: .whitespacesAndNewlines)
-    self.tag = trimmed.isEmpty ? Self.defaultTag : trimmed
+    typed = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+    self.fallback = fallback.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
   /// Nil when every due date counts; otherwise the tasks that carry the tag themselves, on a

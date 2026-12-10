@@ -145,6 +145,24 @@ import Testing
     #expect(project.line == .lifeOps)
   }
 
+  /// U-5: a project's own due date and a task's repeat flag reach the workspace.
+  @Test func aProjectsDueDateAndATasksRepeatFlagAreCarried() throws {
+    let due = now.addingTimeInterval(86_400 * 10)
+    let ws = run(
+      snapshot(
+        [
+          SourceTask(externalId: "live", name: "Scales", repeats: true),
+          SourceTask(externalId: "once", name: "Hall"),
+        ],
+        projects: [
+          SourceProject(externalId: "p", name: "Exam", dueAt: due),
+          SourceProject(externalId: "q", name: "Undated"),
+        ]))
+    #expect(ws.projects.map(\.dueAt) == [due, nil])
+    #expect(try task(ws, "live").repeats)
+    #expect(try !task(ws, "once").repeats)
+  }
+
   @Test func occurrenceFromRepeatOf() throws {
     let ws = run(
       snapshot([
