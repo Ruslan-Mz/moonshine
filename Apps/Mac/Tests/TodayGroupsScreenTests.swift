@@ -195,6 +195,25 @@ import Testing
     #expect(Set(ids.map(\.head)) == [group.id])
   }
 
+  /// One group on one line, two children planned earlier and two today, is a row in From earlier
+  /// and a row in its line section: the same head and line, told apart only by the list, so two
+  /// ids and two keys (PR #91 round 1).
+  @Test func aGroupInFromEarlierAndItsSectionHasTwoIDs() throws {
+    let group = Self.make("Group A")
+    let tasks = [Self.monday, Self.monday, Self.today9, Self.today9].enumerated().map {
+      Self.make("Child \($0.offset)", parent: group.id, planned: $0.element)
+    }
+    let (_, screen) = Self.screen([group] + tasks)
+    let earlier = try #require(Self.groups(screen.fromEarlierEntries).first?.id)
+    let section = try #require(
+      screen.sections.flatMap { Self.groups($0.entries) }.first?.id)
+    #expect(earlier.head == section.head)
+    #expect(earlier.line == section.line)
+    #expect(earlier != section)
+    #expect(earlier.storageKey != section.storageKey)
+    #expect(Set(screen.groupIDs) == [earlier, section])
+  }
+
   /// Every header counts as before U-1, a group's own task and its estimate included; the group
   /// row shows only its children's sum (owner, 2026-11-30, PR #84 round 1).
   @Test func theHeadersCountAsWithoutGroups() throws {

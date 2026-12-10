@@ -212,8 +212,8 @@ struct TodayView<Notice: View>: View {
         case .task(let task):
           if let group = task.inGroup {
             // A child's trace cell is empty, so its title may take two lines: the table gives
-            // the row its height (U-2's probe). Its full title is its tooltip, which VoiceOver
-            // does not read again; it reads the group's name once.
+            // the row its height (U-2's probe). Its full title is its tooltip; the empty hint is
+            // meant to keep VoiceOver from reading it again (the owner's live check confirms).
             title(task)
               .lineLimit(2)
               .fixedSize(horizontal: false, vertical: true)

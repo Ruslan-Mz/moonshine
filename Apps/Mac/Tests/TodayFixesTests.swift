@@ -39,6 +39,11 @@ import Testing
       ]) == [true, false, true, false, false, false])
   }
 
+  /// An appearance with the events stops waiting for them, also after one without them.
+  @Test func appearingWithTheEventsStopsTheWait() {
+    #expect(Self.scrolls([.appeared(nil), .appeared(3), .changed(4)]) == [true, true, false])
+  }
+
   @Test func appearingAgainScrollsAndWaitsForTheEventsAgain() {
     #expect(
       Self.scrolls([.appeared(2), .changed(3), .appeared(nil), .changed(1)])
