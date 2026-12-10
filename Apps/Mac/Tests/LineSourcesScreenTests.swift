@@ -177,6 +177,54 @@ import Testing
       LineDetailScreen.Hours(minutes: [20, 0], days: [1, 0], budgetMinutes: 360).top == 360)
   }
 
+  // MARK: PR #92 round 1
+
+  /// The Sources row's own key: a section is not a group in RU (Medium).
+  @Test func aRulesGroupOrSectionReadsInEachLanguage() {
+    #expect(LineDetailFormat.within("Drills", locale: Self.en) == "in Drills")
+    #expect(LineDetailFormat.within("Drills", locale: Self.ru) == "в Drills")
+  }
+
+  /// VoiceOver's week is the label's own word, `Н40` in RU (Medium).
+  @Test func theChartsVoiceOverValueNamesTheWeeksAsTheLabelsDo() {
+    let hours = LineDetailScreen.Hours(minutes: [30, 400], days: [1, 5], budgetMinutes: nil)
+    #expect(
+      LineDetailFormat.chartValue(hours, tasks: [0, 1], weeks: [39, 40], locale: Self.en)
+        == "W39: 30 min · 1 day; W40: 6 h 40 min · 5 days · 1 task")
+    #expect(
+      LineDetailFormat.chartValue(hours, tasks: [0, 1], weeks: [39, 40], locale: Self.ru)
+        == "Н39: 30 мин · 1 день; Н40: 6 ч 40 мин · 5 дней · 1 задача")
+  }
+
+  /// A budget that rounds to no minute is no budget (Low).
+  @Test func aBudgetUnderHalfAMinuteIsNoBudget() throws {
+    let violin = Self.line("violin", budget: 0.005)
+    let workspace = Workspace(timeZone: Self.zone, lines: [violin])
+    let hours = try #require(
+      try Self.screen(violin, workspace, entries: [try Self.entry(violin, 9, 29, minutes: 20)])
+        .hours)
+    #expect(hours.budgetMinutes == nil)
+  }
+
+  /// The month's version is the one in force at now, in the workspace's zone (Low).
+  @Test func theRulesAreThoseOfTheVersionInForceThisMonth() throws {
+    let violin = Self.line("violin")
+    let workspace = Workspace(timeZone: Self.zone, lines: [violin])
+    let mapping = try WorkbookMapping.validated(
+      markers: WorkbookMarkers(context: "📝", totals: "TOTAL", indicators: ["SIGNALS"]),
+      versions: [
+        WorkbookMappingVersion(
+          from: try #require(CalendarMonth(year: 2026, month: 1)),
+          groups: [WorkbookGroupRule(group: "Music", target: .line("violin"))], items: []),
+        WorkbookMappingVersion(
+          from: try #require(CalendarMonth(year: 2026, month: 10)),
+          groups: [WorkbookGroupRule(group: "Music", target: .line("piano"))], items: []),
+      ])
+    let screen = try Self.screen(
+      violin, workspace, workbook: .init(mapping: .success(mapping), workbookChosen: true))
+    #expect(screen.sources.rules == .rules([.init(kind: .group, label: "Music", within: nil)]))
+  }
+
   @Test func aWeekReadsItsHoursDaysAndTasks() {
     func hint(_ minutes: Int, _ days: Int, _ tasks: Int, _ locale: Locale = Self.en) -> String {
       LineDetailFormat.weekHint(minutes: minutes, days: days, tasks: tasks, locale: locale)

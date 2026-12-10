@@ -177,6 +177,19 @@ import Testing
     let binding = try detail(violin, world).binding
     #expect(binding.map(\.claimedBy) == [nil, LineKey("cello")])
   }
+
+  /// Every kind of rule, with the issues `LineMapper` itself raises, so the rule names cannot
+  /// drift apart (PR #92 round 1).
+  @Test func aClaimedRuleOfEveryKindNamesTheLineThatKeptIt() throws {
+    var world = W()
+    let rules = LineTaskRules(tags: ["bow"], folders: ["Music"], projects: ["Etudes"])
+    world.line("cello", rules: rules)
+    let violin = world.line("violin", rules: rules)
+    world.workspace.issues = LineMapper(lines: world.workspace.lines).issues
+    let binding = try detail(violin, world).binding
+    #expect(binding.map(\.kind) == [.folder, .project, .tag])
+    #expect(binding.allSatisfy { $0.claimedBy == "cello" })
+  }
 }
 
 /// `WorkbookMapping.rules(for:in:)` (U-4): what the line's Hours workbook row lists.

@@ -385,8 +385,8 @@ import Testing
     #expect(try await store.stored().completedSince == since)
   }
 
-  /// U-4: the budget note is named once, on the workspace row, and kept by the next commit
-  /// that names it again.
+  /// U-4: the budget note is named once, on the workspace row. The store takes each commit's
+  /// id as given, so a commit without one clears it; keeping it is the importer's job.
   @Test(arguments: StoreKind.allCases)
   func theBudgetNoteRoundTrips(kind: StoreKind) async throws {
     let store = try kind.make()

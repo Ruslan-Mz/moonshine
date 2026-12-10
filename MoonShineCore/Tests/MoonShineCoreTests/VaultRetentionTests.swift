@@ -94,6 +94,18 @@ import Testing
     #expect(stored.workspace.budgetNoteID == id)
   }
 
+  /// A budget note the read found but could not store (a value in it is invalid, so the note
+  /// is skipped and was never stored) is not known: the row says so until an import stores it
+  /// (PR #92 round 1).
+  @Test func aFoundBudgetNoteThatIsNeverStoredIsNotKnown() {
+    let path = "Strategy/Budget_2026.md"
+    let skipped = VaultUnread(paths: [path], artifactLists: [], notRecognised: [])
+    let (runs, stored) = importing(
+      vault([], [], unread: skipped, budget: path), vault([], [], unread: skipped, budget: path))
+    #expect(runs.allSatisfy { $0.budgetNoteID == nil })
+    #expect(stored.workspace.budgetNoteID == nil)
+  }
+
   /// Imports the snapshots in order into one store; returns each import's workspace and the
   /// store after the last one.
   func importing(_ snapshots: VaultSnapshot...) -> (runs: [Workspace], stored: StoredWorkspace) {

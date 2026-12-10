@@ -244,8 +244,10 @@ extension LineDetailScreen.Hours {
     guard detail.hours.contains(where: { $0.minutes > 0 }) else { return nil }
     minutes = detail.hours.map(\.minutes)
     days = detail.hours.map(\.days)
+    // Rounded first: a budget under half a minute is no budget (PR #92 round 1).
     budgetMinutes = detail.line.budgetHoursPerWeek.flatMap { hours in
-      hours > 0 ? Int((hours * 60).rounded()) : nil
+      let minutes = Int((hours * 60).rounded())
+      return minutes > 0 ? minutes : nil
     }
   }
 }
@@ -323,6 +325,26 @@ enum LineDetailFormat {
     guard total.minutes > 0 else { return TodayFormat.localized("no logged time", locale) }
     return [ActivityWords.length(total.minutes, locale), days(total.days, locale)]
       .joined(separator: " · ")
+  }
+
+  /// A mapping rule's group or section: `in Drills` (`в Drills`). Its own key: Today's `in %@`
+  /// reads `в группе %@` (PR #92 round 1).
+  static func within(_ label: String, locale: Locale) -> String {
+    TodayFormat.localized("mapping rule in \(label)", locale)
+  }
+
+  /// The hours chart's VoiceOver value, week by week: `W40: 6 h 40 min · 5 days · 1 task`, the
+  /// week in the label's own key (`Н40`; PR #92 round 1).
+  static func chartValue(
+    _ hours: LineDetailScreen.Hours, tasks: [Int], weeks: [Int], locale: Locale
+  ) -> String {
+    hours.minutes.indices.map { index in
+      let hint = weekHint(
+        minutes: hours.minutes[index], days: hours.days[index],
+        tasks: tasks.indices.contains(index) ? tasks[index] : 0, locale: locale)
+      guard weeks.indices.contains(index) else { return hint }
+      return TodayFormat.localized("W\(weeks[index])", locale) + ": " + hint
+    }.joined(separator: "; ")
   }
 
   private static func days(_ count: Int, _ locale: Locale) -> String {

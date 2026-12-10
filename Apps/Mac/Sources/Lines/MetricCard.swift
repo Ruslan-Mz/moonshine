@@ -101,7 +101,12 @@ struct MetricCard: View {
     .overlay { if let hours { weekHints(hours) } }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Last 8 weeks"))
-    .accessibilityValue(Text(verbatim: hours.map(accessibilityWeeks) ?? ""))
+    .accessibilityValue(
+      Text(
+        verbatim: hours.map {
+          LineDetailFormat.chartValue(
+            $0, tasks: metric.values, weeks: screen.weeks, locale: locale)
+        } ?? ""))
   }
 
   /// A week's bar; the current one at half opacity in a dashed outline.
@@ -167,14 +172,6 @@ struct MetricCard: View {
     LineDetailFormat.weekHint(
       minutes: hours.minutes[index], days: hours.days[index],
       tasks: metric.values.indices.contains(index) ? metric.values[index] : 0, locale: locale)
-  }
-
-  /// `W40: 6 h 40 min · 5 days · 1 task`, week by week.
-  private func accessibilityWeeks(_ hours: LineDetailScreen.Hours) -> String {
-    hours.minutes.indices.map { index in
-      let week = screen.weeks.indices.contains(index) ? "W\(screen.weeks[index]): " : ""
-      return week + hint(hours, index)
-    }.joined(separator: "; ")
   }
 }
 

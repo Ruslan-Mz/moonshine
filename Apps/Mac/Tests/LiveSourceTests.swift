@@ -1335,6 +1335,8 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     await waitFor { model.importOutcomes == 1 }
     #expect(reads.count.withLock { $0 } == 2)
     #expect(model.lineWorkbook.mapping == .failure(.mappingMissing))
+    // Live with no workbook chosen (owner decision 5; PR #92 round 1).
+    #expect(!model.lineWorkbook.workbookChosen)
     reads.result.withLock { $0 = .failure(.mappingInvalid) }
     model.refresh()
     await waitFor { model.importOutcomes == 2 }

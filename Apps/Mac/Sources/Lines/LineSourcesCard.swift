@@ -53,10 +53,10 @@ struct LineSourcesCard: View {
   /// The parent card of S4-2b, as it was.
   @ViewBuilder private var parent: some View {
     if let parent = screen.parent {
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: 8) {
         Text(parent.isArtifact ? "Parent artifact" : "Parent note")
           .font(.caption).foregroundStyle(.secondary)
-        Text(verbatim: parent.title).font(.system(size: 15, weight: .bold))
+        Text(verbatim: parent.title).font(.system(size: 17, weight: .bold))
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
           if let horizon = parent.horizon {
             GridRow {
@@ -144,7 +144,8 @@ struct LineSourcesCard: View {
               HStack(spacing: 4) {
                 Text(verbatim: rule.label).lineLimit(2)
                 if let within = rule.within {
-                  Text("in \(within)").foregroundStyle(.secondary).lineLimit(1)
+                  Text(verbatim: LineDetailFormat.within(within, locale: locale))
+                    .foregroundStyle(.secondary).lineLimit(1)
                 }
               }
             }
