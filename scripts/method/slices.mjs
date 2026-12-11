@@ -43,7 +43,9 @@ export function ratioOf(data) {
 
 /// Round 1's confirmed findings per 100 production lines of the first head (the head that went to
 /// review), all severities and High + Medium (docs/method/forecast.md, "Measured from now on").
+/// Product slices only (PR #93 round 1, owner): null, printed n/a, for process and docs slices.
 export function findingsPer100(data) {
+  if (data?.kind !== "product") return null;
   const first = data?.review?.[0];
   const head = data?.heads?.[0];
   if (!first || !head || measured(data, head) <= 0) return null;

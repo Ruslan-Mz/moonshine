@@ -533,6 +533,19 @@ test("--forecast prints round 1's confirmed findings per 100 lines, all severiti
   assert.match(row, /\| 5\.0 \| 2\.5 \|$/);
 });
 
+// PR #93 round 1 (owner): the rate is for product slices only. A process slice's lines are few and
+// mostly not production code, so its rate says nothing about review quality at size.
+test("--forecast prints n/a per 100 for a process slice, though it had a review", () => {
+  const review = [["1", "deep", "1", "2", "3", "1"]];
+  const process = parseSlice("P-XP.md", slice({ front: { slice: "P-XP", kind: "process", estimate: "10" }, heads: [["first", "12", "12", "0"]], review }));
+  assert.deepEqual(process.problems, []);
+  assert.equal(findingsPer100(process.data), null);
+  const repo = history();
+  repo.merge("p", { [file("P-XP")]: slice({ front: { slice: "P-XP", kind: "process", estimate: "10" }, heads: [["first", "12", "12", "0"]], review }) });
+  const row = forecastTable(repo.read().slices).split("\n")[2];
+  assert.match(row, /^\| P-XP \| process \|.*\| n\/a \| n\/a \|$/);
+});
+
 // The command line.
 
 const cliEnv = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
