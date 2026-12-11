@@ -74,9 +74,106 @@ function twoCommits(base, head, setUp = () => {}) {
 }
 
 function judge(base, head, setUp) {
+  if (inMemory(base, head, setUp)) return classify(addedChanges(head), []);
   const { git, from, to } = twoCommits(base, head, setUp);
   return classify(readChanges(git, from, to), []);
 }
+
+// P-SP (owner, 2026-12-10): about 800 table cases only add text files to the empty base. Under the
+// sandbox each git process costs about 55 ms, and the file took 630 s; such a case is built in
+// memory in readChanges' shape instead, and the parity test below holds the two equal.
+const baseFiles = new Set(["README.md", today, spec].map((path) => path.toLowerCase()));
+
+/// Whether `readChanges` on this case is the in-memory `addedChanges(head)`: new text files only, on
+/// the empty base, with no setUp, no NUL (git's binary test), an ASCII path (no Unicode form for
+/// git to change) whose segments git keeps as they are (no empty, `.` or `..` segment, no `.git`
+/// folder, and no `.gitattributes`, `.gitignore` or `.gitmodules`, which change what git adds or
+/// how it diffs), and no two paths, nor a path and a base file, that differ only in case, which
+/// macOS stores as one file (PR #93 round 1).
+function inMemory(base, head, setUp) {
+  if (Object.keys(base).length !== 0 || setUp !== undefined) return false;
+  const gitNames = new Set([".git", ".gitattributes", ".gitignore", ".gitmodules"]);
+  const folded = new Set();
+  return Object.entries(head).every(([path, text]) => {
+    const lower = path.toLowerCase();
+    if (folded.has(lower) || baseFiles.has(lower)) return false;
+    folded.add(lower);
+    return (
+      typeof text === "string" &&
+      !text.includes("\0") &&
+      /^[\x21-\x7e]+$/.test(path) &&
+      lower.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".." && !gitNames.has(segment))
+    );
+  });
+}
+
+/// The changes git reports for `head`'s new text files: paths in byte order, as `diff-tree -r`
+/// lists them, and each file's lines split on "\n" only, as `readChanges` splits the patch; an empty
+/// file has no hunk.
+function addedChanges(head) {
+  return Object.keys(head)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    .map((path) => {
+      const lines = head[path].split("\n");
+      if (lines.at(-1) === "") lines.pop();
+      const hunks = lines.length === 0 ? [] : [lines.map((text) => ({ kind: "+", text }))];
+      return { path, oldMode: "000000", newMode: "100644", status: "A", binary: false, added: lines.length, removed: 0, hunks };
+    });
+}
+
+// The sample is chosen by shape (P-SP, the plan's critic): a carriage return inside a line, an empty
+// file, a multi-line row, no final newline, several files in one head (git's order), and one row of
+// each table that takes the in-memory path.
+const paritySample = [
+  { "Apps/Mac/Sources/Today/Probe.swift": "let a = 1\rimport Security\n" },
+  { "Apps/Mac/Sources/Today/Probe.swift": "// c\rimport Security\n" },
+  { "Apps/Mac/Sources/Today/Probe.swift": "let a = 1\r\nlet b = 2\r\n" },
+  { "fixtures/.gitkeep": "" },
+  { "Apps/Mac/Tests/ProbeTests.swift": "let group = world.task(\n  \"Group\", line: violin, estimate: 40)\n" },
+  { "Apps/Mac/Sources/Today/Probe.swift": "let a = 1\nlet b = 2" },
+  { "fixtures/a/x.md": "a\n", "fixtures/a.b/x.md": "b\n", "fixtures/a-b.md": "c\n", "design/z.md": "\n\n" },
+  { "Apps/Mac/Sources/Today/TodayRail.swift": "import SwiftUI\n\nlet width = 12\n" },
+  { "Apps/Mac/Resources/Localizable.xcstrings": '{ "strings": {} }\n' },
+  { ".github/workflows/ci.yml": "x\n" },
+  { "Apps/Mac/Sources/Today/Probe.swift": "let id = item.task.id\n" },
+  { "MoonShineCore/Tests/MoonShineCoreTests/ProbeTests.swift": "  typealias X = Task\n" },
+  { "Apps/Mac/Tests/ProbeTests.swift": "@Test func a() async throws {\n  await model.load()\n  model.start()\n}\n" },
+];
+
+test("P-SP: a case built in memory is what git reports, shape by shape", () => {
+  for (const head of paritySample) {
+    assert.ok(inMemory({}, head), `not an in-memory case: ${Object.keys(head).join(", ")}`);
+    const { git, from, to } = twoCommits({}, head);
+    assert.deepEqual(addedChanges(head), readChanges(git, from, to), Object.keys(head).join(", "));
+  }
+});
+
+test("P-SP: binary, base-file, Unicode, attribute and setUp cases keep git", () => {
+  assert.equal(inMemory({}, { "fixtures/data.json": Buffer.from([0, 1]) }), false);
+  assert.equal(inMemory({}, { "fixtures/a.md": "a\0b\n" }), false);
+  assert.equal(inMemory({}, { [today]: "let a = 1\n" }), false);
+  assert.equal(inMemory({}, { "fixtures/é.md": "a\n" }), false);
+  assert.equal(inMemory({}, { "fixtures/a/.gitattributes": "x\n" }), false);
+  assert.equal(inMemory({ "fixtures/a.md": "a\n" }, { "fixtures/b.md": "b\n" }), false);
+  assert.equal(inMemory({}, { "fixtures/a.md": "a\n" }, () => {}), false);
+  assert.equal(inMemory({}, { "fixtures/a.md": null }), false);
+  // PR #93 round 1: paths git normalises, drops or reads as config keep git.
+  for (const path of [
+    "fixtures/../docs/VISION.md",
+    "fixtures/./a.md",
+    "fixtures//a.md",
+    "/fixtures/a.md",
+    "fixtures/a.md/",
+    "fixtures/.git/config",
+    "fixtures/.GIT/x.md",
+    "fixtures/a/.gitignore",
+    "fixtures/a/.GitIgnore",
+    "readme.md",
+    "Apps/Mac/Sources/Today/todayview.swift",
+  ]) {
+    assert.equal(inMemory({}, { [path]: "a\n" }), false, path);
+  }
+});
 
 function plain(base, head, setUp) {
   const result = judge(base, head, setUp);
