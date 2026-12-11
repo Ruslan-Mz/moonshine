@@ -148,10 +148,34 @@ import Testing
     f.world.task("Cello part", line: f.cello, parent: recital.id, due: Self.day(4))
     f.world.task("Violin part", line: f.violin, parent: recital.id, due: Self.day(5))
     f.world.task("Cello gig", line: f.cello, due: Self.day(6), tags: [f.milestone])
+    // PR #94 round 1: a project milestone of another line, nearer than Recital.
+    f.world.project("Cello exam", line: f.cello, tags: [f.milestone], due: Self.day(2))
     let ahead = try f.ahead()
     #expect(ahead.milestones.map(\.title) == ["Recital"])
+    #expect(ahead.nearest?.title == "Recital")
     #expect(ahead.milestones.first?.steps.map(\.task.title) == ["Violin part"])
-    #expect(try f.ahead(f.cello).milestones.map(\.title) == ["Cello gig"])
+    #expect(try f.ahead(f.cello).milestones.map(\.title) == ["Cello exam", "Cello gig"])
+  }
+
+  /// PR #94 round 1: a damaged store whose parent chain loops or breaks still has an Ahead.
+  @Test func aCyclicOrBrokenParentChainEnds() throws {
+    var f = Fixture()
+    // A's parent is B, B's parent is A; C's parent is not in the workspace.
+    let a = TaskItemID.generate()
+    let b = TaskItemID.generate()
+    for (id, parent, title, days) in [(a, b, "A", 1), (b, a, "B", 2)] {
+      f.world.workspace.tasks.append(
+        TaskItem(
+          id: id, refs: [], title: title, projectID: nil, parentTaskID: parent, tagIDs: [],
+          status: .available, flagged: false, plannedAt: nil, deferUntil: nil,
+          dueAt: Self.day(days), effectivePlannedAt: nil, effectiveDeferUntil: nil,
+          effectiveDueAt: Self.day(days), estimateMinutes: nil, completedAt: nil,
+          modifiedAt: nil, occurrenceOf: nil, line: f.violin))
+    }
+    f.world.task("C", line: f.violin, parent: .generate(), due: Self.day(3))
+    let ahead = try f.ahead()
+    #expect(ahead.milestones.isEmpty)
+    #expect(ahead.next.map(\.task.title) == ["A", "B", "C"])
   }
 
   /// Critic finding 7: an open nested milestone is its own and not a step; a done one is an
@@ -223,6 +247,17 @@ import Testing
     #expect(ahead.milestones.first?.steps.map(\.task.title) == ["Book hall", "Rehearse"])
     // A step of a milestone is never a next task, even when its milestone is hidden.
     #expect(ahead.next.isEmpty)
+  }
+
+  /// PR #94 round 1: only a step inside the window brings a far milestone in; a past-due open
+  /// step does not (the spec's "when past due" is the milestone's own day).
+  @Test func aPastDueStepDoesNotBringAFarMilestoneIn() throws {
+    var f = Fixture()
+    let far = f.world.task("Premiere", line: f.violin, due: Self.day(200), tags: [f.milestone])
+    f.world.task("Book hall", line: f.violin, parent: far.id, due: Self.day(-30))
+    let ahead = try f.ahead()
+    #expect(ahead.milestones.isEmpty)
+    #expect(ahead.nearest == nil)
   }
 
   /// Owner, 2026-12-10, answer 4: a past-due milestone stays and is the header's when first.
@@ -329,6 +364,16 @@ import Testing
     f.world.task("Dropped", line: f.violin, status: .dropped, due: Self.day(1))
     f.world.task("Ordinary", line: f.violin, due: Self.day(2))
     #expect(try f.ahead().next.map(\.task.title) == ["Ordinary"])
+  }
+
+  /// PR #94 round 1: a near top-level milestone is a milestone, never also a next task.
+  @Test func aMilestoneIsNeverNext() throws {
+    var f = Fixture()
+    f.world.task("Recital", line: f.violin, due: Self.day(2), tags: [f.milestone])
+    f.world.task("Ordinary", line: f.violin, due: Self.day(3))
+    let ahead = try f.ahead()
+    #expect(ahead.milestones.map(\.title) == ["Recital"])
+    #expect(ahead.next.map(\.task.title) == ["Ordinary"])
   }
 
   @Test func aLineWithNothingDatedHasAnEmptyAhead() throws {

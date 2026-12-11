@@ -1044,8 +1044,10 @@ public struct Overview: Sendable {
       steps: [MilestoneStep]
     ) -> LineMilestone? {
       let left = daysLeft(due)
-      let near = { (date: Date) in daysLeft(date) <= Self.aheadDays }
-      guard near(due) || steps.contains(where: { !$0.isDone && near($0.due) }) else { return nil }
+      // The milestone's own day counts when past due; a step's only from today on.
+      let inside = { (step: MilestoneStep) in (0...Self.aheadDays).contains(daysLeft(step.due)) }
+      guard left <= Self.aheadDays || steps.contains(where: { !$0.isDone && inside($0) })
+      else { return nil }
       return LineMilestone(
         source: source, title: title, due: due, daysLeft: left,
         isUrgent: isDeadline && left <= Self.urgentDays, steps: sorted(steps))

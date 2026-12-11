@@ -139,6 +139,17 @@ import Testing
     var taskRecord = TaskRecord(task, ordinal: 0, removedAt: nil)
     taskRecord.attrs = try JSONDecoder().decode(TaskRecord.Attrs.self, from: old)
     #expect(try !taskRecord.entity(refs: []).repeats)
+
+    // PR #94 round 1: a task that does not repeat keeps the row it had before U-5, so the first
+    // import after U-5 rewrites no task row and logs no change.
+    let plain = TaskItem(
+      id: task.id, refs: [], title: "T", projectID: nil, parentTaskID: nil, tagIDs: [],
+      status: .available, flagged: false, plannedAt: nil, deferUntil: nil, dueAt: nil,
+      effectivePlannedAt: nil, effectiveDeferUntil: nil, effectiveDueAt: nil,
+      estimateMinutes: nil, completedAt: nil, modifiedAt: nil, occurrenceOf: nil, line: .lifeOps)
+    var oldRow = TaskRecord(plain, ordinal: 0, removedAt: nil)
+    oldRow.attrs = try JSONDecoder().decode(TaskRecord.Attrs.self, from: old)
+    #expect(TaskRecord(plain, ordinal: 0, removedAt: nil) == oldRow)
   }
 
   @Test func aLineStoredBeforeTheVersionPointTwoKeysReadsWithoutThem() throws {

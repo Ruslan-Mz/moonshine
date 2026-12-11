@@ -363,12 +363,15 @@ final class AppModel {
       isTestHost: isTestHost)
   }
 
+  /// The default tag names of the app's language: there is no language picker yet (ADR-0009),
+  /// so the first of the localizations the system chose for the bundle (U-5).
+  nonisolated static func tagNames(_ preferredLocalizations: [String]) -> TagNames {
+    TagNames.defaults(language: preferredLocalizations.first)
+  }
+
   /// The app's own: the setting, the bundled Demo and Live in Application Support.
   static func production() -> AppModel {
-    // The app's language: there is no language picker yet (ADR-0009), so the localization
-    // the system chose for this bundle (U-5).
-    let settings = StandardSettings(
-      names: TagNames.defaults(language: Bundle.main.preferredLocalizations.first))
+    let settings = StandardSettings(names: tagNames(Bundle.main.preferredLocalizations))
     let vault = VaultFolder(settings: settings)
     let workbook = WorkbookFile(settings: settings)
     let model = AppModel(

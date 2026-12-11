@@ -146,6 +146,14 @@ private func aiml(_ overview: Overview) throws -> LineDetailScreen {
 
   // MARK: Settings (critic finding 1; owner, 2026-12-10, answer 5)
 
+  /// PR #94 round 1: the app's tag names follow the first localization the system chose.
+  @Test func theAppsTagNamesFollowItsLanguage() {
+    #expect(AppModel.tagNames(["ru"]) == .russian)
+    #expect(AppModel.tagNames(["ru-RU", "en"]) == .russian)
+    #expect(AppModel.tagNames(["en", "ru"]) == .english)
+    #expect(AppModel.tagNames([]) == .english)
+  }
+
   @Test func theTagsDefaultToTheLanguagesNamesAndAStoredNameIsKept() {
     let storage = RecordingStorage()
     let app = StandardSettings(storage: storage, isTestHost: false, names: .russian)
