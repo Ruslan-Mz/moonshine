@@ -139,8 +139,9 @@ struct LineDetailScreen: Equatable {
 
     let milestones: [Milestone]
     let next: [Next]
-    /// The header's: the first open milestone, past due included (owner, 2026-12-10).
-    var nearest: Milestone? { milestones.first }
+    /// The header's: the line's first open milestone, past due included (owner, 2026-12-10),
+    /// even one `milestones` leaves out (PR #94 round 1).
+    let nearest: Milestone?
     var isEmpty: Bool { milestones.isEmpty && next.isEmpty }
   }
 
@@ -242,7 +243,7 @@ struct LineDetailScreen: Equatable {
 
 extension LineDetailScreen.Ahead {
   init(_ ahead: LineAhead) {
-    milestones = ahead.milestones.map { milestone in
+    let row = { (milestone: LineMilestone) in
       Milestone(
         id: milestone.source, title: milestone.title, due: milestone.due,
         daysLeft: milestone.daysLeft, isUrgent: milestone.isUrgent,
@@ -250,6 +251,8 @@ extension LineDetailScreen.Ahead {
           Step(id: $0.task.id, title: $0.task.title, due: $0.due, isDone: $0.isDone)
         })
     }
+    milestones = ahead.milestones.map(row)
+    nearest = ahead.nearest.map(row)
     next = ahead.next.map {
       Next(id: $0.task.id, title: $0.task.title, date: $0.date, kind: $0.kind)
     }

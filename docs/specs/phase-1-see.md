@@ -233,9 +233,9 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     - An open milestone inside is its own; a done one is an ordinary step.
     - Occurrences and dropped tasks are no steps.
   - **Hard date** (answer 3). A milestone that is a deadline under the active rule (every one in "All due dates", a tagged one in "Due date + tag") is amber when its day is 6 days away or nearer (7: not), and after its day while open, as Today's badge; never red.
-  - **Next.** The line's 3 nearest open tasks outside every milestone (a hidden one included), never a repeating one (answer 2), dated by the earliest of their own planned and due dates from today through the 8 weeks.
+  - **Next.** The line's 3 nearest open tasks outside every milestone (a hidden one included), never a repeating one (answer 2; a child of a repeating action group repeats with it, PR #94 round 1), dated by the earliest of their own planned and due dates from today through the 8 weeks.
     - Next places by **own dates**, an exception to the contract's "consumers place by effective dates" (`docs/discovery/snapshot-contract.md` § Task, decision 2026-09-30): an inherited project due date would bring in every task of a dated project.
-  - **The header** names the first open milestone, past due included (answer 4): `next milestone Workshop 2026 · Fri 16 Oct · in 15 days`.
+  - **The header** names the line's first open milestone, past due included (answer 4), whatever its distance (PR #94 round 1): `next milestone Workshop 2026 · Fri 16 Oct · in 15 days`.
   - **Tag names follow the app's language** (EN `milestone` and `deadline`, RU `веха` and `срок`; the language the system chose for the app, ADR-0009). A Settings field overrides each, Settings → Milestones being new.
     - What is stored is what was typed, empty meaning the language's name.
     - A deadline tag stored before U-5 stays exactly as stored (answer 5).
@@ -251,7 +251,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     4. A tagged project with a due date shows as a milestone.
     5. A past-due one reads `was due …` and leads the header.
     6. A hard date is amber only within 6 days of its day or after it.
-    7. Next holds at most 3 rows, with no repeating task.
+    7. Next holds at most 3 rows, with no repeating task, and no child of a repeating action group.
     8. Repeat in RU at 1100×700.
 
 ## Acceptance

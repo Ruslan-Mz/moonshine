@@ -257,7 +257,23 @@ import Testing
     f.world.task("Book hall", line: f.violin, parent: far.id, due: Self.day(-30))
     let ahead = try f.ahead()
     #expect(ahead.milestones.isEmpty)
-    #expect(ahead.nearest == nil)
+    // The header still names it (PR #94 round 1, decision 3).
+    #expect(ahead.nearest?.title == "Premiere")
+  }
+
+  /// PR #94 round 1, decision 3: the header names the line's first open milestone whatever
+  /// its distance; Ahead keeps its 8 weeks.
+  @Test func theHeaderNamesAFarMilestoneThatAheadLeavesOut() throws {
+    var f = Fixture()
+    f.world.project("Exam", line: f.violin, tags: [f.milestone], due: Self.day(90))
+    f.world.task("Audition", line: f.violin, due: Self.day(120), tags: [f.milestone])
+    f.world.task("Ordinary", line: f.violin, due: Self.day(3))
+    let ahead = try f.ahead()
+    #expect(ahead.milestones.isEmpty)
+    #expect(ahead.nearest?.title == "Exam")
+    #expect(ahead.nearest?.daysLeft == 90)
+    #expect(ahead.next.map(\.task.title) == ["Ordinary"])
+    #expect(try f.ahead(f.cello).nearest == nil)
   }
 
   /// Owner, 2026-12-10, answer 4: a past-due milestone stays and is the header's when first.
@@ -364,6 +380,19 @@ import Testing
     f.world.task("Dropped", line: f.violin, status: .dropped, due: Self.day(1))
     f.world.task("Ordinary", line: f.violin, due: Self.day(2))
     #expect(try f.ahead().next.map(\.task.title) == ["Ordinary"])
+  }
+
+  /// PR #94 round 1, decision 1: a child of a repeating action group repeats with it, at any
+  /// depth; a child of a group that does not repeat is an ordinary next task.
+  @Test func aChildOfARepeatingGroupIsNeverNext() throws {
+    var f = Fixture()
+    let weekly = f.world.task("Weekly review", line: f.violin, repeats: true)
+    f.world.task("Inbox", line: f.violin, parent: weekly.id, planned: Self.day(1))
+    let inner = f.world.task("Files", line: f.violin, parent: weekly.id)
+    f.world.task("Desktop", line: f.violin, parent: inner.id, planned: Self.day(2))
+    let group = f.world.task("Concert", line: f.violin)
+    f.world.task("Tune", line: f.violin, parent: group.id, due: Self.day(4))
+    #expect(try f.ahead().next.map(\.task.title) == ["Tune"])
   }
 
   /// PR #94 round 1: a near top-level milestone is a milestone, never also a next task.

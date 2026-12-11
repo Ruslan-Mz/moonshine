@@ -106,6 +106,31 @@ private func aiml(_ overview: Overview) throws -> LineDetailScreen {
     #expect(!ahead.isEmpty)
   }
 
+  /// PR #94 round 1, decision 3: the header's milestone may be one Ahead leaves out.
+  @Test func theHeaderCarriesAFarMilestone() throws {
+    let zone = TimeZone(identifier: "Europe/Moscow")!
+    let calendar = Calendar.iso8601(in: zone)
+    let now = calendar.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 12))!
+    let violin = Line(
+      id: .generate(), refs: [], key: "violin", name: "Violin", emoji: "🎻", block: "Creative",
+      state: .active, budgetHoursPerWeek: nil, parentLink: nil, taskRules: LineTaskRules())
+    let tag = Tag(id: .generate(), refs: [], name: "milestone", parentID: nil, isMeta: false)
+    let due = now.addingTimeInterval(90 * 86_400)
+    let album = TaskItem(
+      id: .generate(), refs: [], title: "Album", projectID: nil, parentTaskID: nil,
+      tagIDs: [tag.id], status: .available, flagged: false, plannedAt: nil, deferUntil: nil,
+      dueAt: due, effectivePlannedAt: nil, effectiveDeferUntil: nil, effectiveDueAt: due,
+      estimateMinutes: nil, completedAt: nil, modifiedAt: nil, occurrenceOf: nil,
+      line: .line(violin.id))
+    let overview = Overview(
+      workspace: Workspace(timeZone: zone, lines: [violin], tasks: [album], tags: [tag]),
+      now: now)
+    let ahead = try #require(LineDetailScreen(overview, line: violin.id, workbook: .none)).ahead
+    #expect(ahead.milestones.isEmpty)
+    #expect(ahead.nearest?.title == "Album")
+    #expect(ahead.nearest?.daysLeft == 90)
+  }
+
   // MARK: Words (rule 8: neutral, never "missed" or "overdue")
 
   @Test func theWordsAreNeutralInEnglish() {
