@@ -5,7 +5,7 @@ The repository has specs, ADRs, contracts, a design hand-off and demo data that 
 ## Method
 
 1. **Fact table.** From the changed documents, list every checkable fact: numbers, counts, totals, averages, dates, week and quarter numbers, phase and slice assignments, shortcuts, thresholds, sizes, names of files, keys, types and settings.
-2. **Search.** For each fact, `Grep` the repository for the same subject. Report every place that states a different value, and say which source wins.
+2. **Search.** For each fact, search the repository with `grep` in Bash for the same subject. Report every place that states a different value, and say which source wins.
 3. **Recompute.** Derive every total, sum, average, count and date from its canonical table. Do the arithmetic yourself; do not trust the text.
 4. **Resolve.** Check every link, `[[wikilink]]`, file path, section reference, ADR number and artboard name. A reference to something that is not in the PR's head is a finding.
 5. **Stale statements.** Search for sentences that this PR makes false: "pending", "to be decided", "not yet", "draft-1", "see X" where X has changed, and requirements that an ADR in this PR replaces.
