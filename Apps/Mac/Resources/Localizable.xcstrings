@@ -1185,6 +1185,22 @@
         }
       }
     },
+    "A task, action group or project with this tag and a due date is a milestone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A task, action group or project with this tag and a due date is a milestone."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задача, группа действий или проект с этим тегом и сроком — веха."
+          }
+        }
+      }
+    },
     "Access denied": {
       "localizations": {
         "en": {
@@ -1213,6 +1229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Активные в этом сезоне"
+          }
+        }
+      }
+    },
+    "Ahead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahead"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Впереди"
           }
         }
       }
@@ -2389,6 +2421,22 @@
         }
       }
     },
+    "Milestones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milestones"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вехи"
+          }
+        }
+      }
+    },
     "MoonShine asks macOS for read-only access. Nothing is created or edited. The app works fully without it.": {
       "localizations": {
         "en": {
@@ -2553,6 +2601,22 @@
         }
       }
     },
+    "Next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Далее"
+          }
+        }
+      }
+    },
     "Next Week": {
       "localizations": {
         "en": {
@@ -2693,6 +2757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тега «%@» нет — проверьте название; янтарных сроков сейчас нет"
+          }
+        }
+      }
+    },
+    "No tag is named “%@” — no milestones are shown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tag is named “%@” — no milestones are shown"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет тега «%@» — вехи не показываются"
           }
         }
       }
@@ -2853,6 +2933,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Заметка не найдена"
+          }
+        }
+      }
+    },
+    "Nothing dated in the next 8 weeks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing dated in the next 8 weeks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На 8 недель вперёд ничего не назначено"
           }
         }
       }
@@ -4957,6 +5053,58 @@
         }
       }
     },
+    "in %lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld days"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "через %lld день"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "через %lld дня"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "через %lld дней"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "через %lld дня"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "in %lld minutes": {
       "localizations": {
         "en": {
@@ -5085,6 +5233,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "в %@"
+          }
+        }
+      }
+    },
+    "next milestone %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "next milestone %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ближайшая веха %@"
           }
         }
       }
@@ -5357,6 +5521,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "на паузе намеренно"
+          }
+        }
+      }
+    },
+    "planned %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "planned %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "план %@"
           }
         }
       }
@@ -5749,6 +5929,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "сегодня"
+          }
+        }
+      }
+    },
+    "tomorrow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tomorrow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "завтра"
+          }
+        }
+      }
+    },
+    "was due %lld days ago": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "was due %lld day ago"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "was due %lld days ago"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "срок был %lld день назад"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "срок был %lld дня назад"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "срок был %lld дней назад"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "срок был %lld дня назад"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "was due yesterday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "was due yesterday"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "срок был вчера"
           }
         }
       }

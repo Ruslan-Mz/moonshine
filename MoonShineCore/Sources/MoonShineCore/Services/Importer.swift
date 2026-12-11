@@ -142,7 +142,7 @@ public struct Importer: Sendable {
         id: identities.id(for: taskRef(project.externalId), now: now),
         refs: [taskRef(project.externalId)], title: project.name, status: project.status,
         tagIDs: project.tagExternalIds.map { identities.id(for: taskRef($0), now: now) },
-        line: mapper.assign(project: context))
+        line: mapper.assign(project: context), dueAt: project.dueAt)
     }
     let taskIds = Set(source.tasks.map(\.externalId))
     let tasks = source.tasks.map { task in
@@ -161,7 +161,8 @@ public struct Importer: Sendable {
         occurrenceOf: liveExternalId.map { identities.id(for: taskRef($0), now: now) },
         line: mapper.assign(
           taskTags: lineTagNames(task.tagExternalIds),
-          project: task.projectExternalId.flatMap { contexts[$0] }))
+          project: task.projectExternalId.flatMap { contexts[$0] }),
+        repeats: task.repeats)
     }
 
     // Absent default times mean the provider could not read them (snapshot-contract.md § Default

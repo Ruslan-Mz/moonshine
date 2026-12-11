@@ -51,11 +51,22 @@ Refresh follows ADR-0011: imports are always full and start when OmniFocus resig
 **Deadlines** group (owner decision 2026-10-02)
 
 - Which due dates are deadlines: `Picker(.radioGroup)` **All due dates** (default) | **Due date + tag**.
-- Tag (only with "Due date + tag"): text field, default `deadline`, matched by leaf name like `anchor`. The value is trimmed; an empty value reverts to `deadline`; the leaf name is compared case-insensitively (`Deadline` matches `deadline`). The tag counts when it is on the task or on **any of its ancestors** (action group or project), so an inherited due date follows the same rule.
+- Tag (only with "Due date + tag"): text field, default the app language's name (`deadline` in English, `срок` in Russian; U-5, below), matched by leaf name like `anchor`. The value is trimmed; an empty value means that name; the leaf name is compared case-insensitively (`Deadline` matches `deadline`). The tag counts when it is on the task or on **any of its ancestors** (action group or project), so an inherited due date follows the same rule.
 - Caption: "Only deadlines get the amber due badge. Other due dates are shown as plain text."
 - The rule is a Core value (`DeadlineRule`) that the Overview service uses for urgency on Today (its list and the Day rail), Week and Line detail; the view only displays the result.
-- Built in S4-3c-2 (owner, 2026-11-25): a `Section` of the one Settings form, after Data (no tabs until Calendars, S4-3d; since S4-3d-2 the form is the Data tab, beside Calendars); the picker's label hidden, the section header naming it. The tag field starts with the stored tag and commits on Return, on focus loss, when any window resigns key (a click into the main window keeps the field's focus) and when Settings closes, never per keystroke (a cleared field would revert to `deadline` while typing); an unchanged tag writes nothing; after a commit it shows the stored tag (PR #72 round 1). Stored in the app's defaults as two strings, `deadlineMode` (`allDueDates` | `dueDateAndTag`) and `deadlineTag`, never in the store; an unknown mode reads as all due dates.
+- Built in S4-3c-2 (owner, 2026-11-25): a `Section` of the one Settings form, after Data (no tabs until Calendars, S4-3d; since S4-3d-2 the form is the Data tab, beside Calendars); the picker's label hidden, the section header naming it. The tag field starts with the stored tag and commits on Return, on focus loss, when any window resigns key (a click into the main window keeps the field's focus) and when Settings closes, never per keystroke (a cleared field would revert to the default while typing); an unchanged tag writes nothing; after a commit it shows the stored tag (PR #72 round 1). Stored in the app's defaults as two strings, `deadlineMode` (`allDueDates` | `dueDateAndTag`) and `deadlineTag`, never in the store; an unknown mode reads as all due dates.
 - When no tag of the workspace shown has the tag's leaf name, a quiet caption under the field says so: `No tag is named “Deadlne” — check the name; no due date is amber now` (owner, 2026-11-25, S4-3c-2 Q2; like the Tag groups line). None while nothing is shown, or with all due dates.
+- **The default follows the app's language** (U-5, owner 2026-12-09 and 2026-12-10). It is `deadline` in English and `срок` in Russian, and the language is the one the system chose for the app (no picker yet, ADR-0009).
+  - What is stored is what was typed: `deadlineTag` holds the trimmed text, and an empty one means the language's name, which the empty field shows as its placeholder.
+  - A name stored before U-5 stays exactly as stored (answer 5), `deadline` included, since a stored `deadline` cannot be told apart from a typed one: S4-3c-2 stored the tag on every mode change. Clearing the field brings back the language's name.
+  - A mode switch stores the field as typed, so an untouched field stores no name, and clearing a typed name equal to the default is a change that is written (critic finding 1).
+
+**Milestones** group (U-5, owner 2026-12-09)
+
+- Tag: text field, default `milestone` in English and `веха` in Russian, stored as typed under `milestoneTag` in the app's defaults (an empty one means the language's name, the placeholder). It is matched by leaf name on an item's **own** tags, as `anchor` is: trimmed, case ignored.
+- A task, action group or project with this tag and a due date of its own is a milestone in Line detail's Ahead (`line-detail.md` § Ahead). Without the tag nothing is guessed.
+- Caption: `A task, action group or project with this tag and a due date is a milestone.` When no tag of the workspace shown has the name: `No tag is named “…” — no milestones are shown`.
+- The field commits as the deadline tag's does, and the change rebuilds what is shown without an import.
 
 **Reminders** group (S4, ADR-0017; cut with the whole bridge if the timebox is at risk)
 

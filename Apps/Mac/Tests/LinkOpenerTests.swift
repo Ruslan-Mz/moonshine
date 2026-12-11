@@ -491,7 +491,7 @@ import Testing
     let environment = try AppEnvironment.demo(snapshot: Self.trackedSnapshot)
     let (recorder, sleeper) = (recorder, sleeper)
     let model = AppModel(
-      isTestHost: true, settings: NoSettings(),
+      isTestHost: true, settings: NoSettings(names: .english),
       linkOpener: { vault in
         LinkOpener(
           opening: recorder, vault: vault, noticeDelay: .seconds(5),
@@ -547,7 +547,8 @@ import Testing
     #expect(await live.open(.calendarPrivacySettings)?.value == .opened)
     #expect(recorder.opened == [SystemSettingsLink.calendarPrivacy])
     let demo = AppModel(
-      isTestHost: true, settings: NoSettings(), linkOpener: opener, environments: { _ in nil })
+      isTestHost: true, settings: NoSettings(names: .english), linkOpener: opener,
+      environments: { _ in nil })
     #expect(await demo.open(.calendarPrivacySettings)?.value == .demo)
     #expect(recorder.opened.count == 1)
     try #require(await sleeper.waitFor(1))

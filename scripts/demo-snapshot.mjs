@@ -65,6 +65,10 @@ const tagList = [
   ["tag-0012", "Low", "tag-0011"],
   ["tag-0013", "Setting", null],
   ["tag-0014", "Home", "tag-0013"],
+  // U-5: the milestone and deadline tags in both languages, so Demo reads alike in either.
+  ["tag-0015", "milestone", null],
+  ["tag-0016", "веха", null],
+  ["tag-0017", "срок", null],
 ];
 const tags = tagList.map(([id, name, parentId]) => ({ id, name, parentId, status: "active" }));
 const tagID = Object.fromEntries(tagList.map(([id, name]) => [name, id]));
@@ -83,7 +87,7 @@ const projectList = [
   // The 🤖 line maps these three by project name.
   { key: "eval", id: "prj-0010", name: "Eval toolkit", folder: "fld-0003", tags: [] },
   { key: "reading", id: "prj-0011", name: "Paper reading", folder: "fld-0003", tags: [] },
-  { key: "workshop", id: "prj-0046", name: "Workshop 2026", folder: "fld-0004", tags: [], due: at("2026-10-16", "17:00") },
+  { key: "workshop", id: "prj-0046", name: "Workshop 2026", folder: "fld-0004", tags: ["milestone", "веха"], due: at("2026-10-16", "17:00") },
   { key: "drift", id: "prj-0012", name: "Drift paper draft", folder: "fld-0005", tags: ["исследование"] },
   { key: "evenings", id: "prj-0013", name: "Evenings", folder: "fld-0012", tags: [] },
   { key: "weekends", id: "prj-0014", name: "Weekends", folder: "fld-0012", tags: [] },
@@ -198,7 +202,7 @@ task("partita", "Record bars 1–8, listen back with the score", { planned: toda
 task("partita", "Sarabande — first read-through", { planned: planned("2026-10-06"), estimate: 30 });
 task("etudes", "Kreutzer No. 2 — détaché, slow bow", { planned: todayPlanned, estimate: 25 });
 task("etudes", "Kreutzer No. 3 — legato", { estimate: 25, status: "blocked" });
-task("recital", "Send recital repertoire list to teacher", { tags: ["violin", "deadline"], due: at(TODAY, "18:00"), estimate: 10 });
+task("recital", "Send recital repertoire list to teacher", { tags: ["violin", "deadline", "срок"], due: at(TODAY, "18:00"), estimate: 10 });
 task("recital", "Book rehearsal room for November", { tags: ["violin"], due: at("2026-10-02", "12:00"), estimate: 10 });
 task("recital", "Choose an encore piece", { tags: ["violin"], estimate: 30 });
 task("recital", "Restring with the new set", { tags: ["violin"], estimate: 20 });
@@ -215,7 +219,7 @@ task("eval", "Eval harness — deterministic seeds", { planned: todayPlanned, fl
 task("reading", "Notes on conformal prediction intervals", { planned: todayPlanned, estimate: 40 });
 task("workshop", "Submit workshop abstract", {
   id: "tsk-0167",
-  tags: ["deadline"],
+  tags: ["deadline", "срок"],
   flagged: true,
   due: at(TODAY, "23:59"),
   estimate: 30,

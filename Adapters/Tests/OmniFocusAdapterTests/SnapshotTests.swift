@@ -21,7 +21,8 @@ func fixtureDocument() throws -> SnapshotDocument {
     #expect(document.mode == "full")
     #expect(document.defaultTimes?.planned == "09:00")
     #expect(document.folders.count == 13)
-    #expect(document.tags.count == 14)
+    // U-5 added `milestone`, `веха` and `срок`, so Demo reads in either language.
+    #expect(document.tags.count == 17)
     #expect(document.projects.count == 22)
     #expect(document.tasks.count == 350)
   }
@@ -92,6 +93,39 @@ func fixtureDocument() throws -> SnapshotDocument {
     for secret in secrets + ["2026-13-45", "25:61", "Not a status"] {
       #expect(described.allSatisfy { !$0.contains(secret) })
     }
+  }
+
+  /// U-5: a project's own due date is decoded, offset-checked and mapped; a malformed one is
+  /// refused naming its path, never its value.
+  @Test func aProjectsDueDateIsDecodedCheckedAndMapped() throws {
+    var document = try fixtureDocument()
+    let index = try #require(document.projects.firstIndex { $0.dueDate != nil })
+    let raw = try #require(document.projects[index].dueDate)
+    let mapped = try SnapshotMapper.map(document)
+    #expect(mapped.projects[index].dueAt == (try SnapshotMapper.date(raw, at: "")))
+    #expect(mapped.projects.filter { $0.dueAt != nil }.count == 1)
+    document.projects[index].dueDate = "2026-10-16T17:00:00"
+    #expect(
+      SnapshotValidator.violations(in: document).contains(
+        .init("projects[\(index)].dueDate", "date without offset")))
+    let secret = "2026-13-45T99:00:00+03:00"
+    document.projects[index].dueDate = secret
+    let described = String(
+      describing: #expect(throws: SnapshotError.badValue(path: "projects[\(index)].dueDate")) {
+        try SnapshotMapper.map(document)
+      } as Any)
+    #expect(!described.contains("2026-13-45"))
+    document.projects[index].dueDate = nil
+    #expect(try SnapshotMapper.map(document).projects[index].dueAt == nil)
+  }
+
+  /// U-5: a task with a repetition rule repeats; the others do not.
+  @Test func aTaskWithARepetitionRuleRepeats() throws {
+    let document = try fixtureDocument()
+    let mapped = try SnapshotMapper.map(document)
+    #expect(mapped.tasks.map(\.repeats) == document.tasks.map { $0.repetition != nil })
+    #expect(mapped.tasks.contains { $0.repeats })
+    #expect(mapped.tasks.contains { !$0.repeats })
   }
 
   /// Foundation's `DecodingError` can quote the payload (an oversized number verbatim, the

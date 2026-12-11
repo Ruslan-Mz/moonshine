@@ -29,10 +29,12 @@ struct TestWorld {
 
   @discardableResult
   mutating func project(
-    _ title: String, line: LineAssignment, tags: [TagID] = [], status: ProjectStatus = .active
+    _ title: String, line: LineAssignment, tags: [TagID] = [], status: ProjectStatus = .active,
+    due: Date? = nil
   ) -> Project {
     let project = Project(
-      id: .generate(), refs: [], title: title, status: status, tagIDs: tags, line: line)
+      id: .generate(), refs: [], title: title, status: status, tagIDs: tags, line: line,
+      dueAt: due)
     workspace.projects.append(project)
     return project
   }
@@ -44,7 +46,7 @@ struct TestWorld {
     planned: Date? = nil, defer deferUntil: Date? = nil, due: Date? = nil,
     inheritedPlanned: Date? = nil, inheritedDefer: Date? = nil, inheritedDue: Date? = nil,
     estimate: Int? = nil, completed: Date? = nil, occurrenceOf: TaskItemID? = nil,
-    tags: [TagID] = []
+    tags: [TagID] = [], repeats: Bool = false
   ) -> TaskItem {
     let task = TaskItem(
       id: .generate(), refs: [], title: title, projectID: project, parentTaskID: parent,
@@ -53,7 +55,8 @@ struct TestWorld {
       effectivePlannedAt: planned ?? inheritedPlanned,
       effectiveDeferUntil: deferUntil ?? inheritedDefer, effectiveDueAt: due ?? inheritedDue,
       estimateMinutes: estimate,
-      completedAt: completed, modifiedAt: nil, occurrenceOf: occurrenceOf, line: line)
+      completedAt: completed, modifiedAt: nil, occurrenceOf: occurrenceOf, line: line,
+      repeats: repeats)
     workspace.tasks.append(task)
     return task
   }

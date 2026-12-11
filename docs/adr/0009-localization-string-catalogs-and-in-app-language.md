@@ -50,6 +50,7 @@ Chosen because it costs almost nothing when started with the first view (S4), gi
 - Bad — every view must use catalog keys; reviews must catch literals.
 - Bad — a relaunch on language change (until the spike proves otherwise).
 - Neutral — ISO weeks stay ISO in every language (product rule).
+- Neutral — amendment (owner, 2026-12-11, PR #94 round 1): the default names of the milestone and deadline tags per language (`milestone` / `веха`, `deadline` / `срок`; U-5) are a small Core table, `TagNames` in `MoonShineCore/Sources/MoonShineCore/Domain/TagNames.swift`, until milestones become MoonShine's own records and the tag becomes a one-time import. Settings overrides each name. A language added before then adds one row there: the one exception to "no rework of Core when a language is added".
 
 ### Confirmation
 

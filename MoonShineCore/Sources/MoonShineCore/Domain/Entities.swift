@@ -115,10 +115,12 @@ public struct Project: Hashable, Sendable, Identifiable {
   public let status: ProjectStatus
   public let tagIDs: [TagID]
   public let line: LineAssignment
+  /// The project's own due date (U-5); projects have no effective date in the contract.
+  public let dueAt: Date?
 
   public init(
     id: ProjectID, refs: [ExternalRef], title: String, status: ProjectStatus, tagIDs: [TagID],
-    line: LineAssignment
+    line: LineAssignment, dueAt: Date? = nil
   ) {
     self.id = id
     self.refs = refs
@@ -126,6 +128,7 @@ public struct Project: Hashable, Sendable, Identifiable {
     self.status = status
     self.tagIDs = tagIDs
     self.line = line
+    self.dueAt = dueAt
   }
 }
 
@@ -159,13 +162,17 @@ public struct TaskItem: Hashable, Sendable, Identifiable {
   /// The live repeating task this completed occurrence came from; nil for one-off tasks.
   public let occurrenceOf: TaskItemID?
   public let line: LineAssignment
+  /// The task has a repetition rule in the task manager (U-5): set on a live repeating task and
+  /// on its occurrences, which carry the rule too.
+  public let repeats: Bool
 
   public init(
     id: TaskItemID, refs: [ExternalRef], title: String, projectID: ProjectID?,
     parentTaskID: TaskItemID?, tagIDs: [TagID], status: TaskItemStatus, flagged: Bool,
     plannedAt: Date?, deferUntil: Date?, dueAt: Date?, effectivePlannedAt: Date?,
     effectiveDeferUntil: Date?, effectiveDueAt: Date?, estimateMinutes: Int?,
-    completedAt: Date?, modifiedAt: Date?, occurrenceOf: TaskItemID?, line: LineAssignment
+    completedAt: Date?, modifiedAt: Date?, occurrenceOf: TaskItemID?, line: LineAssignment,
+    repeats: Bool = false
   ) {
     self.id = id
     self.refs = refs
@@ -186,6 +193,7 @@ public struct TaskItem: Hashable, Sendable, Identifiable {
     self.modifiedAt = modifiedAt
     self.occurrenceOf = occurrenceOf
     self.line = line
+    self.repeats = repeats
   }
 
   /// Occurrences of repeating tasks count as rhythm (sessions); everything else as progress.

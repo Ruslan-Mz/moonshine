@@ -66,6 +66,7 @@ struct LineDetailView: View {
           MetricCard(kind: .rhythm, metric: screen.rhythm, hours: nil, screen: screen)
           MetricCard(kind: .progress, metric: screen.progress, hours: screen.hours, screen: screen)
         }
+        AheadSection(screen: screen)
         projects
         nextActions
       }
@@ -117,6 +118,15 @@ struct LineDetailView: View {
         LineDetailLastText(screen: screen, prefixed: true)
       }
       .foregroundStyle(.secondary)
+      // The first open milestone, past due included (U-5; owner, 2026-12-10, answer 4).
+      if let nearest = screen.ahead.nearest {
+        HStack(spacing: 6) {
+          Text("next milestone \(nearest.title)")
+          Text(verbatim: "·")
+          MilestoneDateText(milestone: nearest, screen: screen)
+        }
+        .foregroundStyle(.secondary)
+      }
     }
   }
 
@@ -278,6 +288,118 @@ private struct LineDetailWhenText: View {
       Text(verbatim: TodayFormat.dueDate(date, today: today, timeZone: timeZone, locale: locale))
     case .none: Text("no date").foregroundStyle(.secondary)
     }
+  }
+}
+
+/// Ahead (U-5, `design/screens/line-detail.md` § Ahead): milestones with their steps, then
+/// the next dated tasks. Neutral words; amber only for a hard date (CLAUDE.md rule 8).
+private struct AheadSection: View {
+  let screen: LineDetailScreen
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Ahead").font(.headline)
+      if screen.ahead.isEmpty {
+        Text("Nothing dated in the next 8 weeks").foregroundStyle(.secondary)
+      }
+      ForEach(screen.ahead.milestones) { milestone in
+        VStack(alignment: .leading, spacing: 4) {
+          row(milestone)
+            .opensOnDoubleClick(milestone.id.openTarget)
+          ForEach(milestone.steps) { step in
+            stepRow(step)
+              .padding(.leading, 22)
+              .opensOnDoubleClick(.task(step.id))
+          }
+        }
+      }
+      if !screen.ahead.next.isEmpty {
+        Text("Next").font(.subheadline).foregroundStyle(.secondary).padding(.top, 4)
+        ForEach(screen.ahead.next) { item in
+          HStack(spacing: 8) {
+            Text(verbatim: item.title).lineLimit(1)
+            Spacer(minLength: 8)
+            nextDate(item).foregroundStyle(.secondary).monospacedDigit()
+          }
+          .opensOnDoubleClick(.task(item.id))
+        }
+      }
+    }
+  }
+
+  private func row(_ milestone: LineDetailScreen.Ahead.Milestone) -> some View {
+    HStack(spacing: 8) {
+      Image(systemName: "flag").foregroundStyle(.secondary).accessibilityHidden(true)
+      Text(verbatim: milestone.title).fontWeight(.semibold).lineLimit(1)
+      Spacer(minLength: 8)
+      if !milestone.steps.isEmpty {
+        Text("\(milestone.done) of \(milestone.steps.count)")
+          .foregroundStyle(.secondary)
+          .monospacedDigit()
+          .accessibilityHidden(true)
+      }
+      MilestoneDateText(milestone: milestone, screen: screen)
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityValue(
+      milestone.steps.isEmpty
+        ? Text(verbatim: "") : Text("\(milestone.done) of \(milestone.steps.count) done"))
+  }
+
+  private func stepRow(_ step: LineDetailScreen.Ahead.Step) -> some View {
+    HStack(spacing: 8) {
+      Image(systemName: step.isDone ? "checkmark.circle" : "circle")
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+      Text(verbatim: step.title)
+        .lineLimit(1)
+        .foregroundStyle(step.isDone ? .secondary : .primary)
+      Spacer(minLength: 8)
+      Text(verbatim: day(step.due)).foregroundStyle(.secondary).monospacedDigit()
+    }
+    .font(.callout)
+    .accessibilityElement(children: .combine)
+  }
+
+  private func nextDate(_ item: LineDetailScreen.Ahead.Next) -> Text {
+    switch item.kind {
+    case .due: Text("due \(day(item.date))")
+    case .planned: Text("planned \(day(item.date))")
+    }
+  }
+
+  private func day(_ date: Date) -> String {
+    LineDetailFormat.aheadDay(
+      date, today: screen.today, timeZone: screen.timeZone, locale: locale)
+  }
+}
+
+/// A milestone's day and words: `Fri 16 Oct · in 15 days`. The day is in the amber due badge
+/// only for a hard date in its last days or past it while open (owner, 2026-12-10, answer 3).
+private struct MilestoneDateText: View {
+  let milestone: LineDetailScreen.Ahead.Milestone
+  let screen: LineDetailScreen
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    let day = LineDetailFormat.aheadDay(
+      milestone.due, today: screen.today, timeZone: screen.timeZone, locale: locale)
+    HStack(spacing: 6) {
+      if milestone.isUrgent {
+        Text(verbatim: day)
+          .fontWeight(.semibold)
+          .foregroundStyle(Tokens.dueText)
+          .padding(.horizontal, 5)
+          .background(Tokens.dueFill, in: RoundedRectangle(cornerRadius: 4))
+      } else {
+        Text(verbatim: day).foregroundStyle(.secondary)
+      }
+      Text(verbatim: "·").foregroundStyle(.secondary)
+      Text(verbatim: LineDetailFormat.aheadWords(milestone.daysLeft, locale: locale))
+        .foregroundStyle(.secondary)
+    }
+    .monospacedDigit()
   }
 }
 

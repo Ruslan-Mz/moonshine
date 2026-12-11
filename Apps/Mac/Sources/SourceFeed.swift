@@ -66,15 +66,27 @@ final class SourceFeed {
     }
   }
 
-  init(environment: AppEnvironment?, deadlineRule: DeadlineRule = .allDueDates) {
-    self.environment = environment
-    self.deadlineRule = deadlineRule
+  /// As `deadlineRule`, for the milestone tag (U-5).
+  var milestoneRule: MilestoneRule {
+    didSet {
+      guard milestoneRule != oldValue, case .loaded(let shown) = state else { return }
+      state = .loaded(overview(shown.workspace, logged: shown.logged))
+    }
   }
 
-  /// The one way this feed builds an overview: the rule and the logged time have no default, so
-  /// no rebuild can drop them (U-3, finding 1).
+  /// No default for either rule: the model passes its own, in its language (U-5, finding 2).
+  init(environment: AppEnvironment?, deadlineRule: DeadlineRule, milestoneRule: MilestoneRule) {
+    self.environment = environment
+    self.deadlineRule = deadlineRule
+    self.milestoneRule = milestoneRule
+  }
+
+  /// The one way this feed builds an overview: the rules and the logged time have no default,
+  /// so no rebuild can drop them (U-3, finding 1).
   private func overview(_ workspace: Workspace, logged: LoggedTime) -> Overview {
-    Overview(workspace: workspace, now: clock.wall(), deadlineRule: deadlineRule, logged: logged)
+    Overview(
+      workspace: workspace, now: clock.wall(), deadlineRule: deadlineRule,
+      milestoneRule: milestoneRule, logged: logged)
   }
 
   /// The logged time shown now; none before anything is shown.

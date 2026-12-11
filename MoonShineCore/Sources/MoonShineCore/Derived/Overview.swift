@@ -407,6 +407,69 @@ public struct LineDetail: Hashable, Sendable {
   public let budgetNote: NoteRef?
   /// The line's `omnifocus:` rules: folders, then projects, then tags, each in note order.
   public let binding: [LineBindingRule]
+  /// Its milestones and next dated tasks (U-5).
+  public let ahead: LineAhead
+}
+
+/// What a milestone is read from (U-5). No type holds the tag, which is only `Overview`'s
+/// reading rule: MoonShine's own milestone records become one more case, a one-time import
+/// replaces the rule, and `confirm` (Act) writes a date back through the id, all without
+/// changing `LineMilestone`.
+public enum MilestoneSource: Hashable, Sendable {
+  case task(TaskItemID)
+  case project(ProjectID)
+}
+
+/// A task with its own due date under a milestone (U-5).
+public struct MilestoneStep: Hashable, Sendable {
+  public let task: TaskItem
+  /// The task's own due date.
+  public let due: Date
+  public let isDone: Bool
+}
+
+/// A dated task, action group or project with the milestone tag (U-5).
+public struct LineMilestone: Hashable, Sendable {
+  public let source: MilestoneSource
+  public let title: String
+  /// Its own due date.
+  public let due: Date
+  /// Calendar days from today to the due day in the workspace's zone; negative once past.
+  public let daysLeft: Int
+  /// A deadline under the active rule, 6 days or fewer before its day, or past it while open
+  /// (owner, 2026-12-10).
+  public let isUrgent: Bool
+  /// By due date, then source order; done ones stay.
+  public let steps: [MilestoneStep]
+  public var done: Int { steps.filter(\.isDone).count }
+  public var total: Int { steps.count }
+}
+
+/// One of a line's next dated tasks outside every milestone (U-5).
+public struct AheadTask: Hashable, Sendable {
+  public enum Kind: Hashable, Sendable {
+    case due, planned
+  }
+
+  public let task: TaskItem
+  /// The earliest of its own planned and due dates on or after today's start.
+  public let date: Date
+  public let kind: Kind
+}
+
+/// Line detail's Ahead (U-5).
+public struct LineAhead: Hashable, Sendable {
+  public static let none = LineAhead(milestones: [], next: [], nearest: nil)
+
+  /// Open milestones due within `Overview.aheadDays`, or with an open step due within them;
+  /// past-due ones too. By due date; on a tie, projects first, then source order.
+  public let milestones: [LineMilestone]
+  /// At most `Overview.nextShown`.
+  public let next: [AheadTask]
+  /// The header's milestone: the line's first open one in the same order, past due included
+  /// (owner, 2026-12-10), and whatever its distance, so one `milestones` leaves out too
+  /// (PR #94 round 1).
+  public let nearest: LineMilestone?
 }
 
 /// One rule of a line's `omnifocus:` binding (U-4), as Line detail's Sources show it.
@@ -442,6 +505,8 @@ public struct Overview: Sendable {
   public let stats: Stats
   public let tracer: Tracer
   public let deadlineRule: DeadlineRule
+  /// Which tag makes a milestone (U-5).
+  public let milestoneRule: MilestoneRule
   /// Where the store's completions are known from: the earlier of the provider's window start
   /// and the earliest completion the store keeps (ADR-0002; owner, 2026-11-28). It assumes an
   /// import at least every 12 weeks, so the kept completions have no gap from the earliest on.
@@ -460,12 +525,18 @@ public struct Overview: Sendable {
   /// The tag that makes a task an anchor, matched by leaf name on the task's own tags.
   public static let anchorTag = "anchor"
   public static let sparklineWeeks = 8
+  /// Ahead's window: today and the 8 weeks after it (U-5).
+  public static let aheadDays = 56
+  /// The days before its day a hard date turns amber: 6 is, 7 is not (owner, 2026-12-10).
+  public static let urgentDays = 6
+  public static let nextShown = 3
 
-  /// The app passes its rule and its logged time through one builder that has no default for
-  /// either (`SourceFeed.overview`); the defaults here are the spec's rule and no logged time.
+  /// The app passes its rules and its logged time through one builder that has no default for
+  /// any (`SourceFeed.overview`); the defaults here are for tests: the spec's rule with English
+  /// names and no logged time.
   public init(
     workspace: Workspace, now: Date, deadlineRule: DeadlineRule = .allDueDates,
-    logged: LoggedTime = .none
+    milestoneRule: MilestoneRule = .english, logged: LoggedTime = .none
   ) {
     self.workspace = workspace
     self.now = now
@@ -473,6 +544,7 @@ public struct Overview: Sendable {
     self.stats = Stats(workspace: workspace, now: now)
     self.tracer = Tracer(workspace: workspace, now: now)
     self.deadlineRule = deadlineRule
+    self.milestoneRule = milestoneRule
     self.deadlines = deadlineRule.deadlineTasks(in: workspace)
     self.knownSince = Self.knownSince(workspace)
     self.logged = logged
@@ -917,7 +989,126 @@ public struct Overview: Sendable {
       weeks: weeks, average: stats.average(assignment, before: stats.currentWeek),
       hours: weeks.map { loggedTotal(id, in: $0.week) }, monthHours: monthHours(id),
       budgetNote: workspace.budgetNoteID.flatMap { id in workspace.notes.first { $0.id == id } },
-      binding: binding(line))
+      binding: binding(line), ahead: ahead(assignment, day: day))
+  }
+
+  // MARK: Ahead (U-5)
+
+  /// The line's milestones and next dated tasks (`design/screens/line-detail.md` § Ahead).
+  /// Milestones and steps read their own due dates, and next tasks their own planned and due
+  /// dates: an inherited date would make every task of a dated project one (U-5).
+  private func ahead(_ line: LineAssignment, day: Horizon) -> LineAhead {
+    let milestoneTags = Set(
+      workspace.tags.filter { $0.matchesLeafName(milestoneRule.tag) }.map(\.id))
+    let deadlineTags = Set(
+      workspace.tags.filter { $0.matchesLeafName(deadlineRule.tag) }.map(\.id))
+    let daysLeft = { (date: Date) in -self.calendarDays(from: date, to: day) }
+    let order = Dictionary(
+      workspace.tasks.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let byID = Dictionary(
+      workspace.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let isOpen = { (task: TaskItem) in task.status == .available || task.status == .blocked }
+    // A milestone of any line: open, with its own due date and the tag among its own tags.
+    let isMilestone = { (task: TaskItem) in
+      isOpen(task) && task.dueAt != nil && task.tagIDs.contains(where: milestoneTags.contains)
+    }
+    let milestoneProjects = workspace.projects.filter {
+      ($0.status == .active || $0.status == .onHold) && $0.dueAt != nil
+        && $0.tagIDs.contains(where: milestoneTags.contains)
+    }
+    let inMilestoneProject = Set(milestoneProjects.map(\.id))
+    // The nearest milestone group above a task; the walk ends at a repeat or a missing parent.
+    func enclosing(_ task: TaskItem) -> TaskItemID? {
+      var seen: Set<TaskItemID> = [task.id]
+      var next = task.parentTaskID.flatMap { byID[$0] }
+      while let current = next, seen.insert(current.id).inserted {
+        if isMilestone(current) { return current.id }
+        next = current.parentTaskID.flatMap { byID[$0] }
+      }
+      return nil
+    }
+
+    let own = workspace.tasks.filter { $0.line == line }
+    // A step: a task of this line with its own due date, that is no milestone itself.
+    let steps = own.compactMap { task -> (step: MilestoneStep, group: TaskItemID?)? in
+      guard let due = task.dueAt, !task.isOccurrence, task.status != .dropped,
+        !isMilestone(task)
+      else { return nil }
+      let step = MilestoneStep(task: task, due: due, isDone: task.status == .completed)
+      return (step, enclosing(task))
+    }
+    func sorted(_ steps: [MilestoneStep]) -> [MilestoneStep] {
+      steps.sorted { ($0.due, order[$0.task.id] ?? 0) < ($1.due, order[$1.task.id] ?? 0) }
+    }
+    func milestone(
+      _ source: MilestoneSource, _ title: String, due: Date, isDeadline: Bool,
+      steps: [MilestoneStep]
+    ) -> LineMilestone {
+      let left = daysLeft(due)
+      return LineMilestone(
+        source: source, title: title, due: due, daysLeft: left,
+        isUrgent: isDeadline && left <= Self.urgentDays, steps: sorted(steps))
+    }
+    // Ahead shows a milestone due within the window, past due included, or with an open step
+    // inside it; a step counts only from today on.
+    func isShown(_ milestone: LineMilestone) -> Bool {
+      let inside = { (step: MilestoneStep) in (0...Self.aheadDays).contains(daysLeft(step.due)) }
+      return milestone.daysLeft <= Self.aheadDays
+        || milestone.steps.contains(where: { !$0.isDone && inside($0) })
+    }
+
+    // Every open milestone of the line, by due date; on a tie, projects first, then source order.
+    var found: [(milestone: LineMilestone, rank: Int, index: Int)] = []
+    for (index, project) in milestoneProjects.enumerated() where project.line == line {
+      guard let due = project.dueAt else { continue }
+      let deadline =
+        deadlineRule.mode == .allDueDates || project.tagIDs.contains(where: deadlineTags.contains)
+      let mine = steps.filter { $0.group == nil && $0.step.task.projectID == project.id }
+      let row = milestone(
+        .project(project.id), project.title, due: due, isDeadline: deadline,
+        steps: mine.map(\.step))
+      found.append((row, 0, index))
+    }
+    for task in own where isMilestone(task) {
+      guard let due = task.dueAt else { continue }
+      let mine = steps.filter { $0.group == task.id }
+      let row = milestone(
+        .task(task.id), task.title, due: due, isDeadline: isDeadline(task), steps: mine.map(\.step))
+      found.append((row, 1, order[task.id] ?? 0))
+    }
+    let open = found.sorted {
+      ($0.milestone.due, $0.rank, $0.index) < ($1.milestone.due, $1.rank, $1.index)
+    }.map(\.milestone)
+
+    // A task repeats when it or a parent task has a rule: a repeating action group's children
+    // repeat with it (PR #94 round 1, decision 1). The walk ends at a missing parent or a loop.
+    func repeats(_ task: TaskItem) -> Bool {
+      var seen: Set<TaskItemID> = []
+      var next: TaskItem? = task
+      while let current = next, seen.insert(current.id).inserted {
+        if current.repeats { return true }
+        next = current.parentTaskID.flatMap { byID[$0] }
+      }
+      return false
+    }
+
+    // Next: open, not repeating, and part of no milestone, a hidden one included.
+    let next = own.compactMap { task -> AheadTask? in
+      guard isOpen(task), !repeats(task), !task.isOccurrence, !isMilestone(task),
+        enclosing(task) == nil, task.projectID.map(inMilestoneProject.contains) != true
+      else { return nil }
+      let dates: [(Date, AheadTask.Kind)] = [(task.dueAt, .due), (task.plannedAt, .planned)]
+        .compactMap { date, kind in date.map { ($0, kind) } }
+        .filter { $0.0 >= day.start && daysLeft($0.0) <= Self.aheadDays }
+      // The earliest; a due date wins a tie with a planned one.
+      guard let first = dates.min(by: { $0.0 < $1.0 }) else { return nil }
+      return AheadTask(task: task, date: first.0, kind: first.1)
+    }.sorted {
+      ($0.date, order[$0.task.id] ?? 0) < ($1.date, order[$1.task.id] ?? 0)
+    }
+    return LineAhead(
+      milestones: open.filter(isShown), next: Array(next.prefix(Self.nextShown)),
+      nearest: open.first)
   }
 
   /// A week's logged time: Monday's day plus 0…6 (never the next Monday, whose instant the

@@ -23,6 +23,7 @@ Main (scroll):
    - A week's tooltip reads `6 h 40 min · 5 days · 1 task`, with an empty VoiceOver hint as in U-2. Hours and days appear only for a week with logged minutes; tasks (the card's own count) appear when there are any, and always when nothing else is said.
    - Without logged time, the card is as before, a budgeted line included.
    - The strip's hours are the ledger's figure, native over the workbook on a day with both (U-3's rule): how much time went to the line (owner, PR #92 round 1).
+   - **Ahead** (U-5) sits under the cards, before Projects: § Ahead below.
 3. **Projects** table: Project (folder symbol + name; no project due badge in phase 1, Q1.4, owner 2026-10-30) · Kind (`plan · 4 steps`, `repeating sessions`, `one-off tasks`) · Next actions · Remaining (`≈ 2 h 15 min est.`). A row counts only this line's own tasks: a task of another line in the same project does not count, nor an open child task of another line under this line's task (S4-2b, owner 2026-11-16).
 4. **Next actions** (count): `TaskRow`s; the When column shows a due badge, or `today` / `Fri` / `12 Oct` / `no date`; a date in another year shows its year (`5 Jan 2027`). The due badge follows Today's: `Due 18:00` for a due time today, the date otherwise, a due today at OmniFocus' default time included (owner, 2026-11-16; built in S4-3c-1, 2026-11-24). The rule is in `docs/specs/phase-1-see.md` → S4-2b.
 
@@ -37,6 +38,19 @@ Inspector 360, shown by default; ⌃⌘I and the toolbar button hide and show it
   - Everything in the card is secondary text, with no red and no warning glyph (rule 8). Mapping labels show only here (rule 5).
 - **Last 10 completions**: date (`Today`, `Wed 30 Sep`) · title · tag (`session` rhythm colour / `task` progress colour).
 
+## Ahead (U-5)
+
+Owner, 2026-12-09 and 2026-12-10. A section of the main column, between the cards and Projects; for a paused line too, with the same words.
+
+- **Milestones.** A task, action group or project of the line with its own due date and the milestone tag (Settings → Milestones) among its own tags, open: a task available or blocked, a project active or on hold. It shows when its day is within the next 8 weeks (today + 56 days), when it is past, or when one of its open steps falls within the 8 weeks; then all its steps show, and its words stay its own (`in 70 days`). Without the tag nothing is guessed: a dated group without it is an ordinary task.
+  - A row: a flag, the title, `1 of 3` when it has steps, the day (`Fri 16 Oct`, with the year when it is not this year's) and the words (`today`, `tomorrow`, `in 9 days`, `was due yesterday`, `was due 3 days ago`). Order: by due date; on a tie, projects first, then source order.
+  - **Steps**, indented under it: the line's tasks inside the group (its descendants) or the project, with a due date of their own, by date, then source order; done ones checked and dimmed. An open milestone inside it is its own and is no step, nor is what sits under it; a done one is an ordinary step. Occurrences of a repeating task and dropped tasks are no steps.
+  - **Hard date.** A milestone that is a deadline under the active rule (`settings.md` § Deadlines: in "All due dates" every one, in "Due date + tag" one that carries the deadline tag) shows its day in the amber due badge when it is 6 days away or nearer (7: not), and after its day while it is open, as Today's badge does. No red; no "missed" or "overdue" (CLAUDE.md rule 8).
+- **Next**: at most 3 of the line's open tasks that are part of no milestone (no milestone, no step's group, no milestone project, a hidden one included) and do not repeat: no repetition rule in the snapshot, on the task or on any parent task, since a repeating action group's children repeat with it (PR #94 round 1, decision 1). A task's date is the earliest of its own planned and due dates from today's start through the 8 weeks; earlier dates are Today's From earlier. Rows: the title and `due Fri 16 Oct` or `planned Fri 16 Oct`. Own dates, not the effective ones the contract's consumers place by: an inherited project due date would bring in every task of a dated project.
+- With nothing to show: `Nothing dated in the next 8 weeks`.
+- **The header's second line** names the line's first open milestone, past due included (answer 4), whatever its distance: one beyond the 8 weeks that Ahead leaves out too (PR #94 round 1, decision 3): `next milestone Workshop 2026 · Fri 16 Oct · in 15 days`, or `… · was due 3 days ago`, in the badge style when it is amber. A release that slipped is the first thing to see on that line.
+- Rows open in OmniFocus on a double-click, as the other rows do. VoiceOver reads a milestone row whole, with `1 of 3 done`.
+
 ## Data
 
 Line detail model (moved to S4 in the phase-1 spec): parent artifact (NoteRef), projects, next actions, last 10 completions, weekly rhythm and progress for 8 weeks plus the 4-week means. Since U-4 it also holds:
@@ -44,6 +58,8 @@ Line detail model (moved to S4 in the phase-1 spec): parent artifact (NoteRef), 
 - the line's logged minutes and days for each of the 8 weeks, and the workbook's for this month;
 - the budget note, which the workspace names once (`Workspace.budgetNoteID`);
 - the line's `omnifocus:` rules, each with its project and the line that took it, if any.
+
+Since U-5 it holds the line's Ahead (`LineAhead`): milestones with their steps and the next dated tasks. A project's own due date and a task's repeat flag are stored for it, in each row's `attrs` (no migration; a row written before U-5 reads neither until the next import). A milestone names its source (a task or a project) and holds no tag: the tag is only the reading rule, so MoonShine's own milestone records, a one-time import of the tag and `confirm` (Act) can come later without changing the type.
 
 The mapping's rules for the line come from `excel-mapping.yaml`, which the app reads with the store (`docs/specs/phase-1-see.md` → U-4).
 

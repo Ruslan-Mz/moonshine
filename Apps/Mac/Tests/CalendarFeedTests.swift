@@ -471,7 +471,7 @@ func settle() async {
     #expect(liveInput.calendars == [FakeCalendar.calendar])
     #expect(liveInput.visibility == stored)
 
-    let demo = AppModel(isTestHost: true, settings: NoSettings()) { _ in nil }
+    let demo = AppModel(isTestHost: true, settings: NoSettings(names: .english)) { _ in nil }
     let day = try #require(
       DemoCalendar.calendar.dateInterval(of: .day, for: DemoCalendar.now))
     demo.showCalendarDay(day)
@@ -513,7 +513,7 @@ func settle() async {
   }
 
   @Test func demoShowsNoRow() async {
-    let model = AppModel(isTestHost: true, settings: NoSettings()) { _ in nil }
+    let model = AppModel(isTestHost: true, settings: NoSettings(names: .english)) { _ in nil }
     model.start()
     await waitUntil { model.calendar.access != nil }
     #expect(model.calendar.access == .granted)

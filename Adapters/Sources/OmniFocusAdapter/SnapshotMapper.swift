@@ -112,6 +112,7 @@ public enum SnapshotValidator {
     }
     for (i, project) in document.projects.enumerated() {
       check("projects[\(i)].folderId", project.folderId, in: folders)
+      if let due = project.dueDate { checkOffset("projects[\(i)].dueDate", due) }
       for (j, tag) in project.tagIds.enumerated() {
         check("projects[\(i)].tagIds[\(j)]", tag, in: tags)
       }
@@ -214,7 +215,8 @@ public enum SnapshotMapper {
         SourceProject(
           externalId: project.id, name: project.name,
           status: try value(ProjectStatus.self, project.status, at: "projects[\(i)].status"),
-          tagExternalIds: project.tagIds, folderPath: folderPath(project.folderId))
+          tagExternalIds: project.tagIds, folderPath: folderPath(project.folderId),
+          dueAt: try project.dueDate.map { try date($0, at: "projects[\(i)].dueDate") })
       },
       tasks: try document.tasks.enumerated().map { i, task in
         func at(_ field: String) -> String { "tasks[\(i)].\(field)" }
@@ -235,7 +237,7 @@ public enum SnapshotMapper {
           estimateMinutes: task.estimatedMinutes,
           completedAt: try optional(task.completionDate, "completionDate"),
           modifiedAt: try date(task.modified, at: at("modified")),
-          repeatOfExternalId: task.repeatOf)
+          repeatOfExternalId: task.repeatOf, repeats: task.repetition != nil)
       },
       completedSince: completedSince)
   }

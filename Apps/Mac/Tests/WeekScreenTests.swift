@@ -97,7 +97,7 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0, _ min: Int = 0) ->
         Overview(workspace: overview.workspace, now: overview.now, deadlineRule: rule))
       return screen.days[4].cards.first { $0.title == "Book rehearsal room for November" }
     }
-    let tagged = DeadlineRule(mode: .dueDateAndTag, tag: DeadlineRule.defaultTag)
+    let tagged = DeadlineRule(mode: .dueDateAndTag, tag: "deadline", fallback: "deadline")
     #expect(friday(tagged)?.due?.isDeadline == false)
     #expect(friday(tagged)?.due?.hasTime == true)
     #expect(friday(.allDueDates)?.due?.isDeadline == true)

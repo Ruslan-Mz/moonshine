@@ -176,6 +176,24 @@
    "name": "Home",
    "parentId": "tag-0013",
    "status": "active"
+  },
+  {
+   "id": "tag-0015",
+   "name": "milestone",
+   "parentId": null,
+   "status": "active"
+  },
+  {
+   "id": "tag-0016",
+   "name": "веха",
+   "parentId": null,
+   "status": "active"
+  },
+  {
+   "id": "tag-0017",
+   "name": "срок",
+   "parentId": null,
+   "status": "active"
   }
  ],
  "projects": [
@@ -354,7 +372,10 @@
    "status": "active",
    "sequential": false,
    "singleActions": false,
-   "tagIds": [],
+   "tagIds": [
+    "tag-0015",
+    "tag-0016"
+   ],
    "deferDate": null,
    "dueDate": "2026-10-16T17:00:00+03:00",
    "plannedDate": null,
@@ -772,7 +793,8 @@
    "parentTaskId": null,
    "tagIds": [
     "tag-0004",
-    "tag-0010"
+    "tag-0010",
+    "tag-0017"
    ],
    "status": "available",
    "flagged": false,
@@ -1089,7 +1111,8 @@
    "projectId": "prj-0046",
    "parentTaskId": null,
    "tagIds": [
-    "tag-0010"
+    "tag-0010",
+    "tag-0017"
    ],
    "status": "available",
    "flagged": true,

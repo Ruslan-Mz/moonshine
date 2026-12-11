@@ -109,6 +109,42 @@ struct LineDetailScreen: Equatable {
     var top: Int { max(minutes.max() ?? 0, budgetMinutes ?? 0, 1) }
   }
 
+  /// Ahead (U-5): the line's milestones with their steps, then its next dated tasks.
+  struct Ahead: Equatable {
+    struct Step: Identifiable, Hashable {
+      let id: TaskItemID
+      let title: String
+      let due: Date
+      let isDone: Bool
+    }
+
+    struct Milestone: Identifiable, Hashable {
+      let id: MilestoneSource
+      let title: String
+      let due: Date
+      /// Calendar days to its day; negative once past.
+      let daysLeft: Int
+      /// Amber (rule 8's exception for deadlines): a hard date 6 days or fewer from its day.
+      let isUrgent: Bool
+      let steps: [Step]
+      var done: Int { steps.filter(\.isDone).count }
+    }
+
+    struct Next: Identifiable, Hashable {
+      let id: TaskItemID
+      let title: String
+      let date: Date
+      let kind: AheadTask.Kind
+    }
+
+    let milestones: [Milestone]
+    let next: [Next]
+    /// The header's: the line's first open milestone, past due included (owner, 2026-12-10),
+    /// even one `milestones` leaves out (PR #94 round 1).
+    let nearest: Milestone?
+    var isEmpty: Bool { milestones.isEmpty && next.isEmpty }
+  }
+
   /// One count of the subtitle; zero counts are left out, as on Lines.
   enum Count: Hashable {
     case projects(Int)
@@ -136,6 +172,7 @@ struct LineDetailScreen: Equatable {
   let parent: Parent?
   let sources: Sources
   let hours: Hours?
+  let ahead: Ahead
   /// The first day of the current week, for the cards' `Mon–Thu`.
   let weekStart: Date?
   let today: Date
@@ -200,6 +237,35 @@ struct LineDetailScreen: Equatable {
     timeZone = overview.workspace.timeZone
     sources = Sources(detail, overview: overview, workbook: workbook)
     hours = Hours(detail)
+    ahead = Ahead(detail.ahead)
+  }
+}
+
+extension LineDetailScreen.Ahead {
+  init(_ ahead: LineAhead) {
+    let row = { (milestone: LineMilestone) in
+      Milestone(
+        id: milestone.source, title: milestone.title, due: milestone.due,
+        daysLeft: milestone.daysLeft, isUrgent: milestone.isUrgent,
+        steps: milestone.steps.map {
+          Step(id: $0.task.id, title: $0.task.title, due: $0.due, isDone: $0.isDone)
+        })
+    }
+    milestones = ahead.milestones.map(row)
+    nearest = ahead.nearest.map(row)
+    next = ahead.next.map {
+      Next(id: $0.task.id, title: $0.task.title, date: $0.date, kind: $0.kind)
+    }
+  }
+}
+
+extension MilestoneSource {
+  /// Where a double-click opens the milestone.
+  var openTarget: OpenTarget {
+    switch self {
+    case .task(let id): .task(id)
+    case .project(let id): .project(id)
+    }
   }
 }
 
@@ -363,6 +429,27 @@ enum LineDetailFormat {
     let first = weekday(start, timeZone: timeZone, locale: locale)
     if TodayFormat.calendar(timeZone).isDate(start, inSameDayAs: today) { return first }
     return "\(first)–\(weekday(today, timeZone: timeZone, locale: locale))"
+  }
+
+  /// A milestone's distance in neutral words (U-5; CLAUDE.md rule 8): `today`, `tomorrow`,
+  /// `in 9 days`, `was due yesterday`, `was due 3 days ago`; never "missed" or "overdue".
+  static func aheadWords(_ daysLeft: Int, locale: Locale) -> String {
+    switch daysLeft {
+    case 0: TodayFormat.localized("today", locale)
+    case 1: TodayFormat.localized("tomorrow", locale)
+    case -1: TodayFormat.localized("was due yesterday", locale)
+    case ..<0: TodayFormat.localized("was due \(-daysLeft) days ago", locale)
+    default: TodayFormat.localized("in \(daysLeft) days", locale)
+    }
+  }
+
+  /// `Fri 12 Dec`, with the year when it is not today's: `Tue 5 Jan 2027`.
+  static func aheadDay(_ date: Date, today: Date, timeZone: TimeZone, locale: Locale) -> String {
+    let calendar = TodayFormat.calendar(timeZone)
+    let style = style(timeZone, locale).weekday(.abbreviated).day().month(.abbreviated)
+    let sameYear =
+      calendar.component(.year, from: date) == calendar.component(.year, from: today)
+    return date.formatted(sameYear ? style : style.year())
   }
 
   /// `Wed 30 Sep`: a completion's day.

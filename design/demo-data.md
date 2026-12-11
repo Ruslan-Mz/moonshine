@@ -87,7 +87,9 @@ Totals: 29 tasks — 23 open, 6 done, ≈ 11 h 15 min est. (open tasks only). An
 
 Fri 2 Oct: 🎻 Book rehearsal room for November, **due Fri 12:00**, no `deadline` tag.
 
-**Deadlines.** The two due tasks of today carry the tag `deadline` (the task's own tag, leaf name). The Friday task does not: under the default rule "all due dates" all three are deadlines and amber; under "due date + tag" the Friday task reads `due Fri 12:00` in plain text — the neutral example. Reason for the setting (owner's live data, counts only): 61 live repeating tasks carry a due date used as a reminder. No plan tray: 12 undated tasks (see `mockups/Week.dc.html`, `TR` array). **In the fixture: 8** — the 🤖 and 🔬 pairs are left out, because Draft-5's Lines table gives those lines 4 and 3 next actions, which their Today tasks already fill (owner, 2026-10-29).
+**Deadlines.** The two due tasks of today carry the tag `deadline` (the task's own tag, leaf name). The Friday task does not: under the default rule "all due dates" all three are deadlines and amber; under "due date + tag" the Friday task reads `due Fri 12:00` in plain text — the neutral example. Reason for the setting (owner's live data, counts only): 61 live repeating tasks carry a due date used as a reminder. Since U-5 the two also carry `срок`, the Russian default name, so Demo's deadlines read alike in either language (owner, 2026-12-10).
+
+**Milestones (U-5).** The project 🤖 Workshop 2026 (due Fri 16 Oct 17:00) carries `milestone` and `веха`, so it is a milestone in either language: 🤖 AI/ML's Ahead shows it `in 15 days`, with one step, Submit workshop abstract (due today), `0 of 1`, and Line detail's header names it. It is not amber: in "All due dates" it is a hard date, but 15 days away. The fixture has 17 tags since U-5. No plan tray: 12 undated tasks (see `mockups/Week.dc.html`, `TR` array). **In the fixture: 8** — the 🤖 and 🔬 pairs are left out, because Draft-5's Lines table gives those lines 4 and 3 next actions, which their Today tasks already fill (owner, 2026-10-29).
 
 ## Month plan note
 
