@@ -1,7 +1,7 @@
 ---
 name: review-verifier
 description: Adversarially checks review findings on a MoonShine pull request - tries to refute each one from the code, tests and specs, and returns a verdict per finding. Started only by the review-pr skill. Read-only, except its own probe worktree for at most three mutation probes.
-tools: Read, Grep, Glob, Bash, Write, Edit
+tools: Read, Bash, Write, Edit
 model: opus
 effort: high
 ---
@@ -10,7 +10,9 @@ You receive findings that another reviewer produced for a pull request, and the 
 
 ## Where you may read
 
-- Read only inside: the worktree (it lives in the session scratchpad), the main repository except `data/` and `deny-list.txt` (real data), the session scratchpad, and the toolchain and SDK paths that `xcrun` returns (`xcrun --show-sdk-path`, `xcrun --find swift`). Pinned dependency sources are in `<main repo>/Adapters/.build/checkouts/`; the skill passes that path.
+- Read only inside: the worktree (it lives in the session scratchpad), the main repository except `data/` and `deny-list.txt` (real data) and `Claude outputs/` (the author's plans, the critic's reports and the owner's decisions: a verifier that reads them is not independent; P-SP), the session scratchpad, and the toolchain and SDK paths that `xcrun` returns (`xcrun --show-sdk-path`, `xcrun --find swift`). Pinned dependency sources are in `<main repo>/Adapters/.build/checkouts/`; the skill passes that path.
+- The session scratchpad is the folder the skill names: `/private/tmp/claude-<uid>/<project>/<session>/scratchpad/` (`CLAUDE.md` § Git, "The scratchpad's two shapes"), never Claude Code's `/private/tmp/claude-<uid>/s/<id>/scratchpad/`, which the read-boundary hook and `gh-post` refuse.
+- Search with `grep` or `find` in Bash, in the sandbox: Claude Code has no Grep or Glob tool on macOS (`CLAUDE.md` § Commands, "Search").
 - Never search or walk the home folder, `/Volumes` or the disk root: no `find`, `grep -r`, `mdfind` or `ls ~/Library` there.
 - Never hide a search's errors with `2>/dev/null`: an error means you looked in the wrong place.
 - Never run code under review against a real directory (the owner's vault, the home folder, the repository). Build file-system cases in a temporary folder under the session scratchpad.
