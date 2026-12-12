@@ -306,6 +306,9 @@ function bytecodeAfter(command) {
   for (const name of ["read-boundary.py", "test_read_boundary.py"]) {
     copyFileSync(join(repository, ".claude", "hooks", name), join(copy, ".claude", "hooks", name));
   }
+  // P-SP2: the hook tests read the shared vectors of the s/<id> rule from the repository.
+  mkdirSync(join(copy, "scripts", "guard"), { recursive: true });
+  copyFileSync(join(repository, "scripts", "guard", "scratch-id.vectors.json"), join(copy, "scripts", "guard", "scratch-id.vectors.json"));
   const real = spawnSync("/bin/sh", ["-c", "command -v python3"], { encoding: "utf8" }).stdout.trim();
   mkdirSync(join(copy, "bin"));
   writeFileSync(join(copy, "bin", "python3"), `#!/bin/sh\nexec '${real}' -X pycache_prefix= "$@"\n`, { mode: 0o755 });
