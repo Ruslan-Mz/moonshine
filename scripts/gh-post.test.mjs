@@ -500,3 +500,11 @@ test("P-SP2: under a live lock a review from an s/<id> scratchpad is refused", (
   const { head } = lockFor(context);
   refused(context, context.postWith({ ...unset, ...as(own.session) }, "review", "27", context.file("review.json", reviewJSON(head), ownPad(context))), "headless review");
 });
+
+// PR #96 round 1: the run posts as the lock's own session, and its s/<id> lies in the shared temp
+// root (F0), so under a lock only <lock.sessionDir>/scratchpad/ is accepted.
+test("P-SP2: under a live lock the lock's own session's s/<id> review is refused", () => {
+  const context = setUp();
+  const { head } = lockFor(context, { session: own.session, sessionDir: join(context.scratchRoot, own.session) });
+  refused(context, context.postWith({ ...unset, ...as(own.session) }, "review", "27", context.file("review.json", reviewJSON(head), ownPad(context))), "own session folder's scratchpad");
+});

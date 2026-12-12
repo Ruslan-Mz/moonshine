@@ -120,7 +120,7 @@ function scratchpadText(file) {
     const bytes = readFileSync(fd);
     const why = unreadable(bytes);
     if (why) refuse(`The file holds ${why}.`);
-    return { text: bytes.toString("utf8"), session };
+    return { text: bytes.toString("utf8"), session, real };
   } finally {
     closeSync(fd);
   }
@@ -186,9 +186,18 @@ function headlessLock() {
 }
 
 /// Under a live lock: the run's one COMMENT review of its PR and head, from its session, with the
-/// checkout still at that head.
-function ownReview(lock, pr, text, session) {
+/// checkout still at that head, from <lock.sessionDir>/scratchpad/ only: the run's s/<id> lies in the
+/// shared temp root (PR #96 round 1).
+function ownReview(lock, pr, text, session, real) {
   if (pr !== lock.pr || session !== lock.session) refuse("A headless review runs here: only its own review of its PR is sent.");
+  let pad = null;
+  try {
+    pad = realpathSync(join(lock.sessionDir, "scratchpad"));
+  } catch {
+    // refused below
+  }
+  const rest = pad === null ? "" : relative(pad, real);
+  if (rest === "" || isAbsolute(rest) || rest.split(sep)[0] === "..") refuse("A headless review posts only from its own session folder's scratchpad.");
   let review;
   try {
     review = JSON.parse(text);
@@ -207,6 +216,7 @@ if (headless && command !== "review") refuse("A headless review runs here: only 
 let args;
 let text;
 let session;
+let real;
 let recorded = null; // the kind the state file records, and how gh's output names the post
 const checks = [];
 switch (command) {
@@ -218,10 +228,10 @@ switch (command) {
     break;
   case "review":
     if (rest.length !== 2) usage();
-    ({ text, session } = scratchpadText(rest[1]));
+    ({ text, session, real } = scratchpadText(rest[1]));
     args = ["api", "--method", "POST", `repos/{owner}/{repo}/pulls/${prNumber(rest[0])}/reviews`, "--input", "-"];
     checks.push("json");
-    if (headless) ownReview(headless, rest[0], text, session);
+    if (headless) ownReview(headless, rest[0], text, session, real);
     recorded = { kind: "review", pr: rest[0], id: reviewId };
     break;
   case "pr-create": {
