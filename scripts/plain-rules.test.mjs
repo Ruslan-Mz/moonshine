@@ -173,6 +173,8 @@ test("P-SP: binary, base-file, Unicode, attribute and setUp cases keep git", () 
   ]) {
     assert.equal(inMemory({}, { [path]: "a\n" }), false, path);
   }
+  // P-SP2 (PR #93 round 1's gap): two head paths that differ only in case, which macOS stores as one.
+  assert.equal(inMemory({}, { "fixtures/A.md": "a\n", "fixtures/a.md": "b\n" }), false);
 });
 
 function plain(base, head, setUp) {

@@ -2,7 +2,22 @@
 // Every entry is invented. Vault forms are built from parts so this file passes the guard itself.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fold, match, parseDenyList } from "./guard/matcher.mjs";
+import { readFileSync } from "node:fs";
+import { fold, match, parseDenyList, scratchId } from "./guard/matcher.mjs";
+
+// P-SP2: the shared literal vectors, also read by .claude/hooks/test_read_boundary.py.
+const vectors = JSON.parse(readFileSync(new URL("./guard/scratch-id.vectors.json", import.meta.url), "utf8")).vectors;
+
+test("P-SP2: scratchId gives every shared vector its id", () => {
+  assert.ok(vectors.length >= 4);
+  for (const { session, id } of vectors) assert.equal(scratchId(session), id, session);
+});
+
+test("P-SP2: scratchId names no folder for what is not a lower-case UUID", () => {
+  for (const session of [undefined, null, "", 7, "session-1", "../x", "00000000-0000-4000-8000-00000000000", "00000000-0000-4000-8000-0000000000011", "0000000g-0000-4000-8000-000000000001", "DEADBEEF-0000-4000-8000-FEEDFACECAFE", " 00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000001\n", "000000000000-4000-8000-0000-00000001"]) {
+    assert.equal(scratchId(session), null, String(session));
+  }
+});
 
 const vault = "Obsidian" + "V";
 const link = "obsidian" + "://";

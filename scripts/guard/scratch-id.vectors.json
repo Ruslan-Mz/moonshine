@@ -1,0 +1,25 @@
+{
+  "_note": "P-SP2: the s/<id> folder Claude Code names for a session: the first 8 bytes of SHA-256(session id), unsigned big-endian, mod 10^12, 12 digits. Undocumented; found by probe on 2026-12-11. Invented session ids; ids computed by Node and checked by an independent Python one-liner. Read by scripts/matcher.test.mjs, scripts/gh-post.test.mjs and .claude/hooks/test_read_boundary.py; not installed.",
+  "vectors": [
+    {
+      "session": "00000000-0000-4000-8000-000000000001",
+      "id": "646178507792",
+      "case": "top bit clear"
+    },
+    {
+      "session": "11111111-2222-4333-8444-555555555555",
+      "id": "348403568522",
+      "case": "top bit set"
+    },
+    {
+      "session": "0f1e2d3c-4b5a-4697-8877-665544332211",
+      "id": "028706541190",
+      "case": "top bit set, leading zero"
+    },
+    {
+      "session": "deadbeef-0000-4000-8000-feedfacecafe",
+      "id": "904991140254",
+      "case": "top bit set"
+    }
+  ]
+}

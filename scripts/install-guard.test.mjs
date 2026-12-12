@@ -66,6 +66,8 @@ test("a good install writes the guard, the config and the hook, and sets core.ho
   assert.deepEqual(JSON.parse(readFileSync(installed(work, "guard", "config.json"), "utf8")), {
     denyList: work.denyList,
     scratchRoots: [join(work.root, "scratch", slug(work.cwd))],
+    // P-SP2: Claude Code's own s/<id> scratchpads lie under this base.
+    scratchBase: join(work.root, "scratch"),
     mainGitDir: realpathSync(join(work.cwd, ".git")),
     ...(claudeOnPath ? { claude: claudeOnPath } : {}),
   });

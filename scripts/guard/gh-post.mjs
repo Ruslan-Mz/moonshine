@@ -9,7 +9,11 @@
 //   gh-post merge <pr>                     merges a plain PR (merge.mjs), or refuses
 //
 // The file must resolve (after symlinks) to a file inside a session scratchpad of this repository:
-// of its main checkout or of a worktree the installer listed. It must be UTF-8 text (no binary
+// of its main checkout or of a worktree the installer listed (/private/tmp/claude-<uid>/<project>/
+// <session>/scratchpad/), or the calling session's own one as Claude Code names it
+// (/private/tmp/claude-<uid>/s/<id>/scratchpad/, <id> from CLAUDE_CODE_SESSION_ID; P-SP2: a session
+// can set the variable to another's id, as its Bash can write another's folder, CLAUDE.md § Git).
+// It must be UTF-8 text (no binary
 // data). Its text, the title and the branch name are scanned with the deny-list and vault-path
 // matcher; a match refuses the post and prints kinds and line numbers only. gh gets the bytes that
 // were scanned, on stdin, so the file cannot change in between. After a comment, a review or a PR
@@ -19,8 +23,8 @@
 // MOONSHINE_HEADLESS with no live lock, nothing is.
 import { spawnSync } from "node:child_process";
 import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync } from "node:fs";
-import { relative, sep } from "node:path";
-import { config, denyList, match, unreadable } from "./matcher.mjs";
+import { isAbsolute, join, relative, sep } from "node:path";
+import { config, denyList, match, scratchId, unreadable } from "./matcher.mjs";
 import { merge, readPosts, recordPost } from "./merge.mjs";
 import { checkoutClean, liveLockFor } from "./review-lock.mjs";
 
@@ -63,8 +67,24 @@ function scratchRoots() {
   });
 }
 
-/// The file's text and its session folder's name, if it lies in <root>/<session>/scratchpad/ of
-/// one of the roots.
+/// The calling session's own scratchpad as Claude Code names it, <scratchBase>/s/<id>/scratchpad
+/// (P-SP2), and its session id; null without an installed base or a usable CLAUDE_CODE_SESSION_ID.
+/// Only the base is resolved: a link at s/<id> or scratchpad leads elsewhere and is not inside.
+function ownScratchpad() {
+  const { scratchBase } = config(refuse);
+  const session = process.env.CLAUDE_CODE_SESSION_ID;
+  const id = scratchId(session);
+  if (typeof scratchBase !== "string" || id === null) return null;
+  try {
+    return { path: join(realpathSync(scratchBase), "s", id, "scratchpad"), session };
+  } catch {
+    return null; // no session has used Claude Code's scratchpads here yet
+  }
+}
+
+/// The file's text and its session's name: the folder name when it lies in
+/// <root>/<session>/scratchpad/ of one of the roots, the session id when it lies in the calling
+/// session's own s/<id>/scratchpad/.
 function scratchpadText(file) {
   if (typeof file !== "string" || file === "") usage();
   let real;
@@ -77,6 +97,11 @@ function scratchpadText(file) {
   for (const root of scratchRoots()) {
     const parts = relative(root, real).split(sep);
     if (parts[0] !== ".." && parts.length >= 3 && parts[0] !== "" && parts[1] === "scratchpad") session = parts[0];
+  }
+  const own = ownScratchpad();
+  if (own !== null) {
+    const rest = relative(own.path, real);
+    if (rest !== "" && !isAbsolute(rest) && rest.split(sep)[0] !== "..") session = own.session;
   }
   if (session === null) refuse("The file is not inside a session scratchpad of this project.");
   // Read through one descriptor, opened without following a link: a hard link has no path of its
@@ -95,7 +120,7 @@ function scratchpadText(file) {
     const bytes = readFileSync(fd);
     const why = unreadable(bytes);
     if (why) refuse(`The file holds ${why}.`);
-    return { text: bytes.toString("utf8"), session };
+    return { text: bytes.toString("utf8"), session, real };
   } finally {
     closeSync(fd);
   }
@@ -161,9 +186,18 @@ function headlessLock() {
 }
 
 /// Under a live lock: the run's one COMMENT review of its PR and head, from its session, with the
-/// checkout still at that head.
-function ownReview(lock, pr, text, session) {
+/// checkout still at that head, from <lock.sessionDir>/scratchpad/ only: the run's s/<id> lies in the
+/// shared temp root (PR #96 round 1).
+function ownReview(lock, pr, text, session, real) {
   if (pr !== lock.pr || session !== lock.session) refuse("A headless review runs here: only its own review of its PR is sent.");
+  let pad = null;
+  try {
+    pad = realpathSync(join(lock.sessionDir, "scratchpad"));
+  } catch {
+    // refused below
+  }
+  const rest = pad === null ? "" : relative(pad, real);
+  if (rest === "" || isAbsolute(rest) || rest.split(sep)[0] === "..") refuse("A headless review posts only from its own session folder's scratchpad.");
   let review;
   try {
     review = JSON.parse(text);
@@ -182,6 +216,7 @@ if (headless && command !== "review") refuse("A headless review runs here: only 
 let args;
 let text;
 let session;
+let real;
 let recorded = null; // the kind the state file records, and how gh's output names the post
 const checks = [];
 switch (command) {
@@ -193,10 +228,10 @@ switch (command) {
     break;
   case "review":
     if (rest.length !== 2) usage();
-    ({ text, session } = scratchpadText(rest[1]));
+    ({ text, session, real } = scratchpadText(rest[1]));
     args = ["api", "--method", "POST", `repos/{owner}/{repo}/pulls/${prNumber(rest[0])}/reviews`, "--input", "-"];
     checks.push("json");
-    if (headless) ownReview(headless, rest[0], text, session);
+    if (headless) ownReview(headless, rest[0], text, session, real);
     recorded = { kind: "review", pr: rest[0], id: reviewId };
     break;
   case "pr-create": {

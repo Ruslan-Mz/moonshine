@@ -7,8 +7,8 @@
 # (never trusting the local origin/main) and requires that commit here. It installs the guard's
 # files from that commit, never from the working tree, so neither an edit nor an index flag
 # (--skip-worktree, --assume-unchanged) in the checkout reaches the installed copy. Then it builds
-# the guard folder (and a config.json naming the deny-list and the scratchpad root of every
-# worktree) under a temporary name and swaps it in, writes the git hook and the gh-post command that
+# the guard folder (and a config.json naming the deny-list, the scratchpad root of every worktree
+# and the base of Claude Code's own s/<id> scratchpads) under a temporary name and swaps it in, writes the git hook and the gh-post command that
 # run it, and points core.hooksPath (this repository only) at the absolute hook folder last. The
 # folder also gets main's build script, project check and runner, and bin/ the xcbuild command that runs
 # them in a cleared environment (H1c): the only build the local settings allow; and the review
@@ -97,7 +97,8 @@ for (const record of execFileSync("git", ["worktree", "list", "--porcelain", "-z
 }
 if (scratchRoots.length === 0) throw new Error("git listed no worktree");
 const mainGitDir = realpathSync(execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8" }).trim());
-writeFileSync(out, JSON.stringify({ denyList, scratchRoots, mainGitDir, ...(claude ? { claude } : {}) }, null, 2) + "\n");
+// P-SP2: the scratchpads Claude Code names itself, <base>/s/<id>/scratchpad; gh-post ties one to its session.
+writeFileSync(out, JSON.stringify({ denyList, scratchRoots, scratchBase: base, mainGitDir, ...(claude ? { claude } : {}) }, null, 2) + "\n");
 ' "$stage/config.json" "$deny_list" "$base" "$claude_bin" || fail "config.json could not be written; the old guard is unchanged."
 
 # Swap: between the two renames a push or post finds no guard and is blocked.
@@ -121,6 +122,6 @@ mv -f "$dir/bin/review-allow-retry.new" "$dir/bin/review-allow-retry"
 git config core.hooksPath "$dir/hooks"
 
 echo "install-guard: guard installed in $dir from origin's main $main; core.hooksPath set for $top."
-echo "install-guard: gh-post is $dir/bin/gh-post; scratchpad roots under $base."
+echo "install-guard: gh-post is $dir/bin/gh-post; scratchpad roots and s/ under $base."
 echo "install-guard: the build is $dir/bin/xcbuild build|test|summary, run from a checkout's root."
 [ -n "$claude_bin" ] || echo "install-guard: claude was not found on PATH; $dir/bin/review refuses until a reinstall finds it."
