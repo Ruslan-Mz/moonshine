@@ -1,14 +1,26 @@
 """Tests for read-boundary.py: python3 -B -m unittest discover -s .claude/hooks -p 'test_*.py' (-B: no __pycache__ under .claude/; CLAUDE.md, Commands)"""
 
+import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(os.path.realpath(__file__)), "read-boundary.py")
 REPO = os.path.realpath(os.path.join(os.path.dirname(HOOK), "..", ".."))
+# P-SP2: the shared literal vectors of the s/<id> rule, also read by scripts/matcher.test.mjs.
+with open(os.path.join(REPO, "scripts", "guard", "scratch-id.vectors.json"), encoding="utf-8") as vectors_file:
+    VECTORS = json.load(vectors_file)["vectors"]
+OWN = next(v for v in VECTORS if v["session"].startswith("deadbeef"))
+OTHER_S = next(v for v in VECTORS if v["session"].startswith("11111111"))
+S_ROOT = f"/private/tmp/claude-{os.getuid()}/s"
+
+
+def s_pad(vector, root=S_ROOT):
+    return os.path.join(root, vector["id"], "scratchpad")
 SLUG = re.sub(r"[^A-Za-z0-9]", "-", REPO)
 PROJECT = os.path.join(os.path.expanduser("~/.claude/projects"), SLUG)
 SESSION = "11111111-2222-3333-4444-555555555555"
@@ -185,6 +197,83 @@ class ReadBoundaryTests(unittest.TestCase):
         self.assertDenied(self.call("Glob", pattern="{a,b"))
         self.assertDenied(self.call("Glob", pattern="a\\/b"))
         self.assertDenied(self.call("Glob", pattern="{" * 12 + "a,b" + "}" * 12 + "{a,b}" * 12))
+
+    # P-SP2 (owner, 2026-12-12): the session's own s/<id> scratchpad, through scratchpad_dir. A
+    # scratchpad_dir that is absent, of another shape or disagrees with session_id adds no root and
+    # never denies the whole call.
+
+    def s_call(self, tool, session=OWN["session"], scratchpad=None, **tool_input):
+        event = {"session_id": session, "cwd": REPO, "tool_name": tool, "tool_input": tool_input}
+        if scratchpad is not False:
+            event["scratchpad_dir"] = s_pad(OWN) if scratchpad is None else scratchpad
+        return self.run_hook(event)
+
+    def test_scratch_id_gives_every_shared_vector_its_id(self):
+        spec = importlib.util.spec_from_file_location("read_boundary", HOOK)
+        hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hook)
+        self.assertGreaterEqual(len(VECTORS), 4)
+        for vector in VECTORS:
+            self.assertEqual(hook.scratch_id(vector["session"]), vector["id"], vector["session"])
+        for session in [None, 7, "", "session-1", OWN["session"].upper(), OWN["session"] + "\n",
+                        OWN["session"][:-1], "0000000g-0000-4000-8000-000000000001"]:
+            self.assertIsNone(hook.scratch_id(session), repr(session))
+
+    def test_the_own_s_scratchpad(self):
+        self.assertAllowed(self.s_call("Read", file_path=os.path.join(s_pad(OWN), "a.txt")))
+        self.assertAllowed(self.s_call("Read", file_path=os.path.join(s_pad(OWN), "review", "pr-7", "x.swift")))
+        self.assertAllowed(self.s_call("Glob", pattern="*.md", path=s_pad(OWN)))
+
+    def test_the_linux_s_scratchpad(self):
+        linux = f"/tmp/claude-{os.getuid()}/s"
+        self.assertAllowed(self.s_call("Read", scratchpad=s_pad(OWN, linux), file_path=os.path.join(s_pad(OWN, linux), "a.txt")))
+
+    def test_another_sessions_s_scratchpad(self):
+        self.assertDenied(self.s_call("Read", file_path=os.path.join(s_pad(OTHER_S), "a.txt")))
+        # A scratchpad_dir naming another session's folder is not tied to this session_id.
+        self.assertDenied(self.s_call("Read", scratchpad=s_pad(OTHER_S), file_path=os.path.join(s_pad(OTHER_S), "a.txt")))
+        self.assertDenied(self.s_call("Grep", pattern="x", path=S_ROOT))
+        self.assertDenied(self.s_call("Read", file_path=os.path.join(S_ROOT, OWN["id"], "a.txt")))
+
+    def test_dot_dot_out_of_the_own_s_scratchpad(self):
+        escape = os.path.join(s_pad(OWN), "..", "..", OTHER_S["id"], "scratchpad", "a.txt")
+        self.assertDenied(self.s_call("Read", file_path=escape))
+
+    def test_a_scratchpad_dir_that_ties_to_no_session_adds_no_root_and_denies_nothing_else(self):
+        cases = {
+            "absent": {"scratchpad": False},
+            "another session's": {"scratchpad": s_pad(OTHER_S)},
+            "an upper-case session": {"session": OWN["session"].upper()},
+            "a session id that is no UUID": {"session": SESSION.replace("-", "")},
+            "the s/<id> folder itself": {"scratchpad": os.path.join(S_ROOT, OWN["id"])},
+            "under another base": {"scratchpad": s_pad(OWN, "/var/tmp/claude/s")},
+            "a relative path": {"scratchpad": os.path.join("s", OWN["id"], "scratchpad")},
+            "not a string": {"scratchpad": 7},
+            "the project shape": {"scratchpad": os.path.join(TMP_SESSION, "scratchpad")},
+        }
+        for name, case in cases.items():
+            with self.subTest(case=name):
+                self.assertDenied(self.s_call("Read", file_path=os.path.join(s_pad(OWN), "a.txt"), **case))
+                self.assertAllowed(self.s_call("Read", file_path=os.path.join(REPO, "CLAUDE.md"), **case))
+
+    def test_an_s_scratchpad_that_is_a_link_adds_no_root(self):
+        # Invented ids under the real temp root (on macOS /tmp leads to /private/tmp), so the link is
+        # where Claude Code's folder would be and its target is another session's.
+        root = f"/tmp/claude-{os.getuid()}/s"
+        vector = next(v for v in VECTORS if v["session"].startswith("0f1e2d3c"))
+        folder, target = os.path.join(root, vector["id"]), s_pad(OTHER_S, root)
+        if os.path.lexists(folder) or os.path.lexists(os.path.dirname(target)):
+            self.skipTest("an invented id's folder exists")
+        try:
+            os.makedirs(folder)
+            os.makedirs(target)
+            pad = os.path.join(folder, "scratchpad")
+            os.symlink(target, pad)
+            self.assertDenied(self.s_call("Read", session=vector["session"], scratchpad=pad, file_path=os.path.join(pad, "a.txt")))
+            self.assertAllowed(self.s_call("Read", session=vector["session"], scratchpad=pad, file_path=os.path.join(REPO, "CLAUDE.md")))
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+            shutil.rmtree(os.path.dirname(target), ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,8 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { commit, denyListFile, install, installed, ok, repository, secret, slug } from "./guard-fixture.mjs";
@@ -51,8 +52,21 @@ const args = process.argv.slice(2);
 if (args[0] === "--version") { console.log("9.9.9 (Claude Code)"); process.exit(0); }
 const b = JSON.parse(fs.readFileSync(${JSON.stringify(paths.behaviour)}, "utf8"));
 const session = args[args.indexOf("--session-id") + 1];
-const locks = fs.readdirSync(${JSON.stringify(paths.state)}).filter((name) => name.startsWith("review-"));
-const lock = locks.length === 1 ? JSON.parse(fs.readFileSync(${JSON.stringify(paths.state)} + "/" + locks[0], "utf8")) : null;
+// The lock as the wrapper leaves it once it has named this process (or caffeinate, its parent) as
+// the child, waited for up to 10 s: review.mjs writes the child only after the spawn (P-SP2).
+const readLock = () => {
+  const locks = fs.readdirSync(${JSON.stringify(paths.state)}).filter((name) => /^review-[0-9a-f]{16}\\.json$/.test(name));
+  try {
+    return locks.length === 1 ? JSON.parse(fs.readFileSync(${JSON.stringify(paths.state)} + "/" + locks[0], "utf8")) : null;
+  } catch {
+    return null;
+  }
+};
+let lock = readLock();
+for (let waited = 0; waited < 10000 && ![process.pid, process.ppid].includes(lock?.child?.pid); waited += 20) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+  lock = readLock();
+}
 fs.writeFileSync(${JSON.stringify(paths.started)}, JSON.stringify({ args, env: process.env, cwd: process.cwd(), pid: process.pid, ppid: process.ppid, lock }));
 for (const event of b.events) process.stdout.write(JSON.stringify(event).replaceAll("{{session}}", session) + "\\n");
 const pad = (b.scratch ?? ${JSON.stringify(paths.scratch)}) + "/" + session + "/scratchpad";
@@ -212,6 +226,31 @@ function refused(context, expected, args, ending) {
   assert.deepEqual(stopped(context), before, "a refusal records no head");
   if (ending) assert.ok(run.stderr.trimEnd().endsWith(ending), run.stderr);
 }
+
+// P-SP2: the clean-run test below failed once on CI (PR #94) with no child in the lock the fake
+// recorded: the fake read the lock before review.mjs's setChild wrote it. Here the fake starts on
+// its own, the child is written about 200 ms later, as setChild writes it (a .new file renamed),
+// and the fake must record the lock with it. No ps: it runs in a session's sandbox too.
+test("the fake claude records the lock once the wrapper has named it as the child", async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "fake-claude-")));
+  const paths = {
+    behaviour: join(root, "behaviour.json"), started: join(root, "started.json"), grandchild: join(root, "grandchild.pid"),
+    state: join(root, "state"), posts: join(root, "posts.jsonl"), ghPost: join(root, "gh-post"), ghPostLog: join(root, "gh-post.json"), scratch: join(root, "scratch"),
+  };
+  mkdirSync(paths.state);
+  writeFileSync(paths.behaviour, JSON.stringify({ events: [] }));
+  const lockFile = join(paths.state, `review-${"0".repeat(16)}.json`);
+  const lock = { pr: "7", session: "s" };
+  writeFileSync(lockFile, JSON.stringify(lock));
+  writeFileSync(join(root, "claude"), fakeClaude(paths), { mode: 0o755 });
+  const child = spawn(join(root, "claude"), ["--session-id", "s"], { cwd: root, stdio: "ignore" });
+  const exited = new Promise((resolve) => child.on("exit", resolve));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  writeFileSync(`${lockFile}.new`, JSON.stringify({ ...lock, child: { pid: child.pid, start: "t" } }));
+  renameSync(`${lockFile}.new`, lockFile);
+  assert.equal(await exited, 0);
+  assert.equal(JSON.parse(readFileSync(paths.started, "utf8")).lock?.child?.pid, child.pid);
+});
 
 test("a clean run starts claude as probed, and exits 0 with the lock and the run folder removed", needsPs, () => {
   const context = setUp();

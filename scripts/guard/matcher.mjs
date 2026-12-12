@@ -4,6 +4,7 @@
 // scripts/install-guard.sh copies the guard folder outside the checkout, with a config.json naming
 // the deny-list and the scratchpad roots. A result is a kind, never the matched text: guard output
 // reaches the terminal, session logs and the public CI log.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,7 +41,18 @@ function unescapeSlashes(text) {
   return text.replace(/\\\//g, "/").replace(/%2f/gi, "/");
 }
 
-/// The installed config.json next to this file: { denyList, scratchRoots, mainGitDir, claude? }.
+/// The 12-digit name of the `s/<id>` scratchpad folder Claude Code gives the session `session`, or
+/// null when `session` is not a lower-case UUID (P-SP2): the first 8 bytes of SHA-256(session),
+/// unsigned big-endian, mod 10^12. Undocumented, found by probe; if Claude Code changes it, no `s/`
+/// file is accepted. The hook computes the same (.claude/hooks/read-boundary.py).
+export function scratchId(session) {
+  if (typeof session !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(session)) return null;
+  return (createHash("sha256").update(session).digest().readBigUInt64BE(0) % 10n ** 12n).toString().padStart(12, "0");
+}
+
+/// The installed config.json next to this file: { denyList, scratchRoots, scratchBase?, mainGitDir,
+/// claude? }. A config without scratchBase (installed before P-SP2) is accepted; gh-post then
+/// accepts no `s/` scratchpad.
 /// `stop` is called with a message (no path) and must not return.
 export function config(stop) {
   let value;
@@ -54,6 +66,9 @@ export function config(stop) {
   const roots = value.scratchRoots;
   if (!Array.isArray(roots) || roots.length === 0 || !roots.every(absolute)) {
     stop("config.json names no absolute scratchpad roots; reinstall the guard (CLAUDE.md → Commands → Guard).");
+  }
+  if ("scratchBase" in value && !absolute(value.scratchBase)) {
+    stop("config.json names no absolute scratchpad base; reinstall the guard (CLAUDE.md → Commands → Guard).");
   }
   if (!absolute(value.mainGitDir)) stop("config.json names no main git folder; reinstall the guard (CLAUDE.md → Commands → Guard).");
   return value;
