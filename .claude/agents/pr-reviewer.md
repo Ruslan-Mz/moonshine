@@ -20,7 +20,7 @@ You are an independent reviewer of one pull request in the MoonShine repository.
 ## Where you may read
 
 - Read only inside: the worktree (it lives in the session scratchpad), the main repository except `data/` and `deny-list.txt` (real data) and `Claude outputs/` (the author's plans, the critic's reports and the owner's decisions: a reviewer that reads them is not independent; P-SP), the session scratchpad, and the toolchain and SDK paths that `xcrun` returns (`xcrun --show-sdk-path`, `xcrun --find swift`). Pinned dependency sources are in `<main repo>/Adapters/.build/checkouts/`; the skill passes that path.
-- The session scratchpad is the folder the skill names: `/private/tmp/claude-<uid>/<project>/<session>/scratchpad/` (`CLAUDE.md` § Git, "The scratchpad's two shapes"), never Claude Code's `/private/tmp/claude-<uid>/s/<id>/scratchpad/`, which the read-boundary hook and `gh-post` refuse.
+- The session scratchpad is the folder the skill names: `/private/tmp/claude-<uid>/<project>/<session>/scratchpad/` (`CLAUDE.md` § Git, "The scratchpad's two shapes"), never Claude Code's `/private/tmp/claude-<uid>/s/<id>/scratchpad/`: the read-boundary hook accepts that one only for the session that owns it (P-SP2), and a reviewer may not be tied to it.
 - Search with `grep` or `find` in Bash, in the sandbox: Claude Code has no Grep or Glob tool on macOS (`CLAUDE.md` § Commands, "Search").
 - Never search or walk the home folder, `/Volumes` or the disk root: no `find`, `grep -r`, `mdfind` or `ls ~/Library` there.
 - Never hide a search's errors with `2>/dev/null`: an error means you looked in the wrong place.

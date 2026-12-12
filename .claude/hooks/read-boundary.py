@@ -7,7 +7,10 @@ and hooks instead. This hook has one job: nothing outside these roots.
 - this session's own files: its folder and transcript under ~/.claude/projects/<project> (tool
   results and subagents live there), and its folder under /private/tmp/claude-<uid>/<project> on
   macOS or /tmp/claude-<uid>/<project> on Linux (a cloud session) (scratchpad, background task
-  output);
+  output); and its own scratchpad as Claude Code names it, /private/tmp/claude-<uid>/s/<id>/
+  scratchpad, when the input's `scratchpad_dir` is exactly that for its `session_id` (P-SP2; the
+  <id> rule is undocumented: if it changes, that root is simply not added). Bash, which this hook
+  does not see, still reads and writes every session's folders there (CLAUDE.md § Git);
 - the project's `memory/` folder;
 - the Xcode developer folder (toolchain and SDKs).
 Earlier sessions are outside: a reviewer that can read the author's transcript is not independent.
@@ -25,6 +28,7 @@ Exit 2 blocks the call. Any failure (unparseable input, a missing field, an exce
 2, because Claude Code treats every other non-zero exit as a non-blocking error.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -33,6 +37,7 @@ import sys
 
 TOOLS = {"Read", "Grep", "Glob"}
 SESSION_ID = re.compile(r"[A-Za-z0-9-]{1,128}")
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 MAX_EXPANSIONS = 256
 HINT = "pass the folder in `path` and a relative pattern (no leading / or ~, no ..)"
 
@@ -47,6 +52,30 @@ def resolve(path, base):
     if not os.path.isabs(path):
         path = os.path.join(base, path)
     return os.path.realpath(path)
+
+
+def scratch_id(session):
+    """The 12-digit name of the `s/<id>` folder Claude Code gives `session`, or None when it is not
+    a lower-case UUID (P-SP2): the first 8 bytes of SHA-256(session), unsigned big-endian, mod
+    10**12. Undocumented, found by probe; gh-post computes the same (scripts/guard/matcher.mjs)."""
+    if not isinstance(session, str) or not UUID.fullmatch(session):
+        return None
+    return "%012d" % (int.from_bytes(hashlib.sha256(session.encode()).digest()[:8], "big") % 10**12)
+
+
+def own_scratchpad(event, session):
+    """The session's own scratchpad as Claude Code names it, `<temp root>/s/<id>/scratchpad`, when
+    the event's `scratchpad_dir` is exactly that for this `session_id` (P-SP2); otherwise None,
+    which adds no root and denies nothing by itself."""
+    path = event.get("scratchpad_dir")
+    folder = scratch_id(session)
+    if not isinstance(path, str) or not os.path.isabs(path) or folder is None:
+        return None
+    real = os.path.realpath(path)
+    for base in (f"/private/tmp/claude-{os.getuid()}", f"/tmp/claude-{os.getuid()}"):
+        if real == os.path.join(os.path.realpath(base), "s", folder, "scratchpad"):
+            return real
+    return None
 
 
 def slug(path):
@@ -68,6 +97,9 @@ def allowed_roots(event):
         # Linux; on macOS /tmp is a link to /private/tmp, so this is the root above.
         os.path.join(f"/tmp/claude-{os.getuid()}", slug(repo), session),
     ]
+    own = own_scratchpad(event, session)
+    if own is not None:
+        roots.append(own)
     try:
         developer = subprocess.run(
             ["xcode-select", "-p"], capture_output=True, text=True, timeout=5
