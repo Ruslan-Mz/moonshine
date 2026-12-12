@@ -19,6 +19,8 @@ enum Tokens {
     light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.045, darkAlpha: 0.075)
   static let selection = dynamic(
     light: 0x0A64D8, dark: 0x5A9DFF, lightAlpha: 0.08, darkAlpha: 0.16)
+  /// A running period: today's column in Time's week (`design/tokens.md`).
+  static let track = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.05, darkAlpha: 0.07)
 
   /// A calendar's colour toned toward the tokens (`design/components.md` § CalendarDot):
   /// saturation at most 35 %, lightness 50–60 % in light mode and 65–75 % in dark; `paused`

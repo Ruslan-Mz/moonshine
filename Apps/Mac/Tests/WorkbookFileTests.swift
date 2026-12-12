@@ -263,15 +263,16 @@ private struct FixedWorkbook: TimeSource {
 
   // MARK: The wiring
 
-  /// Live's environment carries the source, with the data folder's mapping file; Demo has none.
-  @Test func liveCarriesAWorkbookAndDemoNone() async throws {
+  /// Live's environment carries the source, with the data folder's mapping file; Demo carries
+  /// its invented workbook, never a file (X5).
+  @Test func liveCarriesAWorkbookAndDemoItsInventedOne() async throws {
     let folder = URL(filePath: "/invented/MoonShine", directoryHint: .isDirectory)
     let source = AppEnvironment.liveWorkbook(
       WorkbookFile(settings: CountingSettings("live")), folder: folder)
     let bookmarked = try #require(source as? BookmarkedWorkbook)
     #expect(bookmarked.mappingFile == folder.appending(path: "excel-mapping.yaml"))
     let demo = try AppEnvironment.demo(snapshot: trackedSnapshot)
-    #expect(await demo.coordinator.service.workbook == nil)
+    #expect(await demo.coordinator.service.workbook is DemoWorkbook)
   }
 
   /// The status of the step after a committed import reaches the model, the row and the bar.

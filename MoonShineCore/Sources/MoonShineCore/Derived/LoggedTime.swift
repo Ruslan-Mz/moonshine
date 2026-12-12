@@ -35,6 +35,8 @@ public struct LoggedTime: Sendable {
   /// How far back the app reads at least: 365 calendar days (`readDays`).
   public static let lookBackDays = 365
 
+  /// The entries given, estimates left out: the Time view's week reads the same read (X5).
+  public let entries: [TimeEntry]
   /// Each line's days with minutes above 0, oldest first.
   private let days: [LineID: [LoggedDay]]
   /// Each line's workbook minutes per day, as stored, whatever the ledger shows (PR #92 round 1).
@@ -44,7 +46,9 @@ public struct LoggedTime: Sendable {
   /// workbook (ADR-0016 § Two sources), never an estimate. The workbook's own minutes are kept
   /// beside them, for the source's row.
   public init(entries: [TimeEntry]) {
-    let ledger = HoursLedger(entries: entries.filter { $0.source.side != .derived })
+    let entries = entries.filter { $0.source.side != .derived }
+    self.entries = entries
+    let ledger = HoursLedger(entries: entries)
     var days: [LineID: [LoggedDay]] = [:]
     for (unit, cell) in ledger.cells {
       guard case .line(let line) = unit.subject, let minutes = cell.shown, minutes > 0,

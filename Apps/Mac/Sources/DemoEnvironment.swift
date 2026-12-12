@@ -58,14 +58,17 @@ struct AppEnvironment {
       tasks: SnapshotFileTaskProvider(url: snapshot), notes: DemoVault(),
       store: try store ?? SQLiteStore(timeZone: DemoVault.calendar.timeZone),
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
-      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, workbookMapping: nil,
+      vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: DemoWorkbook(),
+      workbookMapping: WorkbookMappingReader {
+        DemoWorkbook.mapping.map { .success($0) } ?? .failure(.mappingInvalid)
+      },
       mapping: .demo(groups: DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
       source: source)
   }
 
   /// `importer`, `vaultTimeZone`, `workbook`, `workbookMapping` and `mapping` have no default:
   /// every environment names its meta tag groups, the zone its vault is first read in, and its
-  /// hours workbook and mapping file (none in Demo; X4b, U-4).
+  /// hours workbook and mapping file (Demo's are invented, X5; X4b, U-4).
   static func make(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store, importer: Importer,
     vaultTimeZone: @escaping @Sendable () -> TimeZone, workbook: (any TimeSource)?,
