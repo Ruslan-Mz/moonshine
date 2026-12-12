@@ -257,23 +257,29 @@ class ReadBoundaryTests(unittest.TestCase):
                 self.assertAllowed(self.s_call("Read", file_path=os.path.join(REPO, "CLAUDE.md"), **case))
 
     def test_an_s_scratchpad_that_is_a_link_adds_no_root(self):
-        # Invented ids under the real temp root (on macOS /tmp leads to /private/tmp), so the link is
-        # where Claude Code's folder would be and its target is another session's.
+        # Under the real temp root (on macOS /tmp leads to /private/tmp), so the link is where Claude
+        # Code's folder would be and its target is another session's. Session ids new for each run
+        # (pid plus random; PR #96 round 1): no run shares or skips a fixture, and each removes its own.
+        spec = importlib.util.spec_from_file_location("read_boundary", HOOK)
+        hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hook)
         root = f"/tmp/claude-{os.getuid()}/s"
-        vector = next(v for v in VECTORS if v["session"].startswith("0f1e2d3c"))
-        folder, target = os.path.join(root, vector["id"]), s_pad(OTHER_S, root)
-        if os.path.lexists(folder) or os.path.lexists(os.path.dirname(target)):
-            self.skipTest("an invented id's folder exists")
+        hexes = (f"{os.getpid() % 16**8:08x}{os.urandom(12).hex()}" for _ in range(2))
+        session, other = (f"{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:]}" for h in hexes)
+        folder, target = os.path.join(root, hook.scratch_id(session)), os.path.join(root, hook.scratch_id(other))
+        made = []
         try:
-            os.makedirs(folder)
-            os.makedirs(target)
+            for path in (folder, target):
+                os.makedirs(path)  # fails, never skips, if the folder exists; removes only its own
+                made.append(path)
+            os.mkdir(os.path.join(target, "scratchpad"))
             pad = os.path.join(folder, "scratchpad")
-            os.symlink(target, pad)
-            self.assertDenied(self.s_call("Read", session=vector["session"], scratchpad=pad, file_path=os.path.join(pad, "a.txt")))
-            self.assertAllowed(self.s_call("Read", session=vector["session"], scratchpad=pad, file_path=os.path.join(REPO, "CLAUDE.md")))
+            os.symlink(os.path.join(target, "scratchpad"), pad)
+            self.assertDenied(self.s_call("Read", session=session, scratchpad=pad, file_path=os.path.join(pad, "a.txt")))
+            self.assertAllowed(self.s_call("Read", session=session, scratchpad=pad, file_path=os.path.join(REPO, "CLAUDE.md")))
         finally:
-            shutil.rmtree(folder, ignore_errors=True)
-            shutil.rmtree(os.path.dirname(target), ignore_errors=True)
+            for path in made:
+                shutil.rmtree(path, ignore_errors=True)
 
 
 if __name__ == "__main__":
