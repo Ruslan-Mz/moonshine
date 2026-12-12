@@ -40,6 +40,8 @@ function setUp({ withGh = true, worktrees = [], prunable = [] } = {}) {
   const scratchpad = join(scratchRoot, "session-1", "scratchpad");
   mkdirSync(scratchpad, { recursive: true });
   const env = environment(work.home, { PATH: `${bin}:${process.env.PATH}` });
+  // A session running these tests has its own id; a test that wants one gives it (P-SP2).
+  delete env.CLAUDE_CODE_SESSION_ID;
   const postWith = (extra, ...args) =>
     spawnSync(installed(work, "bin", "gh-post"), args, {
       cwd: work.cwd,
@@ -412,4 +414,89 @@ test("a malformed lock refuses every post and names its file", () => {
 test("the variable with no live lock refuses every post, even when empty", () => {
   const context = setUp();
   refused(context, context.postWith({ MOONSHINE_HEADLESS: "" }, "comment", "27", context.file("body.md", "all fixed\n")), "headless review");
+});
+
+// P-SP2 (owner, 2026-12-12): Claude Code's own scratchpad, <scratchBase>/s/<id>/scratchpad/, tied
+// to the session by CLAUDE_CODE_SESSION_ID and the id rule (scripts/guard/scratch-id.vectors.json).
+// `own` has letters, so its upper-case spelling differs.
+const scratchVectors = JSON.parse(readFileSync(new URL("./guard/scratch-id.vectors.json", import.meta.url), "utf8")).vectors;
+const own = scratchVectors.find((vector) => vector.session.startsWith("deadbeef"));
+const other = scratchVectors.find((vector) => vector.session.startsWith("11111111"));
+const ownPad = (context, vector = own) => join(context.scratchBase, "s", vector.id, "scratchpad");
+const as = (session) => ({ CLAUDE_CODE_SESSION_ID: session });
+
+test("P-SP2: a comment from the session's own s/<id> scratchpad is sent and recorded with its session id", () => {
+  const context = setUp();
+  const out = "https://github.com/o/r/pull/27#issuecomment-556\n";
+  const result = context.postWith({ ...as(own.session), FAKE_GH_OUT: out }, "comment", "27", context.file("body.md", "from s\n", ownPad(context)));
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(context.sent().endsWith("from s\n"));
+  assert.deepEqual(onlyPost(context), { kind: "comment", pr: 27, id: 556, session: own.session });
+});
+
+test("P-SP2: a file deeper in the own s/<id> scratchpad is sent", () => {
+  const context = setUp();
+  const result = context.postWith(as(own.session), "comment", "27", context.file("body.md", "deep\n", join(ownPad(context), "review", "x")));
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("P-SP2: the project-shaped scratchpad still posts with the variable set", () => {
+  const context = setUp();
+  const result = context.postWith(as(own.session), "comment", "27", context.file("body.md", "project shape\n"));
+  assert.equal(result.status, 0, result.stderr);
+});
+
+for (const [name, env, folder] of [
+  ["another session's s/<id>", as(own.session), (c) => ownPad(c, other)],
+  ["the own s/<id> without the variable", {}, (c) => ownPad(c)],
+  ["the own s/<id> with an empty variable", as(""), (c) => ownPad(c)],
+  ["the own s/<id> with an upper-case variable", as(own.session.toUpperCase()), (c) => ownPad(c)],
+  ["the own s/<id> with a variable that is no UUID", as("session-1"), (c) => ownPad(c)],
+  ["a folder beside the scratchpad in the own s/<id>", as(own.session), (c) => join(c.scratchBase, "s", own.id, "other")],
+  ["the own s/<id> folder itself", as(own.session), (c) => join(c.scratchBase, "s", own.id)],
+  ["an s/<id> under another base", as(own.session), (c) => join(c.root, "elsewhere", "s", own.id, "scratchpad")],
+]) {
+  test(`P-SP2: ${name} is refused`, () => {
+    const context = setUp();
+    refused(context, context.postWith(env, "comment", "27", context.file("body.md", "clean\n", folder(context))), "not inside a session scratchpad");
+  });
+}
+
+test("P-SP2: a link in the own s/<id> scratchpad to a file outside is refused", () => {
+  const context = setUp();
+  const outside = context.file("body.md", "clean\n", join(context.root, "outside"));
+  mkdirSync(ownPad(context), { recursive: true });
+  symlinkSync(outside, join(ownPad(context), "body.md"));
+  refused(context, context.postWith(as(own.session), "comment", "27", join(ownPad(context), "body.md")), "not inside a session scratchpad");
+});
+
+test("P-SP2: an own s/<id> that is a link to another session's is refused", () => {
+  const context = setUp();
+  const target = context.file("body.md", "clean\n", ownPad(context, other));
+  mkdirSync(join(context.scratchBase, "s", own.id), { recursive: true });
+  symlinkSync(ownPad(context, other), ownPad(context));
+  refused(context, context.postWith(as(own.session), "comment", "27", join(ownPad(context), "body.md")), "not inside a session scratchpad");
+  assert.ok(existsSync(target));
+});
+
+test("P-SP2: an older config.json without scratchBase refuses s/<id> and still sends the project shape", () => {
+  const context = setUp();
+  editConfig(context, (value) => delete value.scratchBase);
+  refused(context, context.postWith(as(own.session), "comment", "27", context.file("body.md", "clean\n", ownPad(context))), "not inside a session scratchpad");
+  const result = context.postWith(as(own.session), "comment", "27", context.file("body.md", "project shape\n"));
+  assert.equal(result.status, 0, result.stderr);
+});
+
+for (const [name, base] of [["relative", "scratch"], ["not a string", 7]]) {
+  test(`P-SP2: a scratchBase that is ${name} refuses`, () => {
+    const context = setUp();
+    editConfig(context, (value) => (value.scratchBase = base));
+    refused(context, context.postWith(as(own.session), "comment", "27", context.file("body.md", "clean\n")), "config.json names no absolute scratchpad base");
+  });
+}
+
+test("P-SP2: under a live lock a review from an s/<id> scratchpad is refused", () => {
+  const context = setUp();
+  const { head } = lockFor(context);
+  refused(context, context.postWith({ ...unset, ...as(own.session) }, "review", "27", context.file("review.json", reviewJSON(head), ownPad(context))), "headless review");
 });
