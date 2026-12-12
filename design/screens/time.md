@@ -15,7 +15,7 @@ related:
 
 The evening and week view of ADR-0016 § The day by the clock: what the day actually was, interval by interval, next to the calendar and the planned tasks, with editing; and the week as a table of lines by days, which reads like the workbook's grid. A sidebar view **Time** (⌘6; ⌘5 stays reserved for Plan; owner, 2026-10-28) with two modes, `Day | Week`.
 
-Both modes count by ADR-0016: a line's time is the full duration of its own entries; the day's clock time is the union of all intervals; **in parallel** = tracked − by the clock. Every place a day total appears names which one it is.
+Both modes count by ADR-0016: a line's time is the full duration of its own entries; the day's clock time is the union of all intervals; **in parallel** = timed entries in full − by the clock (entries without clock times, such as the workbook's, are never parallel; ADR-0016's note of 2026-12-12). Every place a day total appears names which one it is.
 
 ## Day (`TimeDay`, 21:40 on Thu 1 Oct)
 
@@ -96,9 +96,9 @@ X5 builds the Week mode alone, over the stored entries; the rest of this section
 
 `principles.md`: the window must work at 1100 × 700; the inspector stays shown and hides with ⌃⌘I (owner, 2026-10-27), and columns truncate.
 
-- **Week:** the day columns shrink from 64 to 52, Week from 92 to 80, Budget from 140 to 90 (tail truncation, the full text in a tooltip), Line from 184 to 140: 674 in all. At 1100 × 700 with the inspector hidden (864 for the table) every column shows; with it shown (564) the Line column stays pinned and the day columns scroll sideways.
+- **Week:** the day columns shrink from 64 to 52, Week from 92 to 80, Budget from 140 to 90 (tail truncation, the full text in a tooltip), Line from 184 to 140: 674 in all. In the narrow widths today's header reads `Thu 1` with its track fill, and `so far` moves to its tooltip and VoiceOver label (owner, 2026-12-12, PR #97 round 1). At 1100 × 700 with the inspector hidden (864 for the table) every column shows; with it shown (564) the Line column stays pinned and the day columns scroll sideways.
 - **Day:** the Plan lane shrinks from 290 to 180 and the Tracked lane from 360 to 220; Day marks become a glyph with the text in a tooltip. That is 512 with the hours and padding, so it fits at 1100 × 700 with the inspector shown (524).
-- Nothing is dropped and no text changes; cells keep `h:mm`.
+- Nothing is dropped and no other text changes; cells keep `h:mm`.
 
 ## Data
 

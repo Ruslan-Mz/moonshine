@@ -2341,18 +2341,18 @@
         }
       }
     },
-    "In parallel = tracked − by the clock": {
+    "In parallel = timed entries in full − by the clock": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In parallel = tracked − by the clock"
+            "value": "In parallel = timed entries in full − by the clock"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Параллельно = учтено − по часам"
+            "value": "Параллельно = записи со временем целиком − по часам"
           }
         }
       }
@@ -4469,18 +4469,18 @@
         }
       }
     },
-    "They differ by %@, more than the %@ tolerance. MoonShine’s %@ is counted until you choose; the two are never added.": {
+    "They differ by %@, more than the %lld-min tolerance. MoonShine’s %@ is counted until you choose; the two are never added.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They differ by %1$@, more than the %2$@ tolerance. MoonShine’s %3$@ is counted until you choose; the two are never added."
+            "value": "They differ by %1$@, more than the %2$lld-min tolerance. MoonShine’s %3$@ is counted until you choose; the two are never added."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разница %1$@ — больше допуска в %2$@. Пока вы не выбрали, считается MoonShine: %3$@; два источника никогда не складываются."
+            "value": "Разница %1$@ — больше допуска в %2$lld мин. Пока вы не выбрали, считается MoonShine: %3$@; два источника никогда не складываются."
           }
         }
       }

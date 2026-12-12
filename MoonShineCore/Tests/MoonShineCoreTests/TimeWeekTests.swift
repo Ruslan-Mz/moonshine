@@ -237,6 +237,26 @@ import Testing
     #expect(week.trackedWeek == 130)
   }
 
+  /// PR #97 round 1 (owner; ADR-0016's note of 2026-12-12): on a day with workbook hours and
+  /// overlapping timer entries, in parallel is the timed entries in full less their union, not
+  /// tracked less by the clock.
+  @Test func aMixedDaysInParallelCountsOnlyTimedEntries() throws {
+    var world = W()
+    let math = world.line("math")
+    let violin = world.line("violin")
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        // 08:00–09:00 and 08:30–09:00: 90 timed, 60 by the clock, 30 in parallel.
+        try timer(.lifeOps(.transport), 9, 29, 8, 0, 60),
+        try timer(.line(math.id), 9, 29, 8, 30, 30),
+        try workbook(.line(violin.id), 9, 29, 60),
+      ], lines: world.workspace.lines)
+    #expect(week.tracked[1] == 150)
+    #expect(week.clock[1] == TimeWeek.ClockTotals(byTheClock: 60, inParallel: 30, intervals: 2))
+    #expect(week.clockWeek?.inParallel == 30)
+  }
+
   @Test func touchingIntervalsAreNotParallel() throws {
     let world = W()
     let week = TimeWeek(
@@ -292,6 +312,49 @@ import Testing
     #expect(detail.twoSources)
     #expect(detail.difference == 20)
     #expect(week.tolerance == 10)
+  }
+
+  /// PR #97 round 1: the week's sums mix one-sided days with pairs, so no sentence for them.
+  @Test func theWeeksDetailNeverCarriesTwoSources() throws {
+    var world = W()
+    let ai = world.line("ai")
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.line(ai.id), 9, 28, 360), try timer(.line(ai.id), 9, 28, 9, 0, 340),
+        try timer(.line(ai.id), 9, 29, 9, 0, 60),
+      ], lines: world.workspace.lines)
+    let whole = try #require(week.detail(.line(ai), day: nil))
+    #expect(!whole.twoSources)
+    #expect(try #require(week.detail(.line(ai), day: try Self.day(9, 28))).twoSources)
+  }
+
+  /// PR #97 round 1: every row's mark and its detail agree, Life ops and removed lines too.
+  @Test func lifeOpsAndRemovedLinesPairsMarkTheCellAndItsDetail() throws {
+    let world = W()
+    let gone = LineID.generate()
+    let monday = try Self.day(9, 28)
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.lifeOps(.food), 9, 28, 60, item: "Food"),
+        try timer(.lifeOps(.food), 9, 28, 13, 0, 30),
+        try workbook(.line(gone), 9, 28, 100, item: "Old"),
+        try timer(.line(gone), 9, 28, 15, 0, 60),
+      ], lines: world.workspace.lines)
+    #expect(week.lifeOps.first?.twoSources.first == true)
+    #expect(try #require(week.detail(.lifeOps(.food), day: monday)).twoSources)
+    #expect(week.removedLines?.twoSources.first == true)
+    #expect(try #require(week.detail(.removedLines, day: monday)).twoSources)
+  }
+
+  @Test func aReadWithNoWholeWeekHasNoFirstWeek() throws {
+    let wednesday = try Self.day(9, 30)
+    let sunday = try Self.day(10, 4)
+    let nextSaturday = try Self.day(10, 10)
+    #expect(TimeWeek.firstWholeWeek(readDays: wednesday...sunday, calendar: W.calendar) == nil)
+    let short = wednesday...nextSaturday
+    #expect(TimeWeek.firstWholeWeek(readDays: short, calendar: W.calendar) == nil)
   }
 
   @Test func theWeeksUnmappedListNamesSectionsWhenThereAreSeveral() throws {

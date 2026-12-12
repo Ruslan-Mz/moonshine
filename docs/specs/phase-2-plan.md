@@ -224,7 +224,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, t
   - `TimerSession`; `StartTimer`, `PauseTimer`, `ResumeTimer` and `StopTimer` with undo.
   - Up to three running; `Keep running`; the check mark.
   - Bounds floored to the minute; `session` on `TimeEntry`.
-  - Demo's timer entries (from X5, owner 2026-12-12): invented timer entries in Demo, so its Time view shows By the clock, In parallel and Intervals, and the two-sources cell of `design/demo-data.md` § Draft-5 (🤖 Mon 28 Sep).
+  - Demo's timer entries (from X5, owner 2026-12-12): invented timer entries in Demo, so its Time view shows By the clock, In parallel and Intervals, and the two-sources cell of `design/demo-data.md` § Draft-5 (🤖 Mon 28 Sep), with Demo's workbook cell raised from 340 to 360 min so the pair opens (PR #97 round 1).
 - [ ] **TM2 — Notification planner, `Notifier`, nudges, login item** (risky: permissions, a process at login; ~300). The planner in Core, as ADR-0017 § Notifications describes it; the Mac adapter on `UserNotifications`.
 - [ ] **DC — Day checkpoints, L1** (risky: notifications, timed evaluation, stored counters; ~300 × 1.49 ≈ 447, two PRs: the rules in Core, then delivery and settings). It follows ADR-0022:
   - the kinds offered from DC: `deadlineDue`, `top3NotStarted` and `floorOpen`;

@@ -135,13 +135,18 @@ struct TimeWeekScreen {
     return "\(first.formatted(style)) – \(last.formatted(style))"
   }
 
-  /// `Mon 28`, and today `Thu 1 · so far`.
-  func header(_ column: Column, _ locale: Locale) -> String {
+  /// `Mon 28`, and today `Thu 1 · so far`; in a narrow column today is `Thu 1`, its track fill
+  /// and `help` carrying the rest (PR #97 round 1, owner).
+  func header(_ column: Column, _ locale: Locale, narrow: Bool = false) -> String {
     let day =
       "\(WeekFormat.weekdayInText(column.date, timeZone: timeZone, locale: locale)) "
       + WeekFormat.dayNumber(column.date, timeZone: timeZone, locale: locale)
-    return column.isToday ? "\(day) · \(TodayFormat.localized("so far", locale))" : day
+    guard column.isToday, !narrow else { return day }
+    return "\(day) · \(TodayFormat.localized("so far", locale))"
   }
+
+  /// The header's tooltip and VoiceOver label: always the full form.
+  func help(_ column: Column, _ locale: Locale) -> String { header(column, locale) }
 
   /// A row's name: the line's emoji and name, a category's default name or its key.
   static func name(_ kind: TimeWeek.Row.Kind, _ locale: Locale) -> String {
@@ -205,10 +210,10 @@ struct TimeWeekScreen {
       return nil
     }
     let differ = ActivityWords.length(difference, locale)
-    let allowed = ActivityWords.length(tolerance, locale)
     let counted = ActivityWords.length(native, locale)
+    // `the 10-min tolerance`, as `design/copy.md` writes it (PR #97 round 1).
     return TodayFormat.localized(
-      "They differ by \(differ), more than the \(allowed) tolerance. MoonShine’s \(counted) is counted until you choose; the two are never added.",
+      "They differ by \(differ), more than the \(tolerance)-min tolerance. MoonShine’s \(counted) is counted until you choose; the two are never added.",
       locale)
   }
 

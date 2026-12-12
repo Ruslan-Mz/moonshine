@@ -53,10 +53,11 @@ struct TimeWeekView: View {
   }
 }
 
-/// A chosen cell: a row of the table and a column, 0…6 the days, 7 the week.
+/// A chosen cell: a row by what it counts, so an import that adds or removes a row never moves
+/// the choice to another (PR #97 round 1), and a column, 0…6 the days, 7 the week.
 struct TimeCell: Hashable {
   static let weekColumn = 7
-  let row: Int
+  let row: TimeWeek.Row.Kind
   let column: Int
 }
 
@@ -132,6 +133,7 @@ struct TimeColumns {
   static let rowHeight: CGFloat = 22
 
   var table: CGFloat { line + 7 * day + week + budget }
+  var isNarrow: Bool { day < Self.full.day }
 
   static func fitting(_ width: CGFloat) -> TimeColumns { width >= full.table ? full : narrow }
 }
@@ -146,21 +148,34 @@ private struct TimeWeekTable: View {
   var body: some View {
     GeometryReader { proxy in
       let columns = TimeColumns.fitting(proxy.size.width - 32)
-      ScrollView(.vertical) {
-        VStack(alignment: .leading, spacing: 12) {
-          // The Line column stays put while the days scroll sideways (one vertical scroll).
-          HStack(alignment: .top, spacing: 0) {
-            names(columns)
-            ScrollView(.horizontal) { cells(columns) }
+      ScrollViewReader { vertical in
+        ScrollView(.vertical) {
+          VStack(alignment: .leading, spacing: 12) {
+            // The Line column stays put while the days scroll sideways (one vertical scroll).
+            HStack(alignment: .top, spacing: 0) {
+              names(columns)
+              ScrollViewReader { horizontal in
+                ScrollView(.horizontal) { cells(columns) }
+                  // A chosen cell is scrolled into view (PR #97 round 1).
+                  .onChange(of: chosen) { _, cell in
+                    if let cell { horizontal.scrollTo(cell.column) }
+                  }
+              }
+            }
+            notes
           }
-          notes
+          .padding(16)
         }
-        .padding(16)
+        .onChange(of: chosen) { _, cell in
+          if let cell { vertical.scrollTo(cell.row) }
+        }
       }
     }
     .focusable()
     .focused($focused)
     .focusEffectDisabled()
+    // The arrows work as soon as Time shows, as on Week (PR #97 round 1).
+    .onAppear { focused = true }
     .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
       guard !press.modifiers.contains(.command) else { return .ignored }
       switch press.key {
@@ -188,6 +203,7 @@ private struct TimeWeekTable: View {
         .lineLimit(1)
         .truncationMode(.tail)
         .frame(width: columns.line, height: TimeColumns.rowHeight, alignment: .leading)
+        .id(row.data.map { AnyHashable($0.kind) } ?? AnyHashable(row.id))
       }
     }
   }
@@ -195,18 +211,24 @@ private struct TimeWeekTable: View {
   private func cells(_ columns: TimeColumns) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 0) {
-        ForEach(screen.columns) { column in
-          header(Text(verbatim: screen.header(column, locale)), width: columns.day)
-            .background(column.isToday ? Tokens.track : .clear)
+        ForEach(Array(screen.columns.enumerated()), id: \.offset) { index, column in
+          header(
+            Text(verbatim: screen.header(column, locale, narrow: columns.isNarrow)),
+            width: columns.day
+          )
+          .background(column.isToday ? Tokens.track : .clear)
+          .help(Text(verbatim: screen.help(column, locale)))
+          .accessibilityLabel(Text(verbatim: screen.help(column, locale)))
+          .id(index)
         }
-        header(Text("Week"), width: columns.week)
+        header(Text("Week"), width: columns.week).id(TimeCell.weekColumn)
         header(Text("Budget"), width: columns.budget, alignment: .leading).padding(.leading, 12)
       }
       ForEach(rows) { row in
         HStack(spacing: 0) {
           switch row.kind {
           case .header: Color.clear.frame(height: TimeColumns.rowHeight)
-          case .data(let data): dataCells(row.id, data, columns)
+          case .data(let data): dataCells(data, columns)
           case .total(_, let days, let week):
             ForEach(Array(days.enumerated()), id: \.offset) { index, text in
               cell(Text(verbatim: text), width: columns.day, today: isToday(index))
@@ -221,7 +243,8 @@ private struct TimeWeekTable: View {
   }
 
   @ViewBuilder
-  private func dataCells(_ id: Int, _ data: TimeWeek.Row, _ columns: TimeColumns) -> some View {
+  private func dataCells(_ data: TimeWeek.Row, _ columns: TimeColumns) -> some View {
+    let id = data.kind
     ForEach(Array(data.days.enumerated()), id: \.offset) { index, minutes in
       cell(
         Text(verbatim: TimeWeekScreen.cell(minutes)), width: columns.day, today: isToday(index),
@@ -273,9 +296,10 @@ private struct TimeWeekTable: View {
           .foregroundStyle(.secondary)
           .accessibilityLabel(Text("Two sources"))
       }
-      text
+      // A long total shrinks rather than clips in the narrow Week column (PR #97 round 1).
+      text.lineLimit(1).minimumScaleFactor(0.75)
     }
-    .padding(.trailing, 6)
+    .padding(.trailing, 4)
     .frame(width: width, height: TimeColumns.rowHeight, alignment: .trailing)
     .background(chosen ? Tokens.selection : today ? Tokens.track : .clear)
     .contentShape(Rectangle())
@@ -305,7 +329,8 @@ private struct TimeWeekTable: View {
     let tracked = Text("Tracked = every entry in full")
     guard screen.table.clockWeek != nil else { return tracked }
     return LinesView.joined([
-      tracked, Text("By the clock = overlaps once"), Text("In parallel = tracked − by the clock"),
+      tracked, Text("By the clock = overlaps once"),
+      Text("In parallel = timed entries in full − by the clock"),
     ])
   }
 
@@ -315,7 +340,7 @@ private struct TimeWeekTable: View {
   }
 
   private func move(rows delta: Int) {
-    let selectable = rows.filter { $0.data != nil }.map(\.id)
+    let selectable = rows.compactMap { $0.data?.kind }
     guard !selectable.isEmpty else { return }
     let column = chosen?.column ?? 0
     guard let current = chosen.flatMap({ selectable.firstIndex(of: $0.row) }) else {
@@ -356,7 +381,7 @@ private struct TimeInspector: View {
   }
 
   @ViewBuilder private var content: some View {
-    if let chosen, rows.indices.contains(chosen.row), let row = rows[chosen.row].data {
+    if let chosen, let row = rows.lazy.compactMap(\.data).first(where: { $0.kind == chosen.row }) {
       let column =
         screen.columns.indices.contains(chosen.column) ? screen.columns[chosen.column] : nil
       Text(verbatim: screen.detailTitle(row.kind, column, locale)).font(.headline)

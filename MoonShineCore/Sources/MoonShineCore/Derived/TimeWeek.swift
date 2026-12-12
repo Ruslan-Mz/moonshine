@@ -134,18 +134,20 @@ public struct TimeWeek: Sendable {
     }
 
     var removed: [LocalDay: Int] = [:]
+    var removedPairs = Set<LocalDay>()
     var categories = Set<LifeCategoryKey?>()
     for (unit, cell) in ledger.cells {
       switch unit.subject {
       case .line(let id) where !lineIDs.contains(id):
         if let shown = cell.shown { removed[unit.day] = Self.add(removed[unit.day], shown) }
+        if cell.twoSources { removedPairs.insert(unit.day) }
       case .lifeOps(let category): if cell.shown != nil { categories.insert(category) }
       default: break
       }
     }
     let removedRow = Row(
       kind: .removedLines, days: days.map { removed[$0] },
-      twoSources: days.map { _ in false }, week: Self.sum(days.map { removed[$0] }))
+      twoSources: days.map(removedPairs.contains), week: Self.sum(days.map { removed[$0] }))
     removedLines = removedRow.week == nil ? nil : removedRow
 
     let defaults = LifeCategoryKey.defaults
@@ -192,6 +194,8 @@ public struct TimeWeek: Sendable {
   }
 
   /// The cell of `kind` on `day`, or its week when `day` is nil; nil when it has no minutes.
+  /// Two sources are a day's pair, so the week's detail never carries them: its sums mix days
+  /// with one side and days with both (PR #97 round 1).
   public func detail(_ kind: Row.Kind, day: LocalDay?) -> Detail? {
     let chosen = entries.filter { entry in
       (day == nil || entry.day == day) && matches(entry.subject, kind)
@@ -199,11 +203,13 @@ public struct TimeWeek: Sendable {
     guard !chosen.isEmpty else { return nil }
     let native = Self.sum(chosen.filter { $0.source.side == .native }.map { Optional($0.minutes) })
     let workbook = chosen.filter { $0.source.side == .workbook }
-    var twoSources = false
-    if case .line(let line) = kind {
-      let shownDays = day.map { [$0] } ?? days
-      twoSources = shownDays.contains { ledger.cell($0, .line(line.id))?.twoSources ?? false }
-    }
+    // Every row's mark comes from the ledger's cells, Life ops and removed lines included.
+    let twoSources =
+      day.map { day in
+        ledger.cells.contains { unit, cell in
+          unit.day == day && cell.twoSources && matches(unit.subject, kind)
+        }
+      } ?? false
     let groups = Self.groups(workbook)
     return Detail(
       native: native, workbook: Self.sum(workbook.map { Optional($0.minutes) }),

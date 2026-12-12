@@ -55,6 +55,27 @@ import Testing
     #expect(minutes("family") == 370)
   }
 
+  /// Every row's four days, against `design/demo-data.md` § Week 40 so far and § Demo's workbook
+  /// (PR #97 round 1): a swap of two rows on one day fails here.
+  @Test func everyRowsDaysFollowTheDemoTable() throws {
+    let table: [String: [Int]] = [
+      "Core practice": [120, 95, 120, 80], "Calisthenics": [60, 30, 45, 15],
+      "Eval toolkit": [250, 245, 250, 225], "Paper reading": [90, 120, 60, 60],
+      "Drift paper": [90, 120, 150, 119], "Violin": [35, 20, 40, 80], "Math": [45, 0, 30, 15],
+      "Family": [60, 140, 60, 110], "Sleep": [420, 400, 410, 400], "Food": [80, 85, 80, 65],
+      "Cooking": [35, 30, 40, 30], "Hygiene": [20, 20, 20, 10], "House": [15, 0, 30, 0],
+      "Transport": [50, 60, 45, 65], "Inbox": [15, 20, 10, 11], "Woodwork": [0, 30, 0, 0],
+    ]
+    let days = TimeWeek.days(of: ISOWeek(year: 2026, week: 40), calendar: DemoVault.calendar)
+    var read: [String: [Int]] = [:]
+    for entry in try entries() {
+      let item = try #require(entry.sourceKey?.item)
+      let index = try #require(days.firstIndex(of: entry.day))
+      read[item, default: [0, 0, 0, 0]][index] += entry.minutes
+    }
+    #expect(read == table)
+  }
+
   @Test func itsStampsNeverChange() async {
     let workbook = DemoWorkbook()
     #expect(await workbook.stamps() == (await workbook.stamps()))

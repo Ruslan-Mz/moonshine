@@ -31,6 +31,12 @@ import Testing
     #expect(screen.columns.map(\.isToday) == [false, false, false, true, false, false, false])
     #expect(screen.header(screen.columns[3], Self.en) == "Thu 1 · so far")
     #expect(screen.notes == [.noClockTimes])
+    // PR #97 round 1 (owner): a narrow column drops `so far` from today's header only; the
+    // tooltip and VoiceOver label keep it at both widths.
+    #expect(screen.header(screen.columns[3], Self.en, narrow: true) == "Thu 1")
+    #expect(screen.header(screen.columns[2], Self.en, narrow: true) == "Wed 30")
+    #expect(screen.help(screen.columns[3], Self.en) == "Thu 1 · so far")
+    #expect(TimeColumns.narrow.isNarrow && !TimeColumns.full.isNarrow)
     let ai = try #require(
       screen.table.lineGroups.flatMap(\.rows).first {
         if case .line(let line) = $0.kind { line.key == "ai" } else { false }
@@ -180,7 +186,7 @@ import Testing
     #expect(Screen.sources(detail, Self.en) == ["5 h 40 min · MoonShine", "6 h · workbook"])
     #expect(
       Screen.twoSources(detail, tolerance: table.tolerance, Self.en)
-        == "They differ by 20 min, more than the 10 min tolerance. MoonShine’s 5 h 40 min is counted until you choose; the two are never added."
+        == "They differ by 20 min, more than the 10-min tolerance. MoonShine’s 5 h 40 min is counted until you choose; the two are never added."
     )
   }
 }
