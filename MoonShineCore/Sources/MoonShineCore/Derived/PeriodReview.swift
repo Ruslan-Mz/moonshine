@@ -52,13 +52,14 @@ public enum ReviewPeriod: Hashable, Sendable {
     }
   }
 
-  /// Its first and its last calendar day; nil outside year 1…9999.
+  /// Its first and its last calendar day; nil outside year 1…9999 and for a quarter outside
+  /// 1…4, which no reader builds.
   public var days: ClosedRange<LocalDay>? {
-    let (first, last) =
-      switch self {
-      case .quarter(_, let quarter): ((quarter - 1) * 3 + 1, quarter * 3)
-      case .year: (1, 12)
-      }
+    var (first, last) = (1, 12)
+    if case .quarter(_, let quarter) = self {
+      guard (1...4).contains(quarter) else { return nil }
+      (first, last) = ((quarter - 1) * 3 + 1, quarter * 3)
+    }
     guard let start = LocalDay(year: year, month: first, day: 1),
       let end = CalendarMonth(year: year, month: last)?.days.last
     else { return nil }
@@ -201,16 +202,20 @@ extension Overview {
       period: period, note: reviewed, nextNote: note(for: period.next), outcomes: outcomes)
   }
 
-  /// One rule for every lookup of the review (the reviewed, next, carry and year notes): the
-  /// first note by path of the period's type whose period has its scale and holds its middle.
-  /// The reader reads only the first by path, so the two agree on a sync conflict copy.
+  /// One rule for every lookup of the review (the reviewed, next, carry and year notes), among
+  /// the notes of the period's type whose period has its scale and holds its middle: the first
+  /// by path that holds any artifact, else the first by path (owner, 2026-12-14, PR #98 round 1,
+  /// fix (a)). A sync conflict copy the reader read holds the artifacts and wins; a stored copy
+  /// rejected on a later import holds none, since the importer gave them to the note it read.
   public func note(for period: ReviewPeriod) -> NoteRef? {
     guard let horizon = period.horizon(calendar) else { return nil }
     let type = if case .quarter = period { "quarter_focus" } else { "year_artifacts" }
     let middle = horizon.start.addingTimeInterval(horizon.end.timeIntervalSince(horizon.start) / 2)
-    return workspace.notes.filter {
+    let notes = workspace.notes.filter {
       $0.type == type && $0.period?.scale == horizon.scale && $0.period?.contains(middle) == true
-    }.min { $0.path < $1.path }
+    }.sorted { $0.path < $1.path }
+    let holding = Set(workspace.artifacts.compactMap(\.noteID))
+    return notes.first { holding.contains($0.id) } ?? notes.first
   }
 
   /// From the quarter of the earliest quarter note or of `knownSince`, whichever is earlier,

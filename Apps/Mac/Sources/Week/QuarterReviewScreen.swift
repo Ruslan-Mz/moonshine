@@ -57,9 +57,9 @@ struct QuarterReviewScreen {
   var title: String { TodayFormat.localized("\(period) review", locale) }
 
   /// `July – September · 14 ISO weeks · read-only — decisions go into the quarter note`.
-  func subtitle(_ calendar: Calendar) -> String {
+  var subtitle: String {
     [
-      months(calendar), TodayFormat.localized("\(weeks) ISO weeks", locale),
+      months, TodayFormat.localized("\(weeks) ISO weeks", locale),
       TodayFormat.localized("read-only — decisions go into the quarter note", locale),
     ].compactMap { $0 }.joined(separator: " · ")
   }
@@ -86,12 +86,14 @@ struct QuarterReviewScreen {
   }
 
   /// The period's first and last month, `July – September`; the first letter capitalised, as
-  /// a Russian stand-alone month name is lower case.
-  private func months(_ calendar: Calendar) -> String? {
+  /// a Russian stand-alone month name is lower case. Gregorian names whatever calendar the
+  /// locale carries, as every date in the app (`TodayFormat.calendar`; round 1).
+  private var months: String? {
     guard let days = review.period.days else { return nil }
     func month(_ day: LocalDay) -> String? {
       let names = DateFormatter()
       names.locale = locale
+      names.calendar = TodayFormat.calendar(.gmt)
       return names.standaloneMonthSymbols.indices.contains(day.month - 1)
         ? names.standaloneMonthSymbols[day.month - 1] : nil
     }

@@ -339,8 +339,8 @@ session("longWalk", at("2026-09-30", "18:00"));
 task("italian", "Lesson 14 review", { estimate: 30, done: at("2026-09-02", "19:00") });
 task("pianoUpkeep", "Nocturne — fingering review", { estimate: 20, done: at("2026-09-02", "20:00") });
 
-// ── History W28–W32 (R1): Q3's July weeks for the quarterly review (`design/demo-data.md`
-// § Quarterly review), from Mon 6 Jul, the window's start. Appended after every other task, so no
+// ── History W28–W32 (R1): Q3's July weeks for the quarterly review (`design/demo-data.md`,
+// the bullet "Q3 focus as Demo has it"), from Mon 6 Jul, the window's start. Appended after every other task, so no
 // earlier id moves; one-offs go on numbering after August's.
 const JULY = [28, 29, 30, 31, 32].map((week, i) => ({ week, monday: addDays("2026-07-06", 7 * i) }));
 const july = {

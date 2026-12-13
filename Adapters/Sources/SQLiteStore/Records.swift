@@ -205,9 +205,11 @@ struct ArtifactRecord: EntityRecord {
     priority = artifact.priority
     noteId = artifact.noteID?.uuid
     self.removedAt = removedAt
+    // Never a value the read refuses, so one bad value cannot stop every later load (round 1).
     attrs = Attrs(
       lineIds: artifact.lineIDs.map(\.uuid), done: artifact.done?.description,
-      carriedTo: artifact.carriedTo, serves: artifact.serves)
+      carriedTo: artifact.carriedTo.flatMap { Self.isPeriodKey($0) ? $0 : nil },
+      serves: artifact.serves.flatMap { Self.isID($0) ? $0 : nil })
   }
 
   func entity(refs: [ExternalRef]) throws -> Artifact {

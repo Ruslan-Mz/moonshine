@@ -128,6 +128,36 @@ import Testing
     let read = try record.entity(refs: [])
     #expect(read.done == LocalDay(year: 2026, month: 9, day: 18))
     #expect(read.carriedTo == "2026-Q4" && read.serves == "a26-05")
+    // A value of another shape is never written (round 1).
+    let odd = Artifact(
+      id: .generate(), refs: [], key: "a", title: "A", lineIDs: [], status: .planned,
+      priority: false, noteID: nil, carriedTo: "next year", serves: "A-1")
+    let written = ArtifactRecord(odd, ordinal: 0, removedAt: nil)
+    #expect(written.attrs.carriedTo == nil && written.attrs.serves == nil)
+  }
+
+  /// A stored rule this store never writes is refused by its column; attributes written before
+  /// R1 have none (round 1).
+  @Test func aStoredActiveLinesRuleIsReadOnlyInItsRange() async throws {
+    let store = try SQLiteStore(writer: try DatabaseQueue(), timeZone: .gmt)
+    try await store.commit(
+      Workspace(timeZone: .gmt, activeLines: ActiveLines(min: 3, max: 5)),
+      identities: IdentityMap(), expectedVersion: 0, at: Date(timeIntervalSince1970: 1), run: nil)
+    for (attrs, expected) in [
+      (#"{"issues":[],"activeLines":{"min":5,"max":3}}"#, false),
+      (#"{"issues":[],"activeLines":{"min":0,"max":3}}"#, false),
+      (#"{"issues":[]}"#, true),
+    ] {
+      try await store.writer.write { db in
+        try db.execute(sql: "UPDATE workspace SET attrs = ?", arguments: [attrs])
+      }
+      if expected {
+        #expect(try await store.workspace().activeLines == nil)
+      } else {
+        let refused = SQLiteStoreError.unknownValue(column: "workspace.attrs.activeLines")
+        await #expect(throws: refused) { _ = try await store.workspace() }
+      }
+    }
   }
 
   @Test func anUnknownStoredValueThrowsNamingOnlyItsColumn() throws {

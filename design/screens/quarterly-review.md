@@ -2,7 +2,7 @@
 title: Quarterly review
 status: draft-3 (2026-12-13; hours added by the design round, the owner's R1 decisions taken in)
 date: 2026-10-01
-slice: R1 — own slice, scheduled to land before the Q4 review (by 2026-12-28); read-only
+slice: R1 — three PRs, R1a to R1c (owner, 2026-12-13), scheduled to land before the Q4 review (by 2026-12-28); read-only
 artboards: [mockups/QuarterReview.dc.html, mockups/QuarterReview-Dark.dc.html]
 related: ["[[week]]", "[[year-review]]"]
 ---
@@ -34,7 +34,7 @@ Toolbar: the mode switch `Quarter | Year` (Year mode: `year-review.md`) is hidde
    - Nothing joins Hours and Budget: no word, colour, bar or percentage, and no "floor met" check. Sessions, Tasks done and the facts stay as they were.
 3. **Q4 setup.**
    - Left: chips by tier for the next quarter (Foundation with floor, Active this season, Maintenance, Not in focus). When there are more than 5 active lines, a neutral fact row: `7 active lines — the plan says 3–5. Move one or two to maintenance or not in focus?`
-   - Right: the Q4 focus artifacts (from the next quarter note), then **Questions for this review**, each with a link to where it is answered (owner, 2026-12-13, Q5): each `to decide` artifact → `<title> — carry, reshape or drop?` → the reviewed note; the Active tier above `max` → the budget note; each priority artifact of the **next quarter's year** note not done that no next-quarter artifact serves → `<title> — what must happen in Q1?` → that year note (no rows without it: on 28 Dec the next quarter is Q1 2027, so 2027's note); `Weekly budgets for Q1 — still right?` → the budget note, when known; a line with a budget and no hours in the reviewed quarter while hours are known → `🇮🇹 Italian — budget 2 h / week, no hours in Q3` → the budget note; the line's next OmniFocus task, as a link, only if it costs 20 raw lines or fewer (otherwise left out, and said so). The note-problem questions of `copy.md` stay with R1-Y.
+   - Right: the Q4 focus artifacts (from the next quarter note), then **Questions for this review**, each with a link to where it is answered (owner, 2026-12-13, Q5): each `to decide` artifact → `<title> — carry, reshape or drop?` → the reviewed note; the Active tier above `max` → the budget note; each priority artifact of the **next quarter's year** note not done that no next-quarter artifact serves → `<title> — what must happen in Q1?` → that year note (no rows without it: on 28 Dec the next quarter is Q1 2027, so 2027's note); `Weekly budgets for Q1 — still right?` → the budget note, when known; a line with a budget and no hours in the reviewed quarter while hours are known → `🇯🇵 Japanese — budget 1 h / week, no hours in Q3` (Demo; Italian has hours in Q3) → the budget note; the line's next OmniFocus task, as a link, only if it costs 20 raw lines or fewer (otherwise left out, and said so). The note-problem questions of `copy.md` stay with R1-Y.
 
 Right inspector 340: what MoonShine read from the reviewed quarter note, read-only (title, period, status, each artifact with its status, `done`, `carried_to`, `serves`), "Open in Obsidian". **Deviation (owner, 2026-12-13, Q2):** no frontmatter text and no body; the vault contract reads bodies only for links and tags, never for values.
 
@@ -56,7 +56,7 @@ Right inspector 340: what MoonShine read from the reviewed quarter note, read-on
   Outcome shown: `status: done` → **done**; `carried_to` present → **carried to Q4**; `status: dropped` → **dropped on purpose**; anything else → **to decide**. No new enum; the owner sets `carried_to` / `status` in Obsidian during the review. A linked completed project never overrides what the note says (the note is the truth, ADR-0004).
 
 - **`serves: <year artifact id>`** on a quarter item (owner, 2026-12-13; vault contract v0.8 § Review keys) names the year artifact it serves, in the year note of the same year; the row shows it by title. One that names nothing is a problem on the link (`unresolvedArtifactLink`), and the item is still read. A bad `done`, `carried_to` or `serves` skips its item, as every other bad value (Q3 (b)).
-- **Which note** (one rule for every lookup): the first note by path of the period's type (`quarter_focus`, `year_artifacts`) whose period has the period's scale and holds it; the reader reads only that one, so a sync conflict copy that sorts first is the one shown.
+- **Which note** (one rule for every lookup; owner, 2026-12-14, PR #98 round 1): among the notes of the period's type (`quarter_focus`, `year_artifacts`) whose period has the period's scale and holds it, the first by path that holds any artifact, else the first by path. A sync conflict copy that the reader read holds the artifacts and is shown; a stored copy rejected on a later import holds none (the importer gave them to the note it read), so the note that has them is shown.
 
 - **"The plan says 3–5"** is data, not a constant: budget note frontmatter `active_lines: {min: 3, max: 5}` (owner's rule from the strategy notes). Absent → the row is not shown.
 - **Week buckets are derived from the quarter's date range**: every ISO week that intersects it (Q3 2026 = 1 Jul–30 Sep = W27–W40, 14 buckets). A boundary week shared with the next or previous quarter counts only its days inside the quarter and is drawn partial. The mockups still draw 13 weeks; the spec wins.

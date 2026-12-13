@@ -104,7 +104,10 @@ extension VaultArtifactsTests {
   /// No year note read for that year (none, rejected, its list not read): nothing is checked,
   /// since "could not read" is not "names nothing".
   @Test func withoutAYearListReadNothingIsChecked() throws {
-    let item = quarter("2026-Q3", "  - {id: a, title: A, serves: a26-99}")
+    // A `focus[].artifact` that names nothing goes unchecked too (round 1).
+    let item =
+      "type: quarter_focus\nperiod: 2026-Q3\nfocus:\n  - {title: X, artifact: a26-98}\n"
+      + "artifacts:\n  - {id: a, title: A, serves: a26-99}"
     let years: [String: String] = [
       "none.md": "type: note",
       "rejected.md": "type: year_artifacts\nyear: 2026\nartifacts: [",
@@ -178,6 +181,10 @@ extension VaultArtifactsTests {
     let line =
       "artifacts with done: 1 · with carried_to: 1 · with serves: 2 · links that name nothing: 1"
     #expect(read.report.contains(line))
+    // No value from a note in any line (round 1): the planted id, period and day.
+    for planted in ["a26-99", "a26-05", "2026-Q4", "2026-09-18", "09-18"] {
+      #expect(!read.report.contains { $0.contains(planted) }, "\(planted)")
+    }
   }
 }
 
@@ -209,6 +216,13 @@ extension VaultArtifactsTests {
       let read = try read(yaml)
       #expect(read.activeLines == .rule(rule), "\(yaml)")
       #expect(activeLineProblems(read).isEmpty, "\(yaml)")
+    }
+    // The accepting edges (round 1): 1 and 100, three digits, min equal to max.
+    for (yaml, min, max) in [
+      ("active_lines: {min: 1, max: 100}", 1, 100), ("active_lines: {min: 4, max: 4}", 4, 4),
+      ("active_lines: {min: 007, max: 010}", 7, 10),
+    ] {
+      #expect(try read(yaml).activeLines == .rule(try #require(ActiveLines(min: min, max: max))))
     }
   }
 
@@ -255,5 +269,8 @@ extension VaultArtifactsTests {
     #expect(try provider.read().report.contains("active_lines: present"))
     #expect(try read("lines: []").report.contains("active_lines: absent"))
     #expect(try read("active_lines: 3").report.contains("active_lines: invalid"))
+    // Never the numbers (round 1): planted 37 and 41 appear in no line.
+    let planted = try read("active_lines: {min: 37, max: 41}").report
+    #expect(!planted.contains { $0.contains("37") || $0.contains("41") })
   }
 }

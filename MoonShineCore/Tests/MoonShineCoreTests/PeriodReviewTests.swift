@@ -203,6 +203,68 @@ import Testing
     #expect(yearLater.review(of: q3).outcomes.first?.evidence == nil)
   }
 
+  /// The running quarter's fact is counted to today, not to the quarter's end (round 1).
+  @Test func aRunningQuartersFactIsCountedToToday() {
+    var world = TestWorld()
+    let violin = world.line("violin")
+    let note = quarterNote(&world, q4)
+    world.task("Scales", line: .line(violin.id), completed: TestWorld.date(2026, 12, 5))
+    artifact(&world, "etudes", line: violin, in: note)
+    let week = Overview(workspace: world.workspace, now: TestWorld.date(2026, 12, 12))
+    #expect(week.review(of: q4).outcomes.first?.evidence == .lastActivity(day(12, 5)))
+    let fortnight = Overview(workspace: world.workspace, now: TestWorld.date(2026, 12, 19))
+    #expect(fortnight.review(of: q4).outcomes.first?.evidence == .quietSince(day(12, 5)))
+  }
+
+  /// Quiet as Lines says it: active lines only, never foundation or maintenance ones, from 14
+  /// days to the quarter's last day (round 1).
+  @Test func onlyAnActiveLineIsQuietAndOnlyFromFourteenDays() {
+    var world = TestWorld()
+    let thirteen = world.line("thirteen")
+    let fourteen = world.line("fourteen")
+    let core = world.line("core", foundation: true)
+    let piano = world.line("piano", state: .maintenance)
+    let note = quarterNote(&world, q3)
+    for (line, done) in [(thirteen, 17), (fourteen, 16), (core, 1), (piano, 1)] {
+      world.task("Done", line: .line(line.id), completed: TestWorld.date(2026, 9, done))
+      artifact(&world, line.key.rawValue, line: line, in: note)
+    }
+    let review = Overview(workspace: world.workspace, now: TestWorld.date(2026, 12, 28))
+      .review(of: q3)
+    #expect(
+      review.outcomes.map(\.evidence) == [
+        .lastActivity(day(9, 17)), .quietSince(day(9, 16)), .lastActivity(day(9, 1)),
+        .lastActivity(day(9, 1)),
+      ])
+  }
+
+  /// The later of the last completion and the last logged day; a logged day after the quarter
+  /// counts for nothing (round 1).
+  @Test func theLaterOfCompletionAndLoggedDayWithinTheQuarter() throws {
+    var world = TestWorld()
+    let violin = world.line("violin")
+    let note = quarterNote(&world, q3)
+    artifact(&world, "etudes", line: violin, in: note)
+    let logged = try [day(9, 10), day(10, 5)].map { day in
+      try TimeEntry.validated(
+        day: day, clock: nil, minutes: 45, subject: .line(violin.id), source: .excel,
+        sourceKey: SourceKey.workbook(day: day, section: nil, group: nil, item: "Violin"))
+    }
+    let now = TestWorld.date(2026, 10, 20)
+    let onlyLogged = Overview(
+      workspace: world.workspace, now: now, logged: LoggedTime(entries: logged))
+    // 10 Sep is 20 days before the quarter's end: quiet, and 5 Oct is not counted.
+    #expect(onlyLogged.review(of: q3).outcomes.first?.evidence == .quietSince(day(9, 10)))
+    world.task("Scales", line: .line(violin.id), completed: TestWorld.date(2026, 9, 25))
+    let both = Overview(workspace: world.workspace, now: now, logged: LoggedTime(entries: logged))
+    #expect(both.review(of: q3).outcomes.first?.evidence == .lastActivity(day(9, 25)))
+  }
+
+  @Test func aQuarterOutsideOneToFourHasNoDays() {
+    #expect(ReviewPeriod.quarter(year: 2026, quarter: 5).days == nil)
+    #expect(ReviewPeriod.quarter(year: 2026, quarter: 0).weeks(calendar).isEmpty)
+  }
+
   @Test func noNoteGivesNoOutcomes() {
     let review = Overview(workspace: TestWorld().workspace, now: TestWorld.date(2026, 10, 2))
       .review(of: q3)
@@ -219,5 +281,25 @@ import Testing
     #expect(
       Overview(workspace: TestWorld().workspace, now: TestWorld.date(2026, 10, 2))
         .reviewableQuarters == q4...q4)
+    // `knownSince` reaches further back than any note (round 1).
+    var known = TestWorld()
+    known.workspace.completedSince = TestWorld.date(2026, 4, 15)
+    #expect(
+      Overview(workspace: known.workspace, now: TestWorld.date(2026, 10, 2)).reviewableQuarters
+        == .quarter(year: 2026, quarter: 2)...q4)
+  }
+
+  /// A sync conflict copy stored on an earlier import and rejected on a later one keeps no
+  /// artifact: the importer gave them to the note it read. The note shown is the first by path
+  /// that holds artifacts, else the first by path (owner, 2026-12-14, PR #98 round 1, fix (a)).
+  @Test func aCarriedCopyWithoutArtifactsGivesWayToTheNoteThatHasThem() {
+    var world = TestWorld()
+    let copy = quarterNote(&world, q3, path: "Years/Q3_2026_focus 2.md")
+    let original = quarterNote(&world, q3, path: "Years/Q3_2026_focus.md")
+    let overview = { Overview(workspace: world.workspace, now: TestWorld.date(2026, 10, 2)) }
+    #expect(overview().note(for: q3)?.id == copy.id)
+    artifact(&world, "allemande", in: original)
+    #expect(overview().note(for: q3)?.id == original.id)
+    #expect(overview().review(of: q3).outcomes.map(\.artifact.key) == ["allemande"])
   }
 }

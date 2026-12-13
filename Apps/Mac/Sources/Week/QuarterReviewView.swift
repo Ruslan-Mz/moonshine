@@ -22,7 +22,7 @@ struct QuarterReviewView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .navigationTitle(Text(verbatim: screen.title))
-    .navigationSubtitle(Text(verbatim: screen.subtitle(overview.calendar)))
+    .navigationSubtitle(Text(verbatim: screen.subtitle))
     .toolbar {
       ToolbarItem(placement: .navigation) {
         ControlGroup {

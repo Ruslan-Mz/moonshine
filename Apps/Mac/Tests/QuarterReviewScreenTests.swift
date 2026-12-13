@@ -26,8 +26,13 @@ import Testing
     let screen = QuarterReviewScreen(overview, period: q3, locale: Self.en)
     #expect(screen.title == "Q3 2026 review")
     #expect(
-      screen.subtitle(overview.calendar)
+      screen.subtitle
         == "July – September · 14 ISO weeks · read-only — decisions go into the quarter note")
+    // Gregorian months whatever the locale's calendar (round 1).
+    for identifier in ["en_GB@calendar=hebrew", "en_GB@calendar=islamic"] {
+      let other = QuarterReviewScreen(overview, period: q3, locale: Locale(identifier: identifier))
+      #expect(other.subtitle.hasPrefix("July – September · "), "\(identifier)")
+    }
     #expect(screen.sectionTitle == "Q3 focus — what happened")
     #expect(screen.nextNoteButton == "Open Q4 2026 focus")
     #expect(screen.empty == nil)
@@ -51,7 +56,7 @@ import Testing
     let subtitle = [
       "Июль – сентябрь", "14 ISO-недель", "только чтение — решения записываются в заметку квартала",
     ]
-    #expect(screen.subtitle(overview.calendar) == subtitle.joined(separator: " · "))
+    #expect(screen.subtitle == subtitle.joined(separator: " · "))
     #expect(screen.sectionTitle == "Фокус Q3 — что получилось")
     #expect(screen.rows.first?.outcomeText == "сделан")
     let carried = screen.rows.first { $0.title == "Recital programme chosen" }
