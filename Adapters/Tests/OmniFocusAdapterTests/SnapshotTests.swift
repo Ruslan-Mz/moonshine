@@ -24,7 +24,7 @@ func fixtureDocument() throws -> SnapshotDocument {
     // U-5 added `milestone`, `веха` and `срок`, so Demo reads in either language.
     #expect(document.tags.count == 17)
     #expect(document.projects.count == 22)
-    #expect(document.tasks.count == 350)
+    #expect(document.tasks.count == 567)
   }
 
   @Test func fixtureSatisfiesEveryContractInvariant() throws {
@@ -452,8 +452,8 @@ extension SnapshotDecodingTests {
   @Test func rhythmAndProgressAreSeparable() async throws {
     let workspace = try await importFixture()
     let completed = workspace.tasks.filter { $0.status == .completed }
-    #expect(completed.count == 295)
-    #expect(completed.filter(\.isOccurrence).count == 217)
+    #expect(completed.count == 512)
+    #expect(completed.filter(\.isOccurrence).count == 382)
   }
 }
 

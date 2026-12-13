@@ -5,6 +5,7 @@ import SwiftUI
 struct ViewCommands: Commands {
   let model: AppModel
   @FocusedValue(\.weekStepper) private var weekStepper
+  @FocusedValue(\.quarterStepper) private var quarterStepper
 
   var body: some Commands {
     CommandGroup(before: .sidebar) {
@@ -26,19 +27,38 @@ struct ViewCommands: Commands {
         weekStepper?.goToThisWeek()
       }
       .keyboardShortcut("6", modifiers: .command)
+      // No sidebar row; ⌘7 on the review goes back to the default quarter (R1, owner 2026-12-13).
+      Button("Quarterly Review") {
+        model.selection = .quarterReview
+        quarterStepper?.goToDefault()
+      }
+      .keyboardShortcut("7", modifiers: .command)
       Divider()
-      // Week's steps (owner, 2026-11-28, as Month and Time step): disabled on other screens.
-      Button("Previous Week") { weekStepper?.step(by: -1) }
-        .keyboardShortcut(.leftArrow, modifiers: .command)
-        .disabled(!(weekStepper?.canStep(by: -1) ?? false))
-      Button("Next Week") { weekStepper?.step(by: 1) }
-        .keyboardShortcut(.rightArrow, modifiers: .command)
-        .disabled(!(weekStepper?.canStep(by: 1) ?? false))
+      // Week's steps (owner, 2026-11-28, as Month and Time step), or the review's quarters:
+      // disabled on other screens.
+      Button {
+        if let quarterStepper { quarterStepper.step(by: -1) } else { weekStepper?.step(by: -1) }
+      } label: {
+        quarterStepper == nil ? Text("Previous Week") : Text("Previous Quarter")
+      }
+      .keyboardShortcut(.leftArrow, modifiers: .command)
+      .disabled(!canStep(by: -1))
+      Button {
+        if let quarterStepper { quarterStepper.step(by: 1) } else { weekStepper?.step(by: 1) }
+      } label: {
+        quarterStepper == nil ? Text("Next Week") : Text("Next Quarter")
+      }
+      .keyboardShortcut(.rightArrow, modifiers: .command)
+      .disabled(!canStep(by: 1))
       // Not `Go to Today`: the palette's command of that name opens Today (PR #77 round 1).
       Button("Go to This Week") { weekStepper?.goToThisWeek() }
         .disabled(weekStepper?.isCurrent ?? true)
       Divider()
     }
+  }
+
+  private func canStep(by delta: Int) -> Bool {
+    quarterStepper?.canStep(by: delta) ?? weekStepper?.canStep(by: delta) ?? false
   }
 }
 

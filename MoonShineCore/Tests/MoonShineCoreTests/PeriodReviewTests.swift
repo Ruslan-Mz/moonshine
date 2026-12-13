@@ -1,0 +1,223 @@
+import Foundation
+import Testing
+
+@testable import MoonShineCore
+
+/// The quarterly review (R1): the reviewed quarter, its weeks and default, and what happened to
+/// each artifact of its note, with one plain fact. Moscow time; invented data.
+@Suite struct PeriodReviewTests {
+  let calendar = TestWorld.calendar
+  let q3 = ReviewPeriod.quarter(year: 2026, quarter: 3)
+  let q4 = ReviewPeriod.quarter(year: 2026, quarter: 4)
+
+  func day(_ m: Int, _ d: Int, _ y: Int = 2026) -> LocalDay { LocalDay(year: y, month: m, day: d)! }
+
+  // MARK: The period
+
+  @Test func aQuarterHasAKeyNeighboursAndBounds() throws {
+    #expect(q3.key == "2026-Q3")
+    #expect(ReviewPeriod.year(2026).key == "2026")
+    #expect(q4.next == .quarter(year: 2027, quarter: 1))
+    #expect(ReviewPeriod.quarter(year: 2027, quarter: 1).previous == q4)
+    #expect(ReviewPeriod(key: "2026-Q4") == q4)
+    #expect(ReviewPeriod(key: "2027") == .year(2027))
+    #expect(ReviewPeriod(key: "2026-Q5") == nil)
+    #expect(ReviewPeriod(key: "2026-q4") == nil)
+    #expect(q3 < q4)
+    let horizon = try #require(q3.horizon(calendar))
+    #expect(horizon.start == calendar.date(from: DateComponents(year: 2026, month: 7, day: 1)))
+    #expect(horizon.end == calendar.date(from: DateComponents(year: 2026, month: 10, day: 1)))
+  }
+
+  /// Every ISO week meeting the quarter, a boundary week counting only its days inside it.
+  @Test func q3And2026sQ4HaveFourteenWeeksWithPartialEnds() {
+    let q3Weeks = q3.weeks(calendar)
+    #expect(q3Weeks.count == 14)
+    #expect(q3Weeks.first == ReviewWeek(week: ISOWeek(year: 2026, week: 27), days: 5))
+    #expect(q3Weeks.last == ReviewWeek(week: ISOWeek(year: 2026, week: 40), days: 3))
+    #expect(q3Weeks.map(\.days).reduce(0, +) == 92)
+
+    // 2026 has 53 ISO weeks: Q4 runs W40 (from Thu 1 Oct) to W53 (to Thu 31 Dec).
+    let q4Weeks = q4.weeks(calendar)
+    #expect(q4Weeks.count == 14)
+    #expect(q4Weeks.first == ReviewWeek(week: ISOWeek(year: 2026, week: 40), days: 4))
+    #expect(q4Weeks.last == ReviewWeek(week: ISOWeek(year: 2026, week: 53), days: 4))
+    #expect(q4Weeks.filter(\.isPartial).count == 2)
+  }
+
+  /// The current quarter once it ends within 21 days, measured to its exclusive end (owner,
+  /// 2026-12-13): 11 Dec is the first day of Q4's review, 10 Dec still reviews Q3.
+  @Test func theDefaultQuarterTurnsTwentyOneDaysBeforeTheEnd() {
+    let cases: [(Date, ReviewPeriod)] = [
+      (TestWorld.date(2026, 12, 10, 23, 59), q3), (TestWorld.date(2026, 12, 11, 0, 1), q4),
+      (TestWorld.date(2026, 12, 28), q4), (TestWorld.date(2026, 10, 2), q3),
+      (TestWorld.date(2026, 10, 1, 16, 20), q3),
+      (TestWorld.date(2027, 1, 5), q4),
+    ]
+    for (now, expected) in cases {
+      #expect(ReviewPeriod.defaultQuarter(now: now, calendar: calendar) == expected, "\(now)")
+    }
+  }
+
+  // MARK: The notes
+
+  func quarterNote(
+    _ world: inout TestWorld, _ period: ReviewPeriod, path: String? = nil
+  ) -> NoteRef {
+    world.note(
+      path ?? "Years/\(period.key)_focus.md", type: "quarter_focus", scale: .quarter,
+      period: period.horizon(calendar))
+  }
+
+  @discardableResult
+  func artifact(
+    _ world: inout TestWorld, _ key: String, title: String? = nil, line: Line? = nil,
+    status: ArtifactStatus = .inProgress, in note: NoteRef, done: LocalDay? = nil,
+    carriedTo: String? = nil, serves: String? = nil
+  ) -> Artifact {
+    let artifact = Artifact(
+      id: .generate(), refs: [], key: key, title: title ?? key,
+      lineIDs: line.map { [$0.id] } ?? [], status: status, priority: false, noteID: note.id,
+      done: done, carriedTo: carriedTo, serves: serves)
+    world.workspace.artifacts.append(artifact)
+    return artifact
+  }
+
+  /// One rule for every lookup: the first note by path of the period's type whose period is
+  /// the reviewed one; a conflict copy that sorts first is the one the reader read.
+  @Test func theNoteIsTheFirstByPathOfThePeriodsTypeAndScale() {
+    var world = TestWorld()
+    let original = quarterNote(&world, q3, path: "Years/Q3_2026_focus.md")
+    let copy = quarterNote(&world, q3, path: "Years/Q3_2026_focus (conflict).md")
+    world.note(
+      "Years/Month.md", type: "quarter_focus", scale: .month,
+      period: Horizon.containing(TestWorld.date(2026, 8, 1), scale: .month, calendar: calendar))
+    let overview = Overview(workspace: world.workspace, now: TestWorld.date(2026, 10, 2))
+    #expect(overview.note(for: q3)?.id == copy.id)
+    #expect(overview.note(for: q3)?.id != original.id)
+    #expect(overview.note(for: q4) == nil)
+    let year = world.yearNote(2026)
+    #expect(Overview(workspace: world.workspace, now: .now).note(for: .year(2026))?.id == year.id)
+  }
+
+  // MARK: Outcomes
+
+  @Test func theOutcomeFollowsTheNoteAndEachHasOneFact() throws {
+    var world = TestWorld()
+    let violin = world.line("violin")
+    let reviewed = quarterNote(&world, q3)
+    let next = quarterNote(&world, q4)
+    let year = world.yearNote(2026)
+    let recital = artifact(&world, "a26-05", title: "Spring recital", in: year)
+    artifact(
+      &world, "allemande", line: violin, status: .done, in: reviewed, done: day(9, 18),
+      carriedTo: "2026-Q4", serves: "a26-05")
+    artifact(&world, "doneNoDay", status: .done, in: reviewed)
+    artifact(&world, "renamed", title: "Programme", in: reviewed, carriedTo: "2026-Q4")
+    artifact(&world, "same", title: "Same", in: reviewed, carriedTo: "2026-Q4")
+    artifact(&world, "missing", in: reviewed, carriedTo: "2026-Q4")
+    artifact(&world, "far", in: reviewed, carriedTo: "2027-Q1")
+    artifact(&world, "dropped", status: .dropped, in: reviewed)
+    artifact(&world, "open", in: reviewed, serves: "a26-99")
+    artifact(&world, "renamed", title: "Programme, final", in: next)
+    artifact(&world, "same", title: "Same", in: next)
+
+    let review = Overview(workspace: world.workspace, now: TestWorld.date(2026, 10, 2))
+      .review(of: q3)
+    #expect(review.note?.id == reviewed.id)
+    #expect(review.nextNote?.id == next.id)
+    let byKey = Dictionary(uniqueKeysWithValues: review.outcomes.map { ($0.artifact.key, $0) })
+    #expect(
+      review.outcomes.map(\.artifact.key) == [
+        "allemande", "doneNoDay", "renamed", "same", "missing", "far", "dropped", "open",
+      ])
+    // Done wins over a carry; its fact is its day; the year artifact it serves, by key.
+    #expect(byKey["allemande"]?.outcome == .done)
+    #expect(byKey["allemande"]?.evidence == .doneOn(day(9, 18)))
+    #expect(byKey["allemande"]?.serves == recital)
+    #expect(byKey["allemande"]?.line == violin)
+    #expect(byKey["doneNoDay"]?.evidence == nil)
+    #expect(byKey["renamed"]?.outcome == .carried(to: "2026-Q4"))
+    #expect(
+      byKey["renamed"]?.evidence == .continuesAs(title: "Programme, final", period: "2026-Q4"))
+    #expect(byKey["same"]?.evidence == .inNote(period: "2026-Q4"))
+    #expect(byKey["missing"]?.evidence == .notInNote(period: "2026-Q4"))
+    // The carry's own period, not the next quarter's.
+    #expect(byKey["far"]?.evidence == .noNote(period: "2027-Q1"))
+    #expect(byKey["dropped"]?.outcome == .dropped)
+    #expect(byKey["dropped"]?.evidence == nil)
+    #expect(byKey["open"]?.outcome == .toDecide)
+    #expect(byKey["open"]?.serves == nil)
+  }
+
+  /// An unfinished item says "to decide" even while its quarter runs (owner, 2026-12-13, Q10).
+  @Test func anUnfinishedItemOfTheRunningQuarterIsToDecide() {
+    var world = TestWorld()
+    let note = quarterNote(&world, q4)
+    artifact(&world, "open", in: note)
+    let review = Overview(workspace: world.workspace, now: TestWorld.date(2026, 12, 20))
+      .review(of: q4)
+    #expect(review.outcomes.map(\.outcome) == [.toDecide])
+  }
+
+  /// To decide: the line's last activity on or before the quarter's end, never a later one; a
+  /// paused line is paused now (the store does not know since when).
+  @Test func toDecideTellsTheLinesLastActivityUpToTheQuartersEnd() {
+    var world = TestWorld()
+    let italian = world.line("italian")
+    let math = world.line("math")
+    let calligraphy = world.line("calligraphy", state: .paused)
+    let japanese = world.line("japanese")
+    let note = quarterNote(&world, q3)
+    world.task("Lesson", line: .line(italian.id), completed: TestWorld.date(2026, 9, 2))
+    world.task("December", line: .line(italian.id), completed: TestWorld.date(2026, 12, 10))
+    world.task("Proof", line: .line(math.id), completed: TestWorld.date(2026, 9, 21))
+    artifact(&world, "exam", line: italian, in: note)
+    artifact(&world, "algebra", line: math, in: note)
+    artifact(&world, "strokes", line: calligraphy, in: note)
+    artifact(&world, "kana", line: japanese, in: note)
+    artifact(&world, "none", in: note)
+    let review = Overview(workspace: world.workspace, now: TestWorld.date(2026, 12, 28))
+      .review(of: q3)
+    let evidence = review.outcomes.map(\.evidence)
+    #expect(
+      evidence == [.quietSince(day(9, 2)), .lastActivity(day(9, 21)), .paused, nil, nil])
+  }
+
+  /// Logged minutes count only inside the days the app reads (U-3): a quarter that ended
+  /// before them shows completions alone.
+  @Test func loggedDaysCountOnlyInsideTheReadWindow() throws {
+    var world = TestWorld()
+    let violin = world.line("violin")
+    let note = quarterNote(&world, q3)
+    artifact(&world, "etudes", line: violin, in: note)
+    let entry = try TimeEntry.validated(
+      day: day(9, 20), clock: nil, minutes: 45, subject: .line(violin.id), source: .excel,
+      sourceKey: SourceKey.workbook(day: day(9, 20), section: nil, group: nil, item: "Violin"))
+    let logged = LoggedTime(entries: [entry])
+    let inside = Overview(
+      workspace: world.workspace, now: TestWorld.date(2026, 10, 2), logged: logged)
+    #expect(inside.review(of: q3).outcomes.first?.evidence == .lastActivity(day(9, 20)))
+    let yearLater = Overview(
+      workspace: world.workspace, now: TestWorld.date(2027, 11, 2), logged: logged)
+    #expect(yearLater.review(of: q3).outcomes.first?.evidence == nil)
+  }
+
+  @Test func noNoteGivesNoOutcomes() {
+    let review = Overview(workspace: TestWorld().workspace, now: TestWorld.date(2026, 10, 2))
+      .review(of: q3)
+    #expect(review.note == nil)
+    #expect(review.outcomes.isEmpty)
+  }
+
+  /// From the earliest quarter note or `knownSince`, whichever is earlier, to the current one.
+  @Test func theReviewableQuartersRunFromTheFirstNoteToNow() {
+    var world = TestWorld()
+    _ = quarterNote(&world, .quarter(year: 2026, quarter: 1))
+    let overview = Overview(workspace: world.workspace, now: TestWorld.date(2026, 10, 2))
+    #expect(overview.reviewableQuarters == .quarter(year: 2026, quarter: 1)...q4)
+    #expect(
+      Overview(workspace: TestWorld().workspace, now: TestWorld.date(2026, 10, 2))
+        .reviewableQuarters == q4...q4)
+  }
+}

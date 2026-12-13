@@ -287,10 +287,12 @@ import Testing
   func aCommittedRunReadsBackExactly(kind: StoreKind) async throws {
     let store = try kind.make()
     var identities = IdentityMap()
-    let workspace = Importer(metaTagGroups: DemoMapping.metaTagGroups).makeWorkspace(
+    var workspace = Importer(metaTagGroups: DemoMapping.metaTagGroups).makeWorkspace(
       tasks: try fixtureSnapshot(), vault: DemoVault.snapshot,
       stored: Workspace(timeZone: .gmt), approvedLineRemovals: [], identities: &identities,
       now: first)
+    // Demo has as many artifacts as projects since R1's Q3 note (22): one fewer keeps them apart.
+    workspace.artifacts.removeLast()
     // Six different counts, none zero, so a field stored or read as another fails.
     let counts = ImportCounts(workspace)
     let values = [
@@ -402,5 +404,33 @@ import Testing
       Workspace(timeZone: .gmt, notes: [note]), identities: IdentityMap(), expectedVersion: 1,
       at: first, run: nil)
     #expect(try await store.workspace().budgetNoteID == nil)
+  }
+
+  /// The R1 keys survive a commit and a read: an artifact's `done`, `carried_to` and `serves`,
+  /// and the budget note's `active_lines`; a later commit without them clears them.
+  @Test(arguments: StoreKind.allCases)
+  func theReviewKeysReadBack(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let rule = try #require(ActiveLines(min: 3, max: 5))
+    let artifact = Artifact(
+      id: .generate(), refs: [], key: "q3-allemande", title: "Allemande", lineIDs: [],
+      status: .inProgress, priority: false, noteID: nil,
+      done: LocalDay(year: 2026, month: 9, day: 18), carriedTo: "2026-Q4", serves: "a26-05")
+    try await store.commit(
+      Workspace(timeZone: .gmt, artifacts: [artifact], activeLines: rule),
+      identities: IdentityMap(), expectedVersion: 0, at: first, run: nil)
+    let read = try await store.workspace()
+    #expect(read.artifacts == [artifact])
+    #expect(read.activeLines == rule)
+    #expect(try await store.stored().activeLines == rule)
+
+    let plain = Artifact(
+      id: artifact.id, refs: [], key: "q3-allemande", title: "Allemande", lineIDs: [],
+      status: .inProgress, priority: false, noteID: nil)
+    try await store.commit(
+      Workspace(timeZone: .gmt, artifacts: [plain]), identities: IdentityMap(),
+      expectedVersion: 1, at: second, run: nil)
+    #expect(try await store.workspace().artifacts == [plain])
+    #expect(try await store.workspace().activeLines == nil)
   }
 }

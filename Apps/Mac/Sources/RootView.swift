@@ -8,6 +8,8 @@ enum SidebarItem: Hashable {
   case week
   case lines
   case time
+  /// No sidebar row (`design/screens/quarterly-review.md`): ⌘7 and the View menu open it.
+  case quarterReview
 }
 
 struct RootView: View {
@@ -57,6 +59,7 @@ struct RootView: View {
         case .week: WeekView(overview: overview)
         case .lines: LinesDetail(overview: overview, workbook: model.lineWorkbook)
         case .time: TimeWeekView(overview: overview, unreadable: model.loggedTimeUnreadable)
+        case .quarterReview: QuarterReviewView(overview: overview)
         case .today, nil: TodayDetail(model: model, overview: overview)
         }
       }

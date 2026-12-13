@@ -37,7 +37,7 @@ Caption `5 year artifacts from Год_2026 · status as written in the note · u
 
 - One row per artifact in the year note (`type: year_artifacts`, `year: 2026`): status glyph · line emoji · title · `id` (monospaced, tertiary) · status word **as written** (`planned` · `in progress` · `done` · `dropped on purpose`) · `Open in Obsidian`.
 - Under it, indented, its **quarter steps**: quarter artifacts whose `serves:` names this artifact's `id`, from the four quarter notes of the year. Each step: quarter · glyph · title · outcome.
-- Outcomes, as on the quarterly review: `done` (`status: done`) · `carried` (`carried_to` set; drawn **once**, as `Q3 → Q4`, not once per quarter) · `dropped on purpose` (`status: dropped`) · `to decide` (anything else, in a quarter that has ended). A step in the **current** quarter that is not done reads `in focus` (dot glyph), not `to decide` — it has not ended yet (open question 3).
+- Outcomes, as on the quarterly review: `done` (`status: done`) · `carried` (`carried_to` set; drawn **once**, as `Q3 → Q4`, not once per quarter) · `dropped on purpose` (`status: dropped`) · `to decide` (anything else, in a quarter that has ended). A step in the **current** quarter that is not done reads `in focus` (dot glyph), not `to decide` — it has not ended yet (open question 3). This differs from the quarterly review on purpose (owner, 2026-12-13, Q10): there an unfinished artifact reads `to decide` even while its quarter runs, since that review exists to decide; so on 27–31 Dec the same Q4 artifact reads `to decide` in Quarter mode and `in focus` in Year mode.
 - An artifact with no step: one tertiary line `no quarter step`.
 - `to decide` is in primary text and semibold; everything else is secondary. No colour carries meaning.
 

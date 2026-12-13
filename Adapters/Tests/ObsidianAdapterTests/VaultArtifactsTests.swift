@@ -34,11 +34,12 @@ import Testing
 
   func artifact(
     _ key: String, _ title: String, period periodKey: String = "2026", lines: [LineKey] = [],
-    status: ArtifactStatus = .planned, priority: Bool = false, in path: String = "y.md"
+    status: ArtifactStatus = .planned, priority: Bool = false, in path: String = "y.md",
+    done: LocalDay? = nil, carriedTo: String? = nil
   ) -> SourceArtifact {
     SourceArtifact(
       key: key, periodKey: periodKey, title: title, lineKeys: lines, status: status,
-      priority: priority, notePath: path)
+      priority: priority, notePath: path, done: done, carriedTo: carriedTo)
   }
 
   @Test func everyKeyIsCarriedToTheArtifact() throws {
@@ -57,7 +58,8 @@ import Testing
       read.artifacts == [
         artifact("q-1", "Etudes", period: "2026-Q4", status: .dropped, in: "q.md"),
         artifact(
-          "a-1", "Paper", lines: ["research", "violin"], status: .inProgress, priority: true),
+          "a-1", "Paper", lines: ["research", "violin"], status: .inProgress, priority: true,
+          done: LocalDay(year: 2026, month: 10, day: 12), carriedTo: "2027"),
         artifact("a-2", "Recital", lines: ["violin"], status: .done),
         artifact("a-3", "Plain"),
       ])

@@ -100,6 +100,36 @@ import Testing
     }
   }
 
+  /// The R1 keys this store writes come back only in the shapes it writes (R1a).
+  @Test func anArtifactsReviewKeyOfAnotherShapeThrowsNamingOnlyItsColumn() throws {
+    let artifact = Artifact(
+      id: .generate(), refs: [], key: "a", title: "A", lineIDs: [], status: .planned,
+      priority: false, noteID: nil)
+    var record = ArtifactRecord(artifact, ordinal: 0, removedAt: nil)
+    let cases: [(WritableKeyPath<ArtifactRecord.Attrs, String?>, String, String)] = [
+      (\.done, "2026-09-31", "artifact.attrs.done"), (\.done, "2026-9-1", "artifact.attrs.done"),
+      (\.done, "planted-secret-7f3a", "artifact.attrs.done"),
+      (\.carriedTo, "2026-q4", "artifact.attrs.carriedTo"),
+      (\.carriedTo, "2026-Q5", "artifact.attrs.carriedTo"),
+      (\.carriedTo, "２０２６", "artifact.attrs.carriedTo"),
+      (\.serves, "A-1", "artifact.attrs.serves"), (\.serves, "a\u{332}", "artifact.attrs.serves"),
+      (\.serves, String(repeating: "a", count: 65), "artifact.attrs.serves"),
+    ]
+    for (key, value, column) in cases {
+      var planted = record
+      planted.attrs[keyPath: key] = value
+      #expect(throws: SQLiteStoreError.unknownValue(column: column)) {
+        try planted.entity(refs: [])
+      }
+    }
+    record.attrs.done = "2026-09-18"
+    record.attrs.carriedTo = "2026-Q4"
+    record.attrs.serves = "a26-05"
+    let read = try record.entity(refs: [])
+    #expect(read.done == LocalDay(year: 2026, month: 9, day: 18))
+    #expect(read.carriedTo == "2026-Q4" && read.serves == "a26-05")
+  }
+
   @Test func anUnknownStoredValueThrowsNamingOnlyItsColumn() throws {
     let planted = "planted-secret-7f3a"
     let errors: [(any Error)?] = [

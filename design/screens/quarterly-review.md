@@ -1,38 +1,42 @@
 ---
 title: Quarterly review
-status: draft-2 (hours added 2026-12-13)
+status: draft-3 (2026-12-13; hours added by the design round, the owner's R1 decisions taken in)
 date: 2026-10-01
 slice: R1 — own slice, scheduled to land before the Q4 review (by 2026-12-28); read-only
 artboards: [mockups/QuarterReview.dc.html, mockups/QuarterReview-Dark.dc.html]
 related: ["[[week]]", "[[year-review]]"]
 ---
 
-# Quarterly review (draft-2)
+# Quarterly review (draft-3)
 
 The owner's end-of-quarter ritual: look back at the quarter's artifacts and lines, then set up the next quarter. **Read-only.** The app shows facts and questions. Decisions are written in the quarter note in Obsidian (MoonShine writes to the vault from the Write phase, ADR-0015).
 
-Opened from: ⌘K ("Quarterly review"), a second footer link `Open quarter review` that R1 adds to the Quarter focus card (next to phase 1's `Open quarter note`, `components.md`) and, during the first 14 days of a quarter, a link in the Today rail. No sidebar item for now.
+Opened from (owner, 2026-12-13): the View menu's `Quarterly Review` ⌘7 (R1a; on the review, ⌘7 goes back to the default quarter); a second footer link `Open quarter review` on the Quarter focus card (next to phase 1's `Open quarter note`, `components.md`) and a link in the Today rail during the first 14 days **and the last 21 days** of a quarter (R1b). ⌘K waits for the palette, which does not exist yet. No sidebar item for now.
+
+Built in three PRs (owner, 2026-12-13): **R1a** the toolbar and section 1; **R1b** section 3, the questions, the inspector and the Today links; **R1c** section 2.
 
 ## Reviewed quarter
 
-A selector `‹ Q3 2026 ›` in the toolbar (⌘← / ⌘→ step quarters, same as Month) picks the **reviewed quarter**. Default: the current quarter if it ends within 21 days, otherwise the previous one (on 2026-12-28 → Q4 2026, set-up for Q1 2027; on 2026-10-02 → Q3 2026). Everything derives from the reviewed quarter: the quarter note looked back on, the next quarter's note for the setup, and the statistics range (its ISO weeks; edge weeks that cross the quarter boundary are drawn partial). The text below uses Q3 2026 as the example.
+A stepper `‹ ›` in the toolbar with the title `Q3 2026 review` (⌘← / ⌘→ step quarters, same as Month) picks the **reviewed quarter**, from the first quarter the store can speak of (the earliest quarter note, or the quarter of the store's `knownSince`, whichever is earlier) to the current one. Default: the current quarter if it ends within 21 days, otherwise the previous one, the 21 days counted from today to the quarter's exclusive end (owner, 2026-12-13): 11 Dec is the first day of Q4's review, 10 Dec still reviews Q3; on 2026-12-28 → Q4 2026, set-up for Q1 2027; on 2026-10-02 → Q3 2026. Everything derives from the reviewed quarter: the quarter note looked back on, the next quarter's note for the setup, and the statistics range (its ISO weeks; edge weeks that cross the quarter boundary are drawn partial). The text below uses Q3 2026 as the example.
 
 ## Layout (artboard drawn at full scroll height, 1440 × 1900)
 
-Toolbar: the mode switch `Quarter | Year` (Year mode: `year-review.md`), quarter selector `‹ Q3 2026 ›` + `review`, subtitle `July – September · 14 ISO weeks · read-only — decisions go into the quarter note`, button `Open Квартал_2026-Q4`.
+Toolbar: the mode switch `Quarter | Year` (Year mode: `year-review.md`) is hidden until R1-Y builds the year, as X5 hid Day | Week; the stepper `‹ ›`, the title `Q3 2026 review`, subtitle `July – September · 14 ISO weeks · read-only — decisions go into the quarter note` (the weeks computed: 14 for Q3 2026 and for Q4 2026, which runs W40–W53), button `Open Q4 2026 focus` (the next quarter note's title; absent without one).
 
-1. **Q3 focus — what happened.** One row per artifact in the previous quarter note: status glyph · line emoji · artifact · outcome · evidence · `Open in Obsidian`.
-   - Outcomes: `done` (check), `carried to Q4` (arrow), `to decide` (dashed circle). Neutral colours only. `to decide` is in primary text so it stands out without colour.
-   - Evidence is one plain fact (`learned by 18 Sep`, `line quiet since 2 Sep · exam date not booked`).
-2. **Lines over the quarter.** Rows grouped under tier headers (Foundation · Active this season · Maintenance · Not in focus — on purpose). Columns (widths in pt): Line 148 · quarter sparkline 184 (one rhythm/progress pair per ISO week that intersects the quarter, 4 pt bars; boundary weeks drawn partial) · `Sessions · avg / week` 120 · Tasks done 64 · **Hours** 66 · **Avg / week** 66 · **Budget** 108 · disclosure (My take). Facts (dip and return, quiet since, paused since, no completions since <date>, or no activity yet while the window start is not known) move to a sub-line under the row, starting under the sparkline; a row without a fact has none.
-   - **Hours** = the line's workbook hours in the quarter (1 Jul–30 Sep), `h:mm`, tabular; `—` when none. **Avg / week** = Hours ÷ the quarter's weeks (92 days = 13.1); the same number is the `Q3` average in the Year review.
+1. **Q3 focus — what happened.** One row per artifact in the reviewed quarter note, in source order: status glyph · line emoji · artifact, with `↳ <year artifact>` under it when its `serves` names one · outcome · evidence · `Open in Obsidian`.
+   - Outcomes: `done` (check), `carried to Q4` (arrow; `carried to Q1 2027` across a year), `dropped on purpose` (minus), `to decide` (dashed circle). Neutral colours only. `to decide` is in primary text, semibold, so it stands out without colour. An unfinished artifact reads `to decide` even while its quarter still runs (owner, 2026-12-13, Q10); only the Year review's steps say `in focus` (`year-review.md`).
+   - Evidence is one plain fact, as built in R1a: `done 18 Sep` (from `done`); for a carry, looked up in the note of the `carried_to` period: `continues as “<title>”` (same id, another title), `in the Q4 note` (same id and title), `not in the Q4 note yet`, `no Q1 2027 note yet`; for `to decide`, the first line's last activity on or before the quarter's last day (or today while it runs), completions and logged days inside the days the app reads: `last activity 21 Sep`, `line quiet since 2 Sep`, or `line paused on purpose` (now: the store does not know since when); none for `dropped on purpose`, a `done` without a day or an artifact with no line. The draft-2 artboard's richer texts (`learned by 18 Sep`, `exam date not booked`) were hand-written.
+   - Empty: `No quarter note for Q3 2026`; `The vault was not read — the status bar says why` when the vault was not read for the workspace shown; `The quarter note lists no artifacts`.
+2. **Lines over the quarter.** Rows grouped under tier headers (Foundation · Active this season · Maintenance · Not in focus — on purpose). Columns (widths in pt): Line 148 · quarter sparkline 184 (one rhythm/progress pair per ISO week that intersects the quarter, 4 pt bars; boundary weeks drawn partial) · `Sessions · avg / week` 120 · Tasks done 64 · **Hours** 66 · **Avg / week** 66 · **Budget** 108. No disclosure column: My take is cut (owner, 2026-12-13). Facts (dip and return, quiet since, paused since, no completions since <date>, or no activity yet while the window start is not known) move to a sub-line under the row, starting under the sparkline; a row without a fact has none.
+   - The bars, Sessions and Tasks done count only the days inside the quarter, so a completion on 1 Oct counts for Q4 and never in Q3's W40.
+   - **Hours** = the line's hours from the hours ledger (as Time) in the quarter (1 Jul–30 Sep), in words as Time's totals (`21 h 40 min`; owner, 2026-12-13); `—` when none inside days with data; `no data` when the quarter has no day with data, never `0`. **Avg / week** = Hours ÷ (data days ÷ 7), and Sessions' avg / week the same: data days are the quarter's days from the later of its first day, the workbook's first day and the first day the app reads, to the earlier of its last day and today (owner, 2026-12-13, Q6). For a whole quarter that is 92 days = 13.1 weeks, the `Q3` average in the Year review. On Demo's 1 Oct, Q4 has one data day, so its Avg / week is seven times that day.
    - **Budget** shows only the owner's numbers from the budget note, as Time writes them: `6 h / week`, `floor 3 h/day`, Math `4 h / week` over `floor 20 min/day`. Empty for a line without a budget.
    - Nothing joins Hours and Budget: no word, colour, bar or percentage, and no "floor met" check. Sessions, Tasks done and the facts stay as they were.
 3. **Q4 setup.**
    - Left: chips by tier for the next quarter (Foundation with floor, Active this season, Maintenance, Not in focus). When there are more than 5 active lines, a neutral fact row: `7 active lines — the plan says 3–5. Move one or two to maintenance or not in focus?`
-   - Right: the Q4 focus artifacts (from the next quarter note), then **Questions for this review**, each with a link to where it is answered (Obsidian note, budget note, OmniFocus).
+   - Right: the Q4 focus artifacts (from the next quarter note), then **Questions for this review**, each with a link to where it is answered (owner, 2026-12-13, Q5): each `to decide` artifact → `<title> — carry, reshape or drop?` → the reviewed note; the Active tier above `max` → the budget note; each priority artifact of the **next quarter's year** note not done that no next-quarter artifact serves → `<title> — what must happen in Q1?` → that year note (no rows without it: on 28 Dec the next quarter is Q1 2027, so 2027's note); `Weekly budgets for Q1 — still right?` → the budget note, when known; a line with a budget and no hours in the reviewed quarter while hours are known → `🇮🇹 Italian — budget 2 h / week, no hours in Q3` → the budget note; the line's next OmniFocus task, as a link, only if it costs 20 raw lines or fewer (otherwise left out, and said so). The note-problem questions of `copy.md` stay with R1-Y.
 
-Right inspector 340: the previous quarter note, read-only (frontmatter + body), "Open in Obsidian".
+Right inspector 340: what MoonShine read from the reviewed quarter note, read-only (title, period, status, each artifact with its status, `done`, `carried_to`, `serves`), "Open in Obsidian". **Deviation (owner, 2026-12-13, Q2):** no frontmatter text and no body; the vault contract reads bodies only for links and tags, never for values.
 
 ## Data and contract
 
@@ -51,9 +55,12 @@ Right inspector 340: the previous quarter note, read-only (frontmatter + body), 
 
   Outcome shown: `status: done` → **done**; `carried_to` present → **carried to Q4**; `status: dropped` → **dropped on purpose**; anything else → **to decide**. No new enum; the owner sets `carried_to` / `status` in Obsidian during the review. A linked completed project never overrides what the note says (the note is the truth, ADR-0004).
 
+- **`serves: <year artifact id>`** on a quarter item (owner, 2026-12-13; vault contract v0.8 § Review keys) names the year artifact it serves, in the year note of the same year; the row shows it by title. One that names nothing is a problem on the link (`unresolvedArtifactLink`), and the item is still read. A bad `done`, `carried_to` or `serves` skips its item, as every other bad value (Q3 (b)).
+- **Which note** (one rule for every lookup): the first note by path of the period's type (`quarter_focus`, `year_artifacts`) whose period has the period's scale and holds it; the reader reads only that one, so a sync conflict copy that sorts first is the one shown.
+
 - **"The plan says 3–5"** is data, not a constant: budget note frontmatter `active_lines: {min: 3, max: 5}` (owner's rule from the strategy notes). Absent → the row is not shown.
 - **Week buckets are derived from the quarter's date range**: every ISO week that intersects it (Q3 2026 = 1 Jul–30 Sep = W27–W40, 14 buckets). A boundary week shared with the next or previous quarter counts only its days inside the quarter and is drawn partial. The mockups still draw 13 weeks; the spec wins.
-- **Hours** come from the workbook import (Time § Week, X5) over the quarter's calendar days; the cell is the sum of the workbook items mapped to the line. Budgets from the budget note.
+- **Hours** come from the hours ledger over the quarter's calendar days, as Time § Week (X5) reads it: today the workbook import, the sum of the workbook items mapped to the line. Budgets from the budget note, in Time's words.
 - Line facts come from the Stats service over those weeks; "dip" means two or more consecutive weeks below 50 % of the line's quarter median.
 
 ## Tone
@@ -69,16 +76,15 @@ No scores, percentages, grades or streaks. "to decide", never "failed" or "misse
 - [ ] Every number is traceable to the store (sessions, tasks), the workbook (hours) or a note (artifacts, tiers, budgets).
 - [ ] Hours and Budget are never joined (no word, colour, bar, percentage); a line's Avg / week equals its Q3 average in the Year review.
 - [ ] No amber anywhere on this screen (no real due dates shown here).
-- [ ] Works with no previous quarter note: section 1 shows "No quarter note for Q3", the rest still renders.
+- [ ] Works with no previous quarter note: section 1 shows "No quarter note for Q3 2026", the rest still renders; with the vault not read it says so instead.
 - [ ] Checked in Russian.
 - [ ] With `active_lines` absent, no "too many active lines" row appears.
-- [ ] The rows of "Lines over the quarter" leave room for the take strip (§ My take); no code for takes in R1.
 
-## My take (draft-4)
+## My take (draft-4) — cut
 
 Artboards: `QuarterReview-Take`, `QuarterReview-Take-Dark` (1440 × 2180, with the hours columns).
 
-**Slices (owner, 2026-10-10).** R1 ships with a reserved place for the take strip, as Lines does in phase 1, and no code for takes. A plain follow-up slice after My take (phase 2) fills it; the acceptance below belongs to that follow-up.
+**Cut (owner, 2026-12-13).** R1 reserves no place for the take strip and has no code for takes; My take was cut from phase 2 on 2026-11-01. The plan of 2026-10-10 (a reserved place, filled by a follow-up after My take) is withdrawn. The section stays as the design of a possible later slice.
 
 ### Layout
 
