@@ -1,10 +1,10 @@
 ---
 title: Quarterly review
-status: draft-2
+status: draft-2 (hours added 2026-12-13)
 date: 2026-10-01
 slice: R1 — own slice, scheduled to land before the Q4 review (by 2026-12-28); read-only
 artboards: [mockups/QuarterReview.dc.html, mockups/QuarterReview-Dark.dc.html]
-related: ["[[week]]"]
+related: ["[[week]]", "[[year-review]]"]
 ---
 
 # Quarterly review (draft-2)
@@ -17,14 +17,17 @@ Opened from: ⌘K ("Quarterly review"), a second footer link `Open quarter revie
 
 A selector `‹ Q3 2026 ›` in the toolbar (⌘← / ⌘→ step quarters, same as Month) picks the **reviewed quarter**. Default: the current quarter if it ends within 21 days, otherwise the previous one (on 2026-12-28 → Q4 2026, set-up for Q1 2027; on 2026-10-02 → Q3 2026). Everything derives from the reviewed quarter: the quarter note looked back on, the next quarter's note for the setup, and the statistics range (its ISO weeks; edge weeks that cross the quarter boundary are drawn partial). The text below uses Q3 2026 as the example.
 
-## Layout (artboard drawn at full scroll height, 1440 × 1280)
+## Layout (artboard drawn at full scroll height, 1440 × 1900)
 
-Toolbar: quarter selector `‹ Q3 2026 ›` + `review`, subtitle `July – September · 14 ISO weeks · read-only — decisions go into the quarter note`, button `Open Квартал_2026-Q4`.
+Toolbar: the mode switch `Quarter | Year` (Year mode: `year-review.md`), quarter selector `‹ Q3 2026 ›` + `review`, subtitle `July – September · 14 ISO weeks · read-only — decisions go into the quarter note`, button `Open Квартал_2026-Q4`.
 
 1. **Q3 focus — what happened.** One row per artifact in the previous quarter note: status glyph · line emoji · artifact · outcome · evidence · `Open in Obsidian`.
    - Outcomes: `done` (check), `carried to Q4` (arrow), `to decide` (dashed circle). Neutral colours only. `to decide` is in primary text so it stands out without colour.
    - Evidence is one plain fact (`learned by 18 Sep`, `line quiet since 2 Sep · exam date not booked`).
-2. **Lines over the quarter.** Columns: Line · Tier · quarter sparkline (one rhythm/progress pair per ISO week that intersects the quarter, 4 pt bars; boundary weeks drawn partial) · `Sessions · avg / week` · Tasks done · Facts (dip and return, quiet since, paused since, no completions since <date>, or no activity yet while the window start is not known). Ordered by tier. Caption: hours per line arrive with the hours-tracker import (phase 2).
+2. **Lines over the quarter.** Rows grouped under tier headers (Foundation · Active this season · Maintenance · Not in focus — on purpose). Columns (widths in pt): Line 148 · quarter sparkline 184 (one rhythm/progress pair per ISO week that intersects the quarter, 4 pt bars; boundary weeks drawn partial) · `Sessions · avg / week` 120 · Tasks done 64 · **Hours** 66 · **Avg / week** 66 · **Budget** 108 · disclosure (My take). Facts (dip and return, quiet since, paused since, no completions since <date>, or no activity yet while the window start is not known) move to a sub-line under the row, starting under the sparkline; a row without a fact has none.
+   - **Hours** = the line's workbook hours in the quarter (1 Jul–30 Sep), `h:mm`, tabular; `—` when none. **Avg / week** = Hours ÷ the quarter's weeks (92 days = 13.1); the same number is the `Q3` average in the Year review.
+   - **Budget** shows only the owner's numbers from the budget note, as Time writes them: `6 h / week`, `floor 3 h/day`, Math `4 h / week` over `floor 20 min/day`. Empty for a line without a budget.
+   - Nothing joins Hours and Budget: no word, colour, bar or percentage, and no "floor met" check. Sessions, Tasks done and the facts stay as they were.
 3. **Q4 setup.**
    - Left: chips by tier for the next quarter (Foundation with floor, Active this season, Maintenance, Not in focus). When there are more than 5 active lines, a neutral fact row: `7 active lines — the plan says 3–5. Move one or two to maintenance or not in focus?`
    - Right: the Q4 focus artifacts (from the next quarter note), then **Questions for this review**, each with a link to where it is answered (Obsidian note, budget note, OmniFocus).
@@ -50,6 +53,7 @@ Right inspector 340: the previous quarter note, read-only (frontmatter + body), 
 
 - **"The plan says 3–5"** is data, not a constant: budget note frontmatter `active_lines: {min: 3, max: 5}` (owner's rule from the strategy notes). Absent → the row is not shown.
 - **Week buckets are derived from the quarter's date range**: every ISO week that intersects it (Q3 2026 = 1 Jul–30 Sep = W27–W40, 14 buckets). A boundary week shared with the next or previous quarter counts only its days inside the quarter and is drawn partial. The mockups still draw 13 weeks; the spec wins.
+- **Hours** come from the workbook import (Time § Week, X5) over the quarter's calendar days; the cell is the sum of the workbook items mapped to the line. Budgets from the budget note.
 - Line facts come from the Stats service over those weeks; "dip" means two or more consecutive weeks below 50 % of the line's quarter median.
 
 ## Tone
@@ -62,7 +66,8 @@ No scores, percentages, grades or streaks. "to decide", never "failed" or "misse
 
 ## Acceptance
 
-- [ ] Every number is traceable to the store (sessions, tasks) or to a note (artifacts, tiers).
+- [ ] Every number is traceable to the store (sessions, tasks), the workbook (hours) or a note (artifacts, tiers, budgets).
+- [ ] Hours and Budget are never joined (no word, colour, bar, percentage); a line's Avg / week equals its Q3 average in the Year review.
 - [ ] No amber anywhere on this screen (no real due dates shown here).
 - [ ] Works with no previous quarter note: section 1 shows "No quarter note for Q3", the rest still renders.
 - [ ] Checked in Russian.
@@ -71,7 +76,7 @@ No scores, percentages, grades or streaks. "to decide", never "failed" or "misse
 
 ## My take (draft-4)
 
-Artboards: `QuarterReview-Take`, `QuarterReview-Take-Dark` (1440 × 1560).
+Artboards: `QuarterReview-Take`, `QuarterReview-Take-Dark` (1440 × 2180, with the hours columns).
 
 **Slices (owner, 2026-10-10).** R1 ships with a reserved place for the take strip, as Lines does in phase 1, and no code for takes. A plain follow-up slice after My take (phase 2) fills it; the acceptance below belongs to that follow-up.
 
