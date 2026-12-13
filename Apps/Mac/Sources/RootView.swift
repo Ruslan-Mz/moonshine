@@ -7,6 +7,7 @@ enum SidebarItem: Hashable {
   case today
   case week
   case lines
+  case time
 }
 
 struct RootView: View {
@@ -22,6 +23,7 @@ struct RootView: View {
         Label("Today", systemImage: "sun.max").tag(SidebarItem.today)
         Label("Week", systemImage: "calendar").tag(SidebarItem.week)
         Label("Lines", systemImage: "chart.bar").tag(SidebarItem.lines)
+        Label("Time", systemImage: "clock").tag(SidebarItem.time)
       }
       .navigationSplitViewColumnWidth(min: 180, ideal: Self.sidebarWidth)
     } detail: {
@@ -54,6 +56,7 @@ struct RootView: View {
         switch model.selection {
         case .week: WeekView(overview: overview)
         case .lines: LinesDetail(overview: overview, workbook: model.lineWorkbook)
+        case .time: TimeWeekView(overview: overview, unreadable: model.loggedTimeUnreadable)
         case .today, nil: TodayDetail(model: model, overview: overview)
         }
       }

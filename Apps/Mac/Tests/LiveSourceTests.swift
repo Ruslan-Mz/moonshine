@@ -1356,12 +1356,15 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(model.lineWorkbook.mapping == .failure(.mappingInvalid))
   }
 
-  @MainActor @Test func demoHasNoMappingFile() async throws {
+  /// Demo reads its invented mapping, never a file (X5).
+  @MainActor @Test func demoReadsItsInventedMapping() async throws {
     let model = AppModel(isTestHost: false, settings: CountingSettings("demo")) {
       $0 == .demo ? try? AppEnvironment.demo(snapshot: trackedSnapshot) : nil
     }
     model.start()
     await waitFor { isLoaded(model.state) }
-    #expect(model.lineWorkbook == .none)
+    let mapping = try #require(DemoWorkbook.mapping)
+    #expect(model.lineWorkbook.mapping == .success(mapping))
+    #expect(model.lineWorkbook.workbookChosen)
   }
 }

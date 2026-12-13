@@ -29,6 +29,15 @@ struct WeekNavigation: Equatable {
     latest = current.adding(Self.reach, calendar: calendar)
   }
 
+  /// Bounds a screen sets itself (Time, X5): `earliest` and `latest` are kept inside each other
+  /// and around `current`.
+  init(current: ISOWeek, earliest: ISOWeek, latest: ISOWeek, calendar: Calendar) {
+    self.calendar = calendar
+    self.current = current
+    self.earliest = min(earliest, current)
+    self.latest = max(latest, current)
+  }
+
   /// The week shown for `week`, inside the bounds; nil, before Week holds one, is this week.
   func clamped(_ week: ISOWeek?) -> ISOWeek {
     min(max(week ?? current, earliest), latest)

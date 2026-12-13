@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ / week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / week"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / нед"
+          }
+        }
+      }
+    },
     "%@ Life ops": {
       "localizations": {
         "en": {
@@ -145,6 +161,22 @@
         }
       }
     },
+    "%@ · MoonShine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · MoonShine"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · MoonShine"
+          }
+        }
+      }
+    },
     "%@ · Week %lld · %@ · %@": {
       "localizations": {
         "en": {
@@ -157,6 +189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · Неделя %2$lld · %3$@ · %4$@"
+          }
+        }
+      }
+    },
+    "%@ · workbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · таблица часов"
           }
         }
       }
@@ -1233,6 +1281,22 @@
         }
       }
     },
+    "Add these labels to excel-mapping.yaml to count them on a line.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add these labels to excel-mapping.yaml to count them on a line."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте эти метки в excel-mapping.yaml, чтобы они считались на линии."
+          }
+        }
+      }
+    },
     "Ahead": {
       "localizations": {
         "en": {
@@ -1357,6 +1421,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Занято"
+          }
+        }
+      }
+    },
+    "By the clock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By the clock"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По часам"
+          }
+        }
+      }
+    },
+    "By the clock = overlaps once": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By the clock = overlaps once"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По часам = пересечения один раз"
+          }
+        }
+      }
+    },
+    "By the clock, in parallel, not tracked and intervals need start and end times; these hours have none.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By the clock, in parallel, not tracked and intervals need start and end times; these hours have none."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По часам, параллельно, не учтено и интервалы считаются по времени начала и конца; у этих часов его нет."
           }
         }
       }
@@ -1565,6 +1677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключено"
+          }
+        }
+      }
+    },
+    "Cooking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooking"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готовка"
           }
         }
       }
@@ -1925,6 +2053,22 @@
         }
       }
     },
+    "Errands": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errands"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дела"
+          }
+        }
+      }
+    },
     "Estimate": {
       "localizations": {
         "en": {
@@ -2017,6 +2161,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Папка"
+          }
+        }
+      }
+    },
+    "Food": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Еда"
           }
         }
       }
@@ -2133,6 +2293,86 @@
         }
       }
     },
+    "House": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "House"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дом"
+          }
+        }
+      }
+    },
+    "Hygiene": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hygiene"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гигиена"
+          }
+        }
+      }
+    },
+    "In parallel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In parallel"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Параллельно"
+          }
+        }
+      }
+    },
+    "In parallel = timed entries in full − by the clock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In parallel = timed entries in full − by the clock"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Параллельно = записи со временем целиком − по часам"
+          }
+        }
+      }
+    },
+    "Inbox": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inbox"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Входящие"
+          }
+        }
+      }
+    },
     "Inspector": {
       "localizations": {
         "en": {
@@ -2145,6 +2385,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Инспектор"
+          }
+        }
+      }
+    },
+    "Intervals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervals"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Интервалы"
           }
         }
       }
@@ -2337,6 +2593,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Линии"
+          }
+        }
+      }
+    },
+    "Lines no longer listed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines no longer listed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Линии, которых больше нет"
           }
         }
       }
@@ -2697,6 +2969,38 @@
         }
       }
     },
+    "No hours in this cell.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hours in this cell."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этой ячейке часов нет."
+          }
+        }
+      }
+    },
+    "No hours stored for this week.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hours stored for this week."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За эту неделю часов нет."
+          }
+        }
+      }
+    },
     "No next actions": {
       "localizations": {
         "en": {
@@ -2873,6 +3177,22 @@
         }
       }
     },
+    "Not mapped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not mapped"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без сопоставления"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "en": {
@@ -2901,6 +3221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ещё не прочитано"
+          }
+        }
+      }
+    },
+    "Not tracked needs the day's wake time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not tracked needs the day's wake time."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для «не учтено» нужно время подъёма."
           }
         }
       }
@@ -3613,6 +3949,22 @@
         }
       }
     },
+    "Select a cell to see its entries.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a cell to see its entries."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите ячейку, чтобы увидеть её записи."
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "en": {
@@ -3773,6 +4125,22 @@
         }
       }
     },
+    "Sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон"
+          }
+        }
+      }
+    },
     "Some workbook months kept as they were": {
       "localizations": {
         "en": {
@@ -3865,6 +4233,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Состояние"
+          }
+        }
+      }
+    },
+    "Stored hours can't be read — totals may be short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stored hours can't be read — totals may be short"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённые часы не читаются — итоги могут быть меньше"
           }
         }
       }
@@ -4085,6 +4469,22 @@
         }
       }
     },
+    "They differ by %@, more than the %lld-min tolerance. MoonShine’s %@ is counted until you choose; the two are never added.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They differ by %1$@, more than the %2$lld-min tolerance. MoonShine’s %3$@ is counted until you choose; the two are never added."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разница %1$@ — больше допуска в %2$lld мин. Пока вы не выбрали, считается MoonShine: %3$@; два источника никогда не складываются."
+          }
+        }
+      }
+    },
     "They will be removed at the next import": {
       "localizations": {
         "en": {
@@ -4165,6 +4565,38 @@
         }
       }
     },
+    "This week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта неделя"
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время"
+          }
+        }
+      }
+    },
     "Today": {
       "localizations": {
         "en": {
@@ -4209,6 +4641,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Затронуты сегодня"
+          }
+        }
+      }
+    },
+    "Tracked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracked"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учтено"
+          }
+        }
+      }
+    },
+    "Tracked %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracked %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учтено %@"
+          }
+        }
+      }
+    },
+    "Tracked = every entry in full": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracked = every entry in full"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учтено = каждая запись целиком"
+          }
+        }
+      }
+    },
+    "Transport": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transport"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дорога"
+          }
+        }
+      }
+    },
+    "Two sources": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two sources"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Два источника"
+          }
+        }
+      }
+    },
+    "Uncategorised": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uncategorised"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без категории"
           }
         }
       }
@@ -4401,6 +4929,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Неделя %lld"
+          }
+        }
+      }
+    },
+    "Week %lld · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %1$lld · %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неделя %1$lld · %2$@"
           }
         }
       }
@@ -4789,6 +5333,22 @@
         }
       }
     },
+    "by the clock %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "by the clock %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "по часам %@"
+          }
+        }
+      }
+    },
     "completed": {
       "localizations": {
         "en": {
@@ -4973,6 +5533,22 @@
         }
       }
     },
+    "floor %@/day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "floor %@/day"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пол %@/день"
+          }
+        }
+      }
+    },
     "floor %lld min/day": {
       "localizations": {
         "en": {
@@ -5153,6 +5729,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "in parallel %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in parallel %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "параллельно %@"
           }
         }
       }
@@ -5837,6 +6429,22 @@
         }
       }
     },
+    "so far": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "so far"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пока"
+          }
+        }
+      }
+    },
     "task": {
       "localizations": {
         "en": {
@@ -6029,6 +6637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "вчера"
+          }
+        }
+      }
+    },
+    "↑↓←→ cell · ⌘← ⌘→ week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓←→ cell · ⌘← ⌘→ week"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓←→ ячейка · ⌘← ⌘→ неделя"
           }
         }
       }

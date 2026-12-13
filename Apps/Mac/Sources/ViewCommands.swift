@@ -19,6 +19,13 @@ struct ViewCommands: Commands {
       .keyboardShortcut("2", modifiers: .command)
       Button("Lines") { model.selection = .lines }
         .keyboardShortcut("4", modifiers: .command)
+      // ⌘5 stays reserved for Plan (`design/screens/time.md`).
+      Button("Time") {
+        model.selection = .time
+        // ⌘6 on Time goes back to this week, as ⌘2 does on Week.
+        weekStepper?.goToThisWeek()
+      }
+      .keyboardShortcut("6", modifiers: .command)
       Divider()
       // Week's steps (owner, 2026-11-28, as Month and Time step): disabled on other screens.
       Button("Previous Week") { weekStepper?.step(by: -1) }
@@ -36,6 +43,6 @@ struct ViewCommands: Commands {
 }
 
 extension FocusedValues {
-  /// Set by Week only, so its steps are disabled on every other screen.
+  /// Set by Week and Time only, so their steps are disabled on every other screen.
   @Entry var weekStepper: WeekStepper?
 }

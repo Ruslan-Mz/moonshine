@@ -224,6 +224,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, t
   - `TimerSession`; `StartTimer`, `PauseTimer`, `ResumeTimer` and `StopTimer` with undo.
   - Up to three running; `Keep running`; the check mark.
   - Bounds floored to the minute; `session` on `TimeEntry`.
+  - Demo's timer entries (from X5, owner 2026-12-12): invented timer entries in Demo, so its Time view shows By the clock, In parallel and Intervals, and the two-sources cell of `design/demo-data.md` § Draft-5 (🤖 Mon 28 Sep), with Demo's workbook cell raised from 340 to 360 min so the pair opens (PR #97 round 1).
 - [ ] **TM2 — Notification planner, `Notifier`, nudges, login item** (risky: permissions, a process at login; ~300). The planner in Core, as ADR-0017 § Notifications describes it; the Mac adapter on `UserNotifications`.
 - [ ] **DC — Day checkpoints, L1** (risky: notifications, timed evaluation, stored counters; ~300 × 1.49 ≈ 447, two PRs: the rules in Core, then delivery and settings). It follows ADR-0022:
   - the kinds offered from DC: `deadlineDue`, `top3NotStarted` and `floorOpen`;
@@ -319,11 +320,12 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, t
     - [x] Paths from the data folder (S4-4c): the mapping file is `excel-mapping.yaml`, a fixed name.
     - [x] The live check, `moonshine-import workbook-import <file> <YYYY-MM> <YYYY-MM>`: on a copy of the app's store made in a folder inside the data folder and removed at the end and on any error; two imports, the second on a fresh step so it reads the file again, with the `changes` rows counted; per typed month its outcome (clean, not clean with its problem count, not read, no mapping version, absent, left alone), each line's total by its budget-note key, Life ops' and the unmapped totals, read back from the copy, and the derived cells of its item rows; and the step's seconds. Line keys are printed in the owner's terminal only: a tty-only exception to § Rules this phase adds (kinds and counts only), like `vault --paths` (owner, 2026-12-05).
   - [x] **X4b — Settings → Data and the status bar** (~266 × 1.37 ≈ 364, the factor at X4b's branch point): the workbook, chosen in Settings → Data as a bookmark, like the vault; the workbook row (its name only, `Choose…` with `.xlsx` by extension, then an import as ⌘R), a security-scoped bookmark resolved per import, the status bar's short reason (never for `notChosen`) and the Settings row's next step, in EN and RU (`design/screens/settings.md` § Data, `design/copy.md` § Live source). A bookmark that no longer resolves reads as the file not found. Two sentences the plan did not word, confirmed by the owner (2026-12-07, PR #89 round 1): months left alone (`Some workbook months kept as they were`, X4a's `leftAlone`), and a file whose bookmark cannot be made (`Couldn't keep this file — choose it again`). `notStored`'s next step holds when the refusal repeats: `⌘R tries again; if it repeats, a stored entry may be damaged` (a damaged stored entry's key is refused on every ⌘R; no kind of its own, owner). The workbook is read only after a task import commits (X4a), so while OmniFocus is not running the row and the status bar keep the last step's words.
-- [ ] **X5 — Time view: the week of hours** (plain; ~400 × 1.49 ≈ 596). It needs a small design round.
+- [x] **X5 — Time view: the week of hours** (plain; ~400 × 1.49 ≈ 596; risky since the owner's decision of 2026-12-12, which put Demo's invented workbook in it: ~795 × 1.17 ≈ 930, one PR). Its design round's answers are in `design/screens/time.md` § Week, "Decided for X5".
   - The Time view's shell (sidebar ⌘6) with the Week mode of `design/screens/time.md` § Week, over every stored source through X2's hours ledger; P2-RV adds its Routine mode beside it (order of 2026-11-28).
   - Lines by days, the Week and Budget columns, Life ops by category, Not mapped.
   - By the clock and In parallel from the timer, dictation and Health entries. At X5 only workbook entries are stored (LT4, TM1 and H2 come later). By the clock, In parallel, Not tracked and Intervals need clock times or day boundaries, which the workbook does not have: all four are absent, not zero, while no entry has clock times (owner, 2026-11-29, PR #80 round 1); X5's design round may revisit how the absence looks, not whether the numbers exist. The two-sources mark shows once native minutes exist. Both are tested with invented entries. An estimate is never shown (the ledger's display figure).
   - The two-sources mark, without choices.
+  - Demo's invented workbook (owner, 2026-12-12): a time source in `MoonShineFixtures` with `design/demo-data.md`'s Week 40 minutes, Monday to Thursday, and one unmapped label, wired in `DemoEnvironment.swift`. A workbook has no clock times, so Demo shows no clock totals and no two-sources cell until TM1.
 
 **Timer, the rest**
 
@@ -371,7 +373,7 @@ Next if the timebox review needs more: 3. Q (300), then PL (350), to after the p
 - **Before LT4:** the Log by text window: the text field, the confirm list, every problem LT1 defines, the wake and bed rows; copy in EN and RU.
 - **Before DC:** the checkpoint notification (one or two items, `Not today`, `Later`), the card, the in-app "turn it off?" row, Settings → Checkpoints; copy under the tone rule.
 - **Before P2-RV:** the routine week table (states as facts: `6:52 · 22 min after 6:30`, `30 of 45 min`, no time, no data), ghost blocks on the day rail, ladder suggestions and the "revise" fact, the away toggle; copy in EN and RU; no "skipped" or "missed" in either.
-- **Before X5:** the week table with workbook and Health entries: Not mapped, the unmapped list.
+- **Before X5:** the week table with workbook and Health entries: Not mapped, the unmapped list. Done 2026-12-12 (`design/screens/time.md` § Week, "Decided for X5").
 - **Before F3:** the plan editor.
 - **Before P2-RC** (cut from phase 2): the charts of plan, template and fact.
 - The existing items of `design/README.md` § Pending design rounds, "Before phase 2" (`design/README.md:331-336`; its items 1 and 2 are My take's, cut from phase 2) and "Before the Practice lines and Quotas slices" (`:344-346`).
@@ -399,6 +401,7 @@ Next if the timebox review needs more: 3. Q (300), then PL (350), to after the p
 ## Acceptance
 
 - **Demo:** fresh clone → `scripts/xcbuild.sh build` → run → Demo mode works without OmniFocus, a vault, a workbook, a Health folder or an API key. Demo shows invented hours, an invented dictation, an invented routine with its adherence, and invented plans.
+  - [x] Invented hours: workbook hours only, since X5 (owner, 2026-12-12). Demo's timer entries, and with them its clock totals and two-sources cell, come with TM1.
 - **Log by text:**
   - an invented dictation gives the times the code computes;
   - no value only the model read goes unmarked;

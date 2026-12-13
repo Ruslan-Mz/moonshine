@@ -15,7 +15,7 @@ related:
 
 The evening and week view of ADR-0016 § The day by the clock: what the day actually was, interval by interval, next to the calendar and the planned tasks, with editing; and the week as a table of lines by days, which reads like the workbook's grid. A sidebar view **Time** (⌘6; ⌘5 stays reserved for Plan; owner, 2026-10-28) with two modes, `Day | Week`.
 
-Both modes count by ADR-0016: a line's time is the full duration of its own entries; the day's clock time is the union of all intervals; **in parallel** = tracked − by the clock. Every place a day total appears names which one it is.
+Both modes count by ADR-0016: a line's time is the full duration of its own entries; the day's clock time is the union of all intervals; **in parallel** = timed entries in full − by the clock (entries without clock times, such as the workbook's, are never parallel; ADR-0016's note of 2026-12-12). Every place a day total appears names which one it is.
 
 ## Day (`TimeDay`, 21:40 on Thu 1 Oct)
 
@@ -77,13 +77,28 @@ The owner switches constantly; the demo day has 15 intervals between 10:00 and 1
 
 The selected cell: `🤖 AI/ML · Mon 28 Sep`, `5 h 40 min · 9 intervals · timer`, then by project and task (`Eval toolkit 3 h 10 min`, under it `Eval harness — deterministic seeds 2 h 25 min`; `Paper reading 1 h`; `the line only 1 h 30 min`), then Two sources when the cell has them. Keys: `↑↓←→ cell · ↩ open the day · ⌘← ⌘→ week · ⌘Z undo`.
 
+### Decided for X5 (owner, 2026-12-12)
+
+X5 builds the Week mode alone, over the stored entries; the rest of this section is still the target.
+
+1. **Absence.** Core computes By the clock (the union of a day's intervals), In parallel (the clock entries' minutes less that union) and Intervals from any entry with clock times. While no entry of the shown week has them, all three and Not tracked are absent, not zero: the totals show the Tracked row only, and, when the week has entries, one line: `By the clock, in parallel, not tracked and intervals need start and end times; these hours have none.` With clock entries the three rows show; Not tracked stays absent until LT2b's day boundaries, with `Not tracked needs the day's wake time.` The definitions line names only the rows shown.
+2. **Day | Week** is hidden, and ⌃⌘1 / ⌃⌘2 are not registered, until TM5 or P2-RV adds Day or Routine.
+3. **The inspector** lists a workbook cell's entries by workbook group, items most minutes first (`Group › Item` with its section only when the cell spans several sections); the Week column's cell does the same for the week. A native cell shows its total only until LT4 (projects and tasks). The two-sources block shows both totals and the sentence, without the choices. Keys shown: `↑↓←→ cell · ⌘← ⌘→ week` (↩ and ⌘Z come with Day and editing).
+4. **Edges.** Entries are per day, so a week across two month sheets needs nothing. Today's column is headed `Thu 1 · so far` on `track`, and the subtitle says `so far`. A week with no entry keeps its rows with empty cells and says `No hours stored for this week.` ‹ stops at the first whole ISO week inside the days the app reads (365 days back, or further to the store's first completion), › at this week. When stored hours can't be read, `Stored hours can't be read — totals may be short` replaces the empty-week line, and stands under a week with entries.
+5. **Not mapped:** one row after Life ops, both sides added, counted in Tracked, only when the week has some. Its labels are in the inspector; with nothing selected the inspector shows the week's unmapped list and `Add these labels to excel-mapping.yaml to count them on a line.`, else `Select a cell to see its entries.`
+6. **Life ops rows:** the eight defaults in their order with `copy.md`'s names, then other keys the mapping names, as written, then `Uncategorised`; only categories with time that week. No emoji before TM6.
+7. **Budget:** only the vault numbers, rounded to whole minutes first, worded as logged durations (`4 h / week · floor 20 min/day`); a value that rounds to none shows nothing. The Week column reads `21 h 40 min`.
+8. **Tiers** as drawn: Foundation, Active this season, Maintenance with every line, then `Not in focus — on purpose` only for paused lines with time. No Work row before TM3. Entries on a line the workspace no longer lists go to `Lines no longer listed`, only with time.
+9. **Widths** as § Narrow windows; the pinned Line column and the scrolling days sit in one vertical scroll.
+10. **Demo** carries an invented workbook (`design/demo-data.md` § Draft-5, "Demo's workbook"): lines, Life ops, Not mapped and Tracked, with the absence line. Its timer entries, clock totals and two-sources cell come with TM1.
+
 ## Narrow windows
 
 `principles.md`: the window must work at 1100 × 700; the inspector stays shown and hides with ⌃⌘I (owner, 2026-10-27), and columns truncate.
 
-- **Week:** the day columns shrink from 64 to 52, Week from 92 to 80, Budget from 140 to 90 (tail truncation, the full text in a tooltip), Line from 184 to 140: 674 in all. At 1100 × 700 with the inspector hidden (864 for the table) every column shows; with it shown (564) the Line column stays pinned and the day columns scroll sideways.
+- **Week:** the day columns shrink from 64 to 52, Week from 92 to 80, Budget from 140 to 90 (tail truncation, the full text in a tooltip), Line from 184 to 140: 674 in all. In the narrow widths today's header reads `Thu 1` with its track fill, and `so far` moves to its tooltip and VoiceOver label (owner, 2026-12-12, PR #97 round 1). At 1100 × 700 with the inspector hidden (864 for the table) every column shows; with it shown (564) the Line column stays pinned and the day columns scroll sideways.
 - **Day:** the Plan lane shrinks from 290 to 180 and the Tracked lane from 360 to 220; Day marks become a glyph with the text in a tooltip. That is 512 with the hours and padding, so it fits at 1100 × 700 with the inspector shown (524).
-- Nothing is dropped and no text changes; cells keep `h:mm`.
+- Nothing is dropped and no other text changes; cells keep `h:mm`.
 
 ## Data
 
@@ -97,11 +112,11 @@ Day: a `ScrollView` with a fixed-height `ZStack` timeline, blocks placed with to
 
 ## Acceptance
 
-- [ ] Every number on both artboards derives from `design/demo-data.md` § Draft-5 (`Tracked 21 h 25 min · by the clock 21 h 10 min · in parallel 15 min` on Thursday; `90 h 45 min · 90 h · 45 min` for the week so far).
+- [ ] Every number on both artboards derives from `design/demo-data.md` § Draft-5 (`Tracked 21 h 25 min · by the clock 21 h 10 min · in parallel 15 min` on Thursday; `90 h 45 min · 90 h · 45 min` for the week so far). X5 (2026-12-12): the Week artboard's line, Life ops and per-day Tracked figures come from Demo's workbook (Tuesday and the week add Woodwork's 30 min); the clock totals and the two-sources cell wait for TM1's Demo timer entries.
 - [ ] The 10:00–12:40 run is one cluster with `15 intervals`; selecting it lists 15 rows; at 4× it shows separate blocks.
 - [ ] An edit that would overlap a neighbour offers trim or cancel and changes nothing until chosen; every edit undoes with ⌘Z.
 - [ ] A day mark that was not reached draws nothing; no red, no "missed", no score for switching.
-- [ ] The week table puts no word, colour or bar between the Week and Budget columns.
+- [x] The week table puts no word, colour or bar between the Week and Budget columns.
 - [ ] A two-sources cell counts MoonShine's total until a choice; "The workbook’s total is right" appears only when the workbook's total is larger.
 - [ ] Nested lines have no row; their time is in the parent's row.
 - [ ] Checked in Russian at 1440 × 900 and 1100 × 700 (`h:mm` cells do not change length): at 1100 × 700 with the inspector hidden every week column shows; with it shown, the Line column stays pinned while the days scroll.

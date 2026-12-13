@@ -88,6 +88,8 @@ How time is counted:
 | Reconcile with the workbook (unit: day and line)                       | Unchanged: per line                                                                                                                                                                                                               |
 | Forecast evidence                                                      | Weight 1 for now; overlap is derivable, so a weight can be added later without a migration                                                                                                                                        |
 
+**Note (2026-12-12, owner; PR #97 round 1).** Tracked also holds entries without clock times (the workbook's), which are never parallel. So the day's in parallel is computed over the timed entries only: their own minutes in full minus their union (by the clock). The Time view's definition reads "In parallel = timed entries in full − by the clock". On a day of timed entries only the two wordings give the same figure.
+
 ### Commands
 
 All go through the `CommandBus`, land in the activity log and can be undone: `StartTimer(subject, target?, startedAt?)`, `PauseTimer`, `ResumeTimer`, `StopTimer(at?)`, `LogTime` (exists), `EditTimeEntry` (start, end, minutes, subject, note), `SplitTimeEntry`, `DeleteTimeEntry`, `ResolveTimeSources(day, line, choice)`.

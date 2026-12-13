@@ -233,6 +233,8 @@ Invented. The day is Thu 1 Oct 2026 (W40), as everywhere; the time artboards loo
 
 🇮🇹, 🇯🇵, 🎹 and 🛒 Errands have no time this week. Derived: tracked per day 1385 · 1385 · 1390 · 1285 min; by the clock 22 h 45 min · 22 h 55 min · 23 h 10 min · 21 h 10 min; not tracked 1 h 15 min · 1 h 5 min · 50 min · 30 min; work 7:10 · 8:05 · 7:40 · 6:44. Week so far: tracked 90 h 45 min · by the clock 90 h · in parallel 45 min; work 29 h 39 min; 🤖 21 h 40 min, 🔬 7 h 59 min, 🧘 6 h 55 min, 👨‍👩‍👧 6 h 10 min.
 
+**Demo's workbook (X5, owner 2026-12-12):** until TM1 writes timer entries, Demo carries the table above as an invented hours workbook (`MoonShineFixtures/DemoWorkbook.swift`): a September sheet (28–30 Sep) and an October sheet (1 Oct), one item row per subject, mapped by item. Two exceptions: 🤖 AI/ML is two items in its group, `Eval toolkit` 250 · 245 · 250 · 225 and `Paper reading` 90 · 120 · 60 · 60; and one label no rule names, `Hobby › Woodwork`, 30 min on Tuesday, shows Not mapped. So the Time view's Week reads Tracked 1385 · 1415 · 1390 · 1285 min, week so far 91 h 15 min (the table's 90 h 45 min plus Woodwork), and no clock totals: a workbook has no clock times. The two-sources pair below needs MoonShine's own entries, so it comes with TM1, which also raises the workbook's 🤖 Monday from 340 to 360 min (`Eval toolkit` 250 → 270), so the pair opens as written (PR #97 round 1).
+
 **Two sources:** the workbook has 🤖 AI/ML on Mon 28 Sep = 6 h; MoonShine has 5 h 40 min (9 intervals: Eval toolkit 3 h 10 min, of it Eval harness 2 h 25 min; Paper reading 1 h; the line only 1 h 30 min). The 20 min difference is above the 10-min tolerance, so the pair is open.
 
 ### Reminders (OmniFocus tasks with the reminder tag)

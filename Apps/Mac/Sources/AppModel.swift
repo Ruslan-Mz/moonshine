@@ -426,7 +426,7 @@ final class AppModel {
   var omniFocusState: OmniFocusState? { feed?.omniFocusState }
   var lastFailure: ImportFailure? { feed?.lastFailure }
   var omniFocusNote: SourceFeed.OmniFocusNote? { feed?.omniFocusNote }
-  /// The last workbook step's outcome; nil before one, and in Demo (X4b).
+  /// The last workbook step's outcome; nil before one (X4b). Demo's workbook is invented (X5).
   var workbookStatus: WorkbookStatus? { feed?.workbookStatus }
   /// The last read of the store's time entries did not succeed (U-3).
   var loggedTimeUnreadable: Bool { feed?.loggedTimeUnreadable ?? false }
