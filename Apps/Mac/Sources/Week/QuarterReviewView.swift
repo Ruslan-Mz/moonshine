@@ -12,6 +12,8 @@ struct QuarterReviewView: View {
   @State private var shown: ReviewPeriod?
   @State private var shownYear: Int?
   @SceneStorage("review.mode") private var mode = ReviewMode.quarter
+  /// Shown by default; ⌃⌘I hides it (`InspectorCommands`), as Time's (R1b).
+  @SceneStorage("quarterReview.inspectorShown") private var inspectorShown = true
   @Environment(\.locale) private var locale
   @Environment(\.openTarget) private var openTarget
 
@@ -32,10 +34,14 @@ struct QuarterReviewView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         OutcomesCard(screen: screen)
+        SetupCard(screen: screen)
       }
       .padding(20)
       .frame(maxWidth: 1040, alignment: .leading)
       .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .inspector(isPresented: $inspectorShown) {
+      QuarterNoteInspector(screen: screen).inspectorColumnWidth(340)
     }
     .navigationTitle(Text(verbatim: screen.title))
     .navigationSubtitle(Text(verbatim: screen.subtitle))
@@ -120,6 +126,124 @@ private struct OutcomesCard: View {
     case .carried: "arrow.right.circle"
     case .dropped: "minus.circle"
     case .toDecide: "circle.dashed"
+    }
+  }
+}
+
+/// Section 3 (R1b): the next quarter's chips by tier on the left; its artifacts, then
+/// "Questions for this review", each linked to where it is answered, on the right.
+private struct SetupCard: View {
+  let screen: QuarterReviewScreen
+  @Environment(\.openTarget) private var openTarget
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text(verbatim: screen.setupTitle).font(.system(size: 13, weight: .semibold))
+      if screen.empty == .vaultNotRead, let empty = screen.emptyText {
+        Text(verbatim: empty).foregroundStyle(.secondary)
+      } else {
+        HStack(alignment: .top, spacing: 24) {
+          tiers.frame(maxWidth: .infinity, alignment: .leading)
+          artifactsAndQuestions.frame(maxWidth: .infinity, alignment: .leading)
+        }
+      }
+    }
+    .padding(14)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Tokens.card, in: RoundedRectangle(cornerRadius: 10))
+    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Tokens.cardBorder))
+  }
+
+  private var tiers: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      ForEach(screen.tiers) { tier in
+        VStack(alignment: .leading, spacing: 4) {
+          Text(verbatim: tier.name).font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
+          FlowLayout(spacing: 6) {
+            ForEach(tier.chips) { chip in
+              Text(verbatim: chip.text).font(.system(size: 12))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(.quaternary, in: Capsule())
+            }
+          }
+        }
+      }
+      if let active = screen.activeText { Text(verbatim: active).font(.system(size: 12)) }
+      if let now = screen.budgetNoteNowText {
+        Text(verbatim: now).font(.system(size: 11)).foregroundStyle(.tertiary)
+      }
+    }
+  }
+
+  private var artifactsAndQuestions: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      if let none = screen.noNextNoteText {
+        Text(verbatim: none).foregroundStyle(.secondary)
+      }
+      ForEach(screen.nextRows) { row in
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: row.title).font(.system(size: 12.5)).lineLimit(2)
+          if let detail = row.detail {
+            Text(verbatim: detail).font(.system(size: 11)).foregroundStyle(.tertiary)
+          }
+        }
+      }
+      Text("Questions for this review").font(.system(size: 12, weight: .semibold))
+        .padding(.top, 8)
+      if screen.questions.isEmpty {
+        Text(verbatim: screen.noQuestionsText).foregroundStyle(.secondary)
+      }
+      ForEach(screen.questions) { question in
+        VStack(alignment: .leading, spacing: 2) {
+          if let note = question.note {
+            Button(question.text) { openTarget(.note(note)) }.buttonStyle(.link)
+              .multilineTextAlignment(.leading)
+          } else {
+            Text(verbatim: question.text)
+          }
+          if let task = question.nextAction {
+            Button(task.title) { openTarget(.task(task.id)) }.buttonStyle(.link)
+              .font(.system(size: 11))
+          }
+        }
+        .font(.system(size: 12))
+      }
+    }
+  }
+}
+
+/// What MoonShine read from the reviewed quarter note, read-only (owner, 2026-12-13, Q2): the
+/// keys as written, no frontmatter text and no body.
+private struct QuarterNoteInspector: View {
+  let screen: QuarterReviewScreen
+  @Environment(\.openTarget) private var openTarget
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 10) {
+        Text("read-only").font(.system(size: 11)).foregroundStyle(.tertiary)
+        if let note = screen.review.note, screen.empty != .vaultNotRead {
+          Text(verbatim: note.title).font(.system(size: 13, weight: .semibold))
+          ForEach(screen.inspectorFields, id: \.self) { field in
+            Text(verbatim: field).font(.system(size: 11).monospaced())
+          }
+          ForEach(screen.inspectorArtifacts) { artifact in
+            VStack(alignment: .leading, spacing: 2) {
+              Text(verbatim: artifact.title).font(.system(size: 12))
+              ForEach(artifact.fields, id: \.self) { field in
+                Text(verbatim: field).font(.system(size: 11).monospaced())
+                  .foregroundStyle(.secondary)
+              }
+            }
+          }
+          Button("Open in Obsidian") { openTarget(.note(note.id)) }.buttonStyle(.link)
+        } else if let empty = screen.emptyText {
+          Text(verbatim: empty).foregroundStyle(.secondary)
+        }
+      }
+      .padding(14)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 }

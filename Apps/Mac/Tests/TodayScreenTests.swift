@@ -576,6 +576,29 @@ private struct NotLoaded: Error {}
     #expect(TodayScreen(Overview(workspace: Workspace(timeZone: zone), now: now)).railIsEmpty)
   }
 
+  /// R1b (owner, 2026-12-13, Q7): the rail offers the review in a quarter's first 14 days and
+  /// its last 21, only for a quarter the store can speak of; the link alone keeps the rail
+  /// from its "Nothing on the rail today" line.
+  @Test func theRailOffersTheReviewAtTheQuartersEdges() throws {
+    let zone = try #require(TimeZone(identifier: "Europe/Moscow"))
+    let calendar = Calendar.iso8601(in: zone)
+    let start = calendar.date(from: DateComponents(year: 2026, month: 1, day: 10))
+    let known = Workspace(timeZone: zone, completedSince: start)
+    let q3 = ReviewPeriod.quarter(year: 2026, quarter: 3)
+    let q4 = ReviewPeriod.quarter(year: 2026, quarter: 4)
+    let cases: [(Int, Int, ReviewPeriod?)] = [
+      (10, 14, q3), (10, 15, nil), (12, 10, nil), (12, 11, q4),
+    ]
+    for (month, day, expected) in cases {
+      let now = calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+      let screen = TodayScreen(Overview(workspace: known, now: now))
+      #expect(screen.reviewInvite == expected, "\(month)-\(day)")
+      #expect(screen.railIsEmpty == (expected == nil), "\(month)-\(day)")
+    }
+    let january = calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 12))!
+    #expect(TodayScreen(Overview(workspace: known, now: january)).reviewInvite == q4)
+  }
+
   /// Invented: a paused line with a task completed today is only under Paused on purpose,
   /// while an active line completed today has its Touched today row.
   @Test func aPausedLineCompletedTodayIsNotInTouchedToday() throws {

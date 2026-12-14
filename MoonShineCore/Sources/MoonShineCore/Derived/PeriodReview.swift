@@ -112,6 +112,27 @@ public enum ReviewPeriod: Hashable, Sendable {
     else { return current.previous }
     return today.days(to: end) <= reviewWindowDays ? current : current.previous
   }
+
+  /// The days from a quarter's start in which Today offers the previous quarter's review (Q7).
+  public static let inviteAfterStartDays = 14
+
+  /// The quarter Today offers to review (owner, 2026-12-13, Q7): the previous one in the
+  /// current quarter's first 14 days, the current one in its last 21 (`defaultQuarter`); nil
+  /// in between, and when the stepper's `bounds` would not reach it.
+  public static func invite(
+    now: Date, calendar: Calendar, bounds: ClosedRange<ReviewPeriod>
+  ) -> ReviewPeriod? {
+    let current = quarter(containing: now, calendar: calendar)
+    var invited: ReviewPeriod? = nil
+    if defaultQuarter(now: now, calendar: calendar) == current {
+      invited = current
+    } else if let today = LocalDay(containing: now, timeZone: calendar.timeZone),
+      let start = current.days?.lowerBound, start.days(to: today) < inviteAfterStartDays
+    {
+      invited = current.previous
+    }
+    return invited.flatMap { bounds.contains($0) ? $0 : nil }
+  }
 }
 
 extension ReviewPeriod {
@@ -294,6 +315,56 @@ public struct ArtifactOutcome: Hashable, Sendable {
   public let line: Line?
 }
 
+/// A tier of the setup (R1b): today's lines of one kind, in vault order, as the budget note says
+/// now; the store keeps no earlier tiers.
+public struct SetupTier: Hashable, Sendable {
+  public let kind: LineTier.Kind
+  public let lines: [Line]
+}
+
+/// The Active tier above the budget note's `active_lines.max` (owner, 2026-12-13, Q4).
+public struct ActiveAbove: Hashable, Sendable {
+  public let count: Int
+  public let rule: ActiveLines
+
+  public init(count: Int, rule: ActiveLines) {
+    self.count = count
+    self.rule = rule
+  }
+}
+
+/// An artifact of the next period's note, for the setup.
+public struct NextArtifact: Hashable, Sendable {
+  public let artifact: Artifact
+  /// The year artifact named by `serves`, in the year note of the next period's year.
+  public let serves: Artifact?
+  /// The reviewed period's key when its note carried an artifact of this key here.
+  public let carriedFrom: String?
+}
+
+/// One of "Questions for this review" (owner, 2026-12-13, Q5; 2026-12-14, R1b decisions).
+public struct ReviewQuestion: Hashable, Sendable {
+  public enum Kind: Hashable, Sendable {
+    /// (a) A `to decide` artifact: carry, reshape or drop?
+    case decide(Artifact)
+    /// (b) The Active tier above `max`.
+    case tooManyActive(ActiveAbove)
+    /// (c) A priority year artifact, neither done nor dropped, that no artifact of `next` serves.
+    case yearStep(Artifact, next: ReviewPeriod)
+    /// (d) The weekly budgets for `next`.
+    case budgets(next: ReviewPeriod)
+    /// (e) A line with a weekly budget and no hours in the reviewed period.
+    case noHours(Line)
+  }
+
+  public let kind: Kind
+  /// The note the question is answered in; nil when it is not known (no budget note).
+  public let note: NoteID?
+  /// (f) On a no-hours row: the line's first available next action in source order (owner,
+  /// 2026-10-24); nil when it has none.
+  public let nextAction: TaskItem?
+}
+
 public struct PeriodReview: Sendable {
   public let period: ReviewPeriod
   /// The reviewed period's note; nil when there is none.
@@ -302,6 +373,12 @@ public struct PeriodReview: Sendable {
   public let nextNote: NoteRef?
   /// The note's artifacts in source order.
   public let outcomes: [ArtifactOutcome]
+  /// Today's lines by tier, empty tiers left out.
+  public let setup: [SetupTier]
+  public let activeAbove: ActiveAbove?
+  /// The next note's artifacts in source order.
+  public let nextArtifacts: [NextArtifact]
+  public let questions: [ReviewQuestion]
 }
 
 extension Overview {
@@ -318,8 +395,69 @@ extension Overview {
         serves: artifact.serves.flatMap { key in yearArtifacts.first { $0.key == key } },
         line: line)
     }
+    let next = period.next
+    let nextNote = note(for: next)
+    let nextYear = note(for: .year(next.year))
+    let nextYearArtifacts = nextYear.map(artifacts(in:)) ?? []
+    let carried = Set(
+      (reviewed.map(artifacts(in:)) ?? []).filter { $0.carriedTo == next.key }.map(\.key))
+    let nextArtifacts = (nextNote.map(artifacts(in:)) ?? []).map { artifact in
+      NextArtifact(
+        artifact: artifact,
+        serves: artifact.serves.flatMap { key in nextYearArtifacts.first { $0.key == key } },
+        carriedFrom: carried.contains(artifact.key) ? period.key : nil)
+    }
+    let groups = Dictionary(grouping: workspace.lines) { LineTier.Kind($0) }
+    let setup = LineTier.Kind.allCases.compactMap { kind in
+      groups[kind].map { SetupTier(kind: kind, lines: $0) }
+    }
+    let active = groups[.active]?.count ?? 0
+    let activeAbove = workspace.activeLines.flatMap { rule in
+      active > rule.max ? ActiveAbove(count: active, rule: rule) : nil
+    }
+
+    let budget = workspace.budgetNoteID
+    func ask(
+      _ kind: ReviewQuestion.Kind, _ note: NoteID?, _ next: TaskItem? = nil
+    ) -> ReviewQuestion {
+      ReviewQuestion(kind: kind, note: note, nextAction: next)
+    }
+    var questions = outcomes.filter { $0.outcome == .toDecide }.map {
+      ask(.decide($0.artifact), reviewed?.id)
+    }
+    if let activeAbove { questions.append(ask(.tooManyActive(activeAbove), budget)) }
+    let served = Set(nextArtifacts.compactMap(\.artifact.serves))
+    questions += nextYearArtifacts.filter {
+      $0.priority && $0.status != .done && $0.status != .dropped && !served.contains($0.key)
+    }.map { ask(.yearStep($0, next: next), nextYear?.id) }
+    if let budget { questions.append(ask(.budgets(next: next), budget)) }
+    let firstNext = Dictionary(
+      nextActions.map { ($0.line, $0) }, uniquingKeysWith: { first, _ in first })
+    questions += linesWithoutHours(in: period).map {
+      ask(.noHours($0), budget, firstNext[.line($0.id)])
+    }
     return PeriodReview(
-      period: period, note: reviewed, nextNote: note(for: period.next), outcomes: outcomes)
+      period: period, note: reviewed, nextNote: nextNote, outcomes: outcomes, setup: setup,
+      activeAbove: activeAbove, nextArtifacts: nextArtifacts, questions: questions)
+  }
+
+  /// (e) Lines with a weekly budget, not paused on purpose, with no hours in the ledger over the
+  /// period's data days, asked only when those days start on its first day: the workbook's first
+  /// day and the first day the app reads lie on or before it (design § 2; owner, 2026-12-14, R1b
+  /// decisions 1 (b)). The data days end at the earlier of its last day and today. Hours are the
+  /// ledger's, any source.
+  private func linesWithoutHours(in period: ReviewPeriod) -> [Line] {
+    let workbook = logged.entries.filter { $0.source.side == .workbook }
+    guard let days = period.days, let first = workbook.map(\.day).min(),
+      let read = LoggedTime.readDays(workspace: workspace, now: now),
+      first <= days.lowerBound, read.lowerBound <= days.lowerBound
+    else { return [] }
+    let end = Swift.min(days.upperBound, read.upperBound)
+    guard days.lowerBound <= end else { return [] }
+    return workspace.lines.filter { line in
+      (line.budgetHoursPerWeek ?? 0) > 0 && line.state != .paused
+        && logged.total(line.id, in: days.lowerBound...end).minutes == 0
+    }
   }
 
   /// One rule for every lookup of the review (the reviewed, next, carry and year notes), among

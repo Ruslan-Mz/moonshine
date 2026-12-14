@@ -12,6 +12,12 @@ enum SidebarItem: Hashable {
   case quarterReview
 }
 
+extension EnvironmentValues {
+  /// Opens the quarterly review on its default quarter (R1b: Today's two links); set by
+  /// `RootView`, nil elsewhere, where the links are not shown.
+  @Entry var openQuarterReview: (@MainActor () -> Void)? = nil
+}
+
 struct RootView: View {
   @Bindable var model: AppModel
 
@@ -64,6 +70,7 @@ struct RootView: View {
         case .today, nil: TodayDetail(model: model, overview: overview)
         }
       }
+      .environment(\.openQuarterReview) { model.selection = .quarterReview }
       .environment(\.timeZone, zone)
       .environment(\.calendar, TodayFormat.calendar(zone))
       .environment(\.dayRailInput, model.dayRailInput(calendar: overview.calendar))

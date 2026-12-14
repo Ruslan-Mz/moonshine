@@ -161,6 +161,22 @@
         }
       }
     },
+    "%@ setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ setup"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройка %@"
+          }
+        }
+      }
+    },
     "%@ so far, to %@": {
       "localizations": {
         "en": {
@@ -285,6 +301,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · год"
+          }
+        }
+      }
+    },
+    "%@ — budget %@, no hours in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — budget %2$@, no hours in %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — бюджет %2$@, в %3$@ часов нет"
+          }
+        }
+      }
+    },
+    "%@ — carry, reshape or drop?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — carry, reshape or drop?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — перенести, переформулировать или снять?"
+          }
+        }
+      }
+    },
+    "%@ — the plan says %lld–%lld. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — the plan says %2$lld–%3$lld. %4$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — по плану %2$lld–%3$lld. %4$@"
+          }
+        }
+      }
+    },
+    "%@ — what must happen in %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — what must happen in %2$@?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — что должно произойти в %2$@?"
           }
         }
       }
@@ -482,6 +562,58 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld активные"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld active lines": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld active line"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld active lines"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld активная линия"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld активные линии"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld активных линий"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld активной линии"
                 }
               }
             }
@@ -3089,6 +3221,58 @@
         }
       }
     },
+    "Move %lld to maintenance or not in focus?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld to maintenance or not in focus?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld to maintenance or not in focus?"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Перевести %lld линию на поддержание или из фокуса?"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Перевести %lld линии на поддержание или из фокуса?"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Перевести %lld линий на поддержание или из фокуса?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Перевести %lld линии на поддержание или из фокуса?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Next": {
       "localizations": {
         "en": {
@@ -3233,6 +3417,22 @@
         }
       }
     },
+    "No %@ note yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No %@ note yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметки %@ пока нет"
+          }
+        }
+      }
+    },
     "No events today": {
       "localizations": {
         "en": {
@@ -3341,6 +3541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет заметки квартала для %@"
+          }
+        }
+      }
+    },
+    "No questions for this review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No questions for this review"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вопросов к этому обзору нет"
           }
         }
       }
@@ -3777,6 +3993,22 @@
         }
       }
     },
+    "Open %@ review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@ review"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть обзор %@"
+          }
+        }
+      }
+    },
     "Open System Settings": {
       "localizations": {
         "en": {
@@ -3853,6 +4085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть заметку квартала"
+          }
+        }
+      }
+    },
+    "Open quarter review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open quarter review"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть обзор квартала"
           }
         }
       }
@@ -4173,6 +4421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обзор квартала"
+          }
+        }
+      }
+    },
+    "Questions for this review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questions for this review"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вопросы для этого обзора"
           }
         }
       }
@@ -5469,6 +5733,22 @@
         }
       }
     },
+    "Weekly budgets for %@ — still right?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly budgets for %@ — still right?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недельные бюджеты на %@ — всё ещё верны?"
+          }
+        }
+      }
+    },
     "Weeks %lld–%lld": {
       "localizations": {
         "en": {
@@ -5805,6 +6085,22 @@
         }
       }
     },
+    "as the budget note says now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as the budget note says now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "как сейчас в заметке бюджета"
+          }
+        }
+      }
+    },
     "avg %@": {
       "localizations": {
         "en": {
@@ -5865,6 +6161,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "перенесён"
+          }
+        }
+      }
+    },
+    "carried from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carried from %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "перенесён из %@"
           }
         }
       }
@@ -7137,6 +7449,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "read-only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "read-only"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "только чтение"
           }
         }
       }
