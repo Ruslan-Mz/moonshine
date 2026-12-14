@@ -191,9 +191,11 @@ struct QuarterReviewScreen {
 
   static func active(_ above: ActiveAbove, _ locale: Locale) -> String {
     let count = TodayFormat.localized("\(above.count) active lines", locale)
+    // As many as are above the plan's max (owner, 2026-12-14, PR #103 round 1, fix (b)).
+    let move = TodayFormat.localized(
+      "Move \(above.count - above.rule.max) to maintenance or not in focus?", locale)
     return TodayFormat.localized(
-      "\(count) — the plan says \(above.rule.min)–\(above.rule.max). Move one or two to maintenance or not in focus?",
-      locale)
+      "\(count) — the plan says \(above.rule.min)–\(above.rule.max). \(move)", locale)
   }
 
   /// Each question in the words of `design/screens/quarterly-review.md` § Layout 3.

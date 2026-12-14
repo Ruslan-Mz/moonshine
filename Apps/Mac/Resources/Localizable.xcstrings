@@ -305,18 +305,18 @@
         }
       }
     },
-    "%@ — the plan says %lld–%lld. Move one or two to maintenance or not in focus?": {
+    "%@ — the plan says %lld–%lld. %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ — the plan says %2$lld–%3$lld. Move one or two to maintenance or not in focus?"
+            "value": "%1$@ — the plan says %2$lld–%3$lld. %4$@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ — по плану %2$lld–%3$lld. Перевести одну-две на поддержание или из фокуса?"
+            "value": "%1$@ — по плану %2$lld–%3$lld. %4$@"
           }
         }
       }
@@ -3082,6 +3082,58 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Больше %lld заметки — не прочитано"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Move %lld to maintenance or not in focus?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld to maintenance or not in focus?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld to maintenance or not in focus?"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Перевести %lld линию на поддержание или из фокуса?"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Перевести %lld линии на поддержание или из фокуса?"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Перевести %lld линий на поддержание или из фокуса?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Перевести %lld линии на поддержание или из фокуса?"
                 }
               }
             }

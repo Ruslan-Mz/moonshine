@@ -35,6 +35,7 @@ The slice is plain: Core only in `Derived/`, app views and view models, the cata
 | ------- | --- | ----- | ------- |
 | first   | 461 | 468   | 7       |
 | round-1 | 465 | 472   | 7       |
+| owner-1 | 467 | 476   | 9       |
 
 First head, against `main`: 461 net production lines, 1.01 × the raw estimate and 0.88 × the 523 planned, under the ~800 limit.
 
@@ -75,7 +76,7 @@ Round 1, headless, on the first head (`ec2a3b8`): 11 found, 8 kept after merging
 - 15 strings without `copy.md` rows, two RU strings unlike `copy.md`'s: a new R1b table, and three RU values aligned (`Вопросы для этого обзора`, `переформулировать или снять`, `в Q3 часов нет`).
 - The catalog's final newline: restored; the note above corrected.
 
-The owner's finding (Low): the active-lines row's fixed suggestion `Move one or two …` for any count above `max`.
+The owner's finding (Low): the active-lines row's fixed suggestion `Move one or two …` for any count above `max`. Decided in `Claude outputs/next/pr103-round1.md`: fix (b), `Move N to maintenance or not in focus?` with N the active lines above the plan's max, RU plurals (`1 линию`, `4 линии`, `5 линий`), a test for 1, 4 and 5 above in EN and RU; `quarterly-review.md` and `copy.md` follow. The decision's commit changes `QuarterReviewScreen.swift` +4 −2, 467 net against `main` (one catalog key replaced by two, +55 −3 catalog lines; tests +27 −6). App: 388 tests in 30 suites, green.
 
 ## Method log
 

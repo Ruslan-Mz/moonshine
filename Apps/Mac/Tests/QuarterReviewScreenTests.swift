@@ -94,7 +94,7 @@ import Testing
     #expect(screen.tiers.last?.name == "Not in focus — on purpose")
     #expect(
       screen.activeText
-        == "7 active lines — the plan says 3–5. Move one or two to maintenance or not in focus?")
+        == "7 active lines — the plan says 3–5. Move 2 to maintenance or not in focus?")
     #expect(screen.budgetNoteNowText == nil)
     #expect(screen.noNextNoteText == nil)
     let programme = try #require(
@@ -120,7 +120,7 @@ import Testing
     #expect(screen.setupTitle == "Настройка Q4")
     #expect(
       screen.activeText
-        == "7 активных линий — по плану 3–5. Перевести одну-две на поддержание или из фокуса?")
+        == "7 активных линий — по плану 3–5. Перевести 2 линии на поддержание или из фокуса?")
     let texts = screen.questions.map(\.text)
     #expect(texts.contains("Italian A2 exam — перенести, переформулировать или снять?"))
     #expect(texts.contains("Недельные бюджеты на Q4 — всё ещё верны?"))
@@ -146,10 +146,31 @@ import Testing
     #expect(
       QuarterReviewScreen.question(.budgets(next: q1), reviewed: q4, Self.en)
         == "Weekly budgets for Q1 2027 — still right?")
-    let one = try #require(ActiveLines(min: 1, max: 1))
-    #expect(
-      QuarterReviewScreen.active(ActiveAbove(count: 2, rule: one), Self.ru)
-        == "2 активные линии — по плану 1–1. Перевести одну-две на поддержание или из фокуса?")
+  }
+
+  /// As many to move as are above the plan's max (owner, 2026-12-14, PR #103 round 1, fix
+  /// (b)), with the RU plural forms: 1 линию, 4 линии, 5 линий.
+  @Test func theActiveRowNamesHowManyAreAboveMax() throws {
+    let plan = try #require(ActiveLines(min: 3, max: 5))
+    let cases: [(Int, String, String)] = [
+      (
+        6, "6 active lines — the plan says 3–5. Move 1 to maintenance or not in focus?",
+        "6 активных линий — по плану 3–5. Перевести 1 линию на поддержание или из фокуса?"
+      ),
+      (
+        9, "9 active lines — the plan says 3–5. Move 4 to maintenance or not in focus?",
+        "9 активных линий — по плану 3–5. Перевести 4 линии на поддержание или из фокуса?"
+      ),
+      (
+        10, "10 active lines — the plan says 3–5. Move 5 to maintenance or not in focus?",
+        "10 активных линий — по плану 3–5. Перевести 5 линий на поддержание или из фокуса?"
+      ),
+    ]
+    for (count, en, ru) in cases {
+      let above = ActiveAbove(count: count, rule: plan)
+      #expect(QuarterReviewScreen.active(above, Self.en) == en)
+      #expect(QuarterReviewScreen.active(above, Self.ru) == ru)
+    }
   }
 
   /// Not "no note": with the vault not read nothing can be said about the note.
