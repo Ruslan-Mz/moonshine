@@ -1,4 +1,4 @@
-import CoreGraphics
+import Foundation
 
 /// Where a chart's rule label (`avg`, `budget`) sits, the same in all three of `MetricCard`'s
 /// charts (U-6; `design/components.md` § MetricCard): over the last column, as before, only
