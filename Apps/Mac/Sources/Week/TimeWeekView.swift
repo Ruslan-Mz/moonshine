@@ -45,7 +45,8 @@ struct TimeWeekView: View {
       }
       .inspector(isPresented: $inspectorShown) {
         TimeInspector(screen: screen, rows: rows, chosen: chosen)
-          .inspectorColumnWidth(min: 260, ideal: 300)
+          .inspectorColumnWidth(
+            min: TimeColumns.inspectorMinimum, ideal: TimeColumns.inspectorIdeal)
       }
       .focusedSceneValue(\.weekStepper, stepper)
       .onAppear { stepper.hold() }
@@ -131,11 +132,17 @@ struct TimeColumns {
   static let full = TimeColumns(line: 184, day: 64, week: 92, budget: 140)
   static let narrow = TimeColumns(line: 140, day: 52, week: 80, budget: 90)
   static let rowHeight: CGFloat = 22
+  /// The table's padding on each side.
+  static let padding: CGFloat = 16
+  static let inspectorMinimum: CGFloat = 260
+  static let inspectorIdeal: CGFloat = 300
 
   var table: CGFloat { line + 7 * day + week + budget }
-  var isNarrow: Bool { day < Self.full.day }
 
-  static func fitting(_ width: CGFloat) -> TimeColumns { width >= full.table ? full : narrow }
+  /// `width` is the view's, padding included.
+  static func fitting(_ width: CGFloat) -> TimeColumns {
+    width - 2 * padding >= full.table ? full : narrow
+  }
 }
 
 private struct TimeWeekTable: View {
@@ -147,7 +154,7 @@ private struct TimeWeekTable: View {
 
   var body: some View {
     GeometryReader { proxy in
-      let columns = TimeColumns.fitting(proxy.size.width - 32)
+      let columns = TimeColumns.fitting(proxy.size.width)
       ScrollViewReader { vertical in
         ScrollView(.vertical) {
           VStack(alignment: .leading, spacing: 12) {
@@ -164,7 +171,7 @@ private struct TimeWeekTable: View {
             }
             notes
           }
-          .padding(16)
+          .padding(TimeColumns.padding)
         }
         .onChange(of: chosen) { _, cell in
           if let cell { vertical.scrollTo(cell.row) }
@@ -212,14 +219,11 @@ private struct TimeWeekTable: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 0) {
         ForEach(Array(screen.columns.enumerated()), id: \.offset) { index, column in
-          header(
-            Text(verbatim: screen.header(column, locale, narrow: columns.isNarrow)),
-            width: columns.day
-          )
-          .background(column.isToday ? Tokens.track : .clear)
-          .help(Text(verbatim: screen.help(column, locale)))
-          .accessibilityLabel(Text(verbatim: screen.help(column, locale)))
-          .id(index)
+          header(Text(verbatim: screen.header(column, locale)), width: columns.day)
+            .background(column.isToday ? Tokens.track : .clear)
+            .help(Text(verbatim: screen.help(column, locale)))
+            .accessibilityLabel(Text(verbatim: screen.help(column, locale)))
+            .id(index)
         }
         header(Text("Week"), width: columns.week).id(TimeCell.weekColumn)
         header(Text("Budget"), width: columns.budget, alignment: .leading).padding(.leading, 12)
