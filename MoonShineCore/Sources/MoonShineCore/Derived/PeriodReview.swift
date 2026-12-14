@@ -322,11 +322,13 @@ extension Overview {
   }
 
   /// (e) Lines with a weekly budget, not paused on purpose, with no hours in the ledger over the
-  /// period's data days, asked only when those days start on its first day: the first day with
-  /// any entry and the first day the app reads lie on or before it (owner, 2026-12-14, R1b
-  /// decisions 1 (b)). The data days end at the earlier of its last day and today.
+  /// period's data days, asked only when those days start on its first day: the workbook's first
+  /// day and the first day the app reads lie on or before it (design § 2; owner, 2026-12-14, R1b
+  /// decisions 1 (b)). The data days end at the earlier of its last day and today. Hours are the
+  /// ledger's, any source.
   private func linesWithoutHours(in period: ReviewPeriod) -> [Line] {
-    guard let days = period.days, let first = logged.entries.map(\.day).min(),
+    let workbook = logged.entries.filter { $0.source.side == .workbook }
+    guard let days = period.days, let first = workbook.map(\.day).min(),
       let read = LoggedTime.readDays(workspace: workspace, now: now),
       first <= days.lowerBound, read.lowerBound <= days.lowerBound
     else { return [] }

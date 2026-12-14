@@ -59,6 +59,12 @@ struct TodayRail: View {
   private var content: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
+        // At the top of the rail, above the day's timeline (`quarterly-review.md`; PR #103
+        // round 1).
+        if let invite = screen.reviewInvite, let openQuarterReview {
+          let label = QuarterReviewScreen.label(invite.key, year: nil)
+          Button("Open \(label) review") { openQuarterReview() }.buttonStyle(.link)
+        }
         if screen.railIsEmpty && !rail.isShown {
           Text("Nothing on the rail today").foregroundStyle(.secondary)
         }
@@ -67,10 +73,6 @@ struct TodayRail: View {
             rail: rail, now: now, screen: screen, calendars: calendars, selected: selected,
             reveal: reveal)
           CalendarAccessRow()
-        }
-        if let invite = screen.reviewInvite, let openQuarterReview {
-          let label = QuarterReviewScreen.label(invite.key, year: nil)
-          Button("Open \(label) review") { openQuarterReview() }.buttonStyle(.link)
         }
         if let focus = screen.quarterFocus { QuarterFocusCard(focus: focus) }
         if !screen.touched.isEmpty { touched }

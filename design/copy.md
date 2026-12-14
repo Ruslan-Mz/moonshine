@@ -421,3 +421,22 @@ RU plurals: артефакт / артефакта / артефактов; лин
 | Empty                        | `No quarter note for Q3 2026` · `The vault was not read — the status bar says why` · `The quarter note lists no artifacts`             | `Нет заметки квартала для Q3 2026` · `Хранилище не прочитано — причина в строке состояния` · `В заметке квартала нет артефактов`                 |
 
 RU plural: `1 ISO-неделя`, `2 ISO-недели`, `14 ISO-недель`. Days as Lines writes them, abbreviated, with the year only when it is not the reviewed quarter's.
+
+## Quarterly review (R1b)
+
+`design/screens/quarterly-review.md` draft-3: section 3, the questions, the inspector and Today's links. Facts and questions, never a verdict; the active-lines row is a question, not a warning.
+
+| Situation                | EN                                                                                         | RU                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Section 3                | `Q4 setup` · `Q1 2027 setup`                                                               | `Настройка Q4` · `Настройка Q1 2027`                                                |
+| Active lines             | `7 active lines — the plan says 3–5. Move one or two to maintenance or not in focus?`      | `7 активных линий — по плану 3–5. Перевести одну-две на поддержание или из фокуса?` |
+| An older quarter's tiers | `as the budget note says now`                                                              | `как сейчас в заметке бюджета`                                                      |
+| Next note's artifacts    | `carried from Q3` · `↳ Spring recital 2027`                                                | `перенесён из Q3` · the same                                                        |
+| No next note             | `No Q4 note yet`                                                                           | `Заметки Q4 пока нет`                                                               |
+| Questions                | `Questions for this review` · `No questions for this review`                               | `Вопросы для этого обзора` · `Вопросов к этому обзору нет`                          |
+| Question — to decide     | `Italian A2 exam — carry, reshape or drop?`                                                | `Italian A2 exam — перенести, переформулировать или снять?`                         |
+| Question — year step     | `Spring recital 2027 — what must happen in Q1?`                                            | `Spring recital 2027 — что должно произойти в Q1?`                                  |
+| Question — budgets       | `Weekly budgets for Q4 — still right?`                                                     | `Недельные бюджеты на Q4 — всё ещё верны?`                                          |
+| Question — no hours      | `🇯🇵 Japanese — budget 1 h / week, no hours in Q3`, then the line's next action as a link   | `🇯🇵 Japanese — бюджет 1 ч / нед, в Q3 часов нет`                                    |
+| Inspector                | `read-only` · `period: 2026-Q3` · `status: done` · `done: 2026-09-18` · `Open in Obsidian` | `только чтение` · the keys as written · `Открыть в Obsidian`                        |
+| Today                    | `Open quarter review` (the card) · `Open Q3 2026 review` (the rail)                        | `Открыть обзор квартала` · `Открыть обзор Q3 2026`                                  |

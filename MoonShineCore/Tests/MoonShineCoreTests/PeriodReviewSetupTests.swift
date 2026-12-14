@@ -206,6 +206,27 @@ import Testing
     // A native entry counts as hours, as the ledger shows it.
     let native = try entry(italian, day(8, 12), source: .dictation)
     #expect(review(whole + [native]) == [.noHours(japanese)])
+    // The data days start at the workbook's first day (§ 2): a native entry before the
+    // quarter does not make a workbook from 28 Sep cover it (PR #103 round 1).
+    let early = try entry(italian, day(6, 30), source: .dictation)
+    #expect(review([early, try entry(math, day(9, 28))]) == [])
+  }
+
+  /// The rule's two edges (PR #103 round 1): a workbook from exactly the quarter's first day
+  /// covers it; a quarter that starts before the days the app reads asks nothing, whatever the
+  /// ledger holds.
+  @Test func noHoursAtTheEdgesOfTheDataDays() throws {
+    var world = TestWorld()
+    world.line("italian", budget: 2)
+    let math = world.line("math", budget: 4)
+    let logged = LoggedTime(entries: [try entry(math, day(7, 1)), try entry(math, day(8, 3))])
+    let onTime = Overview(
+      workspace: world.workspace, now: TestWorld.date(2026, 10, 2), logged: logged)
+    #expect(onTime.review(of: q3).questions.count == 1)
+    // A year and a month later the app reads from 2 Nov 2026, after 1 Jul.
+    let late = Overview(
+      workspace: world.workspace, now: TestWorld.date(2027, 11, 2), logged: logged)
+    #expect(late.review(of: q3).questions.isEmpty)
   }
 
   /// A row whose note is not known keeps its place with no link; (d) needs the budget note.

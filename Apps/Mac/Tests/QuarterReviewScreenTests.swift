@@ -122,7 +122,7 @@ import Testing
       screen.activeText
         == "7 активных линий — по плану 3–5. Перевести одну-две на поддержание или из фокуса?")
     let texts = screen.questions.map(\.text)
-    #expect(texts.contains("Italian A2 exam — перенести, изменить или отказаться?"))
+    #expect(texts.contains("Italian A2 exam — перенести, переформулировать или снять?"))
     #expect(texts.contains("Недельные бюджеты на Q4 — всё ещё верны?"))
     #expect(screen.noQuestionsText == "Вопросов к этому обзору нет")
   }
