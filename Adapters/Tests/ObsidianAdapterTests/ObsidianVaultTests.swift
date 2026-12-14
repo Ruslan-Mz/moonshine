@@ -8,8 +8,8 @@ import Testing
   @Test func findsTheFixtureBudgetNoteByItsMarker() throws {
     let read = try ObsidianVault(root: fixtureVault, timeZone: moscow).read()
     #expect(read.budget == .found)
-    #expect(read.notesFound == 6)
-    #expect(read.frontmatterRead == 6)
+    #expect(read.notesFound == 7)
+    #expect(read.frontmatterRead == 7)
     #expect(read.issues.isEmpty)
   }
 
@@ -142,6 +142,8 @@ import Testing
         "artifacts skipped: 0 · lists not read in full: 0",
         "artifact problems: missingKey 0 · invalidValue 0 · duplicateArtifactId 0"
           + " · duplicatePeriodNote 0",
+        "artifacts with done: 0 · with carried_to: 0 · with serves: 0 · links that name nothing: 0",
+        "active_lines: not read",
         "budget note: missing",
         "lines: unavailable",
         "line problems: missingKey 0 · invalidValue 0 · duplicateLineId 0 · ambiguousLink 0",

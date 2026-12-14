@@ -102,7 +102,8 @@ public struct Importer: Sendable {
         id: identities.id(for: appearance, now: now), refs: [appearance], key: artifact.key,
         title: artifact.title, lineIDs: artifact.lineKeys.compactMap { lineByKey[$0] },
         status: artifact.status, priority: artifact.priority,
-        noteID: noteByPath[artifact.notePath])
+        noteID: noteByPath[artifact.notePath], done: artifact.done,
+        carriedTo: artifact.carriedTo, serves: artifact.serves)
     }
     let artifacts = Self.artifacts(
       read: readArtifacts, stored: stored, notes: notes, carriedNotes: carriedNotes, vault: vault)
@@ -176,7 +177,18 @@ public struct Importer: Sendable {
       issues: issues, completedSince: source.completedSince ?? stored.completedSince,
       // Only a read that found exactly one marked note says which it is (U-4); a moved marker
       // re-points it, and any other read keeps what was stored.
-      budgetNoteID: vault.budgetNote.map { noteByPath[$0] } ?? stored.budgetNoteID)
+      budgetNoteID: vault.budgetNote.map { noteByPath[$0] } ?? stored.budgetNoteID,
+      activeLines: Self.activeLines(vault.activeLines, stored: stored.activeLines))
+  }
+
+  /// The budget note read without `active_lines` clears the rule; one not read, or an invalid
+  /// value, keeps the stored rule (R1).
+  static func activeLines(_ read: ActiveLinesRead, stored: ActiveLines?) -> ActiveLines? {
+    switch read {
+    case .kept: stored
+    case .none: nil
+    case .rule(let rule): rule
+    }
   }
 
   /// The artifacts read, plus the stored ones the read could not see: those of a carried note

@@ -252,7 +252,14 @@ public struct SQLiteStore: Store {
       tasks: try rows(TaskRecord.self), tags: try rows(TagRecord.self),
       issues: record?.issues ?? [],
       completedSince: record?.attrs.completedSince.map(Date.init(millis:)),
-      budgetNoteID: record?.attrs.budgetNote.map(NoteID.init(uuid:)))
+      budgetNoteID: record?.attrs.budgetNote.map(NoteID.init(uuid:)),
+      activeLines: try record?.attrs.activeLines.map { stored in
+        // A rule this store never writes: a range the reader refuses.
+        guard let rule = ActiveLines(min: stored.min, max: stored.max) else {
+          throw SQLiteStoreError.unknownValue(column: "workspace.attrs.activeLines")
+        }
+        return rule
+      })
   }
 
   /// The refs entities carry (those with `last_seen`), grouped by MoonShine id.

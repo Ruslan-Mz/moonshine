@@ -64,7 +64,35 @@ enum BudgetNote {
     }
   }
 
-  private static func issue(_ kind: VaultProblem.Kind, path: String, line: Int?) -> ImportIssue {
-    .vault(path: path, line: line, problem: VaultProblem(kind, key: markerKey))
+  static let activeLinesKey = "active_lines"
+
+  /// The budget note's `active_lines: {min, max}` (R1, contract v0.8): exactly those two keys,
+  /// each plain digits, 1 ≤ min ≤ max ≤ 100. Absent or null is no rule; anything else is
+  /// `invalidValue` and the stored rule stays.
+  static func activeLines(_ note: ScannedNote) -> (read: ActiveLinesRead, issues: [ImportIssue]) {
+    guard let node = note.frontmatter[activeLinesKey], node.value != .null else {
+      return (.none, [])
+    }
+    if case .mapping(let entries) = node.value, entries.count == 2,
+      let min = digits(node["min"]), let max = digits(node["max"]),
+      let rule = ActiveLines(min: min, max: max)
+    {
+      return (.rule(rule), [])
+    }
+    return (.kept, [issue(.invalidValue, path: note.path, line: node.line, key: activeLinesKey)])
+  }
+
+  /// At most three ASCII digits; no sign, point or exponent.
+  private static func digits(_ node: FrontNode?) -> Int? {
+    guard let text = node?.scalar, (1...3).contains(text.utf8.count),
+      text.utf8.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) })
+    else { return nil }
+    return Int(text)
+  }
+
+  private static func issue(
+    _ kind: VaultProblem.Kind, path: String, line: Int?, key: String = markerKey
+  ) -> ImportIssue {
+    .vault(path: path, line: line, problem: VaultProblem(kind, key: key))
   }
 }

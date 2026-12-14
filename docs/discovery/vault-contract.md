@@ -1,4 +1,4 @@
-# Vault contract (Obsidian → MoonShine), v0.7
+# Vault contract (Obsidian → MoonShine), v0.8
 
 Status: **draft from phase-0 discovery** (see `data-report.md`). Implements ADR-0004: YAML frontmatter is the machine-readable truth; markdown bodies stay human text and are read for links and tags only, never for values (from the Hub slice; ADR-0014). Two exceptions (v0.4): a memo's two sections are read (§6.1), and an entry note's body is never read (§6.3).
 
@@ -25,6 +25,8 @@ v0.5 (2026-10-26, ADR-0020, ADR-0021, owner): the optional line key `quota_empha
 v0.6 (2026-10-28, ADR-0016, owner, design draft-5): the optional line keys `break_after_min` and `check_after_h` (§1, "Nudge values", read from the Timer slice): a line's own break-nudge minutes and check limit, over the defaults in Settings → Time.
 
 v0.7 (2026-11-01, ADR-0023, ADR-0024, owner): `moonshine: routine` and `moonshine: principle` reserved (§5). The routine note is read from P2-R1, which writes §6.4 (its frontmatter under §3's 64 KiB cap, not §6's 8 KiB); principles from phase 4.
+
+v0.8 (2026-12-13, R1a, owner): the R1 keys read: `done`, `carried_to` and the new `serves` on artifact items, a quarter note's `focus[].artifact` checked, and the budget note's `active_lines` (§2.1 "Review keys", §1). A bad value skips its item, as every other bad value does (owner, 2026-12-13, Q3 (b)); a link that names nothing is the new problem `unresolvedArtifactLink`, which skips nothing.
 
 Scope: what the phase-1 `ObsidianAdapter` reads. It never writes (no vault writes before the Write phase; ADR-0015).
 
@@ -83,6 +85,7 @@ Validation of `lines:` (owner, 2026-10-07 and 2026-10-08):
 - `id` `[a-z0-9-]+`, at most 64 characters, unique; `name` 1–120 characters and at most 1 KiB, `block` 1–60 characters and at most 512 bytes, `emoji` 1–8 characters and at most 256 bytes; characters are grapheme clusters (what a limit means to a reader), bytes are UTF-8, and a value over either limit is invalid (owner, 2026-10-08: a cluster can hold any number of combining marks); `state` one of the three values; `foundation` only `true` / `false`; `language` shaped `^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`, at most 35 characters; each `omnifocus` list at most 100 names of at most 200 characters and 1 KiB; no string value (`name`, `block`, `emoji`, `language`, `parent`, `omnifocus` names) may hold a C0 control character (U+0000–U+001F) or DEL (U+007F): the store's text columns end at a NUL; `parent` is stored as written.
 - `null` is the same as an absent key.
 - Any missing, invalid or duplicate value skips its item: the stored line stays exactly as it was and the read is incomplete (no stored line is removed). Problems: `missingKey`, `invalidValue`, `duplicateLineId` (every item with that `id`; none wins), each with its key path (`lines.state`, `lines.omnifocus.tags`) and line; every problem of an item is reported.
+- `active_lines` (v0.8, R1a): a mapping with exactly the keys `min` and `max`, each one to three ASCII digits, 1 ≤ min ≤ max ≤ 100 (a quoted `"3"` reads as `3`, as every number does). Absent or null in the one budget note read → no rule. Anything else (a missing or extra key, `3.0`, a sign, min > max, a list, a scalar) → `invalidValue` on `active_lines`, and the stored rule stays. With no budget note read (missing, rejected, ambiguous) the stored rule stays too. The live check says only whether it is present, absent or invalid, never its numbers.
 - `lines:` absent or `null` → `missingKey`; not a list, or an empty list (`lines: []`) → `invalidValue`. Each leaves the lines unavailable: an empty list is more often a broken edit than "no lines", and as a clean read it would remove every stored line.
 
 ### Practice lines (v0.4, reserved now; read from the Practice lines slice, ADR-0019)
@@ -263,6 +266,16 @@ Made precise in S3b-3c (owner, 2026-10-14):
 - Problem keys: `artifacts.id`, `artifacts.title`, `artifacts.line`, `artifacts.lines`, `artifacts.status`, `artifacts.priority` for an item; `notes.artifacts` for the list and for an item that is not a mapping; `notes.period` for `duplicatePeriodNote`. `line` and `lines` together is `invalidValue` on `artifacts.lines`, and so is a `lines` list with an id twice; an empty `lines` list means no lines.
 - "One period" means the same year or quarter, among the year and quarter notes that are read. The duplicate check counts every item with a valid `id` in a list that is read, an item invalid for another reason included, so every problem is reported in one pass.
 
+**Review keys (v0.8, R1a; owner, 2026-12-13).** Read from R1 on, on items of a `year_artifacts` or `quarter_focus` list:
+
+- `done`: the day the artifact was finished, `YYYY-MM-DD`, a day that exists (`2026-09-31` and `2026-9-1` are invalid). The outcome comes from `status`; `done` is only its date.
+- `carried_to`: the period it was carried to, of the note's own scale, starting at or after the note's period ends: `YYYY-Qn` on a quarter item (`2026-Q4` from Q3; not `2026-Q3`, `2026-q4`, `2026-Q5` or a year), `YYYY` on a year item.
+- `serves`: on a quarter item only, the `id` of the year artifact it serves (`[a-z0-9-]`, 1–64 bytes). On a year item it is invalid.
+- A missing key is no value. A value of the wrong shape is `invalidValue` on `artifacts.done`, `artifacts.carried_to` or `artifacts.serves`, and **the item is skipped**, as for every other bad value (Q3 (b)): the stored artifact stays whole, and a new item with a typo shows only as the problem until it is fixed.
+- `serves` resolves against the `artifacts:` of the year note of the same year, the first by path (§2.1, several notes for one period): every item there with a valid `id` counts, a skipped one included, as the duplicate check counts. An id that none carries is `unresolvedArtifactLink` on `artifacts.serves`; the item is still read, and its `serves` stored as written. With no year note read for that year (none, rejected, unreadable, its `artifacts:` not a list or over the cap) nothing is checked: a note that could not be read names nothing either way.
+- A quarter note's `focus[].artifact` (the example below) is checked the same way, against the same year note: an id that names nothing is `unresolvedArtifactLink` on `focus.artifact`, a value that is not an id `invalidValue` there. Neither skips anything nor leaves the note's list unread, so an item removed from the same note still leaves the store. Items that are not mappings or have no `artifact`, and a `focus:` that is not a list, are not read.
+- The same `id` in a year note and in one of its quarters stays `duplicateArtifactId` (above); `serves` is how a quarter artifact names its year artifact.
+
 **Identity and carries (owner, 2026-10-10).** An artifact is identified by its `id` plus the period of the note it is in (a year or a quarter). An artifact that is not finished in its period is carried: the owner copies the item into the next note with the same `id` and marks the old one with `carried_to`. Each appearance is stored separately, so the history survives: the first appearance, the number of carries, the outcome in each period. Trace and the Quarter focus card use the appearance whose period contains "now".
 
 - The same `id` in two notes whose periods do not overlap is a carry.
@@ -357,7 +370,7 @@ artifacts:
     carried_to: 2027-Q1 # optional (R1): set during the quarterly review, on an artifact not finished in its period
 ```
 
-`done` and `carried_to` (and the budget note's `active_lines`) are read from R1 on (quarterly review); before that the reader ignores them like any unknown key. Several quarter notes for the same period → the first by path wins and the others get `duplicatePeriodNote` (§2.1, from S3b-3c); the card shows the first.
+`done`, `carried_to` and `serves` are read from R1 on (§2.1 "Review keys"), and so is the budget note's `active_lines` (§1). Several quarter notes for the same period → the first by path wins and the others get `duplicatePeriodNote` (§2.1, from S3b-3c); the card shows the first.
 
 ### 2.3 Trace (phase 1)
 

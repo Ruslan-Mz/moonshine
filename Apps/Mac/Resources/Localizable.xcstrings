@@ -33,6 +33,22 @@
         }
       }
     },
+    "%@ focus — what happened": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ focus — what happened"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фокус %@ — что получилось"
+          }
+        }
+      }
+    },
     "%@ h / week": {
       "localizations": {
         "en": {
@@ -109,6 +125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ по плану"
+          }
+        }
+      }
+    },
+    "%@ review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ review"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обзор %@"
           }
         }
       }
@@ -317,6 +349,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@. Внутри: %2$@."
+          }
+        }
+      }
+    },
+    "%lld ISO weeks": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ISO week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ISO weeks"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ISO-неделя"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ISO-недели"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ISO-недель"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ISO-недели"
+                }
+              }
+            }
           }
         }
       }
@@ -2889,6 +2973,22 @@
         }
       }
     },
+    "Next Quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следующий квартал"
+          }
+        }
+      }
+    },
     "Next Week": {
       "localizations": {
         "en": {
@@ -2933,6 +3033,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Следующие шаги (%lld)"
+          }
+        }
+      }
+    },
+    "Next quarter (⌘→)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next quarter (⌘→)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следующий квартал (⌘→)"
           }
         }
       }
@@ -3045,6 +3161,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет проектов"
+          }
+        }
+      }
+    },
+    "No quarter note for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No quarter note for %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет заметки квартала для %@"
           }
         }
       }
@@ -3449,6 +3581,22 @@
         }
       }
     },
+    "Open %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть %@"
+          }
+        }
+      }
+    },
     "Open System Settings": {
       "localizations": {
         "en": {
@@ -3609,6 +3757,22 @@
         }
       }
     },
+    "Previous Quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущий квартал"
+          }
+        }
+      }
+    },
     "Previous Week": {
       "localizations": {
         "en": {
@@ -3621,6 +3785,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Предыдущая неделя"
+          }
+        }
+      }
+    },
+    "Previous quarter (⌘←)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous quarter (⌘←)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущий квартал (⌘←)"
           }
         }
       }
@@ -3749,6 +3929,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Фокус Q%lld"
+          }
+        }
+      }
+    },
+    "Quarterly Review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarterly Review"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обзор квартала"
           }
         }
       }
@@ -4449,6 +4645,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Файл соответствий не читается — исправьте его, затем завершите MoonShine (⌘Q) и откройте снова"
+          }
+        }
+      }
+    },
+    "The quarter note lists no artifacts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The quarter note lists no artifacts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В заметке квартала нет артефактов"
+          }
+        }
+      }
+    },
+    "The vault was not read — the status bar says why": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault was not read — the status bar says why"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище не прочитано — причина в строке состояния"
           }
         }
       }
@@ -5349,6 +5577,22 @@
         }
       }
     },
+    "carried to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carried to %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "перенесён в %@"
+          }
+        }
+      }
+    },
     "completed": {
       "localizations": {
         "en": {
@@ -5361,6 +5605,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "выполнена"
+          }
+        }
+      }
+    },
+    "continues as “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "continues as “%@”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "продолжается как «%@»"
           }
         }
       }
@@ -5393,6 +5653,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "окно дня %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "done"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "сделан"
+          }
+        }
+      }
+    },
+    "done %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "done %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "сделан %@"
+          }
+        }
+      }
+    },
+    "dropped on purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dropped on purpose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "снят намеренно"
           }
         }
       }
@@ -5749,6 +6057,22 @@
         }
       }
     },
+    "in the %@ note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the %@ note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в заметке %@"
+          }
+        }
+      }
+    },
     "last activity": {
       "localizations": {
         "en": {
@@ -5761,6 +6085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "последняя активность"
+          }
+        }
+      }
+    },
+    "last activity %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last activity %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "последняя активность %@"
           }
         }
       }
@@ -5793,6 +6133,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "последний полный импорт %.1f с"
+          }
+        }
+      }
+    },
+    "line paused on purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "line paused on purpose"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "линия на паузе намеренно"
+          }
+        }
+      }
+    },
+    "line quiet since %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "line quiet since %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "линия тихая с %@"
           }
         }
       }
@@ -5841,6 +6213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ближайшая веха %@"
+          }
+        }
+      }
+    },
+    "no %@ note yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no %@ note yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "заметки %@ пока нет"
           }
         }
       }
@@ -6017,6 +6405,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ещё не подсчитано"
+          }
+        }
+      }
+    },
+    "not in the %@ note yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not in the %@ note yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в заметке %@ пока нет"
           }
         }
       }
@@ -6301,6 +6705,22 @@
         }
       }
     },
+    "read-only — decisions go into the quarter note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "read-only — decisions go into the quarter note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "только чтение — решения записываются в заметку квартала"
+          }
+        }
+      }
+    },
     "repeating sessions": {
       "localizations": {
         "en": {
@@ -6521,6 +6941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "на этой неделе пока · %@"
+          }
+        }
+      }
+    },
+    "to decide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to decide"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "решить"
           }
         }
       }
