@@ -234,6 +234,8 @@ struct TodayScreen: Equatable {
   let noActivity: [NoActivity]
   let paused: [Paused]
   let quarterFocus: QuarterFocus?
+  /// The quarter the rail offers to review, in a quarter's first 14 and last 21 days (Q7).
+  let reviewInvite: ReviewPeriod?
   /// The day's items as tasks, open and done today, in source order: the Day rail's tasks.
   let railTasks: [TaskItem]
   /// The tasks whose due mark is amber: Today's urgent items (CLAUDE.md rule 8).
@@ -247,8 +249,8 @@ struct TodayScreen: Equatable {
 
   /// With nothing to show, the rail holds one calm line (owner, 2026-10-27).
   var railIsEmpty: Bool {
-    quarterFocus == nil && touched.isEmpty && quiet.isEmpty && noActivity.isEmpty
-      && paused.isEmpty
+    quarterFocus == nil && reviewInvite == nil && touched.isEmpty && quiet.isEmpty
+      && noActivity.isEmpty && paused.isEmpty
   }
 
   /// Done today shows the most recent ones; the rest sit behind "N more".
@@ -437,6 +439,8 @@ struct TodayScreen: Equatable {
             title: artifact.title, isDone: artifact.status == .done)
         })
     }
+    reviewInvite = .invite(
+      now: overview.now, calendar: overview.calendar, bounds: overview.reviewableQuarters)
   }
 
   /// The positive estimates, summed with `Int.max` for an overflow; nil when none has one.

@@ -31,6 +31,7 @@ struct TodayRail: View {
   let selected: TaskItemID?
   let reveal: (TaskItemID) -> Void
   @State private var scroll = RailScroll()
+  @Environment(\.openQuarterReview) private var openQuarterReview
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -66,6 +67,10 @@ struct TodayRail: View {
             rail: rail, now: now, screen: screen, calendars: calendars, selected: selected,
             reveal: reveal)
           CalendarAccessRow()
+        }
+        if let invite = screen.reviewInvite, let openQuarterReview {
+          let label = QuarterReviewScreen.label(invite.key, year: nil)
+          Button("Open \(label) review") { openQuarterReview() }.buttonStyle(.link)
         }
         if let focus = screen.quarterFocus { QuarterFocusCard(focus: focus) }
         if !screen.touched.isEmpty { touched }
@@ -189,6 +194,7 @@ private struct CountText: View {
 private struct QuarterFocusCard: View {
   let focus: TodayScreen.QuarterFocus
   @Environment(\.openTarget) private var openTarget
+  @Environment(\.openQuarterReview) private var openQuarterReview
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -207,8 +213,12 @@ private struct QuarterFocusCard: View {
           Text(verbatim: row.title).font(.system(size: 12.5)).lineLimit(2)
         }
       }
-      Button("Open quarter note") { openTarget(.note(focus.note)) }
-        .buttonStyle(.link)
+      HStack(spacing: 12) {
+        Button("Open quarter note") { openTarget(.note(focus.note)) }
+        // The default quarter, as ⌘7 (owner, 2026-12-14, R1b decisions 3).
+        if let openQuarterReview { Button("Open quarter review") { openQuarterReview() } }
+      }
+      .buttonStyle(.link)
     }
     .padding(14)
     .background(Tokens.card, in: RoundedRectangle(cornerRadius: 10))
