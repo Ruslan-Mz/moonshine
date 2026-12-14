@@ -31,11 +31,11 @@ The slice is plain: Core only in `Derived/`, app views and view models, the cata
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 461 | 468   | 7       |
-| round-1 | 465 | 472   | 7       |
-| owner-1 | 467 | 476   | 9       |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 461 | 468   | 7       |
+| round-1           | 465 | 472   | 7       |
+| round-1 decisions | 467 | 476   | 9       |
 
 First head, against `main`: 461 net production lines, 1.01 × the raw estimate and 0.88 × the 523 planned, under the ~800 limit.
 
