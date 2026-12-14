@@ -21,7 +21,7 @@ A stepper `‹ ›` in the toolbar with the title `Q3 2026 review` (⌘← / ⌘
 
 ## Layout (artboard drawn at full scroll height, 1440 × 1900)
 
-Toolbar: the mode switch `Quarter | Year` (Year mode: `year-review.md`) is hidden until R1-Y builds the year, as X5 hid Day | Week; the stepper `‹ ›`, the title `Q3 2026 review`, subtitle `July – September · 14 ISO weeks · read-only — decisions go into the quarter note` (the weeks computed: 14 for Q3 2026 and for Q4 2026, which runs W40–W53), button `Open Q4 2026 focus` (the next quarter note's title; absent without one).
+Toolbar: the mode switch `Quarter | Year` (Year mode: `year-review.md`; shown since R1-Ya, 2026-12-14; View menu `Quarter` ⌃⌘1 and `Year` ⌃⌘2 on the review only, ⌘7 keeping the mode last shown, owner, PR #102 round 1); the stepper `‹ ›`, the title `Q3 2026 review`, subtitle `July – September · 14 ISO weeks · read-only — decisions go into the quarter note` (the weeks computed: 14 for Q3 2026 and for Q4 2026, which runs W40–W53), button `Open Q4 2026 focus` (the next quarter note's title; absent without one).
 
 1. **Q3 focus — what happened.** One row per artifact in the reviewed quarter note, in source order: status glyph · line emoji · artifact, with `↳ <year artifact>` under it when its `serves` names one · outcome · evidence · `Open in Obsidian`.
    - Outcomes: `done` (check), `carried to Q4` (arrow; `carried to Q1 2027` across a year), `dropped on purpose` (minus), `to decide` (dashed circle). Neutral colours only. `to decide` is in primary text, semibold, so it stands out without colour. An unfinished artifact reads `to decide` even while its quarter still runs (owner, 2026-12-13, Q10); only the Year review's steps say `in focus` (`year-review.md`).

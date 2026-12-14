@@ -33,6 +33,22 @@
         }
       }
     },
+    "%@ artifacts — what happened": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ artifacts — what happened"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Артефакты %@ — что получилось"
+          }
+        }
+      }
+    },
     "%@ focus — what happened": {
       "localizations": {
         "en": {
@@ -157,6 +173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Настройка %@"
+          }
+        }
+      }
+    },
+    "%@ so far, to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ so far, to %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ пока, до %2$@"
           }
         }
       }
@@ -1433,6 +1465,58 @@
         }
       }
     },
+    "%lld year artifacts from %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld year artifact from %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld year artifacts from %@"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld артефакт года из %@"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld артефакта года из %@"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld артефактов года из %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld артефакта года из %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "+ %lld more": {
       "localizations": {
         "en": {
@@ -1557,6 +1641,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Якоря"
+          }
+        }
+      }
+    },
+    "Avg / week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avg / week"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В неделю"
+          }
+        }
+      }
+    },
+    "Avg / week = the hours ÷ the weeks with data (since %@: %@). Cells are h:mm; empty means no hours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avg / week = the hours ÷ the weeks with data (since %1$@: %2$@). Cells are h:mm; empty means no hours."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В неделю = часы ÷ недели с данными (с %1$@: %2$@). Ячейки — ч:мм; пусто — часов нет."
           }
         }
       }
@@ -2829,6 +2945,22 @@
         }
       }
     },
+    "Lines over the year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines over the year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Линии за год"
+          }
+        }
+      }
+    },
     "Lines › %@": {
       "localizations": {
         "en": {
@@ -3189,6 +3321,22 @@
         }
       }
     },
+    "Next Year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следующий год"
+          }
+        }
+      }
+    },
     "Next actions": {
       "localizations": {
         "en": {
@@ -3249,6 +3397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Следующая неделя (⌘→)"
+          }
+        }
+      }
+    },
+    "Next year (⌘→)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next year (⌘→)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следующий год (⌘→)"
           }
         }
       }
@@ -3425,6 +3589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет тега «%@» — вехи не показываются"
+          }
+        }
+      }
+    },
+    "No year note for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No year note for %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет заметки года для %@"
           }
         }
       }
@@ -4037,6 +4217,22 @@
         }
       }
     },
+    "Previous Year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous Year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущий год"
+          }
+        }
+      }
+    },
     "Previous quarter (⌘←)": {
       "localizations": {
         "en": {
@@ -4065,6 +4261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Предыдущая неделя (⌘←)"
+          }
+        }
+      }
+    },
+    "Previous year (⌘←)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous year (⌘←)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущий год (⌘←)"
           }
         }
       }
@@ -4177,6 +4389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Фокус Q%lld"
+          }
+        }
+      }
+    },
+    "Quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Квартал"
           }
         }
       }
@@ -4357,6 +4585,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Убрать линии, которых больше нет в заметке с бюджетом"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обзор"
           }
         }
       }
@@ -4941,6 +5185,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Хранилище не прочитано — причина в строке состояния"
+          }
+        }
+      }
+    },
+    "The year note lists no artifacts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The year note lists no artifacts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В заметке года нет артефактов"
           }
         }
       }
@@ -5761,6 +6021,22 @@
         }
       }
     },
+    "Year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Год"
+          }
+        }
+      }
+    },
     "active": {
       "localizations": {
         "en": {
@@ -5869,6 +6145,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "по часам %@"
+          }
+        }
+      }
+    },
+    "carried": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carried"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "перенесён"
           }
         }
       }
@@ -6201,6 +6493,22 @@
         }
       }
     },
+    "from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "с %@"
+          }
+        }
+      }
+    },
     "groups found: %lld of %lld": {
       "localizations": {
         "en": {
@@ -6213,6 +6521,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "найдено групп: %lld из %lld"
+          }
+        }
+      }
+    },
+    "hours from the workbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hours from the workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "часы из таблицы учёта"
           }
         }
       }
@@ -6353,6 +6677,22 @@
         }
       }
     },
+    "in focus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in focus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в фокусе"
+          }
+        }
+      }
+    },
     "in parallel %@": {
       "localizations": {
         "en": {
@@ -6365,6 +6705,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "параллельно %@"
+          }
+        }
+      }
+    },
+    "in progress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in progress"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в работе"
           }
         }
       }
@@ -6577,6 +6933,22 @@
         }
       }
     },
+    "no data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no data"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нет данных"
+          }
+        }
+      }
+    },
     "no date": {
       "localizations": {
         "en": {
@@ -6605,6 +6977,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "без оценки"
+          }
+        }
+      }
+    },
+    "no hours from the workbook yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no hours from the workbook yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "часов из таблицы учёта пока нет"
           }
         }
       }
@@ -6653,6 +7041,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "нет следующего шага"
+          }
+        }
+      }
+    },
+    "no quarter step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no quarter step"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нет шага в квартале"
           }
         }
       }
@@ -6753,6 +7157,22 @@
         }
       }
     },
+    "not read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не прочитано"
+          }
+        }
+      }
+    },
     "not read in Demo mode": {
       "localizations": {
         "en": {
@@ -6829,6 +7249,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "на паузе намеренно"
+          }
+        }
+      }
+    },
+    "planned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "planned"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "запланирован"
           }
         }
       }
@@ -7049,6 +7485,22 @@
         }
       }
     },
+    "read-only — decisions go into the year note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "read-only — decisions go into the year note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "только чтение — решения записываются в заметку года"
+          }
+        }
+      }
+    },
     "repeating sessions": {
       "localizations": {
         "en": {
@@ -7193,6 +7645,22 @@
         }
       }
     },
+    "status as written in the note · under each, the quarter steps that serve it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "status as written in the note · under each, the quarter steps that serve it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "статус как в заметке · под каждым — шаги кварталов, которые к нему ведут"
+          }
+        }
+      }
+    },
     "task": {
       "localizations": {
         "en": {
@@ -7269,6 +7737,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "на этой неделе пока · %@"
+          }
+        }
+      }
+    },
+    "this year's hours were not read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this year's hours were not read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "часы этого года не прочитаны"
           }
         }
       }

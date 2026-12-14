@@ -225,12 +225,16 @@ import Testing
     #expect(LoggedTime.none.last(violin.id, onOrBefore: try Self.day(2026, 9, 30)) == nil)
   }
 
-  /// Finding 4: a bounded read that holds every day the no-activity text names.
-  @Test func theReadRunsFromTheKnownStartOrAYearBackThroughToday() throws {
+  /// Finding 4: a bounded read that holds every day the no-activity text names; from R1-Y (C1)
+  /// it starts no later than 1 January of last year, so January's year review is whole.
+  @Test func theReadRunsFromTheKnownStartOrLastYearsFirstDayThroughToday() throws {
     var world = W()
     let today = try Self.day(2026, 9, 30)
-    let yearBack = try Self.day(2025, 9, 30)
+    let yearBack = try Self.day(2025, 1, 1)
     #expect(LoggedTime.readDays(workspace: world.workspace, now: now) == yearBack...today)
+    #expect(
+      LoggedTime.readDays(workspace: world.workspace, now: W.date(2027, 1, 10))?.lowerBound
+        == (try Self.day(2026, 1, 1)))
     world.workspace.completedSince = W.date(2026, 7, 6, 0)
     #expect(LoggedTime.readDays(workspace: world.workspace, now: now) == yearBack...today)
     world.workspace.completedSince = W.date(2024, 3, 4, 0)

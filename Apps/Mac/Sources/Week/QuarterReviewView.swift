@@ -3,16 +3,32 @@ import SwiftUI
 
 /// `design/screens/quarterly-review.md` (R1a): the reviewed quarter with ‹ › and ⌘← ⌘→, and
 /// section 1, what happened to each artifact of its note. Read-only; neutral colours, no amber:
-/// `to decide` stands out in primary text only. The `Quarter | Year` switch waits for R1-Y.
+/// `to decide` stands out in primary text only. `Quarter | Year` switches to the year review
+/// (R1-Y, `design/screens/year-review.md`).
 struct QuarterReviewView: View {
   let overview: Overview
+  /// The last read of the stored hours did not succeed (U-3).
+  var unreadable = false
   @State private var shown: ReviewPeriod?
+  @State private var shownYear: Int?
+  @SceneStorage("review.mode") private var mode = ReviewMode.quarter
   /// Shown by default; ⌃⌘I hides it (`InspectorCommands`), as Time's (R1b).
   @SceneStorage("quarterReview.inspectorShown") private var inspectorShown = true
   @Environment(\.locale) private var locale
   @Environment(\.openTarget) private var openTarget
 
   var body: some View {
+    Group {
+      switch mode {
+      case .year:
+        YearReviewView(overview: overview, unreadable: unreadable, shown: $shownYear, mode: $mode)
+      case .quarter: quarter
+      }
+    }
+    .focusedSceneValue(\.reviewMode, $mode)
+  }
+
+  @ViewBuilder private var quarter: some View {
     let stepper = QuarterStepper(overview, shown: $shown)
     let screen = QuarterReviewScreen(overview, period: stepper.current, locale: locale)
     ScrollView {
@@ -30,6 +46,7 @@ struct QuarterReviewView: View {
     .navigationTitle(Text(verbatim: screen.title))
     .navigationSubtitle(Text(verbatim: screen.subtitle))
     .toolbar {
+      ToolbarItem(placement: .navigation) { ReviewModePicker(mode: $mode) }
       ToolbarItem(placement: .navigation) {
         ControlGroup {
           Button {

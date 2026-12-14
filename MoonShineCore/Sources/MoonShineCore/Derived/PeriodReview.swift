@@ -135,6 +135,126 @@ public enum ReviewPeriod: Hashable, Sendable {
   }
 }
 
+extension ReviewPeriod {
+  /// The year reviewed by default (R1-Y): the previous one in January, else the current one
+  /// (`design/screens/year-review.md` § Mode and period).
+  public static func defaultYear(now: Date, calendar: Calendar) -> Int {
+    let parts = calendar.dateComponents([.year, .month], from: now)
+    let year = parts.year ?? 0
+    return parts.month == 1 ? year - 1 : year
+  }
+
+  /// The ISO weeks of the ISO year `year`: the week number of 28 December, always its last.
+  public static func isoWeekCount(year: Int, calendar: Calendar) -> Int? {
+    guard let date = calendar.date(from: DateComponents(year: year, month: 12, day: 28, hour: 12))
+    else { return nil }
+    return ISOWeek(containing: date, calendar: calendar).week
+  }
+}
+
+/// A quarter step of a year artifact (R1-Y): one quarter artifact that serves it, or one carry
+/// drawn once over the quarters it appears in, with its last appearance.
+public struct YearStep: Hashable, Sendable {
+  public enum Outcome: Hashable, Sendable {
+    case done
+    case carried(to: String)
+    case dropped
+    /// Anything else in a quarter that has ended.
+    case toDecide
+    /// Anything else in a quarter that has not ended (owner, 2026-12-13, Q10; C4).
+    case inFocus
+  }
+
+  /// The last appearance.
+  public let artifact: Artifact
+  /// The first and last quarter it appears in, 1…4.
+  public let first: Int
+  public let last: Int
+  public let outcome: Outcome
+}
+
+/// A year artifact with its steps, in quarter and source order.
+public struct YearArtifact: Hashable, Sendable {
+  public let artifact: Artifact
+  /// The artifact's first line.
+  public let line: Line?
+  public let steps: [YearStep]
+}
+
+public struct YearReview: Sendable {
+  public let year: Int
+  public let note: NoteRef?
+  public let nextNote: NoteRef?
+  public let artifacts: [YearArtifact]
+}
+
+extension Overview {
+  /// The review of `year`, read from the store only.
+  public func yearReview(of year: Int) -> YearReview {
+    let reviewed = note(for: .year(year))
+    let today = LocalDay(containing: now, timeZone: workspace.timeZone)
+    var appearances: [(quarter: Int, artifact: Artifact)] = []
+    for quarter in 1...4 {
+      guard let note = note(for: .quarter(year: year, quarter: quarter)) else { continue }
+      appearances += artifacts(in: note).map { (quarter, $0) }
+    }
+    let rows = (reviewed.map(artifacts(in:)) ?? []).map { item in
+      // A carry is drawn once (contract §2.2): the same key continues a step only where the
+      // step's last appearance has `carried_to` naming this quarter; a key used again without
+      // a carry is a step of its own (PR #102 round 1).
+      var chains: [(first: Int, last: Int, artifact: Artifact)] = []
+      var open: [String: Int] = [:]
+      for (quarter, artifact) in appearances where artifact.serves == item.key {
+        let here = ReviewPeriod.quarter(year: year, quarter: quarter).key
+        if let index = open[artifact.key], chains[index].artifact.carriedTo == here {
+          chains[index] = (chains[index].first, quarter, artifact)
+        } else {
+          open[artifact.key] = chains.count
+          chains.append((quarter, quarter, artifact))
+        }
+      }
+      let steps = chains.map { chain in
+        YearStep(
+          artifact: chain.artifact, first: chain.first, last: chain.last,
+          outcome: stepOutcome(
+            chain.artifact, ended: Self.ended(.quarter(year: year, quarter: chain.last), today)))
+      }
+      let line = item.lineIDs.first.flatMap { id in workspace.lines.first { $0.id == id } }
+      return YearArtifact(artifact: item, line: line, steps: steps)
+    }
+    return YearReview(
+      year: year, note: reviewed, nextNote: note(for: .year(year + 1)), artifacts: rows)
+  }
+
+  /// From the year of the earliest year note or of `knownSince`, whichever is earlier, to the
+  /// current year, always holding the default year.
+  public var reviewableYears: ClosedRange<Int> {
+    let current = calendar.component(.year, from: now)
+    let starts =
+      workspace.notes.compactMap { note in
+        note.type == "year_artifacts" && note.period?.scale == .year ? note.period?.start : nil
+      } + [knownSince].compactMap { $0 }
+    let first = starts.min().map { calendar.component(.year, from: $0) } ?? current
+    let lower = Swift.min(first, ReviewPeriod.defaultYear(now: now, calendar: calendar), current)
+    return lower...current
+  }
+
+  /// A period has ended once its last day is before today.
+  private static func ended(_ period: ReviewPeriod, _ today: LocalDay?) -> Bool {
+    guard let end = period.days?.upperBound, let today else { return false }
+    return end < today
+  }
+
+  private func stepOutcome(_ artifact: Artifact, ended: Bool) -> YearStep.Outcome {
+    switch Self.outcome(of: artifact) {
+    case .done: .done
+    case .carried(let key): .carried(to: key)
+    case .dropped: .dropped
+    case .toDecide: ended ? .toDecide : .inFocus
+    }
+  }
+}
+
 extension ReviewPeriod: Comparable {
   /// By year, a year before its quarters.
   public static func < (lhs: ReviewPeriod, rhs: ReviewPeriod) -> Bool {
@@ -377,10 +497,21 @@ extension Overview {
   private func outcome(
     of artifact: Artifact, line: Line?, end: LocalDay?
   ) -> (ArtifactOutcome.Outcome, ArtifactOutcome.Evidence?) {
-    if artifact.status == .done { return (.done, artifact.done.map { .doneOn($0) }) }
-    if let key = artifact.carriedTo { return (.carried(to: key), carry(of: artifact, to: key)) }
-    if artifact.status == .dropped { return (.dropped, nil) }
-    return (.toDecide, line.flatMap { activity(of: $0, end: end) })
+    let outcome = Self.outcome(of: artifact)
+    switch outcome {
+    case .done: return (outcome, artifact.done.map { .doneOn($0) })
+    case .carried(let key): return (outcome, carry(of: artifact, to: key))
+    case .dropped: return (outcome, nil)
+    case .toDecide: return (outcome, line.flatMap { activity(of: $0, end: end) })
+    }
+  }
+
+  /// The rule alone, without its fact.
+  fileprivate static func outcome(of artifact: Artifact) -> ArtifactOutcome.Outcome {
+    if artifact.status == .done { return .done }
+    if let key = artifact.carriedTo { return .carried(to: key) }
+    if artifact.status == .dropped { return .dropped }
+    return .toDecide
   }
 
   /// Looked up in the note of the carry's own period, which need not be the next one.

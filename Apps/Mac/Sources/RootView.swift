@@ -65,7 +65,8 @@ struct RootView: View {
         case .week: WeekView(overview: overview)
         case .lines: LinesDetail(overview: overview, workbook: model.lineWorkbook)
         case .time: TimeWeekView(overview: overview, unreadable: model.loggedTimeUnreadable)
-        case .quarterReview: QuarterReviewView(overview: overview)
+        case .quarterReview:
+          QuarterReviewView(overview: overview, unreadable: model.loggedTimeUnreadable)
         case .today, nil: TodayDetail(model: model, overview: overview)
         }
       }

@@ -150,13 +150,7 @@ public struct TimeWeek: Sendable {
       twoSources: days.map(removedPairs.contains), week: Self.sum(days.map { removed[$0] }))
     removedLines = removedRow.week == nil ? nil : removedRow
 
-    let defaults = LifeCategoryKey.defaults
-    let others = categories.compactMap { $0 }.filter { !defaults.contains($0) }
-      .sorted { $0.rawValue < $1.rawValue }
-    let order: [LifeCategoryKey?] =
-      defaults.filter { categories.contains($0) } + others
-      + (categories.contains(nil) ? [nil] : [])
-    lifeOps = order.map { category in
+    lifeOps = Self.lifeOpsOrder(categories).map { category in
       row(.lifeOps(category)) { ledger.cell($0, .lifeOps(category)) }
     }
 
@@ -300,7 +294,16 @@ public struct TimeWeek: Sendable {
     return week
   }
 
-  private static func add(_ sum: Int?, _ minutes: Int?) -> Int? {
+  /// The eight defaults in their order, then other keys by key, then uncategorised.
+  static func lifeOpsOrder(_ categories: Set<LifeCategoryKey?>) -> [LifeCategoryKey?] {
+    let defaults = LifeCategoryKey.defaults
+    let others = categories.compactMap { $0 }.filter { !defaults.contains($0) }
+      .sorted { $0.rawValue < $1.rawValue }
+    return defaults.filter { categories.contains($0) } + others
+      + (categories.contains(nil) ? [nil] : [])
+  }
+
+  static func add(_ sum: Int?, _ minutes: Int?) -> Int? {
     guard let minutes else { return sum }
     guard let sum else { return minutes }
     let (total, overflow) = sum.addingReportingOverflow(minutes)
@@ -308,7 +311,154 @@ public struct TimeWeek: Sendable {
   }
 
   /// Nil when every value is nil.
-  private static func sum(_ values: [Int?]) -> Int? {
+  static func sum(_ values: [Int?]) -> Int? {
     values.reduce(nil) { add($0, $1) }
+  }
+}
+
+/// Hours over columns of days (R1-Y, `design/screens/year-review.md` § 2: the months of a year;
+/// R1c's weeks): Time's rows, each cell the sum of the hours ledger's shown figures on its days,
+/// never an estimate. Built from the ledger, not a year-long `TimeWeek`: no clock totals.
+public struct PeriodHours: Sendable {
+  /// What a column can say (C1, O2): wholly before the read, not read; read but before the first day
+  /// with hours, no data; holding today, so far; after today, nothing yet.
+  public enum State: Hashable, Sendable { case notRead, noData, data, running, future }
+
+  public struct Row: Hashable, Sendable {
+    public let kind: TimeWeek.Row.Kind
+    /// One per column; nil is empty, not zero.
+    public let columns: [Int?]
+    public let total: Int?
+  }
+
+  public struct Group: Hashable, Sendable {
+    public let kind: LineTier.Kind
+    public let rows: [Row]
+  }
+
+  /// A totals row (`Lines`, `Life ops`, `Tracked`).
+  public struct Total: Hashable, Sendable {
+    public let columns: [Int?]
+    public let total: Int?
+  }
+
+  public let columns: [ClosedRange<LocalDay>]
+  public let states: [State]
+  /// Foundation, active, maintenance, paused (only with hours), as Time.
+  public let lineGroups: [Group]
+  public let removedLines: Row?
+  /// Only categories with hours, in Time's order.
+  public let lifeOps: [Row]
+  /// Both sides added (owner, 2026-11-29).
+  public let notMapped: Row?
+  /// Every line row and removed lines; nil when none has minutes.
+  public let lines: Total?
+  public let lifeOpsTotal: Total?
+  public let tracked: Total?
+  /// The earliest day with a shown minute among the entries (O7); nil with none.
+  public let firstDataDay: LocalDay?
+  public let readDays: ClosedRange<LocalDay>?
+  public let today: LocalDay
+
+  private enum Key: Hashable {
+    case line(LineID)
+    case removed
+    case lifeOps(LifeCategoryKey?)
+    case unmapped
+  }
+
+  /// `entries` are the days read (estimates are left out here); `readDays` nil is nothing read.
+  public init(
+    columns: [ClosedRange<LocalDay>], entries: [TimeEntry], lines: [Line],
+    readDays: ClosedRange<LocalDay>?, today: LocalDay
+  ) {
+    self.columns = columns
+    self.readDays = readDays
+    self.today = today
+    let ledger = HoursLedger(entries: entries.filter { $0.source.side != .derived })
+    var column: [LocalDay: Int] = [:]
+    for (index, range) in columns.enumerated() {
+      var day: LocalDay? = range.lowerBound
+      while let current = day, current <= range.upperBound {
+        column[current] = index
+        day = current.adding(days: 1)
+      }
+    }
+    let lineIDs = Set(lines.map(\.id))
+    let empty = [Int?](repeating: nil, count: columns.count)
+    var cells: [Key: [Int?]] = [:]
+    var first: LocalDay?
+    for (unit, cell) in ledger.cells {
+      guard let shown = cell.shown else { continue }
+      first = first.map { Swift.min($0, unit.day) } ?? unit.day
+      guard let index = column[unit.day] else { continue }
+      let key: Key =
+        switch unit.subject {
+        case .line(let id): lineIDs.contains(id) ? .line(id) : .removed
+        case .lifeOps(let category): .lifeOps(category)
+        case .unmapped: .unmapped
+        }
+      var values = cells[key] ?? empty
+      values[index] = TimeWeek.add(values[index], shown)
+      cells[key] = values
+    }
+    firstDataDay = first
+
+    func row(_ kind: TimeWeek.Row.Kind, _ key: Key) -> Row {
+      let values = cells[key] ?? empty
+      return Row(kind: kind, columns: values, total: TimeWeek.sum(values))
+    }
+    let groups = Dictionary(grouping: lines) { LineTier.Kind($0) }
+    let lineGroups = LineTier.Kind.allCases.compactMap { tier -> Group? in
+      let rows = (groups[tier] ?? []).map { row(.line($0), .line($0.id)) }
+        .filter { tier != .paused || $0.total != nil }
+      return rows.isEmpty ? nil : Group(kind: tier, rows: rows)
+    }
+    self.lineGroups = lineGroups
+    let removed = row(.removedLines, .removed)
+    removedLines = removed.total == nil ? nil : removed
+    var categories = Set<LifeCategoryKey?>()
+    for key in cells.keys { if case .lifeOps(let category) = key { categories.insert(category) } }
+    let lifeOps = TimeWeek.lifeOpsOrder(categories).map { row(.lifeOps($0), .lifeOps($0)) }
+    self.lifeOps = lifeOps
+    let unmapped = row(.notMapped, .unmapped)
+    notMapped = unmapped.total == nil ? nil : unmapped
+
+    func total(_ rows: [Row]) -> Total? {
+      let values = columns.indices.map { index in TimeWeek.sum(rows.map { $0.columns[index] }) }
+      let sum = TimeWeek.sum(values)
+      return sum == nil ? nil : Total(columns: values, total: sum)
+    }
+    let lineRows = lineGroups.flatMap(\.rows) + [removedLines].compactMap { $0 }
+    self.lines = total(lineRows)
+    lifeOpsTotal = total(lifeOps)
+    tracked = total(lineRows + lifeOps + [notMapped].compactMap { $0 })
+
+    states = columns.map { range in
+      if range.lowerBound > today { return .future }
+      // Not read only when wholly before the read: a month the read starts inside of is data,
+      // its cell what was read (owner, PR #102 round 1, fix (a)).
+      guard let readDays, range.upperBound >= readDays.lowerBound else { return .notRead }
+      guard let first, range.upperBound >= first else { return .noData }
+      return range.contains(today) ? .running : .data
+    }
+  }
+
+  /// The days of `range` from the first day with hours and the read's first day, to today:
+  /// what Avg / week divides by (r1-decisions Q6). 0 with no hours or no read.
+  public func dataDays(in range: ClosedRange<LocalDay>) -> Int {
+    guard let firstDataDay, let readDays else { return 0 }
+    let start = Swift.max(range.lowerBound, firstDataDay, readDays.lowerBound)
+    let end = Swift.min(range.upperBound, today, readDays.upperBound)
+    return start <= end ? start.days(to: end) + 1 : 0
+  }
+
+  /// `minutes` a week over `days`: minutes × 7 ÷ days, to the nearest minute; nil without
+  /// minutes or days. Saturates at `Int.max`.
+  public static func perWeek(_ minutes: Int?, days: Int) -> Int? {
+    guard let minutes, days > 0 else { return nil }
+    let (week, overflow) = minutes.multipliedReportingOverflow(by: 7)
+    let (rounded, over) = week.addingReportingOverflow(days / 2)
+    return overflow || over ? .max : rounded / days
   }
 }

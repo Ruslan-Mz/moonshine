@@ -223,9 +223,10 @@ import Testing
     let onTime = Overview(
       workspace: world.workspace, now: TestWorld.date(2026, 10, 2), logged: logged)
     #expect(onTime.review(of: q3).questions.count == 1)
-    // A year and a month later the app reads from 2 Nov 2026, after 1 Jul.
+    // On 2 Jan 2028 the app reads from 1 Jan 2027 (365 days back, but no later than 1 January of
+    // last year: R1-Y C1), after 1 Jul 2026.
     let late = Overview(
-      workspace: world.workspace, now: TestWorld.date(2027, 11, 2), logged: logged)
+      workspace: world.workspace, now: TestWorld.date(2028, 1, 2), logged: logged)
     #expect(late.review(of: q3).questions.isEmpty)
   }
 

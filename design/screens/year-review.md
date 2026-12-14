@@ -23,7 +23,7 @@ Every name and number on the artboards is invented (the Demo's lines from `demo-
 
 ## Mode and period
 
-- Toolbar: a segmented switch `Quarter | Year` (the same control on the quarterly review), then a stepper `‹ 2026 ›`. ⌘← / ⌘→ step years in Year mode (quarters in Quarter mode). The mode is view state, remembered per window.
+- Toolbar: a segmented switch `Quarter | Year` (the same control on the quarterly review; View menu `Quarter` ⌃⌘1 and `Year` ⌃⌘2, enabled only on the review, the pair Time's modes take when Day or Routine arrives; ⌘7 keeps the mode last shown; owner, 2026-12-14, PR #102 round 1), then a stepper `‹ 2026 ›`. ⌘← / ⌘→ step years in Year mode (quarters in Quarter mode). The mode is view state, remembered per window.
 - Default year: the **current year in December, the previous year in January**; February–November → the current year.
 - Title `2026 review`; subtitle `2026 · 53 ISO weeks · read-only — decisions go into the year note`. The week count is computed (2026 has 53 ISO weeks: Mon 28 Dec 2026 is W53; 2027 has 52). Button `Open Год_2027` (the next year note; absent → the button is not shown).
 
@@ -107,13 +107,28 @@ Facts, then a question. No scores, percentages, streaks, grades, "failed", "miss
 - The subtitle truncates at the tail (`…решения записываются…`); artifact titles truncate at the tail at ~90–100 pt; step titles, outcomes, tier labels and the `нет данных` band do not.
 - The page scrolls vertically; the toolbar search collapses to an icon.
 
+## Decisions while building (R1-Y, owner 2026-12-14)
+
+Dated deviations and additions, from `r1y-decisions.md` (the plan's O1–O7 and the critic's C1–C4):
+
+- **The read** starts no later than 1 January of last year (C1 b), so January's review of last year is whole. Months wholly before the read say `not read`, never `no data` or `0` (C1 c); a month the read starts inside of is data, its cell what was read, and Avg / week divides by its read days only (owner, PR #102 round 1, fix (a)). Since the read starts on 1 January of last year, only older years have such a month.
+- **The first data day** is the earliest day with any shown hours, workbook or MoonShine's own (O7; a deviation from r1-decisions Q6's "workbook's first day", the same day while only the workbook writes).
+- **Months after today** are empty: no band, no `so far`; only the running month says `so far`, and the caption names it (`October so far, to Thu 1 Oct`) (O2). With no hours at all the caption reads `no hours from the workbook yet`.
+- **A carry** is one row over its quarters with its **last** appearance's title and outcome: carried Q3 → Q4 and done in Q4 reads `Q3 → Q4 · done` (O3; the artboard draws `carried` and Q3's title). `carried` only when the last appearance itself carries on.
+- **In focus** for an unfinished step in any quarter not yet ended, not only the running one (C4).
+- **Section 1's empty states**, as the quarterly review's: `The vault was not read — the status bar says why`, `No year note for 2026`, `The year note lists no artifacts`.
+- **Year and Avg / week in words** (`441 h 15 min`, not `441:15`), as r1-design Q5 decided for every total column; month cells stay `h:mm`. So those two columns are 80 and 72 pt, not 56 and 58; the others keep this table's widths, and a band is one 44-pt column. The Avg / week header's second line is the first data day (`from 4 May`), absent when the hours fill the year (PR #102 round 1).
+- **Stored hours that can't be read** show Time's note under the table (`Stored hours can't be read — totals may be short`).
+- **Demo** stays on Thu 1 Oct 2026 (O1): its year view shows September and October so far; the 27 Dec figures of `demo-data.md` § Year review are checked in tests. Demo's 2027 notes are clean; the setup's problem rows are tested with invented fixtures only (O5).
+- **Built in three PRs**: R1-Ya the mode, the year, sections 1 and 2 (Avg / week since the first data day); R1-Yc section 3; R1-Yb the inspector, cell selection, the Avg / week · Q<n> column, paused-row styling and Demo's May–December workbook.
+
 ## Acceptance
 
 - [ ] Every hour is traceable: month cell = sum of its workbook items; Year = sum of months; Avg / week = Year ÷ weeks with data; Q3 average equals the quarterly review's Avg / week.
-- [ ] Months before the workbook starts read `no data`, never `0`.
-- [ ] Nothing joins hours and budget (no word, colour, bar, percentage); no 2027 budget suggestions.
-- [ ] A carried quarter step is one row `Q3 → Q4`; an artifact without steps shows `no quarter step`.
-- [ ] Defaults: December → this year, January → last year; ⌘← ⌘→ step years.
+- [x] Months before the workbook starts read `no data`, never `0`.
+- [x] Nothing joins hours and budget (no word, colour, bar, percentage); no 2027 budget suggestions.
+- [x] A carried quarter step is one row `Q3 → Q4`; an artifact without steps shows `no quarter step`.
+- [x] Defaults: December → this year, January → last year; ⌘← ⌘→ step years.
 - [ ] No 2027 year note → `No 2027 year note yet`; the rest renders.
 - [ ] Checked in Russian at 1100 × 700 with the inspector shown.
 - [ ] Out of scope and absent: horizons, `essence`, scores, percentages, streaks, "failed", "missed".
