@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Ruslan-Mz/moonshine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ruslan-Mz/moonshine/actions/workflows/ci.yml)
 
-_Working name._ A macOS-first app to see, ask about and eventually run everything you plan — from today's next action to a lifetime horizon — on top of the tools you already use (OmniFocus, Obsidian, your calendars and an Excel hours workbook today, swappable tomorrow). An AI assistant comes in a later phase (Ask): it will propose, and never silently change anything.
+_Working name._ A macOS-first app to see, ask about and eventually run everything you plan — from today's next action to a lifetime horizon — on top of the tools you already use (OmniFocus, Obsidian, your calendars and an Excel hours workbook today, swappable tomorrow). A model first helps in phase 2, turning a dictated sentence into time entries you confirm; the AI assistant comes in a later phase (Ask): it will propose, and never silently change anything.
 
 It is also a worked example of **shipping through coding agents and measuring the result**: every change starts from a spec, costly decisions are ADRs, and every pull request logs its numbers.
 
@@ -20,7 +20,7 @@ More in [`docs/VISION.md`](docs/VISION.md) and [`docs/ROADMAP.md`](docs/ROADMAP.
 
 Phase 1, **See**, is built: a read-only macOS app with Today, Week, Lines and Line detail, the day's calendar beside Today, and links that open a task in OmniFocus or a note in Obsidian. It runs in Demo mode on invented data, or in Live mode on the owner's OmniFocus, Obsidian vault and calendars (chosen in Settings).
 
-Phase 2, **Plan**, is under way, time first: the hours workbook (Excel) is imported into the store, and the Time view shows the week's hours per line beside its budget. Lines count logged hours as activity, and Line detail shows where a line comes from, its hours and its dated goals ahead. Next: the quarterly and year review, then Log by text, where a dictated or pasted sentence becomes time entries the owner confirms, then a timer ([`docs/specs/phase-2-plan.md`](docs/specs/phase-2-plan.md)).
+Phase 2, **Plan**, is under way, time first: the hours workbook (Excel) is imported into the store, and the Time view shows the week's hours per line beside its budget. Lines count logged hours as activity, and Line detail shows where a line comes from, its hours and its dated goals ahead. Next: the quarterly and year review, a slice beside the phases ([`docs/ROADMAP.md`](docs/ROADMAP.md), R1), then Log by text, where a dictated or pasted sentence becomes time entries the owner confirms, then a timer ([`docs/specs/phase-2-plan.md`](docs/specs/phase-2-plan.md)).
 
 MoonShine only reads OmniFocus, the vault, the calendars and the workbook; writing to the vault and OmniFocus comes with later phases (Write, Act).
 
@@ -96,7 +96,7 @@ The script checks `project.yml`, generates `MoonShine.xcodeproj` with XcodeGen, 
 
 ## Privacy
 
-- Nothing from the owner's live sources (OmniFocus, the Obsidian vault, the calendar, the local data folder) is committed.
+- Nothing from the owner's live sources (OmniFocus, the Obsidian vault, the calendar, the hours workbook, the local data folder) is committed.
 - The fixtures and the Demo data are invented.
 - A local pre-push guard checks commits and pull-request texts against a private deny-list. The guard in CI runs the same commit scan on every pull request, its branch name, title and body, and every push to `main`: it keeps a match off `main` and flags it on the pull request, but it cannot keep a pushed commit off GitHub (CLAUDE.md → Commands → Guard).
 - The known, accepted exceptions are listed in the PUB row of [`docs/specs/phase-1-see.md`](docs/specs/phase-1-see.md).
