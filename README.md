@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Ruslan-Mz/moonshine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ruslan-Mz/moonshine/actions/workflows/ci.yml)
 
-_Working name._ A macOS-first app to see, ask about and eventually run everything you plan — from today's next action to a lifetime horizon — on top of the tools you already use (OmniFocus and Obsidian today, swappable tomorrow), with an AI assistant that proposes and never silently changes anything.
+_Working name._ A macOS-first app to see, ask about and eventually run everything you plan — from today's next action to a lifetime horizon — on top of the tools you already use (OmniFocus, Obsidian, your calendars and an Excel hours workbook today, swappable tomorrow). A model first helps in phase 2, turning a dictated sentence into time entries you confirm; the AI assistant comes in a later phase (Ask): it will propose, and never silently change anything.
 
 It is also a worked example of **shipping through coding agents and measuring the result**: every change starts from a spec, costly decisions are ADRs, and every pull request logs its numbers.
 
@@ -18,7 +18,17 @@ More in [`docs/VISION.md`](docs/VISION.md) and [`docs/ROADMAP.md`](docs/ROADMAP.
 
 ## Status
 
-Phase 1, **See**: a read-only macOS app. Today runs in Demo mode on invented data, or in Live mode on the owner's OmniFocus (chosen in Settings); the Obsidian vault in Live comes next. Nothing is ever written to OmniFocus, the vault or the calendar in this phase.
+Phase 1, **See**, is built: a read-only macOS app with Today, Week, Lines and Line detail, the day's calendar beside Today, and links that open a task in OmniFocus or a note in Obsidian. It runs in Demo mode on invented data, or in Live mode on the owner's OmniFocus, Obsidian vault and calendars (chosen in Settings).
+
+Phase 2, **Plan**, is under way, time first: the hours workbook (Excel) is imported into the store, and the Time view shows the week's hours per line beside its budget. Lines count logged hours as activity, and Line detail shows where a line comes from, its hours and its dated goals ahead. Next: the quarterly and year review, a slice beside the phases ([`docs/ROADMAP.md`](docs/ROADMAP.md), R1), then Log by text, where a dictated or pasted sentence becomes time entries the owner confirms, then a timer ([`docs/specs/phase-2-plan.md`](docs/specs/phase-2-plan.md)).
+
+MoonShine only reads OmniFocus, the vault, the calendars and the workbook; writing to the vault and OmniFocus comes with later phases (Write, Act).
+
+| ![Time in Demo mode](docs/assets/time.png)                                  | ![Line detail in Demo mode](docs/assets/line-detail.png)                 |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Time**: the week's hours per line from the hours workbook, beside budgets | **Line detail**: where a line comes from, its hours and its goals ahead  |
+| ![Week in Demo mode](docs/assets/week.png)                                  | ![Lines in Demo mode](docs/assets/lines.png)                             |
+| **Week**: each day's tasks, with every line's rhythm and progress on top    | **Lines**: every line's state, budget, last eight weeks and next actions |
 
 ## Architecture
 
@@ -30,11 +40,13 @@ flowchart LR
     OF["OmniFocus"]
     OB["Obsidian vault"]
     EK["Calendars (EventKit)"]
+    XL["Hours workbook (Excel)"]
   end
   subgraph Adapters
     OFA["OmniFocus adapter<br/>(JXA bridge)"]
     OBA["Obsidian reader"]
     CA["Calendar adapter"]
+    XLA["Excel adapter<br/>(CoreXLSX)"]
     DB[("SQLite store<br/>(GRDB)")]
   end
   subgraph Core["MoonShineCore (pure Swift)"]
@@ -46,15 +58,17 @@ flowchart LR
   OF -- read --> OFA
   OB -- read --> OBA
   EK -- read --> CA
+  XL -- read --> XLA
   OFA --> P
   OBA --> P
   CA --> P
+  XLA --> P
   P <-- "read / write" --> DB
   P --- S
   S --> App
 ```
 
-The store is MoonShine's own: imports write to it, and every view reads from it. Calendar events stay in memory and are never stored ([ADR-0012](docs/adr/0012-calendar-eventkit-read-only-per-device.md)).
+The store is MoonShine's own: imports write to it, the workbook's hours included, and every view reads from it. Calendar events stay in memory and are never stored ([ADR-0012](docs/adr/0012-calendar-eventkit-read-only-per-device.md)).
 
 ## How this was built
 
@@ -82,7 +96,7 @@ The script checks `project.yml`, generates `MoonShine.xcodeproj` with XcodeGen, 
 
 ## Privacy
 
-- Nothing from the owner's live sources (OmniFocus, the Obsidian vault, the calendar, the local data folder) is committed.
+- Nothing from the owner's live sources (OmniFocus, the Obsidian vault, the calendar, the hours workbook, the local data folder) is committed.
 - The fixtures and the Demo data are invented.
 - A local pre-push guard checks commits and pull-request texts against a private deny-list. The guard in CI runs the same commit scan on every pull request, its branch name, title and body, and every push to `main`: it keeps a match off `main` and flags it on the pull request, but it cannot keep a pushed commit off GitHub (CLAUDE.md → Commands → Guard).
 - The known, accepted exceptions are listed in the PUB row of [`docs/specs/phase-1-see.md`](docs/specs/phase-1-see.md).
