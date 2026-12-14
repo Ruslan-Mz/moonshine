@@ -198,8 +198,9 @@ import Testing
     let inside = Overview(
       workspace: world.workspace, now: TestWorld.date(2026, 10, 2), logged: logged)
     #expect(inside.review(of: q3).outcomes.first?.evidence == .lastActivity(day(9, 20)))
+    // The read starts on 1 January of last year (R1-Y, C1): 2028 no longer reads 2026.
     let yearLater = Overview(
-      workspace: world.workspace, now: TestWorld.date(2027, 11, 2), logged: logged)
+      workspace: world.workspace, now: TestWorld.date(2028, 1, 2), logged: logged)
     #expect(yearLater.review(of: q3).outcomes.first?.evidence == nil)
   }
 

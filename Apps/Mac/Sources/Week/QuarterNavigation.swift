@@ -35,7 +35,38 @@ struct QuarterStepper {
   }
 }
 
+/// The reviewed year and its bounds (R1-Y): ‹ stops at `Overview.reviewableYears`' first year,
+/// › at the current one. Nil shown is the default year (`ReviewPeriod.defaultYear`).
+struct YearStepper {
+  let bounds: ClosedRange<Int>
+  let defaultYear: Int
+  let shown: Binding<Int?>
+
+  init(_ overview: Overview, shown: Binding<Int?>) {
+    bounds = overview.reviewableYears
+    defaultYear = ReviewPeriod.defaultYear(now: overview.now, calendar: overview.calendar)
+    self.shown = shown
+  }
+
+  var current: Int { clamped(shown.wrappedValue ?? defaultYear) }
+
+  func canStep(by delta: Int) -> Bool { clamped(current + delta.signum()) != current }
+
+  func step(by delta: Int) { shown.wrappedValue = clamped(current + delta.signum()) }
+
+  func goToDefault() { shown.wrappedValue = nil }
+
+  private func clamped(_ year: Int) -> Int { min(max(year, bounds.lowerBound), bounds.upperBound) }
+}
+
+/// The review's mode, remembered per window (`design/screens/year-review.md` § Mode and period).
+enum ReviewMode: String {
+  case quarter, year
+}
+
 extension FocusedValues {
-  /// Set by the quarterly review only, so the menu's steps step quarters there.
+  /// Set by the quarterly review in Quarter mode only, so the menu's steps step quarters there.
   @Entry var quarterStepper: QuarterStepper?
+  /// Set by the review in Year mode only (R1-Y).
+  @Entry var yearStepper: YearStepper?
 }

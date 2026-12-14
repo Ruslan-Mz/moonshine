@@ -93,14 +93,15 @@ public struct LoggedTime: Sendable {
     return LoggedTotal(minutes: total, days: minutes.count)
   }
 
-  /// The days the app reads: from the earlier of the day of `Overview.knownSince` and 365 days
-  /// before today, through today, in the workspace's zone. It holds every day the no-activity
-  /// text names (`no completions since 6 July`). Nil when today has no day.
+  /// The days the app reads: from the earliest of the day of `Overview.knownSince`, 365 days
+  /// before today and 1 January of last year (R1-Y, C1: January's year review is whole), through
+  /// today, in the workspace's zone. It holds every day the no-activity text names
+  /// (`no completions since 6 July`). Nil when today has no day.
   public static func readDays(workspace: Workspace, now: Date) -> ClosedRange<LocalDay>? {
     let zone = workspace.timeZone
     guard let today = LocalDay(containing: now, timeZone: zone) else { return nil }
     let starts = [
-      today.adding(days: -lookBackDays),
+      today.adding(days: -lookBackDays), LocalDay(year: today.year - 1, month: 1, day: 1),
       Overview.knownSince(workspace).flatMap { LocalDay(containing: $0, timeZone: zone) },
     ]
     let start = starts.compactMap { $0 }.filter { $0 <= today }.min() ?? today

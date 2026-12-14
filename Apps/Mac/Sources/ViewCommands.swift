@@ -6,6 +6,7 @@ struct ViewCommands: Commands {
   let model: AppModel
   @FocusedValue(\.weekStepper) private var weekStepper
   @FocusedValue(\.quarterStepper) private var quarterStepper
+  @FocusedValue(\.yearStepper) private var yearStepper
 
   var body: some Commands {
     CommandGroup(before: .sidebar) {
@@ -27,26 +28,36 @@ struct ViewCommands: Commands {
         weekStepper?.goToThisWeek()
       }
       .keyboardShortcut("6", modifiers: .command)
-      // No sidebar row; ⌘7 on the review goes back to the default quarter (R1, owner 2026-12-13).
+      // No sidebar row; ⌘7 on the review goes back to the default quarter (R1, owner 2026-12-13),
+      // or in Year mode to the default year (R1-Y).
       Button("Quarterly Review") {
         model.selection = .quarterReview
         quarterStepper?.goToDefault()
+        yearStepper?.goToDefault()
       }
       .keyboardShortcut("7", modifiers: .command)
       Divider()
-      // Week's steps (owner, 2026-11-28, as Month and Time step), or the review's quarters:
-      // disabled on other screens.
+      // Week's steps (owner, 2026-11-28, as Month and Time step), or the review's quarters or
+      // years (only one review mode sets its stepper): disabled on other screens.
       Button {
-        if let quarterStepper { quarterStepper.step(by: -1) } else { weekStepper?.step(by: -1) }
+        step(by: -1)
       } label: {
-        quarterStepper == nil ? Text("Previous Week") : Text("Previous Quarter")
+        if yearStepper != nil {
+          Text("Previous Year")
+        } else {
+          quarterStepper == nil ? Text("Previous Week") : Text("Previous Quarter")
+        }
       }
       .keyboardShortcut(.leftArrow, modifiers: .command)
       .disabled(!canStep(by: -1))
       Button {
-        if let quarterStepper { quarterStepper.step(by: 1) } else { weekStepper?.step(by: 1) }
+        step(by: 1)
       } label: {
-        quarterStepper == nil ? Text("Next Week") : Text("Next Quarter")
+        if yearStepper != nil {
+          Text("Next Year")
+        } else {
+          quarterStepper == nil ? Text("Next Week") : Text("Next Quarter")
+        }
       }
       .keyboardShortcut(.rightArrow, modifiers: .command)
       .disabled(!canStep(by: 1))
@@ -57,8 +68,19 @@ struct ViewCommands: Commands {
     }
   }
 
+  private func step(by delta: Int) {
+    if let yearStepper {
+      yearStepper.step(by: delta)
+    } else if let quarterStepper {
+      quarterStepper.step(by: delta)
+    } else {
+      weekStepper?.step(by: delta)
+    }
+  }
+
   private func canStep(by delta: Int) -> Bool {
-    quarterStepper?.canStep(by: delta) ?? weekStepper?.canStep(by: delta) ?? false
+    yearStepper?.canStep(by: delta) ?? quarterStepper?.canStep(by: delta)
+      ?? weekStepper?.canStep(by: delta) ?? false
   }
 }
 
