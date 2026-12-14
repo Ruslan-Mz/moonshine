@@ -1,3 +1,11 @@
 # Paths the pre-push guard lets through although they hold binary data or invalid UTF-8 (A1 of the
 # audit of 2026-10-28). One repository path per line, exactly as git stores it. Each addition is
 # reviewed in its PR; the owner reinstalls the guard after the merge.
+# A listed path is never read, so new content at a listed path gets the hand check its first version
+# had: Demo mode only, metadata removed, every readable string checked (owner, 2026-12-14, PR #99).
+# The README's Demo screenshots (DOCS-README-a, owner 2026-12-13).
+docs/assets/today.png
+docs/assets/week.png
+docs/assets/lines.png
+docs/assets/line-detail.png
+docs/assets/time.png
