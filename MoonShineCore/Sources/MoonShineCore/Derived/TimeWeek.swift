@@ -320,7 +320,7 @@ public struct TimeWeek: Sendable {
 /// R1c's weeks): Time's rows, each cell the sum of the hours ledger's shown figures on its days,
 /// never an estimate. Built from the ledger, not a year-long `TimeWeek`: no clock totals.
 public struct PeriodHours: Sendable {
-  /// What a column can say (C1, O2): before the read, not read; read but before the first day
+  /// What a column can say (C1, O2): wholly before the read, not read; read but before the first day
   /// with hours, no data; holding today, so far; after today, nothing yet.
   public enum State: Hashable, Sendable { case notRead, noData, data, running, future }
 
@@ -436,7 +436,9 @@ public struct PeriodHours: Sendable {
 
     states = columns.map { range in
       if range.lowerBound > today { return .future }
-      guard let readDays, range.lowerBound >= readDays.lowerBound else { return .notRead }
+      // Not read only when wholly before the read: a month the read starts inside of is data,
+      // its cell what was read (owner, PR #102 round 1, fix (a)).
+      guard let readDays, range.upperBound >= readDays.lowerBound else { return .notRead }
       guard let first, range.upperBound >= first else { return .noData }
       return range.contains(today) ? .running : .data
     }

@@ -16,11 +16,14 @@ struct QuarterReviewView: View {
   @Environment(\.openTarget) private var openTarget
 
   var body: some View {
-    switch mode {
-    case .year:
-      YearReviewView(overview: overview, unreadable: unreadable, shown: $shownYear, mode: $mode)
-    case .quarter: quarter
+    Group {
+      switch mode {
+      case .year:
+        YearReviewView(overview: overview, unreadable: unreadable, shown: $shownYear, mode: $mode)
+      case .quarter: quarter
+      }
     }
+    .focusedSceneValue(\.reviewMode, $mode)
   }
 
   @ViewBuilder private var quarter: some View {

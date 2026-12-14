@@ -32,9 +32,11 @@ The size factor at `760746d`, as `node scripts/method/slices.mjs` prints it, is 
 
 ## Heads
 
-| Head  | Net  | Added | Removed |
-| ----- | ---- | ----- | ------- |
-| first | 1054 | 1082  | 28      |
+| Head                 | Net  | Added | Removed |
+| -------------------- | ---- | ----- | ------- |
+| first                | 1054 | 1082  | 28      |
+| round-1 author fixes | 1102 | 1131  | 29      |
+| round-1 decisions    | 1118 | 1147  | 29      |
 
 First head, against `main`: 1054 net, which is 1.52 × the raw estimate of 695 and 1.32 × the 799 planned.
 
@@ -64,6 +66,13 @@ The owner's two:
 
 - High, rule 9: Quarter | Year is reachable only by clicking, and once Year is remembered, Quarter is not reachable by keyboard either;
 - Medium: a month the read starts inside of is drawn `not read`, but its hours count in Year, the totals and Avg / week.
+
+The owner's decisions are in `Claude outputs/next/pr102-round1.md` (2026-12-14):
+
+- the keyboard path: fix (a): View menu `Quarter` ⌃⌘1 and `Year` ⌃⌘2, enabled only on the review, the pair Time's modes take later; ⌘7 keeps the mode last shown;
+- the partly read month: fix (a): it counts as data, and `not read` applies only to a month wholly before the read. A Core test covers a read starting 17 March.
+
+Both are recorded in `year-review.md`, and the shortcuts also in `quarterly-review.md`. The round-1 fixes and decisions took the head from 1054 to 1118 net, past the ~1100 risky stop. The plan let review fixes take a PR over its limit without a split (CLAUDE.md, "Sizing a slice").
 
 The author's 16, all fixed:
 

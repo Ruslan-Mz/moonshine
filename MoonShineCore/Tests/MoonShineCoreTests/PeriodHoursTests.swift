@@ -85,6 +85,16 @@ import Testing
         .notRead, .notRead, .noData, .noData, .data, .data, .data, .data, .data, .running,
         .future, .future,
       ])
+    // A read that starts mid-month: that month is data, its cell what was read, and only the
+    // months wholly before the read are not read (owner, PR #102 round 1, fix (a)).
+    let midMonth = try hours(
+      [try entry(.line(ai.id), 3, 20, 60), try entry(.line(ai.id), 5, 2, 30)],
+      lines: world.workspace.lines, read: Self.day(3, 17)...Self.day(10, 1),
+      today: Self.day(10, 1))
+    #expect(Array(midMonth.states.prefix(5)) == [.notRead, .notRead, .data, .data, .data])
+    #expect(row(midMonth, ai)?.columns[2] == 60)
+    #expect(row(midMonth, ai)?.total == 90)
+    #expect(midMonth.dataDays(in: try Self.day(1, 1)...Self.day(12, 31)) == 196)
     // No hours at all: every read month says no data.
     let empty = try hours([], lines: world.workspace.lines, today: Self.day(10, 1))
     #expect(empty.firstDataDay == nil)

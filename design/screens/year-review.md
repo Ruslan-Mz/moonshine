@@ -23,7 +23,7 @@ Every name and number on the artboards is invented (the Demo's lines from `demo-
 
 ## Mode and period
 
-- Toolbar: a segmented switch `Quarter | Year` (the same control on the quarterly review), then a stepper `‹ 2026 ›`. ⌘← / ⌘→ step years in Year mode (quarters in Quarter mode). The mode is view state, remembered per window.
+- Toolbar: a segmented switch `Quarter | Year` (the same control on the quarterly review; View menu `Quarter` ⌃⌘1 and `Year` ⌃⌘2, enabled only on the review, the pair Time's modes take when Day or Routine arrives; ⌘7 keeps the mode last shown; owner, 2026-12-14, PR #102 round 1), then a stepper `‹ 2026 ›`. ⌘← / ⌘→ step years in Year mode (quarters in Quarter mode). The mode is view state, remembered per window.
 - Default year: the **current year in December, the previous year in January**; February–November → the current year.
 - Title `2026 review`; subtitle `2026 · 53 ISO weeks · read-only — decisions go into the year note`. The week count is computed (2026 has 53 ISO weeks: Mon 28 Dec 2026 is W53; 2027 has 52). Button `Open Год_2027` (the next year note; absent → the button is not shown).
 
@@ -111,7 +111,7 @@ Facts, then a question. No scores, percentages, streaks, grades, "failed", "miss
 
 Dated deviations and additions, from `r1y-decisions.md` (the plan's O1–O7 and the critic's C1–C4):
 
-- **The read** starts no later than 1 January of last year (C1 b), so January's review of last year is whole. Months before the read say `not read`, never `no data` or `0` (C1 c).
+- **The read** starts no later than 1 January of last year (C1 b), so January's review of last year is whole. Months wholly before the read say `not read`, never `no data` or `0` (C1 c); a month the read starts inside of is data, its cell what was read, and Avg / week divides by its read days only (owner, PR #102 round 1, fix (a)). Since the read starts on 1 January of last year, only older years have such a month.
 - **The first data day** is the earliest day with any shown hours, workbook or MoonShine's own (O7; a deviation from r1-decisions Q6's "workbook's first day", the same day while only the workbook writes).
 - **Months after today** are empty: no band, no `so far`; only the running month says `so far`, and the caption names it (`October so far, to Thu 1 Oct`) (O2). With no hours at all the caption reads `no hours from the workbook yet`.
 - **A carry** is one row over its quarters with its **last** appearance's title and outcome: carried Q3 → Q4 and done in Q4 reads `Q3 → Q4 · done` (O3; the artboard draws `carried` and Q3's title). `carried` only when the last appearance itself carries on.

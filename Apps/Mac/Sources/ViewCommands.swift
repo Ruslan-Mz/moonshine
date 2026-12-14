@@ -7,6 +7,7 @@ struct ViewCommands: Commands {
   @FocusedValue(\.weekStepper) private var weekStepper
   @FocusedValue(\.quarterStepper) private var quarterStepper
   @FocusedValue(\.yearStepper) private var yearStepper
+  @FocusedValue(\.reviewMode) private var reviewMode
 
   var body: some Commands {
     CommandGroup(before: .sidebar) {
@@ -36,6 +37,14 @@ struct ViewCommands: Commands {
         yearStepper?.goToDefault()
       }
       .keyboardShortcut("7", modifiers: .command)
+      // The view's first and second mode, on the review only; Time's modes take the same pair
+      // when Day or Routine arrives (owner, PR #102 round 1). ⌘7 keeps the mode last shown.
+      Button("Quarter") { reviewMode?.wrappedValue = .quarter }
+        .keyboardShortcut("1", modifiers: [.control, .command])
+        .disabled(reviewMode == nil)
+      Button("Year") { reviewMode?.wrappedValue = .year }
+        .keyboardShortcut("2", modifiers: [.control, .command])
+        .disabled(reviewMode == nil)
       Divider()
       // Week's steps (owner, 2026-11-28, as Month and Time step), or the review's quarters or
       // years (only one review mode sets its stepper): disabled on other screens.
