@@ -24,10 +24,43 @@ struct QuarterReviewScreen {
     case noArtifacts
   }
 
+  /// A tier of section 3's chips: `Foundation`, then `🎻 Violin`, `🧘 Core · floor 3 h/day`.
+  struct Tier: Identifiable {
+    let id: LineTier.Kind
+    let name: String
+    let chips: [Chip]
+  }
+
+  struct Chip: Identifiable {
+    let id: LineID
+    let text: String
+  }
+
+  /// An artifact of the next note: its title and, under it, `carried from Q3 · ↳ <year step>`.
+  struct NextRow: Identifiable {
+    let id: ArtifactID
+    let title: String
+    let detail: String?
+  }
+
+  /// One of "Questions for this review": its words, the note it is answered in (nil: shown
+  /// without a link) and, on a no-hours row, the line's next action (R1b, (f)).
+  struct Question: Identifiable {
+    let id: Int
+    let text: String
+    let note: NoteID?
+    let nextAction: TaskItem?
+  }
+
   let review: PeriodReview
   let rows: [Row]
   let empty: Empty?
   let weeks: Int
+  let tiers: [Tier]
+  let nextRows: [NextRow]
+  let questions: [Question]
+  /// Not the default quarter: the tiers are today's, not the reviewed quarter's.
+  let tiersAreToday: Bool
   private let locale: Locale
 
   init(_ overview: Overview, period: ReviewPeriod, locale: Locale) {
@@ -35,6 +68,30 @@ struct QuarterReviewScreen {
     self.review = review
     self.locale = locale
     weeks = period.weeks(overview.calendar).count
+    tiersAreToday = period != .defaultQuarter(now: overview.now, calendar: overview.calendar)
+    tiers = review.setup.map { tier in
+      Tier(
+        id: tier.kind, name: TimeTableRow.tier(tier.kind, locale),
+        chips: tier.lines.map { line in
+          let name = [line.emoji, line.name].compactMap { $0 }.joined(separator: " ")
+          let floor = tier.kind == .foundation ? TimeWeekScreen.budget(line, locale) : ""
+          return Chip(id: line.id, text: floor.isEmpty ? name : "\(name) · \(floor)")
+        })
+    }
+    nextRows = review.nextArtifacts.map { next in
+      let carried = next.carriedFrom.map {
+        TodayFormat.localized("carried from \(Self.label($0, year: period.next.year))", locale)
+      }
+      let detail = [carried, next.serves.map { "↳ \($0.title)" }].compactMap { $0 }
+      return NextRow(
+        id: next.artifact.id, title: next.artifact.title,
+        detail: detail.isEmpty ? nil : detail.joined(separator: " · "))
+    }
+    questions = review.questions.enumerated().map { index, question in
+      Question(
+        id: index, text: Self.question(question.kind, reviewed: period, locale),
+        note: question.note, nextAction: question.nextAction)
+    }
     rows = review.outcomes.map { outcome in
       Row(
         id: outcome.artifact.id, outcome: outcome.outcome, emoji: outcome.line?.emoji,
@@ -77,6 +134,88 @@ struct QuarterReviewScreen {
     case .noNote: TodayFormat.localized("No quarter note for \(period)", locale)
     case .noArtifacts: TodayFormat.localized("The quarter note lists no artifacts", locale)
     case nil: nil
+    }
+  }
+
+  /// `Q4 setup`, or `Q1 2027 setup` across a year.
+  var setupTitle: String {
+    TodayFormat.localized("\(nextLabel) setup", locale)
+  }
+
+  /// `7 active lines — the plan says 3–5. Move 2 to maintenance or not in focus?`
+  var activeText: String? {
+    review.activeAbove.map { Self.active($0, locale) }
+  }
+
+  /// `No Q4 note yet`; nil with a next note, or while the vault was not read.
+  var noNextNoteText: String? {
+    review.nextNote == nil && empty != .vaultNotRead
+      ? TodayFormat.localized("No \(nextLabel) note yet", locale) : nil
+  }
+
+  var budgetNoteNowText: String? {
+    tiersAreToday ? TodayFormat.localized("as the budget note says now", locale) : nil
+  }
+
+  var noQuestionsText: String {
+    TodayFormat.localized("No questions for this review", locale)
+  }
+
+  /// The inspector's artifact: its title and its keys as written in the note.
+  struct InspectorArtifact: Identifiable {
+    let id: ArtifactID
+    let title: String
+    let fields: [String]
+  }
+
+  /// The reviewed note's keys as MoonShine read them: `period: 2026-Q3`, `status: active`.
+  var inspectorFields: [String] {
+    [
+      "period: \(review.period.key)", review.note?.status.map { "status: \($0)" },
+    ].compactMap { $0 }
+  }
+
+  /// Each artifact with `status`, `done`, `carried_to` and `serves` as written (Q2).
+  var inspectorArtifacts: [InspectorArtifact] {
+    review.outcomes.map(\.artifact).map { artifact in
+      InspectorArtifact(
+        id: artifact.id, title: artifact.title,
+        fields: [
+          "status: \(artifact.status.rawValue)", artifact.done.map { "done: \($0)" },
+          artifact.carriedTo.map { "carried_to: \($0)" }, artifact.serves.map { "serves: \($0)" },
+        ].compactMap { $0 })
+    }
+  }
+
+  private var nextLabel: String { Self.label(review.period.next.key, year: review.period.year) }
+
+  static func active(_ above: ActiveAbove, _ locale: Locale) -> String {
+    let count = TodayFormat.localized("\(above.count) active lines", locale)
+    // As many as are above the plan's max (owner, 2026-12-14, PR #103 round 1, fix (b)).
+    let move = TodayFormat.localized(
+      "Move \(above.count - above.rule.max) to maintenance or not in focus?", locale)
+    return TodayFormat.localized(
+      "\(count) — the plan says \(above.rule.min)–\(above.rule.max). \(move)", locale)
+  }
+
+  /// Each question in the words of `design/screens/quarterly-review.md` § Layout 3.
+  static func question(
+    _ kind: ReviewQuestion.Kind, reviewed: ReviewPeriod, _ locale: Locale
+  ) -> String {
+    let next = label(reviewed.next.key, year: reviewed.year)
+    switch kind {
+    case .decide(let artifact):
+      return TodayFormat.localized("\(artifact.title) — carry, reshape or drop?", locale)
+    case .tooManyActive(let above): return active(above, locale)
+    case .yearStep(let artifact, _):
+      return TodayFormat.localized("\(artifact.title) — what must happen in \(next)?", locale)
+    case .budgets:
+      return TodayFormat.localized("Weekly budgets for \(next) — still right?", locale)
+    case .noHours(let line):
+      let name = [line.emoji, line.name].compactMap { $0 }.joined(separator: " ")
+      let budget = TimeWeekScreen.budget(line, locale)
+      let quarter = label(reviewed.key, year: reviewed.year)
+      return TodayFormat.localized("\(name) — budget \(budget), no hours in \(quarter)", locale)
     }
   }
 

@@ -573,8 +573,9 @@ public struct Overview: Sendable {
     workspace.tasks.filter { $0.status == .available }
   }
 
-  /// Available tasks that are not the parent of another available task, in source order.
-  private var nextActions: [TaskItem] {
+  /// Available tasks that are not the parent of another available task, in source order; the
+  /// quarterly review's (f) reads it too (R1b).
+  var nextActions: [TaskItem] {
     let available = available
     let parents = Set(available.compactMap(\.parentTaskID))
     return available.filter { !parents.contains($0.id) }
