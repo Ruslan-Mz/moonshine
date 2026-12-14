@@ -60,6 +60,8 @@ Title (colour square + "Rhythm" + subtitle), big number (30 bold) + context ("th
 - A transparent column over each week carries its tooltip, `6 h 40 min · 5 days · 1 task`, with an empty VoiceOver hint. The chart's VoiceOver value lists the weeks in those words.
 - No colour changes with the budget (CLAUDE.md rule 8).
 
+**Rule labels** (U-6, owner 2026-12-14): one placement for `avg` and `budget` in all three charts. A rule's label sits over the last column only when it clears what that column holds: the current bar (at least its 2 pt outline) and, on Rhythm and Progress, its `n so far` label. Otherwise it moves left on its own rule, past the last column and a gap, and past the `so far` label where that is wider than its column. Either way it sits on a patch of the card's colour (corner radius 2, 2 pt padding to each side), so it reads over a bar. The rule is `ChartRuleLabel`; the owner checks it live on Demo violin W39–W40, and if it looks wrong there, raising the label above `so far` is the follow-up.
+
 ## QuietLineCard
 
 Card (radius 10, `card` + `cardBorder`, padding 14): emoji + name, and on the right a moon symbol + `quiet for 29 days` (secondary). Below: "Last: Lesson 14 review, 2 September" (or, when the last activity is logged time, "Last: 1 h 30 min on 20 November, workbook"; U-3, owner 2026-12-07), a divider, "Suggested next step" (11 tertiary), the action (13), then `≈ 10 min est.` and the link "Open in OmniFocus".

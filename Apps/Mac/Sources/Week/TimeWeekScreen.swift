@@ -135,18 +135,26 @@ struct TimeWeekScreen {
     return "\(first.formatted(style)) – \(last.formatted(style))"
   }
 
-  /// `Mon 28`, and today `Thu 1 · so far`; in a narrow column today is `Thu 1`, its track fill
-  /// and `help` carrying the rest (PR #97 round 1, owner).
-  func header(_ column: Column, _ locale: Locale, narrow: Bool = false) -> String {
-    let day =
-      "\(WeekFormat.weekdayInText(column.date, timeZone: timeZone, locale: locale)) "
-      + WeekFormat.dayNumber(column.date, timeZone: timeZone, locale: locale)
-    guard column.isToday, !narrow else { return day }
-    return "\(day) · \(TodayFormat.localized("so far", locale))"
+  /// A day header's forms, longest first, for `ViewThatFits`: `Mon 28`, and today
+  /// `Thu 1 · so far` then `Thu 1`. Today shows the full form only where it fits its column,
+  /// its track fill and `help` carrying the rest (PR #97 round 1; U-6, owner 2026-12-14).
+  func headerForms(_ column: Column, _ locale: Locale) -> [String] {
+    let day = dayName(column, locale)
+    return column.isToday ? [help(column, locale), day] : [day]
   }
 
   /// The header's tooltip and VoiceOver label: always the full form.
-  func help(_ column: Column, _ locale: Locale) -> String { header(column, locale) }
+  func help(_ column: Column, _ locale: Locale) -> String {
+    let day = dayName(column, locale)
+    guard column.isToday else { return day }
+    return "\(day) · \(TodayFormat.localized("so far", locale))"
+  }
+
+  /// `Thu 1`.
+  private func dayName(_ column: Column, _ locale: Locale) -> String {
+    "\(WeekFormat.weekdayInText(column.date, timeZone: timeZone, locale: locale)) "
+      + WeekFormat.dayNumber(column.date, timeZone: timeZone, locale: locale)
+  }
 
   /// A row's name: the line's emoji and name, a category's default name or its key.
   static func name(_ kind: TimeWeek.Row.Kind, _ locale: Locale) -> String {

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MoonShineCore
 import Testing
@@ -29,20 +30,54 @@ import Testing
     #expect(
       screen.subtitle(Self.en) == "Week 40 · 28 Sep – 4 Oct · so far · Tracked 91 h 15 min")
     #expect(screen.columns.map(\.isToday) == [false, false, false, true, false, false, false])
-    #expect(screen.header(screen.columns[3], Self.en) == "Thu 1 · so far")
     #expect(screen.notes == [.noClockTimes])
-    // PR #97 round 1 (owner): a narrow column drops `so far` from today's header only; the
-    // tooltip and VoiceOver label keep it at both widths.
-    #expect(screen.header(screen.columns[3], Self.en, narrow: true) == "Thu 1")
-    #expect(screen.header(screen.columns[2], Self.en, narrow: true) == "Wed 30")
+    // PR #97 round 1 and U-6 (owner, 2026-12-14): today's header offers the full form, then
+    // `Thu 1`, and shows the first that fits its column; the tooltip and VoiceOver label keep
+    // `so far` at every width. Other days have one form.
+    #expect(screen.headerForms(screen.columns[3], Self.en) == ["Thu 1 · so far", "Thu 1"])
+    #expect(screen.headerForms(screen.columns[2], Self.en) == ["Wed 30"])
     #expect(screen.help(screen.columns[3], Self.en) == "Thu 1 · so far")
-    #expect(TimeColumns.narrow.isNarrow && !TimeColumns.full.isNarrow)
+    #expect(screen.help(screen.columns[2], Self.en) == "Wed 30")
     let ai = try #require(
       screen.table.lineGroups.flatMap(\.rows).first {
         if case .line(let line) = $0.kind { line.key == "ai" } else { false }
       })
     #expect(Screen.length(ai.week, Self.en) == "21 h 40 min")
     #expect(screen.table.notMapped?.week == 30)
+  }
+
+  /// U-6: the columns at both widths, with the inspector hidden and shown (`time.md` § Narrow
+  /// windows), from the window's width less the sidebar and the inspector.
+  @Test func theColumnsNarrowWhenTheInspectorLeavesTooLittle() {
+    let sidebar = RootView.sidebarWidth
+    func day(_ window: CGFloat, inspector: CGFloat = 0) -> CGFloat {
+      TimeColumns.fitting(window - sidebar - inspector).day
+    }
+    #expect(day(1440) == TimeColumns.full.day)
+    #expect(day(1100) == TimeColumns.full.day)
+    // 1440 − 200 − 300 leaves 940, 908 inside the padding: the full 864 fit.
+    #expect(day(1440, inspector: TimeColumns.inspectorIdeal) == TimeColumns.full.day)
+    #expect(day(1100, inspector: TimeColumns.inspectorIdeal) == TimeColumns.narrow.day)
+    #expect(day(1080, inspector: TimeColumns.inspectorIdeal) == TimeColumns.narrow.day)
+    #expect(day(1080, inspector: TimeColumns.inspectorMinimum) == TimeColumns.narrow.day)
+  }
+
+  /// U-6: today's header measured in the header's font (caption, tabular digits, as the row's
+  /// `.monospacedDigit()` draws it). The short form fits both widths; the full form never fits
+  /// the narrow one, so a header without the short form would truncate there.
+  @MainActor @Test func todaysShortHeaderFitsBothWidthsAndTheFullOneNotTheNarrow() async throws {
+    let overview = try await demoOverview()
+    let screen = Screen(overview, week: nil, unreadable: false)
+    let forms = screen.headerForms(screen.columns[3], Self.en)
+    let size = NSFont.preferredFont(forTextStyle: .caption1).pointSize
+    let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
+    let width = { (text: String) in (text as NSString).size(withAttributes: [.font: font]).width }
+    let full = width(try #require(forms.first))
+    let short = width(try #require(forms.last))
+    #expect(short <= TimeColumns.narrow.day)
+    #expect(full > TimeColumns.narrow.day)
+    // Recorded in the slice file, not asserted: it depends on the system font.
+    print("U-6 measure: full \(full) pt, short \(short) pt, caption \(size) pt")
   }
 
   @MainActor @Test func demosInspectorListsTheWorkbooksItems() async throws {
