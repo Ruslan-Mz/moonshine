@@ -100,6 +100,66 @@ import Testing
     }
   }
 
+  /// The R1 keys this store writes come back only in the shapes it writes (R1a).
+  @Test func anArtifactsReviewKeyOfAnotherShapeThrowsNamingOnlyItsColumn() throws {
+    let artifact = Artifact(
+      id: .generate(), refs: [], key: "a", title: "A", lineIDs: [], status: .planned,
+      priority: false, noteID: nil)
+    var record = ArtifactRecord(artifact, ordinal: 0, removedAt: nil)
+    let cases: [(WritableKeyPath<ArtifactRecord.Attrs, String?>, String, String)] = [
+      (\.done, "2026-09-31", "artifact.attrs.done"), (\.done, "2026-9-1", "artifact.attrs.done"),
+      (\.done, "planted-secret-7f3a", "artifact.attrs.done"),
+      (\.carriedTo, "2026-q4", "artifact.attrs.carriedTo"),
+      (\.carriedTo, "2026-Q5", "artifact.attrs.carriedTo"),
+      (\.carriedTo, "２０２６", "artifact.attrs.carriedTo"),
+      (\.serves, "A-1", "artifact.attrs.serves"), (\.serves, "a\u{332}", "artifact.attrs.serves"),
+      (\.serves, String(repeating: "a", count: 65), "artifact.attrs.serves"),
+    ]
+    for (key, value, column) in cases {
+      var planted = record
+      planted.attrs[keyPath: key] = value
+      #expect(throws: SQLiteStoreError.unknownValue(column: column)) {
+        try planted.entity(refs: [])
+      }
+    }
+    record.attrs.done = "2026-09-18"
+    record.attrs.carriedTo = "2026-Q4"
+    record.attrs.serves = "a26-05"
+    let read = try record.entity(refs: [])
+    #expect(read.done == LocalDay(year: 2026, month: 9, day: 18))
+    #expect(read.carriedTo == "2026-Q4" && read.serves == "a26-05")
+    // A value of another shape is never written (round 1).
+    let odd = Artifact(
+      id: .generate(), refs: [], key: "a", title: "A", lineIDs: [], status: .planned,
+      priority: false, noteID: nil, carriedTo: "next year", serves: "A-1")
+    let written = ArtifactRecord(odd, ordinal: 0, removedAt: nil)
+    #expect(written.attrs.carriedTo == nil && written.attrs.serves == nil)
+  }
+
+  /// A stored rule this store never writes is refused by its column; attributes written before
+  /// R1 have none (round 1).
+  @Test func aStoredActiveLinesRuleIsReadOnlyInItsRange() async throws {
+    let store = try SQLiteStore(writer: try DatabaseQueue(), timeZone: .gmt)
+    try await store.commit(
+      Workspace(timeZone: .gmt, activeLines: ActiveLines(min: 3, max: 5)),
+      identities: IdentityMap(), expectedVersion: 0, at: Date(timeIntervalSince1970: 1), run: nil)
+    for (attrs, expected) in [
+      (#"{"issues":[],"activeLines":{"min":5,"max":3}}"#, false),
+      (#"{"issues":[],"activeLines":{"min":0,"max":3}}"#, false),
+      (#"{"issues":[]}"#, true),
+    ] {
+      try await store.writer.write { db in
+        try db.execute(sql: "UPDATE workspace SET attrs = ?", arguments: [attrs])
+      }
+      if expected {
+        #expect(try await store.workspace().activeLines == nil)
+      } else {
+        let refused = SQLiteStoreError.unknownValue(column: "workspace.attrs.activeLines")
+        await #expect(throws: refused) { _ = try await store.workspace() }
+      }
+    }
+  }
+
   @Test func anUnknownStoredValueThrowsNamingOnlyItsColumn() throws {
     let planted = "planted-secret-7f3a"
     let errors: [(any Error)?] = [

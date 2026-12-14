@@ -88,10 +88,17 @@ public struct Artifact: Hashable, Sendable, Identifiable {
   public let status: ArtifactStatus
   public let priority: Bool
   public let noteID: NoteID?
+  /// The day it was finished, as the note writes it (R1); nil when not written.
+  public let done: LocalDay?
+  /// The key of the later period it was carried to (`2026-Q4`, `2027`), as written (R1).
+  public let carriedTo: String?
+  /// The id of the year artifact this quarter artifact serves, as written (R1).
+  public let serves: String?
 
   public init(
     id: ArtifactID, refs: [ExternalRef], key: String, title: String, lineIDs: [LineID],
-    status: ArtifactStatus, priority: Bool, noteID: NoteID?
+    status: ArtifactStatus, priority: Bool, noteID: NoteID?, done: LocalDay? = nil,
+    carriedTo: String? = nil, serves: String? = nil
   ) {
     self.id = id
     self.refs = refs
@@ -101,6 +108,23 @@ public struct Artifact: Hashable, Sendable, Identifiable {
     self.status = status
     self.priority = priority
     self.noteID = noteID
+    self.done = done
+    self.carriedTo = carriedTo
+    self.serves = serves
+  }
+}
+
+/// The budget note's `active_lines: {min, max}` (R1): how many lines the owner means to keep
+/// in the Active tier. 1 ≤ min ≤ max ≤ 100.
+public struct ActiveLines: Hashable, Sendable {
+  public static let range = 1...100
+  public let min: Int
+  public let max: Int
+
+  public init?(min: Int, max: Int) {
+    guard Self.range.contains(min), Self.range.contains(max), min <= max else { return nil }
+    self.min = min
+    self.max = max
   }
 }
 
@@ -272,16 +296,19 @@ public struct Workspace: Sendable {
   /// The budget note (vault contract § 1), as the last read that found exactly one marked note
   /// named it (U-4); nil = not known yet.
   public var budgetNoteID: NoteID?
+  /// The budget note's `active_lines` as the last read that saw it left it (R1); nil = none.
+  public var activeLines: ActiveLines?
 
   public init(
     timeZone: TimeZone, defaultTimeSettings: DefaultTimeSettings = DefaultTimeSettings(),
     lines: [Line] = [], artifacts: [Artifact] = [], notes: [NoteRef] = [],
     projects: [Project] = [], tasks: [TaskItem] = [], tags: [Tag] = [], issues: [ImportIssue] = [],
-    completedSince: Date? = nil, budgetNoteID: NoteID? = nil
+    completedSince: Date? = nil, budgetNoteID: NoteID? = nil, activeLines: ActiveLines? = nil
   ) {
     self.timeZone = timeZone
     self.completedSince = completedSince
     self.budgetNoteID = budgetNoteID
+    self.activeLines = activeLines
     self.defaultTimeSettings = defaultTimeSettings
     self.lines = lines
     self.artifacts = artifacts
@@ -365,7 +392,8 @@ public struct VaultProblem: Hashable, Sendable, CustomStringConvertible {
     case missingKey
     /// A value has the wrong type, shape or range; its line item is skipped, so the stored
     /// line stays as it was. `lines` that is not a list, or an empty list, leaves the lines
-    /// unavailable.
+    /// unavailable. On an artifact's `done`, `carried_to` or `serves` it skips the item too (R1);
+    /// on `active_lines` the stored rule stays; on `focus.artifact` nothing is skipped.
     case invalidValue
     /// More than one line item has this `id`; every one of them is skipped.
     case duplicateLineId
@@ -376,6 +404,9 @@ public struct VaultProblem: Hashable, Sendable, CustomStringConvertible {
     /// A year or quarter note for a period whose first note by path was read: only that first
     /// note's `artifacts:` are read, and this note keeps its stored artifacts.
     case duplicatePeriodNote
+    /// A quarter item's `serves`, or a quarter note's `focus[].artifact`, names no artifact of
+    /// the year note of the same year (R1). The item is read as usual; nothing is skipped.
+    case unresolvedArtifactLink
     /// A line's `parent` matches more than one note read; the shortest path was taken
     /// (ADR-0014). The line is read as usual.
     case ambiguousLink

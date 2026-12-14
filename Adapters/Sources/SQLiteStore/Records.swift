@@ -180,8 +180,13 @@ struct NoteRecord: EntityRecord {
 
 struct ArtifactRecord: EntityRecord {
   static let databaseTableName = "artifact"
+  /// `done`, `carriedTo` and `serves` (R1) are absent from a row written before R1, and while
+  /// the note has none; `done` is `YYYY-MM-DD`.
   struct Attrs: Codable, Equatable, Sendable {
     var lineIds: [UUID]
+    var done: String?
+    var carriedTo: String?
+    var serves: String?
   }
   var id: UUID
   var ordinal: Int
@@ -200,14 +205,53 @@ struct ArtifactRecord: EntityRecord {
     priority = artifact.priority
     noteId = artifact.noteID?.uuid
     self.removedAt = removedAt
-    attrs = Attrs(lineIds: artifact.lineIDs.map(\.uuid))
+    // Never a value the read refuses, so one bad value cannot stop every later load (round 1).
+    attrs = Attrs(
+      lineIds: artifact.lineIDs.map(\.uuid), done: artifact.done?.description,
+      carriedTo: artifact.carriedTo.flatMap { Self.isPeriodKey($0) ? $0 : nil },
+      serves: artifact.serves.flatMap { Self.isID($0) ? $0 : nil })
   }
 
   func entity(refs: [ExternalRef]) throws -> Artifact {
     Artifact(
       id: ArtifactID(uuid: id), refs: refs, key: key, title: title,
       lineIDs: attrs.lineIds.map(LineID.init), status: try decode(status, "artifact.status"),
-      priority: priority, noteID: noteId.map(NoteID.init))
+      priority: priority, noteID: noteId.map(NoteID.init),
+      done: try attrs.done.map { try Self.day($0) },
+      carriedTo: try attrs.carriedTo.map {
+        try Self.checked($0, "artifact.attrs.carriedTo", Self.isPeriodKey)
+      },
+      serves: try attrs.serves.map { try Self.checked($0, "artifact.attrs.serves", Self.isID) })
+  }
+
+  /// A value this store never writes is refused, never shown.
+  private static func checked(
+    _ text: String, _ column: String, _ valid: (String) -> Bool
+  ) throws -> String {
+    guard valid(text) else { throw SQLiteStoreError.unknownValue(column: column) }
+    return text
+  }
+
+  /// `YYYY` or `YYYY-Qn`, as the reader writes `carried_to`. ASCII first: a regex range takes a
+  /// whole character, so `a` with a combining mark would pass `[a-z]`.
+  private static func isPeriodKey(_ text: String) -> Bool {
+    text.utf8.allSatisfy { $0 < 0x80 } && text.wholeMatch(of: #/[0-9]{4}(-Q[1-4])?/#) != nil
+  }
+
+  /// `[a-z0-9-]`, 1 to 64 bytes: the vault's id rule.
+  private static func isID(_ text: String) -> Bool {
+    text.utf8.count <= 64 && text.utf8.allSatisfy { $0 < 0x80 }
+      && text.wholeMatch(of: #/[a-z0-9-]+/#) != nil
+  }
+
+  /// `YYYY-MM-DD` that exists; anything else is a value this store never writes.
+  private static func day(_ text: String) throws -> LocalDay {
+    let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+    guard text.utf8.count == 10, parts.count == 3,
+      let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
+      let local = LocalDay(year: year, month: month, day: day), local.description == text
+    else { throw SQLiteStoreError.unknownValue(column: "artifact.attrs.done") }
+    return local
   }
 }
 
@@ -362,6 +406,12 @@ struct WorkspaceRecord: Codable, FetchableRecord, PersistableRecord {
     var completedSince: Millis?
     /// `Workspace.budgetNoteID`; absent from a row written before U-4, and while not known.
     var budgetNote: UUID?
+    /// `Workspace.activeLines`; absent from a row written before R1, and while there is none.
+    var activeLines: ActiveLinesAttrs?
+  }
+  struct ActiveLinesAttrs: Codable, Equatable {
+    var min: Int
+    var max: Int
   }
   var id = 1
   var timeZone: String
@@ -389,7 +439,8 @@ struct WorkspaceRecord: Codable, FetchableRecord, PersistableRecord {
         }
       },
       defaultTimes: Self.times(stored.defaultTimeSettings),
-      completedSince: stored.completedSince?.millis, budgetNote: stored.budgetNoteID?.uuid)
+      completedSince: stored.completedSince?.millis, budgetNote: stored.budgetNoteID?.uuid,
+      activeLines: stored.activeLines.map { ActiveLinesAttrs(min: $0.min, max: $0.max) })
   }
 
   private static func times(_ settings: DefaultTimeSettings) -> Times? {

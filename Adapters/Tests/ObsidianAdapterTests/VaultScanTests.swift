@@ -324,7 +324,7 @@ func problems(_ issues: [ImportIssue]) -> [String] {
   @Test func readsEveryFixtureNoteWithoutIssues() throws {
     let scan = try VaultScan.notes(in: fixtureVault)
     let (notes, issues) = (scan.notes, scan.issues)
-    #expect(notes.count == 6)
+    #expect(notes.count == 7)
     #expect(notes.first?.path == "00_Strategy/Hours_budget_by_line.md")
     #expect(issues.isEmpty)
   }

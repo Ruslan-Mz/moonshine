@@ -339,6 +339,35 @@ session("longWalk", at("2026-09-30", "18:00"));
 task("italian", "Lesson 14 review", { estimate: 30, done: at("2026-09-02", "19:00") });
 task("pianoUpkeep", "Nocturne — fingering review", { estimate: 20, done: at("2026-09-02", "20:00") });
 
+// ── History W28–W32 (R1): Q3's July weeks for the quarterly review (`design/demo-data.md`,
+// the bullet "Q3 focus as Demo has it"), from Mon 6 Jul, the window's start. Appended after every other task, so no
+// earlier id moves; one-offs go on numbering after August's.
+const JULY = [28, 29, 30, 31, 32].map((week, i) => ({ week, monday: addDays("2026-07-06", 7 * i) }));
+const july = {
+  core: { rhythm: [12, 12, 11, 13, 12] },
+  violin: { rhythm: [5, 6, 6, 5, 4], progress: [1, 1, 2, 1, 1] },
+  math: { rhythm: [2, 2, 3, 2, 2], progress: [1, 2, 1, 2, 1] },
+  ai: { progress: [3, 3, 4, 3, 3] },
+  research: { progress: [1, 1, 2, 1, 1] },
+  calisthenics: { rhythm: [3, 4, 4, 3, 4], progress: [0, 0, 1, 0, 0] },
+  family: { rhythm: [5, 5, 6, 6, 5], progress: [1, 1, 0, 1, 1] },
+  italian: { rhythm: [3, 3, 2, 3, 3], progress: [1, 0, 1, 1, 0] },
+  piano: { rhythm: [2, 2, 1, 2, 2] },
+  lifeOps: { progress: [2, 2, 1, 2, 2] },
+};
+for (const [line, counts] of Object.entries(july)) {
+  const h = history[line];
+  let oneOff = 100;
+  JULY.forEach(({ monday }, w) => {
+    spread(monday, counts.rhythm?.[w] ?? 0, 7).forEach((done, i) => session(h.repeats[i % h.repeats.length], done));
+    spread(monday, counts.progress?.[w] ?? 0, 7).forEach((done) => {
+      oneOff += 1;
+      const late = done.replace(/T\d\d:\d\d/, (m) => `T${String(Number(m.slice(1, 3)) + 10).padStart(2, "0")}:${m.slice(4, 6)}`);
+      task(h.project, h.title(oneOff), { estimate: 30, done: late });
+    });
+  });
+}
+
 /** The snapshot document, as the bridge writes it. */
 export function build() {
   return {

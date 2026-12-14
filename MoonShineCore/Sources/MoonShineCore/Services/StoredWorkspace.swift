@@ -29,17 +29,20 @@ public struct StoredWorkspace: Hashable, Sendable {
   public var completedSince: Date?
   /// `Workspace.budgetNoteID` (U-4).
   public var budgetNoteID: NoteID?
+  /// `Workspace.activeLines` (R1).
+  public var activeLines: ActiveLines?
 
   public init(
     timeZone: TimeZone, defaultTimeSettings: DefaultTimeSettings = DefaultTimeSettings(),
     lines: [Stored<Line>] = [], artifacts: [Stored<Artifact>] = [],
     notes: [Stored<NoteRef>] = [], projects: [Stored<Project>] = [],
     tasks: [Stored<TaskItem>] = [], tags: [Stored<Tag>] = [], issues: [ImportIssue] = [],
-    completedSince: Date? = nil, budgetNoteID: NoteID? = nil
+    completedSince: Date? = nil, budgetNoteID: NoteID? = nil, activeLines: ActiveLines? = nil
   ) {
     self.timeZone = timeZone
     self.completedSince = completedSince
     self.budgetNoteID = budgetNoteID
+    self.activeLines = activeLines
     self.defaultTimeSettings = defaultTimeSettings
     self.lines = lines
     self.artifacts = artifacts
@@ -56,7 +59,8 @@ public struct StoredWorkspace: Hashable, Sendable {
       timeZone: timeZone, defaultTimeSettings: defaultTimeSettings, lines: Self.visible(lines),
       artifacts: Self.visible(artifacts), notes: Self.visible(notes),
       projects: Self.visible(projects), tasks: Self.visible(tasks), tags: Self.visible(tags),
-      issues: issues, completedSince: completedSince, budgetNoteID: budgetNoteID)
+      issues: issues, completedSince: completedSince, budgetNoteID: budgetNoteID,
+      activeLines: activeLines)
   }
 
   /// Applies a full import. Incoming entities replace stored ones by id, in import order.
@@ -81,7 +85,8 @@ public struct StoredWorkspace: Hashable, Sendable {
       projects: merge(projects, incoming.projects),
       tasks: merge(tasks, incoming.tasks) { $0.status == .completed },
       tags: merge(tags, incoming.tags), issues: incoming.issues,
-      completedSince: incoming.completedSince, budgetNoteID: incoming.budgetNoteID)
+      completedSince: incoming.completedSince, budgetNoteID: incoming.budgetNoteID,
+      activeLines: incoming.activeLines)
   }
 
   private static func visible<Entity>(_ stored: [Stored<Entity>]) -> [Entity] {

@@ -34,9 +34,15 @@ import Testing
     #expect(vault.artifacts.filter { $0.periodKey == "2026" }.count == 10)
     // `design/demo-data.md` § Draft-2: the Q4 focus, two of five done.
     let quarter = vault.artifacts.filter { $0.periodKey == "2026-Q4" }
-    #expect(quarter.map(\.key) == ["q4-01", "q4-02", "q4-03", "q4-04", "q4-05"])
+    #expect(quarter.map(\.key) == ["recital-programme", "q4-02", "q4-03", "q4-04", "q4-05"])
     #expect(quarter.filter { $0.status == .done }.count == 2)
-    #expect(vault.notes.count == 6)
+    // The Q3 focus for the quarterly review (R1): seven artifacts, five done, one carried.
+    let q3 = vault.artifacts.filter { $0.periodKey == "2026-Q3" }
+    #expect(q3.count == 7)
+    #expect(q3.filter { $0.status == .done }.count == 5)
+    #expect(q3.compactMap(\.carriedTo) == ["2026-Q4"])
+    #expect(vault.activeLines == .rule(ActiveLines(min: 3, max: 5)!))
+    #expect(vault.notes.count == 7)
     let month = vault.notes.first { $0.type == "month_plan" }
     #expect(month?.scale == .month)
     #expect(
