@@ -31,11 +31,10 @@ import Testing
       screen.subtitle(Self.en) == "Week 40 · 28 Sep – 4 Oct · so far · Tracked 91 h 15 min")
     #expect(screen.columns.map(\.isToday) == [false, false, false, true, false, false, false])
     #expect(screen.notes == [.noClockTimes])
-    // PR #97 round 1 and U-6 (owner, 2026-12-14): today's header offers the full form, then
-    // `Thu 1`, and shows the first that fits its column; the tooltip and VoiceOver label keep
-    // `so far` at every width. Other days have one form.
-    #expect(screen.headerForms(screen.columns[3], Self.en) == ["Thu 1 · so far", "Thu 1"])
-    #expect(screen.headerForms(screen.columns[2], Self.en) == ["Wed 30"])
+    // PR #100 round 1 (owner): today's header is `Thu 1`; `so far` is in its tooltip and
+    // VoiceOver label only.
+    #expect(screen.header(screen.columns[3], Self.en) == "Thu 1")
+    #expect(screen.header(screen.columns[2], Self.en) == "Wed 30")
     #expect(screen.help(screen.columns[3], Self.en) == "Thu 1 · so far")
     #expect(screen.help(screen.columns[2], Self.en) == "Wed 30")
     let ai = try #require(
@@ -48,7 +47,7 @@ import Testing
 
   /// U-6: the columns at both widths, with the inspector hidden and shown (`time.md` § Narrow
   /// windows), from the window's width less the sidebar and the inspector.
-  @Test func theColumnsNarrowWhenTheInspectorLeavesTooLittle() {
+  @MainActor @Test func theColumnsNarrowWhenTheInspectorLeavesTooLittle() {
     let sidebar = RootView.sidebarWidth
     func day(_ window: CGFloat, inspector: CGFloat = 0) -> CGFloat {
       TimeColumns.fitting(window - sidebar - inspector).day
@@ -67,22 +66,27 @@ import Testing
     #expect(TimeColumns.fitting(full + 2 * TimeColumns.padding).day == TimeColumns.full.day)
   }
 
-  /// U-6: today's header measured in the header's font (caption, tabular digits, as the row's
-  /// `.monospacedDigit()` draws it). The short form fits both widths; the full form never fits
-  /// the narrow one, so a header without the short form would truncate there.
-  @MainActor @Test func todaysShortHeaderFitsBothWidthsAndTheFullOneNotTheNarrow() async throws {
-    let overview = try await demoOverview()
-    let screen = Screen(overview, week: nil, unreadable: false)
-    let forms = screen.headerForms(screen.columns[3], Self.en)
+  /// PR #100 round 1 (owner): with today on each weekday of week 40, two-digit dates among them
+  /// (Mon 28 – Wed 30), today's header is the short form and fits the narrow column, measured
+  /// in the header's font (caption, tabular digits, as the row's `.monospacedDigit()` draws it);
+  /// `so far` is in its tooltip and VoiceOver label.
+  @Test(arguments: [
+    (28, 9, "Mon 28"), (29, 9, "Tue 29"), (30, 9, "Wed 30"), (1, 10, "Thu 1"),
+    (2, 10, "Fri 2"), (3, 10, "Sat 3"), (4, 10, "Sun 4"),
+  ])
+  func todaysHeaderIsTheShortFormOnEveryWeekday(day: Int, month: Int, header: String) throws {
+    let workspace = Workspace(timeZone: TimeZone(identifier: "Europe/Moscow")!)
+    let calendar = Calendar.iso8601(in: workspace.timeZone)
+    let now = try #require(
+      calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)))
+    let screen = Screen(Overview(workspace: workspace, now: now), week: nil, unreadable: false)
+    let today = try #require(screen.columns.first { $0.isToday })
+    #expect(screen.header(today, Self.en) == header)
+    #expect(screen.help(today, Self.en) == "\(header) · so far")
     let size = NSFont.preferredFont(forTextStyle: .caption1).pointSize
     let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
-    let width = { (text: String) in (text as NSString).size(withAttributes: [.font: font]).width }
-    let full = width(try #require(forms.first))
-    let short = width(try #require(forms.last))
-    #expect(short <= TimeColumns.narrow.day)
-    #expect(full > TimeColumns.narrow.day)
-    // Recorded in the slice file, not asserted: it depends on the system font.
-    print("U-6 measure: full \(full) pt, short \(short) pt, caption \(size) pt")
+    let width = (header as NSString).size(withAttributes: [.font: font]).width
+    #expect(width <= TimeColumns.narrow.day)
   }
 
   @MainActor @Test func demosInspectorListsTheWorkbooksItems() async throws {

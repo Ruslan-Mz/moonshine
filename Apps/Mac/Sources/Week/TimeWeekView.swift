@@ -219,18 +219,11 @@ private struct TimeWeekTable: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 0) {
         ForEach(Array(screen.columns.enumerated()), id: \.offset) { index, column in
-          // Today's full form only where it fits: never truncated, so it ends where the other
-          // headers end (U-6).
-          header(
-            ViewThatFits(in: .horizontal) {
-              ForEach(screen.headerForms(column, locale), id: \.self) { Text(verbatim: $0) }
-            },
-            width: columns.day
-          )
-          .background(column.isToday ? Tokens.track : .clear)
-          .help(Text(verbatim: screen.help(column, locale)))
-          .accessibilityLabel(Text(verbatim: screen.help(column, locale)))
-          .id(index)
+          header(Text(verbatim: screen.header(column, locale)), width: columns.day)
+            .background(column.isToday ? Tokens.track : .clear)
+            .help(Text(verbatim: screen.help(column, locale)))
+            .accessibilityLabel(Text(verbatim: screen.help(column, locale)))
+            .id(index)
         }
         header(Text("Week"), width: columns.week).id(TimeCell.weekColumn)
         header(Text("Budget"), width: columns.budget, alignment: .leading).padding(.leading, 12)
@@ -288,7 +281,7 @@ private struct TimeWeekTable: View {
   }
 
   private func header(
-    _ text: some View, width: CGFloat, alignment: Alignment = .trailing
+    _ text: Text, width: CGFloat, alignment: Alignment = .trailing
   ) -> some View {
     text.font(.caption)
       .foregroundStyle(.secondary)
