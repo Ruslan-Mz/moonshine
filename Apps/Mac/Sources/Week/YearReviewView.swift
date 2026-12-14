@@ -209,12 +209,18 @@ private struct YearLinesCard: View {
   let screen: YearReviewScreen
   @Environment(\.locale) private var locale
 
-  static let line: CGFloat = 140
-  static let month: CGFloat = 50
-  static let total: CGFloat = 92
-  static let budget: CGFloat = 110
+  // `design/screens/year-review.md` § 2's widths; Year and Avg / week wider than its 56 and 58,
+  // since they are in words (r1-design Q5), so the table fits 972 pt without scrolling.
+  static let line: CGFloat = 104
+  static let month: CGFloat = 46
+  static let band: CGFloat = 44
+  static let year: CGFloat = 80
+  static let average: CGFloat = 72
+  static let budget: CGFloat = 92
   static let header: CGFloat = 30
   static let row = TimeColumns.rowHeight
+  /// A row whose budget has a floor sets it on two lines.
+  static let doubleRow: CGFloat = 34
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -231,10 +237,14 @@ private struct YearLinesCard: View {
               case .month(let index): monthColumn(index)
               }
             }
-            column(header: Text("Year"), weight: .semibold) { TimeWeekScreen.length($0, locale) }
+            column(Text("Year"), nil, width: Self.year, weight: .semibold) {
+              TimeWeekScreen.length($0, locale)
+            }
             budgetColumn
             // Beside Budget, never compared with it (`year-review.md` § 2).
-            column(header: Text("Avg / week"), weight: .regular) { screen.perWeek($0) }
+            column(Text("Avg / week"), screen.averageSince, width: Self.average, weight: .regular) {
+              screen.perWeek($0)
+            }
           }
           .monospacedDigit()
         }
@@ -282,22 +292,26 @@ private struct YearLinesCard: View {
         }
         .lineLimit(1)
         .truncationMode(.tail)
-        .frame(width: Self.line, height: Self.row, alignment: .leading)
+        .frame(width: Self.line, height: height(row), alignment: .leading)
       }
     }
   }
 
-  /// One label over the band's months and rows: never `0`, never empty cells.
+  /// One column, one label, over the band's months and rows: never `0`, never empty cells.
   private func bandColumn(_ band: YearReviewScreen.Band) -> some View {
-    let width = Self.month * CGFloat(band.months.count)
-    return VStack(spacing: 0) {
+    VStack(spacing: 0) {
       Text(verbatim: screen.bandHeader(band)).font(.caption).foregroundStyle(.secondary)
-        .frame(width: width, height: Self.header, alignment: .bottom)
-      Text(verbatim: screen.bandText(band)).font(.caption).foregroundStyle(.tertiary)
         .lineLimit(1).minimumScaleFactor(0.75)
-        .frame(width: width, height: Self.row * CGFloat(screen.table.count))
+        .frame(width: Self.band, height: Self.header, alignment: .bottom)
+      Text(verbatim: screen.bandText(band)).font(.caption).foregroundStyle(.tertiary)
+        .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.75)
+        .frame(width: Self.band, height: screen.table.map(height).reduce(0, +))
         .background(Tokens.track)
     }
+  }
+
+  private func height(_ row: YearReviewScreen.TableRow) -> CGFloat {
+    budget(row).count > 1 ? Self.doubleRow : Self.row
   }
 
   private func monthColumn(_ index: Int) -> some View {
@@ -310,19 +324,25 @@ private struct YearLinesCard: View {
       .font(.caption).foregroundStyle(.secondary)
       .frame(width: Self.month, height: Self.header, alignment: .bottomTrailing)
       ForEach(screen.table) { row in
-        cell(row, at: index).frame(width: Self.month, height: Self.row, alignment: .trailing)
+        cell(row, at: index).frame(width: Self.month, height: height(row), alignment: .trailing)
       }
     }
     .background(running ? Tokens.track : .clear)
   }
 
-  /// A column of row totals in words: Year, Avg / week (r1-design Q5).
+  /// A column of row totals in words: Year, Avg / week (r1-design Q5), with an optional second
+  /// header line (`from 4 May`).
   private func column(
-    header: Text, weight: Font.Weight, _ text: @escaping (Int?) -> String
+    _ header: Text, _ second: String?, width: CGFloat, weight: Font.Weight,
+    _ text: @escaping (Int?) -> String
   ) -> some View {
     VStack(spacing: 0) {
-      header.font(.caption).foregroundStyle(.secondary)
-        .frame(width: Self.total, height: Self.header, alignment: .bottomTrailing)
+      VStack(alignment: .trailing, spacing: 0) {
+        header
+        if let second { Text(verbatim: second).font(.caption2) }
+      }
+      .font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
+      .frame(width: width, height: Self.header, alignment: .bottomTrailing)
       ForEach(screen.table) { row in
         Group {
           switch row.kind {
@@ -332,29 +352,35 @@ private struct YearLinesCard: View {
           }
         }
         .lineLimit(1).minimumScaleFactor(0.75)
-        .frame(width: Self.total, height: Self.row, alignment: .trailing)
+        .frame(width: width, height: height(row), alignment: .trailing)
       }
     }
     .fontWeight(weight)
   }
 
-  /// Only the owner's numbers from the budget note; nothing joins them to the hours.
+  /// Only the owner's numbers from the budget note, a floor on its own line; nothing joins them
+  /// to the hours.
   private var budgetColumn: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text("Budget").font(.caption).foregroundStyle(.secondary)
         .frame(width: Self.budget, height: Self.header, alignment: .bottomLeading)
       ForEach(screen.table) { row in
-        Text(verbatim: budget(row)).foregroundStyle(.secondary)
-          .lineLimit(1).truncationMode(.tail)
-          .frame(width: Self.budget, height: Self.row, alignment: .leading)
+        let parts = budget(row)
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(parts, id: \.self) { Text(verbatim: $0) }
+        }
+        .foregroundStyle(.secondary)
+        .lineLimit(1).minimumScaleFactor(0.75)
+        .help(Text(verbatim: parts.joined(separator: " · ")))
+        .frame(width: Self.budget, height: height(row), alignment: .leading)
       }
     }
     .padding(.leading, 12)
   }
 
-  private func budget(_ row: YearReviewScreen.TableRow) -> String {
-    guard case .data(let data) = row.kind, case .line(let line) = data.kind else { return "" }
-    return TimeWeekScreen.budget(line, locale)
+  private func budget(_ row: YearReviewScreen.TableRow) -> [String] {
+    guard case .data(let data) = row.kind, case .line(let line) = data.kind else { return [] }
+    return TimeWeekScreen.budgetParts(line, locale)
   }
 
   /// `h:mm`, empty when zero (`design/screens/year-review.md` § 2).

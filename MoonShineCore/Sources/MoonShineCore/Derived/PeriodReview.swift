@@ -178,18 +178,21 @@ extension Overview {
       appearances += artifacts(in: note).map { (quarter, $0) }
     }
     let rows = (reviewed.map(artifacts(in:)) ?? []).map { item in
-      // The same key in several quarters is one carry (contract §2.2), drawn once.
-      var order: [String] = []
-      var chains: [String: (first: Int, last: Int, artifact: Artifact)] = [:]
+      // A carry is drawn once (contract §2.2): the same key continues a step only where the
+      // step's last appearance has `carried_to` naming this quarter; a key used again without
+      // a carry is a step of its own (PR #102 round 1).
+      var chains: [(first: Int, last: Int, artifact: Artifact)] = []
+      var open: [String: Int] = [:]
       for (quarter, artifact) in appearances where artifact.serves == item.key {
-        if let chain = chains[artifact.key] {
-          chains[artifact.key] = (chain.first, quarter, artifact)
+        let here = ReviewPeriod.quarter(year: year, quarter: quarter).key
+        if let index = open[artifact.key], chains[index].artifact.carriedTo == here {
+          chains[index] = (chains[index].first, quarter, artifact)
         } else {
-          order.append(artifact.key)
-          chains[artifact.key] = (quarter, quarter, artifact)
+          open[artifact.key] = chains.count
+          chains.append((quarter, quarter, artifact))
         }
       }
-      let steps = order.compactMap { chains[$0] }.map { chain in
+      let steps = chains.map { chain in
         YearStep(
           artifact: chain.artifact, first: chain.first, last: chain.last,
           outcome: stepOutcome(

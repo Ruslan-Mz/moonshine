@@ -112,10 +112,72 @@ import Testing
     let russian = try self.screen(overview, 2026, Self.ru)
     #expect(
       russian.linesCaption
-        == "часы из таблицы учёта · с 28 сентября · октябрь пока, до чт 1 окт.")
+        == "часы из таблицы учёта · с 28 сентября · октябрь пока, до чт 1 окт")
     #expect(russian.bands.first.map(russian.bandHeader) == "янв–авг")
     #expect(russian.bands.first.map(russian.bandText) == "нет данных")
-    #expect(YearReviewScreen.monthName(5, short: true, Self.ru) == "май")
+    // `design/copy.md` § Year review's headers, never ICU's `сент`, `нояб` (round 1).
+    let headers = (1...12).map { YearReviewScreen.monthName($0, short: true, Self.ru) }
+    #expect(
+      headers == [
+        "янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек",
+      ])
+    #expect(YearReviewScreen.monthName(9, short: true, Self.en) == "Sep")
+    #expect(YearReviewScreen.monthName(11, short: false, Self.ru) == "ноябрь")
+    #expect(screen.averageSince == "from 28 September")
+  }
+
+  /// ‹ › step years inside the reviewable years: ‹ stops at the first, › at this year (round 1).
+  @MainActor @Test func theStepperStepsYearsInsideTheBounds() {
+    let zone = TimeZone(identifier: "Europe/Moscow")!
+    let calendar = Calendar.iso8601(in: zone)
+    var workspace = Workspace(timeZone: zone)
+    workspace.notes.append(
+      NoteRef(
+        id: .generate(), refs: [], path: "Years/Artifacts_2025.md", title: "Artifacts 2025",
+        type: "year_artifacts", scale: .year, period: ReviewPeriod.year(2025).horizon(calendar),
+        parentLink: nil, lineKey: nil, status: nil))
+    let overview = Overview(workspace: workspace, now: Date(timeIntervalSince1970: 1_790_000_000))
+    var shown: Int?
+    let stepper = YearStepper(overview, shown: Binding(get: { shown }, set: { shown = $0 }))
+    #expect(stepper.bounds == 2025...2026)
+    #expect(stepper.current == 2026)
+    #expect(!stepper.canStep(by: 1))
+    #expect(stepper.canStep(by: -1))
+    stepper.step(by: -1)
+    #expect(shown == 2025)
+    #expect(stepper.current == 2025)
+    #expect(!stepper.canStep(by: -1))
+    stepper.step(by: -1)
+    #expect(shown == 2025)
+    stepper.step(by: 1)
+    #expect(shown == 2026)
+  }
+
+  /// The hours are built once per year and read, and again when the year, the entries or the
+  /// lines change (A9; round 1).
+  @MainActor @Test func theHoursCacheRebuildsOnlyForAnotherYearOrRead() async throws {
+    let overview = try await demoOverview()
+    let cache = YearHoursCache()
+    let first = try #require(cache.hours(overview, year: 2026))
+    #expect(first.tracked == cache.hours(overview, year: 2026)?.tracked)
+    let other = try #require(cache.hours(overview, year: 2025))
+    #expect(other.columns.first?.lowerBound == LocalDay(year: 2025, month: 1, day: 1))
+    #expect(other.tracked == nil)
+    let again = try #require(cache.hours(overview, year: 2026))
+    #expect(again.columns.first?.lowerBound == LocalDay(year: 2026, month: 1, day: 1))
+    #expect(again.tracked == first.tracked)
+
+    // One more entry on 1 Oct, on a line the workbook has no minutes for that day (so nothing
+    // replaces a workbook figure): the same year is built again with it.
+    let piano = try #require(overview.workspace.lines.first { $0.key == "piano" })
+    let day = try #require(LocalDay(year: 2026, month: 10, day: 1))
+    let extra = try TimeEntry.validated(
+      day: day, clock: nil, minutes: 30, subject: .line(piano.id), source: .manual)
+    let more = Overview(
+      workspace: overview.workspace, now: overview.now,
+      logged: LoggedTime(entries: overview.logged.entries + [extra]))
+    let rebuilt = try #require(cache.hours(more, year: 2026))
+    #expect(rebuilt.tracked?.total == first.tracked?.total.map { $0 + 30 })
   }
 
   /// Not "no note": with the vault not read nothing can be said; no year note, or one without
@@ -151,5 +213,7 @@ import Testing
     let old = try screen(Overview(workspace: Workspace(timeZone: zone), now: now), 2023, Self.en)
     #expect(old.bands.map(\.months) == [1...12])
     #expect(old.bands.first.map(old.bandText) == "not read")
+    // Not read is never reported as none (round 1).
+    #expect(old.linesCaption == "this year's hours were not read")
   }
 }

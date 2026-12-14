@@ -113,6 +113,40 @@ import Testing
     #expect(late.dataDays(in: try Self.day(5, 1)...Self.day(6, 30)) == 30)
   }
 
+  /// The first data day comes from every hour read, not only the year's columns (O7): with
+  /// hours from May 2026, 2027's January holds data from its first day (round 1).
+  @Test func theFirstDataDayComesFromEveryHourRead() throws {
+    var world = W()
+    let ai = world.line("ai")
+    let read = try Self.day(1, 1, 2026)...Self.day(1, 20, 2027)
+    let today = try Self.day(1, 20, 2027)
+    let year = PeriodHours(
+      columns: Self.months(2027), entries: [try entry(.line(ai.id), 5, 4, 60)],
+      lines: world.workspace.lines, readDays: read, today: today)
+    #expect(year.firstDataDay == (try Self.day(5, 4)))
+    #expect(year.states.first == .running)
+    #expect(year.dataDays(in: try Self.day(1, 1, 2027)...Self.day(12, 31, 2027)) == 20)
+    let past = PeriodHours(
+      columns: Self.months(2026), entries: [try entry(.line(ai.id), 5, 4, 60)],
+      lines: world.workspace.lines, readDays: read, today: today)
+    #expect(past.states[11] == .data)
+  }
+
+  /// A month cell takes the shown figure, native over the workbook, never both (ADR-0016).
+  @Test func aDayWithBothSidesCountsTheNativeMinutesOnly() throws {
+    var world = W()
+    let ai = world.line("ai")
+    let entries = [
+      try entry(.line(ai.id), 6, 3, 120), try entry(.line(ai.id), 6, 3, 90, source: .manual),
+      try entry(.lifeOps("sleep"), 6, 3, 420),
+      try entry(.lifeOps("sleep"), 6, 3, 400, source: .health),
+    ]
+    let year = try hours(entries, lines: world.workspace.lines)
+    #expect(row(year, ai)?.columns[5] == 90)
+    #expect(year.lifeOps.first?.total == 400)
+    #expect(year.tracked?.total == 490)
+  }
+
   /// Estimates never count; unmapped minutes of both sides add up; a paused line shows only with
   /// hours; a removed line's minutes keep Tracked whole.
   @Test func theRowsFollowTimesRules() throws {

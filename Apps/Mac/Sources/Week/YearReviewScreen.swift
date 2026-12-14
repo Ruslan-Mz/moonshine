@@ -203,6 +203,10 @@ struct YearReviewScreen {
   /// `hours from the workbook · from 4 May · December so far, to Sun 27 Dec`: `from` only when
   /// the hours start inside the year, `so far` only while a month of it runs (O2).
   var linesCaption: String {
+    // Not read is never reported as none (C1 c; round 1).
+    if hours.states.allSatisfy({ $0 == .notRead }) {
+      return TodayFormat.localized("this year's hours were not read", locale)
+    }
     guard let start = dataStart else {
       return TodayFormat.localized("no hours from the workbook yet", locale)
     }
@@ -242,16 +246,24 @@ struct YearReviewScreen {
     TimeWeekScreen.length(PeriodHours.perWeek(minutes, days: dataDays), locale)
   }
 
-  /// `May`, `май`: the short stand-alone name without its abbreviation dot; `November`,
-  /// `ноябрь` in full.
+  /// The Avg / week header's second line, `from 4 May`; nil when the hours fill the year from
+  /// its first day, or there are none.
+  var averageSince: String? {
+    guard let start = dataStart, start.month != 1 || start.day != 1 else { return nil }
+    return TodayFormat.localized("from \(dayMonth(start))", locale)
+  }
+
+  /// `May`, `сен`: the stand-alone name's first three letters, as `design/copy.md` § Year review
+  /// writes the headers (`май`, `июн`, `сен`, `ноя`), never ICU's `сент`; `November`, `ноябрь`
+  /// in full.
   static func monthName(_ month: Int, short: Bool, _ locale: Locale) -> String {
     let names = DateFormatter()
     names.locale = locale
     names.calendar = TodayFormat.calendar(.gmt)
-    let symbols = short ? names.shortStandaloneMonthSymbols : names.standaloneMonthSymbols
-    guard let symbols, symbols.indices.contains(month - 1) else { return "\(month)" }
-    let name = symbols[month - 1]
-    return name.hasSuffix(".") ? String(name.dropLast()) : name
+    guard let symbols = names.standaloneMonthSymbols, symbols.indices.contains(month - 1) else {
+      return "\(month)"
+    }
+    return short ? String(symbols[month - 1].prefix(3)) : symbols[month - 1]
   }
 
   /// A band's header: `Jan–Apr`, or one month.
@@ -271,11 +283,13 @@ struct YearReviewScreen {
     Self.format(day, Date.FormatStyle(locale: locale).day().month(.wide))
   }
 
-  /// `Sun 27 Dec`, `вс 27 дек.`: Week's weekday words in running text, no comma.
+  /// `Sun 27 Dec`, `вс 27 дек`: Week's weekday words in running text, no comma, and no
+  /// abbreviation dot, as `design/copy.md` writes it.
   private func weekdayDayMonth(_ day: LocalDay) -> String {
     guard let noon = Self.noon(day) else { return day.description }
     let weekday = WeekFormat.weekdayInText(noon, timeZone: .gmt, locale: locale)
-    let date = Self.format(day, Date.FormatStyle(locale: locale).day().month(.abbreviated))
+    var date = Self.format(day, Date.FormatStyle(locale: locale).day().month(.abbreviated))
+    if date.hasSuffix(".") { date.removeLast() }
     return "\(weekday) \(date)"
   }
 

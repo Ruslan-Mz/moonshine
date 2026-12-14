@@ -66,6 +66,12 @@ import Testing
     #expect(october.reviewableYears == 2026...2026)
     let january = Overview(workspace: empty, now: TestWorld.date(2027, 1, 5))
     #expect(january.reviewableYears == 2026...2027)
+    // `knownSince` reaches further back than any year note (round 1).
+    var known = TestWorld()
+    known.workspace.completedSince = TestWorld.date(2024, 3, 17)
+    #expect(
+      Overview(workspace: known.workspace, now: TestWorld.date(2026, 10, 2)).reviewableYears
+        == 2024...2026)
   }
 
   // MARK: Steps
@@ -133,6 +139,29 @@ import Testing
     let june = Overview(workspace: world.workspace, now: TestWorld.date(2026, 6, 15))
     let juneSteps = june.yearReview(of: 2026).artifacts.first?.steps
     #expect(juneSteps?.map(\.outcome) == [.inFocus, .inFocus])
+    // The boundary: Q3's last day is still in focus, the next day it is to decide (round 1).
+    let lastDay = Overview(workspace: world.workspace, now: TestWorld.date(2026, 9, 30, 23, 59))
+    #expect(lastDay.yearReview(of: 2026).artifacts.first?.steps.first?.outcome == .inFocus)
+    let nextDay = Overview(workspace: world.workspace, now: TestWorld.date(2026, 10, 1, 0, 1))
+    #expect(nextDay.yearReview(of: 2026).artifacts.first?.steps.first?.outcome == .toDecide)
+  }
+
+  /// A key used again in a later quarter without `carried_to` is a step of its own: ids are
+  /// unique only within a period, and a carry is written (PR #102 round 1).
+  @Test func aReusedKeyWithoutACarryIsAStepOfItsOwn() {
+    var world = TestWorld()
+    let year = world.yearNote(2026)
+    artifact(&world, "goal", in: year)
+    let q1 = quarterNote(&world, 1)
+    let q3 = quarterNote(&world, 3)
+    artifact(&world, "step", title: "First part", status: .done, in: q1, serves: "goal")
+    artifact(&world, "step", title: "Second part", in: q3, serves: "goal")
+    let overview = Overview(workspace: world.workspace, now: TestWorld.date(2026, 12, 14))
+    let steps = overview.yearReview(of: 2026).artifacts.first?.steps ?? []
+    #expect(steps.map(\.artifact.title) == ["First part", "Second part"])
+    #expect(steps.map(\.first) == [1, 3])
+    #expect(steps.map(\.last) == [1, 3])
+    #expect(steps.map(\.outcome) == [.done, .toDecide])
   }
 
   /// The one note rule of the quarterly review: a stored copy without artifacts gives way.

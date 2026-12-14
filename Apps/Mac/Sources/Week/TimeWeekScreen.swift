@@ -81,6 +81,11 @@ struct TimeWeekScreen {
   /// Only numbers the owner set (CLAUDE.md rule 8): `6 h / week`, `floor 3 h/day`, both joined
   /// by ` · `. Hours are rounded to whole minutes first; one that rounds to none shows nothing.
   static func budget(_ line: Line, _ locale: Locale) -> String {
+    budgetParts(line, locale).joined(separator: " · ")
+  }
+
+  /// The budget's parts, for a column that sets them on two lines (`year-review.md` § 2).
+  static func budgetParts(_ line: Line, _ locale: Locale) -> [String] {
     var parts: [String] = []
     if let week = minutes(line.budgetHoursPerWeek).map({ ActivityWords.length($0, locale) }) {
       parts.append(TodayFormat.localized("\(week) / week", locale))
@@ -88,7 +93,7 @@ struct TimeWeekScreen {
     if let floor = minutes(line.floorHoursPerDay).map({ ActivityWords.length($0, locale) }) {
       parts.append(TodayFormat.localized("floor \(floor)/day", locale))
     }
-    return parts.joined(separator: " · ")
+    return parts
   }
 
   /// Whole minutes, nil for none, zero, a negative or a value past a year of minutes.

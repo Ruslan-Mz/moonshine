@@ -7413,6 +7413,22 @@
         }
       }
     },
+    "this year's hours were not read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this year's hours were not read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "часы этого года не прочитаны"
+          }
+        }
+      }
+    },
     "to decide": {
       "localizations": {
         "en": {

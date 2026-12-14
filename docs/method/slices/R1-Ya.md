@@ -48,9 +48,42 @@ First head, against `main`: 1054 net, which is 1.52 × the raw estimate of 695 a
   - `Week/QuarterNavigation.swift` +32 −1, `Week/QuarterReviewView.swift` +15 −1, `ViewCommands.swift` +30 −8, `RootView.swift` +2 −1.
 - Where the estimate ran low: the two new app files are about 700 lines against the 385 planned. The table is laid out column by column so that each band is one background with one label, and every type and function carries its doc comment.
 - Not counted:
-  - tests: Core `PeriodHoursTests` (4) and `YearReviewTests` (7), new; `LoggedTimeTests` and `PeriodReviewTests` changed for C1 (+9 −4); app `YearReviewScreenTests` (4), new.
+  - tests: Core `PeriodHoursTests` (4) and `YearReviewTests` (7), new; `LoggedTimeTests` and `PeriodReviewTests` changed for C1 (+9 −4); app `YearReviewScreenTests` (4), new. +464 −4 by `git diff --numstat` (round 1; this file first said +465).
   - the String Catalog: 27 keys added, EN and RU, +468 lines.
   - the docs: `design/screens/year-review.md`, `design/screens/quarterly-review.md`.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 1    | 10     | 7   | 2     |
+
+Round 1 (head `4bcf1ae`, headless, 8 reviewers, 4 verifiers): 18 findings after merging duplicates. All 11 High and Medium were verified and confirmed; the Lows were not verified.
+
+The owner's two:
+
+- High, rule 9: Quarter | Year is reachable only by clicking, and once Year is remembered, Quarter is not reachable by keyboard either;
+- Medium: a month the read starts inside of is drawn `not read`, but its hours count in Year, the totals and Avg / week.
+
+The author's 16, all fixed:
+
+- a quarter key reused without `carried_to` was merged into one carry; a chain now continues only where its last appearance's `carried_to` names the quarter;
+- `phase-1-see.md` U-3 and `time.md` § Edges now name the read's third start (C1);
+- `demo-data.md` now agrees with O1 and O5 and names R1-Yb's part;
+- the table's widths: the spec's, each band one 44-pt column, Year and Avg / week wider for their words (recorded in `year-review.md`);
+- Budget on two lines when it has a floor, with its tooltip;
+- the Avg / week header names the first data day;
+- the Russian forms: the caption's date without the abbreviation dot, month headers as `copy.md` writes them (`сен`, `ноя`);
+- a year wholly before the read says it was not read;
+- `copy.md` gains the new strings, and `in focus` reads "quarter not ended";
+- tests:
+  - the first data day from a previous year;
+  - native over the workbook on one day;
+  - the C4 boundary (30 Sep / 1 Oct);
+  - `reviewableYears` with `knownSince`;
+  - year stepping on an invented workspace;
+  - the hours cache;
+- this file's test count.
 
 ## Method log
 
