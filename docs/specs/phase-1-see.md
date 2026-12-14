@@ -274,7 +274,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   - **Time.** Today's day header shows `Thu 1 · so far` only where it fits its column, otherwise `Thu 1`, never truncated, so it ends where the other day headers end. `so far` stays in its tooltip and VoiceOver label (`design/screens/time.md` § Week, X5 decision 4 amended).
   - **Line detail's progress card.** One placement for the `avg` and `budget` labels in all three charts. A label sits over the current week's column only when it clears that bar and its `so far` label. Otherwise it sits left of it, on its own rule, on a patch of the card's colour (`design/components.md` § MetricCard).
   - [ ] **The owner's live check after the merge.**
-    1. In Demo at about 1080 pt with the inspector shown, Time's Line column reads 140 pt (Budget 90) or 184 pt (Budget 140). At 140 pt, the build behind the screenshots predated PR #97 round 1. At 184 pt, the table's width ignores the inspector, and a follow-up measures the table's own frame.
+    1. In Demo at about 1080 pt with the inspector shown, Time's Line column reads 140 pt (Budget 90) or 184 pt (Budget 140). At 140 pt the narrow widths apply as designed: every build since X5 chose columns by the same rule, so the screenshots' full columns came from a wider table than the 1080 pt the owner estimated, and nothing follows. At 184 pt the table's width ignores the inspector, and a follow-up measures the table's own frame (PR #100 round 1).
     2. Today's header ends where the others do, at both widths.
     3. Demo violin W39–W40: the moved `avg` label on its patch, and the `budget` label clear of the current bar.
 

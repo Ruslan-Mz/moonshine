@@ -60,6 +60,11 @@ import Testing
     #expect(day(1100, inspector: TimeColumns.inspectorIdeal) == TimeColumns.narrow.day)
     #expect(day(1080, inspector: TimeColumns.inspectorIdeal) == TimeColumns.narrow.day)
     #expect(day(1080, inspector: TimeColumns.inspectorMinimum) == TimeColumns.narrow.day)
+    // `fitting` takes the view's width: the table's 864 need the padding on both sides too.
+    let full = TimeColumns.full.table
+    #expect(TimeColumns.fitting(full).day == TimeColumns.narrow.day)
+    #expect(TimeColumns.fitting(full + 2 * TimeColumns.padding - 1).day == TimeColumns.narrow.day)
+    #expect(TimeColumns.fitting(full + 2 * TimeColumns.padding).day == TimeColumns.full.day)
   }
 
   /// U-6: today's header measured in the header's font (caption, tabular digits, as the row's
