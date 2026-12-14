@@ -135,18 +135,19 @@ struct TimeWeekScreen {
     return "\(first.formatted(style)) – \(last.formatted(style))"
   }
 
-  /// `Mon 28`, and today `Thu 1 · so far`; in a narrow column today is `Thu 1`, its track fill
-  /// and `help` carrying the rest (PR #97 round 1, owner).
-  func header(_ column: Column, _ locale: Locale, narrow: Bool = false) -> String {
-    let day =
-      "\(WeekFormat.weekdayInText(column.date, timeZone: timeZone, locale: locale)) "
+  /// `Mon 28`, today too: `Thu 1` on its track fill, every day and at every width; `so far` is
+  /// in `help` only (PR #97 round 1; owner, 2026-12-14, PR #100 round 1).
+  func header(_ column: Column, _ locale: Locale) -> String {
+    "\(WeekFormat.weekdayInText(column.date, timeZone: timeZone, locale: locale)) "
       + WeekFormat.dayNumber(column.date, timeZone: timeZone, locale: locale)
-    guard column.isToday, !narrow else { return day }
-    return "\(day) · \(TodayFormat.localized("so far", locale))"
   }
 
-  /// The header's tooltip and VoiceOver label: always the full form.
-  func help(_ column: Column, _ locale: Locale) -> String { header(column, locale) }
+  /// The header's tooltip and VoiceOver label: today's reads `Thu 1 · so far`.
+  func help(_ column: Column, _ locale: Locale) -> String {
+    let day = header(column, locale)
+    guard column.isToday else { return day }
+    return "\(day) · \(TodayFormat.localized("so far", locale))"
+  }
 
   /// A row's name: the line's emoji and name, a category's default name or its key.
   static func name(_ kind: TimeWeek.Row.Kind, _ locale: Locale) -> String {

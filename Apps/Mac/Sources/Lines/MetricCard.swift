@@ -17,12 +17,18 @@ struct MetricCard: View {
   /// The weeks, and the dates of `Mon–Thu`.
   let screen: LineDetailScreen
   @Environment(\.locale) private var locale
+  /// Measured for `ChartRuleLabel.shift` (U-6): the bars' row, the strip's, and `n so far`.
+  @State private var barsWidth: CGFloat = 0
+  @State private var stripWidth: CGFloat = 0
+  @State private var soFarWidth: CGFloat?
 
   static let chartHeight: CGFloat = 96
   /// Each strip's height when the card holds two (U-4).
   static let stripHeight: CGFloat = 64
   /// Two cards side by side fit the narrowest Line detail.
   static let minimumWidth: CGFloat = 230
+  /// Between two weeks' bars, in every chart and the hints' columns.
+  static let barSpacing: CGFloat = 8
 
   private var color: Color { kind == .rhythm ? Tokens.rhythm : Tokens.progress }
   private var barsHeight: CGFloat { hours == nil ? Self.chartHeight : Self.stripHeight }
@@ -65,32 +71,41 @@ struct MetricCard: View {
   private var chart: some View {
     let top = Double(max(metric.values.max() ?? 0, Int(metric.average.rounded(.up)), 1))
     let height = { (value: Double) in CGFloat(value / top) * barsHeight }
+    let placement = ChartRuleLabel.placement(
+      rule: metric.average, last: Double(metric.values.last ?? 0), top: top,
+      chartHeight: barsHeight, lastBarLabel: ChartRuleLabel.labelsLastBar(kind))
+    let shift = ChartRuleLabel.shift(
+      width: barsWidth, count: metric.values.count, spacing: Self.barSpacing,
+      lastLabelWidth: soFarWidth)
     return VStack(spacing: 4) {
-      HStack(alignment: .bottom, spacing: 8) {
+      HStack(alignment: .bottom, spacing: Self.barSpacing) {
         ForEach(Array(metric.values.enumerated()), id: \.offset) { index, value in
           let isPartial = index == metric.values.count - 1
           bar(height: height(Double(value)), fill: color, isPartial: isPartial)
             .overlay(alignment: .top) {
               if isPartial {
                 Text("\(value) so far").font(.caption2).foregroundStyle(.secondary)
-                  .fixedSize().offset(y: -14)
+                  .fixedSize().offset(y: -ChartRuleLabel.height)
+                  .onGeometryChange(for: CGFloat.self, of: \.size.width) { soFarWidth = $0 }
               }
             }
         }
       }
       .frame(height: barsHeight, alignment: .bottom)
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { barsWidth = $0 }
       .overlay(alignment: .bottom) {
         HorizontalRule().stroke(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
           .frame(height: 1)
           .overlay(alignment: .bottomTrailing) {
-            Text("avg \(metric.average, format: .number.precision(.fractionLength(1)))")
-              .font(.caption2).foregroundStyle(.secondary).fixedSize().offset(y: -3)
+            ruleLabel(
+              Text("avg \(metric.average, format: .number.precision(.fractionLength(1)))"),
+              placement, shift: shift)
           }
           .offset(y: -height(metric.average))
       }
       .overlay(alignment: .bottom) { Rectangle().fill(.tertiary).frame(height: 0.5) }
       if let hours { hoursStrip(hours).padding(.top, 6) }
-      HStack(spacing: 8) {
+      HStack(spacing: Self.barSpacing) {
         ForEach(screen.weeks, id: \.self) { week in
           Text("W\(week)").font(.caption2).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
@@ -129,10 +144,13 @@ struct MetricCard: View {
     let top = Double(hours.top)
     let height = { (minutes: Int) in CGFloat(Double(minutes) / top) * Self.stripHeight }
     let thisWeek = ActivityWords.length(hours.minutes.last ?? 0, locale)
+    let shift = ChartRuleLabel.shift(
+      width: stripWidth, count: hours.minutes.count, spacing: Self.barSpacing,
+      lastLabelWidth: nil)
     return VStack(alignment: .leading, spacing: 4) {
       Text("hours per week · \(thisWeek) this week so far")
         .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-      HStack(alignment: .bottom, spacing: 8) {
+      HStack(alignment: .bottom, spacing: Self.barSpacing) {
         ForEach(Array(hours.minutes.enumerated()), id: \.offset) { index, minutes in
           bar(
             height: height(minutes), fill: color.opacity(0.55),
@@ -140,13 +158,17 @@ struct MetricCard: View {
         }
       }
       .frame(height: Self.stripHeight, alignment: .bottom)
+      .onGeometryChange(for: CGFloat.self, of: \.size.width) { stripWidth = $0 }
       .overlay(alignment: .bottom) {
         if let budget = hours.budgetMinutes {
+          let placement = ChartRuleLabel.placement(
+            rule: Double(budget), last: Double(hours.minutes.last ?? 0), top: top,
+            chartHeight: Self.stripHeight, lastBarLabel: ChartRuleLabel.labelsLastBar(nil))
           HorizontalRule().stroke(.secondary, style: StrokeStyle(lineWidth: 1, dash: [1, 2]))
             .frame(height: 1)
             .overlay(alignment: .bottomTrailing) {
-              Text("budget \(ActivityWords.length(budget, locale))")
-                .font(.caption2).foregroundStyle(.secondary).fixedSize().offset(y: -3)
+              ruleLabel(
+                Text("budget \(ActivityWords.length(budget, locale))"), placement, shift: shift)
             }
             .offset(y: -height(budget))
         }
@@ -155,10 +177,22 @@ struct MetricCard: View {
     }
   }
 
+  /// A rule's label (U-6, `ChartRuleLabel`): over the last column when that is clear, else left
+  /// of it on its rule, on a patch of the card's colour so it reads over a bar (owner,
+  /// 2026-12-14).
+  private func ruleLabel(
+    _ text: Text, _ placement: ChartRuleLabel.Placement, shift: CGFloat
+  ) -> some View {
+    text.font(.caption2).foregroundStyle(.secondary).fixedSize()
+      .padding(.horizontal, 2)
+      .background(Tokens.card, in: RoundedRectangle(cornerRadius: 2))
+      .offset(x: placement == .beforeLastBar ? -shift : 0, y: -ChartRuleLabel.gap)
+  }
+
   /// One column per week carries its tooltip, `6 h 40 min · 5 days · 1 task`, with an empty
   /// hint as U-2's: the chart's value already reads the weeks (the owner's live check confirms).
   private func weekHints(_ hours: LineDetailScreen.Hours) -> some View {
-    HStack(spacing: 8) {
+    HStack(spacing: Self.barSpacing) {
       ForEach(Array(hours.minutes.indices), id: \.self) { index in
         Color.clear.contentShape(Rectangle())
           .frame(maxWidth: .infinity, maxHeight: .infinity)

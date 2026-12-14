@@ -191,6 +191,62 @@ import Testing
     #expect(LineDetailColumns.minimumWidth + LineDetailColumns.inspectorMinimum <= 900)
   }
 
+  // MARK: A chart's rule label (U-6, `design/components.md` § MetricCard)
+
+  typealias Rule = ChartRuleLabel
+
+  @Test func aRuleLabelLeavesTheLastColumnWhenItWouldCoverItsBarOrItsLabel() {
+    // The owner's three cases (Demo, 2026-12-13): `avg 0,0` over `0 so far`, `avg 1,0` over
+    // `1 so far`, `budget 3 h` on a taller dashed current-week bar.
+    #expect(
+      Rule.placement(rule: 0, last: 0, top: 1, chartHeight: 96, lastBarLabel: true)
+        == .beforeLastBar)
+    #expect(
+      Rule.placement(rule: 1, last: 1, top: 3, chartHeight: 96, lastBarLabel: true)
+        == .beforeLastBar)
+    #expect(
+      Rule.placement(rule: 180, last: 300, top: 300, chartHeight: 64, lastBarLabel: false)
+        == .beforeLastBar)
+    // Demo violin's Rhythm, [6,5,2,1,3,6,6,4] with avg 4.0: the rule meets `4 so far`.
+    #expect(
+      Rule.placement(rule: 4, last: 4, top: 6, chartHeight: 96, lastBarLabel: true)
+        == .beforeLastBar)
+  }
+
+  @Test func aRuleLabelStaysOverTheLastColumnWhenItIsClear() {
+    #expect(
+      Rule.placement(rule: 5, last: 1, top: 6, chartHeight: 96, lastBarLabel: true)
+        == .overLastBar)
+    // A budget over an empty current week, whose outline is 2 pt.
+    #expect(
+      Rule.placement(rule: 180, last: 0, top: 360, chartHeight: 64, lastBarLabel: false)
+        == .overLastBar)
+    // The boundary, at one point per unit: the bar to 10 and its label make 24.
+    #expect(
+      Rule.placement(rule: 21, last: 10, top: 100, chartHeight: 100, lastBarLabel: true)
+        == .overLastBar)
+    #expect(
+      Rule.placement(rule: 20.5, last: 10, top: 100, chartHeight: 100, lastBarLabel: true)
+        == .beforeLastBar)
+  }
+
+  @Test func onlyRhythmAndProgressLabelTheirLastBar() {
+    #expect(Rule.labelsLastBar(.rhythm))
+    #expect(Rule.labelsLastBar(.progress))
+    #expect(!Rule.labelsLastBar(nil))
+  }
+
+  @Test func aMovedLabelClearsTheLastBarAndItsWiderLabel() {
+    // The narrowest card: a 202 pt row of 8 columns 8 apart, each 18.25.
+    #expect(Rule.shift(width: 202, count: 8, spacing: 8, lastLabelWidth: nil) == 26.25)
+    #expect(Rule.shift(width: 202, count: 8, spacing: 8, lastLabelWidth: 10) == 26.25)
+    // `0 so far`, 34 pt, centred on the bar, reaches 7.875 past its leading edge.
+    #expect(Rule.shift(width: 202, count: 8, spacing: 8, lastLabelWidth: 34) == 34.125)
+    #expect(Rule.shift(width: 202, count: 0, spacing: 8, lastLabelWidth: 34) == 0)
+    #expect(Rule.shift(width: 0, count: 8, spacing: 8, lastLabelWidth: 34) == 0)
+    #expect(Rule.shift(width: -5, count: 8, spacing: 8, lastLabelWidth: nil) == 0)
+  }
+
   // MARK: Demo (`design/screens/line-detail.md`, `design/demo-data.md` § Lines)
 
   @MainActor @Test func demoViolin() async throws {
