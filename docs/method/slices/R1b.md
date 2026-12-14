@@ -35,7 +35,8 @@ The slice is plain: Core only in `Derived/`, app views and view models, the cata
 | ----------------- | --- | ----- | ------- |
 | first             | 461 | 468   | 7       |
 | round-1           | 465 | 472   | 7       |
-| round-1 decisions | 467 | 476   | 9       |
+| round-1 decisions | 467 | 474   | 7       |
+| final             | 467 | 474   | 7       |
 
 First head, against `main`: 461 net production lines, 1.01 × the raw estimate and 0.88 × the 523 planned, under the ~800 limit.
 
@@ -65,6 +66,7 @@ Tests: Core +1 test (the two edges of (e)'s rule) and one case (a native entry b
 | Round | Mode     | High | Medium | Low | Owner |
 | ----- | -------- | ---- | ------ | --- | ----- |
 | 1     | standard | 0    | 1      | 7   | 1     |
+| 2     | standard | 0    | 0      | 5   | 0     |
 
 Round 1, headless, on the first head (`ec2a3b8`): 11 found, 8 kept after merging 3 duplicates; the Medium sent to a verifier and confirmed by a mutation probe; the Lows unverified. Every author finding was fixed:
 
@@ -76,7 +78,16 @@ Round 1, headless, on the first head (`ec2a3b8`): 11 found, 8 kept after merging
 - 15 strings without `copy.md` rows, two RU strings unlike `copy.md`'s: a new R1b table, and three RU values aligned (`Вопросы для этого обзора`, `переформулировать или снять`, `в Q3 часов нет`).
 - The catalog's final newline: restored; the note above corrected.
 
-The owner's finding (Low): the active-lines row's fixed suggestion `Move one or two …` for any count above `max`. Decided in `Claude outputs/next/pr103-round1.md`: fix (b), `Move N to maintenance or not in focus?` with N the active lines above the plan's max, RU plurals (`1 линию`, `4 линии`, `5 линий`), a test for 1, 4 and 5 above in EN and RU; `quarterly-review.md` and `copy.md` follow. The decision's commit changes `QuarterReviewScreen.swift` +4 −2, 467 net against `main` (one catalog key replaced by two, +55 −3 catalog lines; tests +27 −6). App: 388 tests in 30 suites, green.
+The owner's finding (Low): the active-lines row's fixed suggestion `Move one or two …` for any count above `max`. Decided in `Claude outputs/next/pr103-round1.md`: fix (b), `Move N to maintenance or not in focus?` with N the active lines above the plan's max, RU plurals (`1 линию`, `4 линии`, `5 линий`), a test for 1, 4 and 5 above in EN and RU; `quarterly-review.md` and `copy.md` follow. The decision's commit changes `QuarterReviewScreen.swift` +4 −2, 467 net against `main` (one catalog key replaced by two, +55 −3 catalog lines; tests +27 −6). App: 388 tests in 30 suites, green. Against `main` the head is +474 −7 (the decision's two removed lines were the PR's own); round 2 corrected this file's first count, +476 −9.
+
+Round 2, headless, on `9acf2c6` (the PR's commits since round 1, `ec2a3b8..5b5ec10`; the merge of `main` brings in only PR #101's files): no High, no Medium, no owner finding. It confirmed every round-1 fix and the owner's `fix:` as decided. 9 found, 5 Low kept, none verified. Fixed after it, in the final head: this file's Heads counts, and the stale example in `activeText`'s comment (production ±1, a comment). Deferred, listed in the answer:
+
+- no test starts the read window exactly on the quarter's first day;
+- `quarterly-review.md:36` still says `more than 5 active lines` for the plan's `max`;
+- `copy.md` and `quarterly-review.md:37` write `Q1` where the app writes `Q1 2027` across a year;
+- `quarterly-review.md:37` uses question letters (b), (e) that the design does not define.
+
+The `owner-1` Heads row of the decision commit was a name the method check refuses: CI's `method` and `docs` failed on `25a5314`; renamed to `round-1 decisions` in `5b5ec10`. The local `--check` had run before that commit.
 
 ## Method log
 

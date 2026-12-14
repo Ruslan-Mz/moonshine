@@ -142,7 +142,7 @@ struct QuarterReviewScreen {
     TodayFormat.localized("\(nextLabel) setup", locale)
   }
 
-  /// `7 active lines — the plan says 3–5. Move one or two to maintenance or not in focus?`
+  /// `7 active lines — the plan says 3–5. Move 2 to maintenance or not in focus?`
   var activeText: String? {
     review.activeAbove.map { Self.active($0, locale) }
   }
