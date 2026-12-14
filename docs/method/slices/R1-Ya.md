@@ -58,9 +58,10 @@ First head, against `main`: 1054 net, which is 1.52 × the raw estimate of 695 a
 
 ## Review
 
-| Round | Mode | High | Medium | Low | Owner |
-| ----- | ---- | ---- | ------ | --- | ----- |
-| 1     | deep | 1    | 10     | 7   | 2     |
+| Round | Mode     | High | Medium | Low | Owner |
+| ----- | -------- | ---- | ------ | --- | ----- |
+| 1     | deep     | 1    | 10     | 7   | 2     |
+| 2     | standard | 0    | 1      | 6   | 0     |
 
 Round 1 (head `4bcf1ae`, headless, 8 reviewers, 4 verifiers): 18 findings after merging duplicates. All 11 High and Medium were verified and confirmed; the Lows were not verified.
 
@@ -96,20 +97,30 @@ The author's 16, all fixed:
   - the hours cache;
 - this file's test count.
 
+Round 2 (head `2a416e6`, `standard`, headless, 3 reviewers) covered the changes since `4bcf1ae`, the merge of `main` (#101) included. It found no High and no owner finding, and confirmed that round 1's fixes and both owner `fix:` decisions hold. 7 findings, all deferred, as round 2 allows (CLAUDE.md, "Rounds"):
+
+- Medium, confirmed: the hours-cache test passes with no cache at all, and it never changes the lines or the read. A real test needs a build counter on `YearHoursCache`. Deferred to R1-Yb, which adds the inspector on the same cache.
+- Low:
+  - no test has a `carried_to` naming a quarter other than the one the key reappears in;
+  - `quarterly-review.md:14` still says ⌘7 goes back to the default quarter, where Year mode goes to the default year;
+  - `time.md:85` still says ⌃⌘1 / ⌃⌘2 are not registered; the review now registers them, disabled on Time;
+  - `year-review.md:116` names only one no-hours caption; a year wholly before the read reads `this year's hours were not read`;
+  - this file's method-log row and the PR body still had the first head's numbers: fixed here, with the PR body updated after the review.
+
 ## Method log
 
-| Column          | Value                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------- |
-| Date            | 2026-12-14                                                                                         |
-| Agent           | Claude Code (Opus 5.5); one subagent, `plan-critic`, on the plan                                   |
-| Prompts         | 4: the start note, the plan's decisions, the size decision, one message meant for another checkout |
-| Δ lines         | +1082 −28 production (1054 net); tests +465 −4; String Catalog +468; docs                          |
-| Accepted as-is  | n/a until review                                                                                   |
-| Review findings | n/a until review                                                                                   |
-| Owner time      | n/a                                                                                                |
-| Wall time       | n/a                                                                                                |
-| Tokens / cost   | plan-critic 226,552 tokens; session n/a                                                            |
-| Notes           | See below.                                                                                         |
+| Column          | Value                                                                                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-14                                                                                                                                                                 |
+| Agent           | Claude Code (Opus 5.5); one subagent, `plan-critic`, on the plan                                                                                                           |
+| Prompts         | 7: the start note, the plan's decisions, the size decision, round 1's decisions, the CI note, the resume after a mistagged message, one message meant for another checkout |
+| Δ lines         | +1147 −29 production (1118 net; 1054 at the first head); tests +601 −4; String Catalog +484 (28 keys); docs                                                                |
+| Accepted as-is  | No: round 1 had 16 author fixes and 2 owner fixes; round 2's 7 findings deferred                                                                                           |
+| Review findings | Round 1 deep: 1 High, 10 Medium, 7 Low, 2 of them the owner's; round 2 standard: 1 Medium, 6 Low, all deferred                                                             |
+| Owner time      | n/a                                                                                                                                                                        |
+| Wall time       | n/a                                                                                                                                                                        |
+| Tokens / cost   | plan-critic 226,552 tokens; session n/a                                                                                                                                    |
+| Notes           | See below.                                                                                                                                                                 |
 
 Notes:
 
