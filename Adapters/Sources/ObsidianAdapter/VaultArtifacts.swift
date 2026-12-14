@@ -39,13 +39,14 @@ enum VaultArtifacts {
       // a quarter is a period for artifacts; a list under another one is refused on its own.
       let key = periodKey(period, calendar)
       if key == nil || periods.insert(period).inserted {
-        list.read(node, periodKey: key)
+        list.read(node, periodKey: key, calendar: calendar)
       } else {
         list.problem(.duplicatePeriodNote, "notes.period", node.line)
       }
       lists.append(list)
     }
     markDuplicates(&lists)
+    resolveLinks(&lists, calendar)
     var result = Result()
     for list in lists {
       result.issues += list.issues + list.items.flatMap(\.fields.issues)
@@ -90,6 +91,23 @@ enum VaultArtifacts {
     }
   }
 
+  /// A quarter item's `serves` and a quarter note's `focus[].artifact` name a year artifact:
+  /// every valid `id` of the year note of the same year, the first by path, its list read in
+  /// full or skipped item by item (R1). No such list read: nothing is checked, since a note
+  /// that could not be read names nothing either way. A problem here skips nothing.
+  private static func resolveLinks(_ lists: inout [List], _ calendar: Calendar) {
+    var years: [Int: Set<String>] = [:]
+    for list in lists where list.type == "year_artifacts" && list.period.scale == .year {
+      let year = calendar.component(.year, from: list.period.start)
+      if list.isComplete, years[year] == nil { years[year] = Set(list.items.compactMap(\.id)) }
+    }
+    for l in lists.indices where lists[l].period.scale == .quarter {
+      let ids = years[calendar.component(.year, from: lists[l].period.start)]
+      lists[l].checkFocus(against: ids)
+      if let ids { lists[l].checkServes(against: ids) }
+    }
+  }
+
   /// `YYYY` for a year, `YYYY-Qn` for a quarter; nil for a period of another scale.
   private static func periodKey(_ period: Horizon, _ calendar: Calendar) -> String? {
     let year = calendar.component(.year, from: period.start)
@@ -124,15 +142,55 @@ private struct List {
   }
 
   /// Absent, null or empty is a clean read with no artifacts.
-  mutating func read(_ frontmatter: FrontNode, periodKey: String?) {
+  mutating func read(_ frontmatter: FrontNode, periodKey: String?, calendar: Calendar) {
+    readFocus(frontmatter)
     guard let list = frontmatter["artifacts"], list.value != .null else { return }
     guard case .sequence(let nodes) = list.value, nodes.count <= VaultArtifacts.maxItems,
       nodes.isEmpty || periodKey != nil
     else { return problem(.invalidValue, "notes.artifacts", list.line) }
-    items = nodes.map { ArtifactItem(path: path, node: $0, periodKey: periodKey ?? "") }
+    items = nodes.map {
+      ArtifactItem(
+        path: path, node: $0, periodKey: periodKey ?? "", period: period, calendar: calendar)
+    }
   }
 
   mutating func markDuplicate(_ index: Int) { items[index].markDuplicate() }
+
+  mutating func checkServes(against ids: Set<String>) {
+    for i in items.indices {
+      if let serves = items[i].artifact?.serves, !ids.contains(serves) {
+        items[i].reportUnresolvedServes()
+      }
+    }
+  }
+
+  /// Each `focus[].artifact` with its line; nil for one that is not an id. Items that are not
+  /// mappings, or have no `artifact`, and a `focus` that is not a list are not read (R1).
+  private var focus: [(id: String?, line: Int)] = []
+
+  private mutating func readFocus(_ frontmatter: FrontNode) {
+    guard case .sequence(let entries)? = frontmatter["focus"]?.value else { return }
+    for entry in entries {
+      guard let link = entry["artifact"], link.value != .null else { continue }
+      focus.append((link.scalar.flatMap { Fields.isID($0) ? $0 : nil }, link.line))
+    }
+  }
+
+  /// Problems on the links only: the list stays read in full, so an item removed from it
+  /// still leaves the store. `ids` nil: the year list was not read, only shapes are checked.
+  mutating func checkFocus(against ids: Set<String>?) {
+    for (id, line) in focus {
+      let kind: VaultProblem.Kind
+      if let id {
+        guard let ids, !ids.contains(id) else { continue }
+        kind = .unresolvedArtifactLink
+      } else {
+        kind = .invalidValue
+      }
+      issues.append(
+        .vault(path: path, line: line, problem: VaultProblem(kind, key: "focus.artifact")))
+    }
+  }
 }
 
 /// One `artifacts:` item. Every problem is reported; any missing, invalid or duplicate value
@@ -144,9 +202,9 @@ private struct ArtifactItem {
   private(set) var artifact: SourceArtifact?
   private(set) var hasStatus = false
 
-  init(path: String, node: FrontNode, periodKey: String) {
+  init(path: String, node: FrontNode, periodKey: String, period: Horizon, calendar: Calendar) {
     fields = Fields(path: path, node: node, schema: "artifacts")
-    artifact = read(periodKey: periodKey)
+    artifact = read(periodKey: periodKey, period: period, calendar: calendar)
   }
 
   mutating func markDuplicate() {
@@ -154,7 +212,15 @@ private struct ArtifactItem {
     artifact = nil
   }
 
-  private mutating func read(periodKey: String) -> SourceArtifact? {
+  /// The item stays read, with `serves` as written.
+  mutating func reportUnresolvedServes() {
+    fields.report(
+      .unresolvedArtifactLink, "artifacts.serves", fields.line(of: "serves"), skips: false)
+  }
+
+  private mutating func read(
+    periodKey: String, period: Horizon, calendar: Calendar
+  ) -> SourceArtifact? {
     guard case .mapping = fields.node.value else {
       fields.report(.invalidValue, "notes.artifacts", fields.node.line)
       return nil
@@ -165,11 +231,37 @@ private struct ArtifactItem {
     let status = fields.optional("status") { ArtifactStatus(rawValue: $0) != nil }
     hasStatus = status != nil
     let priority = fields.optional("priority") { $0 == "true" || $0 == "false" }
+    // R1 (contract v0.8): a bad value skips the item like any other (owner, 2026-12-13).
+    let done = fields.optional("done") { Self.day($0, calendar) != nil }
+    let carriedTo = fields.optional("carried_to") { Self.isLater($0, than: period, calendar) }
+    let serves = fields.optional("serves") { period.scale == .quarter && Fields.isID($0) }
     guard !fields.skip, let id, let title, let lineKeys else { return nil }
     return SourceArtifact(
       key: id, periodKey: periodKey, title: title, lineKeys: lineKeys,
       status: status.flatMap(ArtifactStatus.init) ?? .planned, priority: priority == "true",
-      notePath: fields.path)
+      notePath: fields.path, done: done.flatMap { Self.day($0, calendar) },
+      carriedTo: carriedTo, serves: serves)
+  }
+
+  /// A `YYYY-MM-DD` day that exists.
+  private static func day(_ text: String, _ calendar: Calendar) -> LocalDay? {
+    guard let written = WrittenDate.parse(text, calendar: calendar), written.shape == .day else {
+      return nil
+    }
+    return LocalDay(containing: written.start, timeZone: calendar.timeZone)
+  }
+
+  /// A period of the note's own scale (`YYYY-Qn` in a quarter note, `YYYY` in a year note)
+  /// that starts at or after the note's period ends.
+  private static func isLater(_ text: String, than period: Horizon, _ calendar: Calendar) -> Bool {
+    guard let written = WrittenDate.parse(text, calendar: calendar) else { return false }
+    let shape: WrittenDate.Shape? =
+      switch period.scale {
+      case .quarter: .quarter
+      case .year: .year
+      default: nil
+      }
+    return written.shape == shape && written.start >= period.end
   }
 
   /// `line` (one id) or `lines` (at most 20 different ids), not both; neither means none.

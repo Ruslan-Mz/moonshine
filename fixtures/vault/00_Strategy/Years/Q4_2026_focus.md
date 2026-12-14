@@ -8,26 +8,31 @@ created: 2026-09-28
 review_cadence: monthly
 parent: "[[Artifacts_2026]]"
 artifacts:
-  - id: q4-01
+  - id: recital-programme
     title: Spring recital programme chosen
     line: violin
     status: done
+    serves: a26-05
   - id: q4-02
     title: Eval toolkit v1 published
     line: ai
     status: in_progress
+    serves: a26-03
   - id: q4-03
     title: Practice-drift paper draft
     line: research
     status: in_progress
+    serves: a26-04
   - id: q4-04
     title: Linear algebra ch. 1–4
     line: math
     status: done
+    serves: a26-09
   - id: q4-05
     title: 10 strict pull-ups
     line: calisthenics
     status: in_progress
+    serves: a26-02
 ---
 
 # 🎯 Q4 2026 — focus

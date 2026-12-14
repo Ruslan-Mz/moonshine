@@ -13,6 +13,7 @@ public struct DemoVault: NoteProvider {
 
   private static let budget = "00_Strategy/Hours_budget_by_line.md"
   private static let year = "00_Strategy/Years/Artifacts_2026.md"
+  private static let q3 = "00_Strategy/Years/Q3_2026_focus.md"
   private static let quarter = "00_Strategy/Years/Q4_2026_focus.md"
   private static let parent = "[[Artifacts_2026]]"
 
@@ -66,11 +67,32 @@ public struct DemoVault: NoteProvider {
       artifact("a26-08", "Kana and first 300 words", "japanese", .planned),
       artifact("a26-09", "Linear algebra foundation", "math"),
       artifact("a26-10", "Family year 2026", "family"),
-      artifact("q4-01", "Spring recital programme chosen", "violin", .done, in: .quarter),
-      artifact("q4-02", "Eval toolkit v1 published", "ai", in: .quarter),
-      artifact("q4-03", "Practice-drift paper draft", "research", in: .quarter),
-      artifact("q4-04", "Linear algebra ch. 1–4", "math", .done, in: .quarter),
-      artifact("q4-05", "10 strict pull-ups", "calisthenics", in: .quarter),
+      // Q3, for the quarterly review (R1; `design/demo-data.md` § Quarterly review).
+      artifact(
+        "q3-allemande", "Allemande — notes learned", "violin", .done, in: .q3, done: (9, 18),
+        serves: "a26-05"),
+      artifact(
+        "q3-linear-algebra", "Linear algebra, chapters 1–2", "math", .done, in: .q3,
+        done: (8, 28), serves: "a26-09"),
+      artifact(
+        "q3-harness", "Harness skeleton", "ai", .done, in: .q3, done: (9, 10), serves: "a26-03"),
+      artifact(
+        "recital-programme", "Recital programme chosen", "violin", in: .q3,
+        carriedTo: "2026-Q4", serves: "a26-05"),
+      artifact("q3-italian-a2", "Italian A2 exam", "italian", in: .q3, serves: "a26-07"),
+      artifact(
+        "q3-pullups", "8 strict pull-ups", "calisthenics", .done, in: .q3, done: (8, 14),
+        serves: "a26-02"),
+      artifact(
+        "q3-related-work", "Drift paper — related work", "research", .done, in: .q3,
+        done: (7, 30), serves: "a26-04"),
+      artifact(
+        "recital-programme", "Spring recital programme chosen", "violin", .done, in: .q4,
+        serves: "a26-05"),
+      artifact("q4-02", "Eval toolkit v1 published", "ai", in: .q4, serves: "a26-03"),
+      artifact("q4-03", "Practice-drift paper draft", "research", in: .q4, serves: "a26-04"),
+      artifact("q4-04", "Linear algebra ch. 1–4", "math", .done, in: .q4, serves: "a26-09"),
+      artifact("q4-05", "10 strict pull-ups", "calisthenics", in: .q4, serves: "a26-02"),
     ],
     // In path order, as the vault reader returns them (its golden test compares the two).
     notes: [
@@ -95,20 +117,34 @@ public struct DemoVault: NoteProvider {
           scale: .years(5), start: date(2026, 1), end: date(2031, 1)),
         parentLink: "[[Long_horizons]]", status: "draft"),
       SourceNote(
+        path: q3, title: "Q3 2026 focus",
+        type: "quarter_focus", scale: .quarter, period: period(.quarter, 2026, 7),
+        parentLink: "[[Artifacts_2026]]", status: "done"),
+      SourceNote(
         path: quarter, title: "Q4 2026 focus",
         type: "quarter_focus", scale: .quarter, period: period(.quarter, 2026, 10),
         parentLink: "[[Artifacts_2026]]", status: "active"),
-    ], unread: .nothing, budgetNote: budget)
+    ], unread: .nothing, budgetNote: budget,
+    activeLines: ActiveLines(min: 3, max: 5).map(ActiveLinesRead.rule) ?? .kept)
 
-  private enum Period { case year, quarter }
+  private enum Period { case year, q3, q4 }
 
   private static func artifact(
     _ key: String, _ title: String, _ line: LineKey, _ status: ArtifactStatus = .inProgress,
-    priority: Bool = false, in period: Period = .year
+    priority: Bool = false, in period: Period = .year, done: (month: Int, day: Int)? = nil,
+    carriedTo: String? = nil, serves: String? = nil
   ) -> SourceArtifact {
-    SourceArtifact(
-      key: key, periodKey: period == .year ? "2026" : "2026-Q4", title: title, lineKeys: [line],
-      status: status, priority: priority, notePath: period == .year ? year : quarter)
+    let (periodKey, path) =
+      switch period {
+      case .year: ("2026", year)
+      case .q3: ("2026-Q3", q3)
+      case .q4: ("2026-Q4", quarter)
+      }
+    return SourceArtifact(
+      key: key, periodKey: periodKey, title: title, lineKeys: [line], status: status,
+      priority: priority, notePath: path,
+      done: done.flatMap { LocalDay(year: 2026, month: $0.month, day: $0.day) },
+      carriedTo: carriedTo, serves: serves)
   }
 
   private static func date(_ year: Int, _ month: Int) -> Date {

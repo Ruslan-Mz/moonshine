@@ -334,19 +334,23 @@ public struct VaultSnapshot: Equatable, Sendable {
   /// The budget note's path when the read found exactly one marked note that parsed; nil when
   /// it found none, a rejected one or several (U-4). No default: every reader says it.
   public let budgetNote: String?
+  /// The budget note's `active_lines` (R1). `.kept` unless the one budget note was read, so
+  /// the default is the side that changes nothing; the vault reader always says it.
+  public let activeLines: ActiveLinesRead
 
   public init(
     lines: VaultLines, artifacts: [SourceArtifact], notes: [SourceNote],
-    issues: [ImportIssue] = [], unread: VaultUnread, budgetNote: String?
+    issues: [ImportIssue] = [], unread: VaultUnread, budgetNote: String?,
+    activeLines: ActiveLinesRead = .kept
   ) {
     self.init(
       lines: lines, artifacts: artifacts, notes: notes, issues: issues, unread: unread,
-      isRead: true, budgetNote: budgetNote)
+      isRead: true, budgetNote: budgetNote, activeLines: activeLines)
   }
 
   private init(
     lines: VaultLines, artifacts: [SourceArtifact], notes: [SourceNote], issues: [ImportIssue],
-    unread: VaultUnread, isRead: Bool, budgetNote: String?
+    unread: VaultUnread, isRead: Bool, budgetNote: String?, activeLines: ActiveLinesRead
   ) {
     self.lines = lines
     self.artifacts = artifacts
@@ -355,6 +359,7 @@ public struct VaultSnapshot: Equatable, Sendable {
     self.unread = unread
     self.isRead = isRead
     self.budgetNote = budgetNote
+    self.activeLines = activeLines
   }
 
   /// The vault was not read at all. The only way to say so, and it fixes the rest: lines
@@ -362,8 +367,17 @@ public struct VaultSnapshot: Equatable, Sendable {
   public static func notRead(issues: [ImportIssue] = []) -> VaultSnapshot {
     VaultSnapshot(
       lines: .unavailable, artifacts: [], notes: [], issues: issues, unread: .nothing,
-      isRead: false, budgetNote: nil)
+      isRead: false, budgetNote: nil, activeLines: .kept)
   }
+}
+
+/// What a read says about the budget note's `active_lines` (R1).
+public enum ActiveLinesRead: Equatable, Sendable {
+  /// Not seen (no budget note read) or invalid: the stored rule stays.
+  case kept
+  /// The budget note was read and has no `active_lines`: no rule.
+  case none
+  case rule(ActiveLines)
 }
 
 /// What a read of the vault saw and could not use. "Could not read" is not "is gone": a
@@ -462,10 +476,16 @@ public struct SourceArtifact: Equatable, Sendable {
   public let status: ArtifactStatus
   public let priority: Bool
   public let notePath: String
+  /// `done`, `carried_to` and `serves` (R1), checked by the reader; `carriedTo` is a later
+  /// period's key of the note's scale, `serves` a year artifact's id.
+  public let done: LocalDay?
+  public let carriedTo: String?
+  public let serves: String?
 
   public init(
     key: String, periodKey: String, title: String, lineKeys: [LineKey], status: ArtifactStatus,
-    priority: Bool = false, notePath: String
+    priority: Bool = false, notePath: String, done: LocalDay? = nil, carriedTo: String? = nil,
+    serves: String? = nil
   ) {
     self.key = key
     self.periodKey = periodKey
@@ -474,6 +494,9 @@ public struct SourceArtifact: Equatable, Sendable {
     self.status = status
     self.priority = priority
     self.notePath = notePath
+    self.done = done
+    self.carriedTo = carriedTo
+    self.serves = serves
   }
 }
 

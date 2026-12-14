@@ -48,6 +48,7 @@ The Violin dip in W35–W37 is the same story the forecast drift chart tells.
 - **Flagged (Top 3):** 🤖 Submit workshop abstract (due 23:59) · 🎻 Allemande, bars 1–16 · 📐 Chapter 3.A exercises — plus 2 more flagged (`5 flagged — 3 shown`).
 - **Quarter focus (Q4, 5 artifacts):** Spring recital programme chosen 🎻 (done) · Eval toolkit v1 published 🤖 · Practice-drift paper draft 🔬 · Linear algebra ch. 1–4 📐 (done) · 10 strict pull-ups 💪.
 - **Q3 focus (quarterly review, 6 artifacts):** Allemande — notes learned 🎻 (done) · Linear algebra, chapters 1–2 📐 (done) · Eval harness prototype 🤖 (carried to Q4) · Italian A2 exam 🇮🇹 (to decide) · 8 strict pull-ups 💪 (done) · Drift paper — related work 🔬 (done). As in `mockups/QuarterReview.dc.html`.
+- **Q3 focus as Demo has it (R1a, owner 2026-12-13, Q9; `fixtures/vault/00_Strategy/Years/Q3_2026_focus.md`):** the Year review section's two Q3 steps (below) with draft-2's five items that do not conflict, seven in all, each with `serves` into the 2026 note: Allemande — notes learned 🎻 done 18 Sep (a26-05) · Linear algebra, chapters 1–2 📐 done 28 Aug (a26-09) · Harness skeleton 🤖 done 10 Sep (a26-03) · Recital programme chosen 🎻 `carried_to: 2026-Q4` (a26-05) · Italian A2 exam 🇮🇹 to decide (a26-07) · 8 strict pull-ups 💪 done 14 Aug (a26-02) · Drift paper — related work 🔬 done 30 Jul (a26-04). The Q4 note's recital item carries the Q3 id `recital-programme`, so the carry reads `continues as “Spring recital programme chosen”`; every Q4 item has `serves`. The year note keeps its ten artifacts until R1-Y, which brings `Год_2026`, the 2027 notes and its 27 Dec clock. The budget note has `active_lines: {min: 3, max: 5}` (7 active lines). The OmniFocus snapshot adds invented completions for W28–W32 (from Mon 6 Jul, the window's start), so Q3's July weeks are not blank.
 
 ## Today (21 line tasks + 3 from earlier + 5 Life ops)
 
@@ -265,3 +266,63 @@ The Estimated this week column is the output of S4-2's rule (`docs/specs/phase-1
 **Quota tasks (phase 2):** 💪 `Long walk — 90 min`, `2/нед`, done Mon and Wed → `2 of 2 ✓` (met, out of Today until Monday). 📐 `Proof practice — one theorem`, `4/нед!` (strong), done Mon → 1 of 4, 3 needed, 4 days left (Thu–Sun) → `time · 1 of 4 · by Sun`, amber. 👨‍👩‍👧 `Board game evening`, `1/нед`, none yet → `0 of 1 · this week`. These completions are inside the W40 rhythm counts above (💪 4 = two walks + today's Walk and Mobility; 📐 1 = Monday's proof).
 
 **States sheet only (`TimerStates`, 15:32):** 🎻 Scales running since 15:20, 📐 Math alongside since 15:22, 🤖 Eval harness since 11:20, `4:12` with the check mark: 4 h 12 min without a pause (Mac asleep from 13:40). The memo text on the "before" card is invented for the sheet.
+
+## Year review (draft-1)
+
+Invented for `YearReview*` and the hours columns of `QuarterReview*`. Review day **Sun 27 Dec 2026** (end of W52; 2026 has 53 ISO weeks). The workbook starts **Mon 4 May 2026**: Jan–Apr read `no data`. Days with data: May 28 · Jun 30 · Jul 31 · Aug 31 · Sep 30 · Oct 31 · Nov 30 · Dec 27 (to the 27th) = 238 days = 34 weeks. Q3 = 1 Jul–30 Sep = 92 days = 13.1 weeks. Generator: every cell is the sum of the workbook items below; Year = sum of months; Avg / week = Year ÷ 34.
+
+### Workbook items by month (h:mm; `·` = none)
+
+| Group › Item             | Maps to          | May    | Jun    | Jul    | Aug    | Sep    | Oct    | Nov    | Dec    |
+| ------------------------ | ---------------- | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |
+| Practice › Core practice | 🧘 Core practice | 48:45  | 56:05  | 55:40  | 51:45  | 57:45  | 60:50  | 59:55  | 50:30  |
+| Practice › Calisthenics  | 💪 Calisthenics  | 16:00  | 19:55  | 21:35  | 15:40  | 19:00  | 20:35  | 20:55  | 16:15  |
+| AI/ML › Eval toolkit     | 🤖 AI/ML         | 81:35  | 95:00  | 102:05 | 58:55  | 99:45  | 106:00 | 104:30 | 72:40  |
+| AI/ML › Paper reading    | 🤖 AI/ML         | 30:50  | 28:30  | 27:55  | 21:40  | 30:00  | 32:35  | 30:00  | 21:35  |
+| Research › Drift paper   | 🔬 Research      | 26:10  | 31:30  | 36:10  | 27:10  | 38:30  | 41:35  | 36:45  | 28:20  |
+| Creative › Violin        | 🎻 Violin        | 16:20  | 18:20  | 18:05  | 11:25  | 12:35  | 18:05  | 18:55  | 15:00  |
+| Creative › Violin lesson | 🎻 Violin        | 4:00   | 4:00   | 3:00   | ·      | 4:00   | 5:00   | 4:00   | 3:00   |
+| Creative › Piano         | 🎹 Piano         | 3:30   | 3:00   | 2:30   | 3:00   | 0:30   | ·      | ·      | ·      |
+| Creative › Calligraphy   | ✒️ Calligraphy   | 2:30   | 2:00   | 1:00   | ·      | ·      | ·      | ·      | ·      |
+| Languages › Italian      | 🇮🇹 Italian       | 9:20   | 9:00   | 8:00   | 7:00   | 0:40   | ·      | ·      | ·      |
+| Languages › Kana         | 🇯🇵 Japanese      | 2:00   | 1:30   | ·      | ·      | ·      | ·      | ·      | ·      |
+| Science › Math           | 📐 Math          | 12:35  | 15:00  | 14:45  | 10:50  | 15:45  | 17:05  | 15:00  | 11:30  |
+| Home › Family            | 👨‍👩‍👧 Family        | 44:20  | 49:50  | 56:25  | 63:50  | 45:10  | 46:40  | 47:30  | 51:20  |
+| Daily › Sleep            | Sleep            | 196:00 | 207:55 | 221:20 | 225:40 | 207:55 | 217:00 | 210:00 | 194:40 |
+| Daily › Food             | Food             | 36:25  | 39:00  | 42:20  | 44:20  | 39:00  | 40:20  | 38:15  | 37:55  |
+| Daily › Cooking          | Cooking          | 15:25  | 15:40  | 17:05  | 18:45  | 16:30  | 17:05  | 16:50  | 17:05  |
+| Daily › Hygiene          | Hygiene          | 8:25   | 9:00   | 9:20   | 9:20   | 9:00   | 9:20   | 9:00   | 8:05   |
+| Daily › House            | House            | 7:10   | 6:20   | 5:45   | 8:40   | 7:00   | 7:55   | 6:20   | 8:10   |
+| Daily › Transport        | Transport        | 24:15  | 26:00  | 25:30  | 16:05  | 27:20  | 28:15  | 26:00  | 19:55  |
+| Daily › Inbox            | Inbox            | 6:30   | 7:00   | 6:30   | 5:05   | 7:40   | 7:15   | 7:00   | 5:40   |
+| Hobby › Woodwork         | Not mapped       | ·      | 2:00   | 3:00   | 4:00   | 0:30   | ·      | 1:30   | 1:00   |
+
+### Totals shown
+
+| Row              | Year    | Avg / week (from 4 May) | Avg / week (Q3) | Q3 hours (Quarterly review) |
+| ---------------- | ------- | ----------------------- | --------------- | --------------------------- |
+| 🧘 Core practice | 441:15  | 12:59                   | 12:34           | 165:10                      |
+| 💪 Calisthenics  | 149:55  | 4:25                    | 4:17            | 56:15                       |
+| 🤖 AI/ML         | 943:35  | 27:45                   | 25:54           | 340:20                      |
+| 🔬 Research      | 266:10  | 7:50                    | 7:45            | 101:50                      |
+| 🎻 Violin        | 155:45  | 4:35                    | 3:44            | 49:05                       |
+| 🇮🇹 Italian       | 34:00   | 1:00                    | 1:12            | 15:40                       |
+| 🇯🇵 Japanese      | 3:30    | 0:06                    | —               | —                           |
+| 📐 Math          | 112:30  | 3:19                    | 3:09            | 41:20                       |
+| 👨‍👩‍👧 Family        | 405:05  | 11:55                   | 12:35           | 165:25                      |
+| 🎹 Piano         | 12:30   | 0:22                    | 0:27            | 6:00                        |
+| ✒️ Calligraphy   | 5:30    | 0:10                    | 0:05            | 1:00                        |
+| Lines            | 2529:45 | 74:24                   | 71:41           |                             |
+| Life ops         | 2507:20 | 73:45                   | 73:49           |                             |
+| Not mapped       | 12:00   | 0:21                    | 0:34            |                             |
+| Tracked          | 5049:05 | 148:30                  | 146:04          |                             |
+
+No hours in Q4 (Oct–Dec) for three lines with a budget: 🇮🇹 Italian (quiet since 2 Sep), 🇯🇵 Japanese, 🎹 Piano (last play-through 2 Sep). Calligraphy is paused since 14 Jul.
+
+### Notes
+
+- **`Год_2026`** (`type: year_artifacts`, `year: 2026`): `a26-eval-toolkit` 🤖 Eval toolkit v1 published, `in_progress` · `a26-recital-programme` 🎻 Spring recital programme, `in_progress` · `a26-drift-paper` 🔬 Practice-drift paper, `in_progress` · `a26-pullups` 💪 10 strict pull-ups, `planned` · `a26-linear-algebra` 📐 Linear algebra ch. 1–8, `done`.
+- **Quarter steps** (`serves:`): Q3 Harness skeleton → eval toolkit, done · Q4 Eval toolkit v1 published → eval toolkit, current quarter (`in focus`) · Q3 Recital programme chosen → recital programme, `carried_to: 2026-Q4` (drawn `Q3 → Q4`) · Q4 Practice-drift paper draft → drift paper, current quarter (`in focus`; the round 1 fix of PR #98, as the year review's rule says) · Q4 Linear algebra ch. 5–8 → linear algebra, done. Pull-ups: no step.
+- **`Год_2027`**: 🎻 Spring recital performed · 🤖 Eval toolkit v2 (`a27-eval-v2`, listed twice) · 🔬 Practice-drift paper submitted · 🇮🇹 Italian B1 exam; one artifact names line `guitar`, not in the budget note. **`Квартал_2027-Q1`** has a `serves: a27-recital` that names no year artifact. Budget note: 7 active lines, `active_lines: {min: 3, max: 5}`.
+- The inspector sample: 🤖 AI/ML · November = Eval toolkit 104:30 + Paper reading 30:00 = 134:30; RU board: September = 99:45 + 30:00 = 129:45.
+- Known mismatch with the draft-2 quarter demo, settled for Demo on 2026-12-13 (Q9: Demo's Q3 note joins both, § Draft-2 additions above; the artboards keep draft-2's names until the next design round): the Q3 review artboard lists Q3 artifacts (Allemande, Linear algebra ch. 1–2, Eval harness prototype …) that are not the year view's quarter steps.
