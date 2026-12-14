@@ -32,11 +32,13 @@ The size factor at `760746d`, as `node scripts/method/slices.mjs` prints it, is 
 
 ## Heads
 
-| Head                 | Net  | Added | Removed |
-| -------------------- | ---- | ----- | ------- |
-| first                | 1054 | 1082  | 28      |
-| round-1 author fixes | 1102 | 1131  | 29      |
-| round-1 decisions    | 1118 | 1147  | 29      |
+| Head              | Net  | Added | Removed |
+| ----------------- | ---- | ----- | ------- |
+| first             | 1054 | 1082  | 28      |
+| round-1           | 1102 | 1131  | 29      |
+| round-1 decisions | 1118 | 1147  | 29      |
+
+`round-1` is the author fixes (`97a0f3c`); `round-1 decisions` is the owner's two fixes (`13d1212`). The merge of `origin/main` after it (#101, docs only) adds no production line.
 
 First head, against `main`: 1054 net, which is 1.52 × the raw estimate of 695 and 1.32 × the 799 planned.
 
