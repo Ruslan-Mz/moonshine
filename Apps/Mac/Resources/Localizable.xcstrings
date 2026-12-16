@@ -1677,6 +1677,22 @@
         }
       }
     },
+    "Avg / week = the hours ÷ the weeks with data (since %@: %@; %@: %@ = %@). Cells are h:mm; empty means no hours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avg / week = the hours ÷ the weeks with data (since %1$@: %2$@; %3$@: %4$@ = %5$@). Cells are h:mm; empty means no hours."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В неделю = часы ÷ недели с данными (с %1$@: %2$@; %3$@: %4$@ = %5$@). Ячейки — ч:мм; пусто — часов нет."
+          }
+        }
+      }
+    },
     "Back to Lines (⌘[)": {
       "localizations": {
         "en": {
@@ -7901,6 +7917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "↑↓←→ ячейка · ⌘← ⌘→ неделя"
+          }
+        }
+      }
+    },
+    "↑↓←→ cell · ⌘← ⌘→ year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓←→ cell · ⌘← ⌘→ year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓←→ ячейка · ⌘← ⌘→ год"
           }
         }
       }
