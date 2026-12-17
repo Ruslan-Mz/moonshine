@@ -439,8 +439,25 @@ RU plural: `1 ISO-неделя`, `2 ISO-недели`, `14 ISO-недель`. Da
 | No next note             | `No Q4 note yet`                                                                                               | `Заметки Q4 пока нет`                                                                                                  |
 | Questions                | `Questions for this review` · `No questions for this review`                                                   | `Вопросы для этого обзора` · `Вопросов к этому обзору нет`                                                             |
 | Question — to decide     | `Italian A2 exam — carry, reshape or drop?`                                                                    | `Italian A2 exam — перенести, переформулировать или снять?`                                                            |
-| Question — year step     | `Spring recital 2027 — what must happen in Q1?`                                                                | `Spring recital 2027 — что должно произойти в Q1?`                                                                     |
+| Question — year step     | `Spring recital 2027 — what must happen in Q4?` · across a year `… in Q1 2027?`                                | `Spring recital 2027 — что должно произойти в Q4?` · `… в Q1 2027?`                                                    |
 | Question — budgets       | `Weekly budgets for Q4 — still right?`                                                                         | `Недельные бюджеты на Q4 — всё ещё верны?`                                                                             |
 | Question — no hours      | `🇯🇵 Japanese — budget 1 h / week, no hours in Q3`, then the line's next action as a link                       | `🇯🇵 Japanese — бюджет 1 ч / нед, в Q3 часов нет`                                                                       |
 | Inspector                | `read-only` · `period: 2026-Q3` · `status: done` · `done: 2026-09-18` · `Open in Obsidian`                     | `только чтение` · the keys as written · `Открыть в Obsidian`                                                           |
 | Today                    | `Open quarter review` (the card) · `Open Q3 2026 review` (the rail)                                            | `Открыть обзор квартала` · `Открыть обзор Q3 2026`                                                                     |
+
+## Quarterly review (R1c)
+
+`design/screens/quarterly-review.md` § Layout 2: lines over the quarter. Facts, never grades; Hours and Budget side by side, never joined.
+
+| Situation             | EN                                                                                  | RU                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Section 2             | `Lines over the quarter`                                                            | `Линии за квартал`                                                                       |
+| Columns               | `Line` · `Sessions · avg / week` · `Tasks done` · `Hours` · `Avg / week` · `Budget` | `Линия` · `Сессии · в неделю` · `Задачи` · `Часы` · `В неделю` · `Бюджет`                |
+| Sessions              | `14 · 1.1 / week` · `14` (no known day)                                             | `14 · 1,1 / нед` · `14`                                                                  |
+| Hours and Avg / week  | `21 h 40 min` · `—` · `no data` · `not read`                                        | `21 ч 40 мин` · `—` · `нет данных` · `не прочитано`                                      |
+| Fact — fewer sessions | `fewer sessions in W35–W36, back to usual since W37` · `fewer sessions since W38`   | `меньше сессий в Н35–Н36, как обычно с Н37` · `меньше сессий с Н38`                      |
+| Fact — quiet          | `quiet since 2 Sep`                                                                 | `тихая с 2 сент.`                                                                        |
+| Fact — paused         | `paused on purpose · last activity 2 Sep` · `paused on purpose`                     | `на паузе намеренно · последняя активность 2 сент.` · `на паузе намеренно`               |
+| Fact — no activity    | `no completions since 6 Jul` · `no activity yet`                                    | `нет выполненных задач с 6 июля` · `пока без активности`                                 |
+| Empty and notes       | `No lines in the budget note` · `Stored hours can't be read — totals may be short`  | `В заметке бюджета нет линий` · `Сохранённые часы не читаются — итоги могут быть меньше` |
+| Sparkline (VoiceOver) | `Q3 weeks`                                                                          | `Недели Q3`                                                                              |

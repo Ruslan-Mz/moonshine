@@ -1,0 +1,81 @@
+---
+slice: R1c
+kind: product
+class: plain
+estimate: 405
+factor: 1.15
+at: 08b78bf5031ee682baab4542ff66055b51eefb9d
+---
+
+# R1c — Quarterly review: lines over the quarter, with hours
+
+The last of the quarterly review's three PRs (`docs/ROADMAP.md` → R1; plan `Claude outputs/next/r1c-plan.md` revision 2; decisions `Claude outputs/next/r1c-decisions.md`). It builds section 2 of `design/screens/quarterly-review.md`, after R1a (#98), R1b (#103) and R1-Ya (#102).
+
+- **Core** (`Derived/` only):
+  - `Stats.counts(_:in:)` over a day range: a session on its first completion, a one-off on its own, as the weeks count them.
+  - `PeriodReview.lines`: per line, in the setup's tiers:
+    - each ISO week meeting the quarter, counted inside it, partial, known (from the Monday of the store's first known week) or future;
+    - the quarter's sessions and tasks;
+    - the days its sessions are known on (decision 2);
+    - one fact: paused, no activity, quiet, or fewer sessions (decisions 1 and 3).
+  - The last-activity and quiet rules are shared with R1a's outcomes.
+- **App** (`Week/`):
+  - `QuarterLinesSection`, the words: Hours and Avg / week from R1-Ya's `PeriodHours` over the quarter's days, with `—`, `no data` or `not read`; sessions over their own days; Time's budget words.
+  - `QuarterLinesCard` and `QuarterSparkline`: the table under tier headers, the fact sub-line, Time's note when stored hours can't be read.
+- **Docs:** `quarterly-review.md` § Layout 2 and § Data record the decisions, the widths and the facts. R1b's round-2 deferred Lows are fixed there and in `copy.md`: the plan's `max`, `Q1 2027` across a year, the question letters. `copy.md` has an R1c table.
+
+The size factor at `08b78bf`, as `node scripts/method/slices.mjs` prints it, is 1.15: the median of R1-Ya 1.61, R1b 1.03, U-6 0.97, R1a 1.15 and P2-X5 1.38. Estimate: revision 1, 385 raw (≈ 443); revision 2, with the critic's nine author findings, 405 raw (≈ 466).
+
+The slice is plain: Core only in `Derived/`, app views and their words, the catalog, design notes and tests.
+
+**Plan critic.** One run on revision 1, verdict "needs the owner". All nine author findings and its two questions were taken into revision 2. The owner decided the three questions (2026-12-17):
+
+1. a dip counts sessions only;
+2. sessions divide by their own known days, amending Q6 for sessions;
+3. the fact reads `fewer sessions …`.
+
+**Demo.** Main's Demo workbook has hours on 28–30 Sep and 1 Oct only, so Demo's Q3 Hours show those days until R1-Yd brings the workbook from May. The tests use invented values; the Demo test derives its rows from the fixtures.
+
+## Heads
+
+| Head  | Net | Added | Removed |
+| ----- | --- | ----- | ------- |
+| first | 443 | 453   | 10      |
+
+First head, against `main`: 443 net, 1.09 × the raw estimate of 405 and 0.95 × the 466 planned, under the ~800 limit.
+
+- Core:
+  - `Derived/PeriodReview.swift` +160 −8: `QuarterLine`, `quarterLines`, the fact, and the last-activity, bound and quiet helpers taken out of R1a's `activity`.
+  - `Derived/Stats.swift` +9: `counts(_:in:)`.
+- App:
+  - `Week/QuarterLinesSection.swift` +132, new: the words.
+  - `Week/QuarterLinesView.swift` +136, new: the card and the sparkline.
+  - `Week/QuarterReviewScreen.swift` +13 −1 and `Week/QuarterReviewView.swift` +3 −1: the section, its title, `unreadable` passed in.
+- Not counted:
+  - tests: Core `QuarterLinesTests` (8, +183); app `QuarterLinesSectionTests` (3, +82).
+  - the String Catalog: 10 keys added, EN and RU, +160 lines.
+  - the docs: `design/screens/quarterly-review.md` +12 −7, `design/copy.md` +18 −1.
+
+## Method log
+
+| Column          | Value                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-17                                                                                        |
+| Agent           | Claude Code (Opus 5.5); one `plan-critic` run on revision 1                                       |
+| Prompts         | 2: "start R1c" and the plan's decisions                                                           |
+| Δ lines         | +453 −10 production (443 net); tests +262; String Catalog +10 keys (+160 lines); two design notes |
+| Accepted as-is  | n/a (before review)                                                                               |
+| Review findings | n/a (before review)                                                                               |
+| Owner time      | n/a                                                                                               |
+| Wall time       | n/a                                                                                               |
+| Tokens / cost   | plan-critic 190,625 tokens; session n/a                                                           |
+| Notes           | See below.                                                                                        |
+
+Notes:
+
+- **Red first, on assertions.** A stub `Stats.counts(_:in:)` and an empty `quarterLines` compiled; 6 of the 7 new Core tests failed on assertions (20 issues), and the seventh expects no fact. Then one failure, in the test: a line whose last session was 14 days before the bound read quiet, as it should; a task on 29 Sep keeps the test on the dip rule alone. Then green: 626 tests in 55 suites.
+- **App tests** were written with their code. The first `xcbuild test` ran 397 tests in 32 suites with 1 issue, in the test: Russian writes July in full (`6 июля`), not `6 июл.`. Fixed in the test and in `copy.md`; then green, 397 tests in 32 suites.
+- **Classify computed risky on my own token** (before the first push): a second `TestWorld` named `running` made `running.task(` read as the concurrency token `.task`; `plain-rules.mjs` exempts only the receivers `world` and `TestWorld`. Before: one test built two worlds, the second named `running`. After: that case is its own test, `theRunningWeekIsNotPast`, whose world is `world`. Same assertions, no production change.
+- **`PeriodHours` over one column**, the quarter's days, as the critic asked: only the row total is shown.
+- **The catalog's 10 keys** went in by a scratchpad script that keeps the keys sorted and the final newline; the diff is insertions only. Every other repository edit used the Edit or Write tool.
+- **Screenshots.** None: the sandbox cannot open the app. Demo shows section 2 on ⌘7.

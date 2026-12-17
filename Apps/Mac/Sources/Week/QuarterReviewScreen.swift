@@ -61,12 +61,15 @@ struct QuarterReviewScreen {
   let questions: [Question]
   /// Not the default quarter: the tiers are today's, not the reviewed quarter's.
   let tiersAreToday: Bool
+  /// Section 2 (R1c).
+  let lines: QuarterLinesSection
   private let locale: Locale
 
-  init(_ overview: Overview, period: ReviewPeriod, locale: Locale) {
+  init(_ overview: Overview, period: ReviewPeriod, unreadable: Bool = false, locale: Locale) {
     let review = overview.review(of: period)
     self.review = review
     self.locale = locale
+    lines = QuarterLinesSection(overview, review: review, unreadable: unreadable, locale: locale)
     weeks = period.weeks(overview.calendar).count
     tiersAreToday = period != .defaultQuarter(now: overview.now, calendar: overview.calendar)
     tiers = review.setup.map { tier in
@@ -125,6 +128,15 @@ struct QuarterReviewScreen {
   var sectionTitle: String {
     let quarter = Self.label(review.period.key, year: review.period.year)
     return TodayFormat.localized("\(quarter) focus — what happened", locale)
+  }
+
+  /// `Lines over the quarter`, and its caption for a quarter other than the default one.
+  var linesTitle: String { TodayFormat.localized("Lines over the quarter", locale) }
+
+  /// The sparkline's VoiceOver label, `Q3 weeks`.
+  var weeksLabel: String {
+    let quarter = Self.label(review.period.key, year: review.period.year)
+    return TodayFormat.localized("\(quarter) weeks", locale)
   }
 
   var emptyText: String? {
