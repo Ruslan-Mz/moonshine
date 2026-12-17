@@ -113,6 +113,19 @@ import Testing
     #expect(lines(world, now: now, period: q4)["japanese"]?.fact != .noActivity)
   }
 
+  /// No activity needs a known day in the quarter: none when the store starts after it, and
+  /// `no activity in Q3` from its last week on (PR #105 round 2).
+  @Test func noActivityNeedsAKnownDay() {
+    var world = TestWorld()
+    world.line("japanese")
+    let now = TestWorld.date(2026, 12, 10)
+    world.workspace.completedSince = TestWorld.date(2026, 10, 5)
+    #expect(lines(world, now: now)["japanese"]?.fact == nil)
+    // Thu 1 Oct: its week starts on Mon 28 Sep, inside Q3.
+    world.workspace.completedSince = TestWorld.date(2026, 10, 1)
+    #expect(lines(world, now: now)["japanese"]?.fact == .noActivity)
+  }
+
   /// Sessions per whole, known, past week; the latest run of two or more below half the median.
   func sessions(_ world: inout TestWorld, _ key: LineKey, _ perWeek: [Int: Int]) {
     let line = world.line(key)

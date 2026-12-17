@@ -519,6 +519,8 @@ extension Overview {
     let first = Swift.max(days.lowerBound, knownDay ?? days.lowerBound)
     let last = Swift.min(days.upperBound, today)
     let sessionDays = first <= last ? first.days(to: last) + 1 : 0
+    // A day of the quarter is known, as a week is (owner, 2026-12-17, PR #105 round 2).
+    let known = knownDay.map { $0 <= days.upperBound } ?? true
     let bound = bound(days.upperBound)
     func interval(_ from: LocalDay, _ to: LocalDay) -> DateInterval? {
       guard let start = from.interval(in: zone)?.start, let end = to.interval(in: zone)?.end
@@ -548,18 +550,19 @@ extension Overview {
         return QuarterLine(
           line: line, kind: tier.kind, weeks: weeks, sessions: total.rhythm,
           tasks: total.progress, sessionDays: sessionDays,
-          fact: fact(of: line, bound: bound, weeks: weeks, past: past))
+          fact: fact(of: line, bound: bound, known: known, weeks: weeks, past: past))
       }
     }
   }
 
-  /// At most one fact: paused, no activity, quiet, fewer sessions (R1c).
+  /// At most one fact: paused, no activity, quiet, fewer sessions (R1c). No activity needs a
+  /// known day in the quarter (owner, 2026-12-17, PR #105 round 2).
   private func fact(
-    of line: Line, bound: LocalDay, weeks: [QuarterLine.Week], past: [Bool]
+    of line: Line, bound: LocalDay, known: Bool, weeks: [QuarterLine.Week], past: [Bool]
   ) -> QuarterLine.Fact? {
     let last = lastActivity(of: line, onOrBefore: bound)
     if line.state == .paused { return .paused(last: last) }
-    guard let last else { return .noActivity }
+    guard let last else { return known ? .noActivity : nil }
     if isQuiet(line, last: last, bound: bound) { return .quietSince(last) }
     // Sessions only (owner, 2026-12-17, R1c decision 1): the latest run of two or more past
     // weeks below half the median of the past weeks; any other week breaks a run.

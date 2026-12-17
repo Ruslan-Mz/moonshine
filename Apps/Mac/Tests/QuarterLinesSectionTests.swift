@@ -91,7 +91,10 @@ import Testing
     #expect(rows["Piano"]?.hours == "—")
     #expect(rows["Piano"]?.sessions == "0 · 0.0 / week")
     // Known only from Mon 5 Oct, with no earlier completion: no known day in Q3, the count alone.
-    #expect(section(date(10, 7), [], tasks: [live])["Violin"]?.sessions == "0")
+    let unknown = section(date(10, 7), [], tasks: [live])
+    #expect(unknown["Violin"]?.sessions == "0")
+    // No day of Q3 known: no fact (PR #105 round 2).
+    #expect(unknown["Violin"]?.fact == nil)
     // First active on 1 Oct, reviewed in Q3: said of the quarter (PR #105 round 1).
     let october = [live, task("Scales", completed: date(10, 1), occurrenceOf: live.id)]
     #expect(section(date(7, 1), [], tasks: october)["Violin"]?.fact == "no activity in Q3")

@@ -41,8 +41,9 @@ The slice is plain: Core only in `Derived/`, app views and their words, the cata
 | Head              | Net | Added | Removed |
 | ----------------- | --- | ----- | ------- |
 | first             | 443 | 453   | 10      |
-| round-1           | 445 | 456   | 11      |
+| round-1           | 445 | 455   | 10      |
 | round-1 decisions | 445 | 455   | 10      |
+| round-2 decisions | 448 | 458   | 10      |
 
 First head, against `main`: 443 net, 1.09 × the raw estimate of 405 and 0.95 × the 466 planned, under the ~800 limit.
 
@@ -68,11 +69,14 @@ Round-1 decisions head, after `main` with R1-Yb (#104) was merged in: 445 net ag
 
 The merge had one conflict, in `quarterly-review.md` § Data's Hours bullet: `main`'s text kept, with R1c's `not read`, Demo's R1-Yd note and the sessions amendment put back, by a scratchpad script.
 
+Round-2 decisions head: 448 net against `main`. Production since the round-1 decisions head, in `Derived/PeriodReview.swift`: the owner's decision (`Claude outputs/next/pr105-round2.md`), no fact when no day of the quarter is known. Tests: Core `noActivityNeedsAKnownDay` (store from 5 Oct: no fact in Q3; from Thu 1 Oct, whose week starts on 28 Sep: `no activity in Q3`); app, the 7 Oct case reads no fact. Docs: the rule in `quarterly-review.md` § Layout 2; round 2's two Lows (the exception named in `copy.md` and `phase-1-see.md`; the round-1 Heads row, 455 and 10, was 456 and 11).
+
 ## Review
 
 | Round | Mode     | High | Medium | Low | Owner |
 | ----- | -------- | ---- | ------ | --- | ----- |
 | 1     | standard | 0    | 3      | 2   | 1     |
+| 2     | standard | 0    | 1      | 2   | 1     |
 
 Round 1, headless, on the first head (`f6f438c`): 7 found, 6 after merging one duplicate; the 3 Medium sent to verifiers, all confirmed; the 2 Low not verified.
 
@@ -82,6 +86,14 @@ Round 1, headless, on the first head (`f6f438c`): 7 found, 6 after merging one d
 - **Low, test lines:** this file said +262; the two test files added 265. Fixed above.
 - **Owner, Medium:** the no-activity fact is decided up to the quarter's end but worded as Lines' open-ended `no completions since …` / `no activity yet`, false for a line with activity after the quarter. Owner (2026-12-17): fix (a), `no activity in Q3`, with a `copy.md` row and a test for a line first active on 1 Oct reviewed in Q3. Done.
 
+Round 2, headless, on `953bde3` (the changes since `f6f438c`): 6 found, 3 after merging duplicates; the Medium sent to a verifier and confirmed; the 2 Low not verified. Round 1's findings and the owner's `fix:` line confirmed fixed.
+
+- **Owner, Medium:** `no activity in Q3` asserted nothing happened in weeks the store never saw (a store from 5 Oct, Q3 reviewed). Owner (2026-12-17, `Claude outputs/next/pr105-round2.md`): fix (a), no fact when no day of the quarter is known, `no activity in Q3` otherwise. Done.
+- **Low, wording rule:** `copy.md:32` and `phase-1-see.md:15`, `:194` still said the review facts use the rail's wording. Fixed: the exception is named.
+- **Low, Heads row:** round-1 read 456 / 11; 455 / 10. Fixed.
+
+The owner merges (a round 2 with an owner finding); no round 3 (owner, 2026-12-17).
+
 ## Method log
 
 | Column          | Value                                                                                                                                   |
@@ -90,8 +102,8 @@ Round 1, headless, on the first head (`f6f438c`): 7 found, 6 after merging one d
 | Agent           | Claude Code (Opus 5.5); one `plan-critic` run on revision 1                                                                             |
 | Prompts         | 2: "start R1c" and the plan's decisions                                                                                                 |
 | Δ lines         | +453 −10 production (443 net); tests +265 at the first head, +327 after round 1; String Catalog +10 keys (+160 lines); two design notes |
-| Accepted as-is  | n/a (before review)                                                                                                                     |
-| Review findings | n/a (before review)                                                                                                                     |
+| Accepted as-is  | no: two rounds, each with an owner finding                                                                                              |
+| Review findings | round 1: 3 Medium (1 owner), 2 Low; round 2: 1 Medium (owner), 2 Low; no High                                                           |
 | Owner time      | n/a                                                                                                                                     |
 | Wall time       | n/a                                                                                                                                     |
 | Tokens / cost   | plan-critic 190,625 tokens; session n/a                                                                                                 |
