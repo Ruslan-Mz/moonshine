@@ -510,6 +510,46 @@ public struct ReviewQuestion: Hashable, Sendable {
   public let nextAction: TaskItem?
 }
 
+/// A line over the reviewed quarter (R1c, `design/screens/quarterly-review.md` § Layout 2): its
+/// weeks, sessions and tasks inside the quarter, and at most one fact.
+public struct QuarterLine: Hashable, Sendable {
+  /// One fact, never a judgement (CLAUDE.md rule 8), in this order of precedence.
+  public enum Fact: Hashable, Sendable {
+    /// Paused now, with its last activity on or before the bound, if any.
+    case paused(last: LocalDay?)
+    /// No completion and no logged day on or before the bound: said of the quarter, never of
+    /// today (owner, 2026-12-17, PR #105 round 1).
+    case noActivity
+    case quietSince(LocalDay)
+    /// Two or more whole, known, past weeks with sessions below half the line's median;
+    /// `back` is the first later such week at or above it (owner, 2026-12-17, R1c decision 1).
+    case fewerSessions(from: ISOWeek, to: ISOWeek, back: ISOWeek?)
+  }
+
+  /// An ISO week meeting the quarter: its counts inside the quarter.
+  public struct Week: Hashable, Sendable {
+    public let week: ISOWeek
+    public let counts: WeekCounts
+    /// Shared with the quarter before or after.
+    public let isPartial: Bool
+    /// Starts on or after the Monday of `knownSince`'s week.
+    public let isKnown: Bool
+    /// Starts after today.
+    public let isFuture: Bool
+  }
+
+  public let line: Line
+  public let kind: LineTier.Kind
+  public let weeks: [Week]
+  /// Sessions and tasks completed inside the quarter.
+  public let sessions: Int
+  public let tasks: Int
+  /// The quarter's days the sessions are known on: from the Monday of `knownSince`'s week to
+  /// the earlier of the quarter's end and today; 0 with none (owner, 2026-12-17, R1c decision 2).
+  public let sessionDays: Int
+  public let fact: Fact?
+}
+
 public struct PeriodReview: Sendable {
   public let period: ReviewPeriod
   /// The reviewed period's note; nil when there is none.
@@ -524,6 +564,8 @@ public struct PeriodReview: Sendable {
   /// The next note's artifacts in source order.
   public let nextArtifacts: [NextArtifact]
   public let questions: [ReviewQuestion]
+  /// Today's lines by tier, as the setup, over the reviewed quarter (R1c).
+  public let lines: [QuarterLine]
 }
 
 extension Overview {
@@ -583,7 +625,107 @@ extension Overview {
     }
     return PeriodReview(
       period: period, note: reviewed, nextNote: nextNote, outcomes: outcomes, setup: setup,
-      activeAbove: activeAbove, nextArtifacts: nextArtifacts, questions: questions)
+      activeAbove: activeAbove, nextArtifacts: nextArtifacts, questions: questions,
+      lines: quarterLines(period, tiers: setup))
+  }
+
+  /// Section 2's rows (R1c), one per line of the setup's tiers.
+  private func quarterLines(_ period: ReviewPeriod, tiers: [SetupTier]) -> [QuarterLine] {
+    let zone = workspace.timeZone
+    guard let days = period.days, let today = LocalDay(containing: now, timeZone: zone) else {
+      return []
+    }
+    // Each week's first and last day inside the quarter, in order.
+    var spans: [(week: ISOWeek, first: LocalDay, last: LocalDay)] = []
+    var day: LocalDay? = days.lowerBound
+    while let current = day, current <= days.upperBound {
+      if let start = current.interval(in: zone)?.start {
+        let week = ISOWeek(containing: start, calendar: calendar)
+        if spans.last?.week == week {
+          spans[spans.count - 1].last = current
+        } else {
+          spans.append((week, current, current))
+        }
+      }
+      day = current.adding(days: 1)
+    }
+    let knownWeek = knownSince.map { ISOWeek(containing: $0, calendar: calendar) }
+    let knownDay = knownSince.flatMap { date in
+      ISOWeek(containing: date, calendar: calendar).horizon(calendar: calendar)
+        .flatMap { LocalDay(containing: $0.start, timeZone: zone) }
+    }
+    let first = Swift.max(days.lowerBound, knownDay ?? days.lowerBound)
+    let last = Swift.min(days.upperBound, today)
+    let sessionDays = first <= last ? first.days(to: last) + 1 : 0
+    // A day of the quarter is known, as a week is (owner, 2026-12-17, PR #105 round 2).
+    let known = knownDay.map { $0 <= days.upperBound } ?? true
+    let bound = bound(days.upperBound)
+    func interval(_ from: LocalDay, _ to: LocalDay) -> DateInterval? {
+      guard let start = from.interval(in: zone)?.start, let end = to.interval(in: zone)?.end
+      else { return nil }
+      return DateInterval(start: start, end: end)
+    }
+    let quarter = interval(days.lowerBound, days.upperBound)
+
+    return tiers.flatMap { tier in
+      tier.lines.map { line in
+        let assignment = LineAssignment.line(line.id)
+        let weeks = spans.map { span in
+          QuarterLine.Week(
+            week: span.week,
+            counts: interval(span.first, span.last).map { stats.counts(assignment, in: $0) }
+              ?? .zero,
+            isPartial: span.first.days(to: span.last) < 6,
+            isKnown: knownWeek.map { span.week >= $0 } ?? true,
+            isFuture: span.first > today)
+        }
+        let total = quarter.map { stats.counts(assignment, in: $0) } ?? .zero
+        // Whole, known weeks that ended before today count for the dip.
+        let past = weeks.indices.map { index in
+          let week = weeks[index]
+          return week.isKnown && !week.isPartial && spans[index].last < today
+        }
+        return QuarterLine(
+          line: line, kind: tier.kind, weeks: weeks, sessions: total.rhythm,
+          tasks: total.progress, sessionDays: sessionDays,
+          fact: fact(of: line, bound: bound, known: known, weeks: weeks, past: past))
+      }
+    }
+  }
+
+  /// At most one fact: paused, no activity, quiet, fewer sessions (R1c). No activity needs a
+  /// known day in the quarter (owner, 2026-12-17, PR #105 round 2).
+  private func fact(
+    of line: Line, bound: LocalDay, known: Bool, weeks: [QuarterLine.Week], past: [Bool]
+  ) -> QuarterLine.Fact? {
+    let last = lastActivity(of: line, onOrBefore: bound)
+    if line.state == .paused { return .paused(last: last) }
+    guard let last else { return known ? .noActivity : nil }
+    if isQuiet(line, last: last, bound: bound) { return .quietSince(last) }
+    // Sessions only (owner, 2026-12-17, R1c decision 1): the latest run of two or more past
+    // weeks below half the median of the past weeks; any other week breaks a run.
+    let counted = weeks.indices.filter { past[$0] }.map { weeks[$0].counts.rhythm }.sorted()
+    guard !counted.isEmpty else { return nil }
+    let middle = counted.count / 2
+    let median =
+      counted.count.isMultiple(of: 2)
+      ? Double(counted[middle - 1] + counted[middle]) / 2 : Double(counted[middle])
+    guard median > 0 else { return nil }
+    let low = { (index: Int) in past[index] && Double(weeks[index].counts.rhythm) < median / 2 }
+    var latest: (from: Int, to: Int)?
+    var start: Int?
+    for index in weeks.indices {
+      if low(index) {
+        start = start ?? index
+        if let from = start, index - from >= 1 { latest = (from, index) }
+      } else {
+        start = nil
+      }
+    }
+    guard let run = latest else { return nil }
+    let back = weeks.indices.first { $0 > run.to && past[$0] && !low($0) }
+    return .fewerSessions(
+      from: weeks[run.from].week, to: weeks[run.to].week, back: back.map { weeks[$0].week })
   }
 
   /// (e) Lines with a weekly budget, not paused on purpose, with no hours in the ledger over the
@@ -675,9 +817,21 @@ extension Overview {
   /// (U-3), the later of the two. Quiet as Lines says it, counted to that day.
   private func activity(of line: Line, end: LocalDay?) -> ArtifactOutcome.Evidence? {
     if line.state == .paused { return .paused }
-    let zone = workspace.timeZone
     guard let end else { return nil }
-    let bound = LocalDay(containing: now, timeZone: zone).map { Swift.min($0, end) } ?? end
+    let bound = bound(end)
+    guard let last = lastActivity(of: line, onOrBefore: bound) else { return nil }
+    return isQuiet(line, last: last, bound: bound) ? .quietSince(last) : .lastActivity(last)
+  }
+
+  /// The earlier of `end` and today.
+  private func bound(_ end: LocalDay) -> LocalDay {
+    LocalDay(containing: now, timeZone: workspace.timeZone).map { Swift.min($0, end) } ?? end
+  }
+
+  /// The line's last completion, or its last logged day when that day lies within the days the
+  /// app reads (U-3), the later of the two, on or before `bound`.
+  private func lastActivity(of line: Line, onOrBefore bound: LocalDay) -> LocalDay? {
+    let zone = workspace.timeZone
     var last = workspace.tasks.compactMap { task -> LocalDay? in
       guard task.status == .completed, task.line == .line(line.id), let done = task.completedAt
       else { return nil }
@@ -688,10 +842,11 @@ extension Overview {
     {
       last = Swift.max(last ?? logged, logged)
     }
-    guard let last else { return nil }
-    let quiet =
-      line.state == .active && !line.foundation
-      && last.days(to: bound) >= Self.quietAfterDays
-    return quiet ? .quietSince(last) : .lastActivity(last)
+    return last
+  }
+
+  /// Quiet as Lines says it: an active line that is not foundation, idle 14 days or more.
+  private func isQuiet(_ line: Line, last: LocalDay, bound: LocalDay) -> Bool {
+    line.state == .active && !line.foundation && last.days(to: bound) >= Self.quietAfterDays
   }
 }

@@ -35,6 +35,7 @@ struct QuarterReviewView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         OutcomesCard(screen: screen)
+        QuarterLinesCard(screen: screen)
         SetupCard(screen: screen)
       }
       .padding(20)
