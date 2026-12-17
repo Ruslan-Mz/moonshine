@@ -291,7 +291,9 @@ import Testing
       tasks: try fixtureSnapshot(), vault: DemoVault.snapshot,
       stored: Workspace(timeZone: .gmt), approvedLineRemovals: [], identities: &identities,
       now: first)
-    // Demo has as many artifacts as projects since R1's Q3 note (22): one fewer keeps them apart.
+    // R1's Q3 note gave Demo as many artifacts as projects (22), so one is removed to keep the
+    // counts apart; R1-Yc's 2027 notes make 29 (28 here). The removal stays, so a later reshape
+    // back to 22 cannot make two counts equal.
     workspace.artifacts.removeLast()
     // Six different counts, none zero, so a field stored or read as another fails.
     let counts = ImportCounts(workspace)

@@ -129,6 +129,26 @@ import Testing
       ])
   }
 
+  /// A `serves` row only where the reader reported one for that note (PR #106 round 1): with no
+  /// year list read, it checked nothing, so nothing is said of the Q1 note's links.
+  @Test func aServesRowOnlyWhereTheReaderReportedOne() {
+    var world = TestWorld()
+    world.yearNote(2026)
+    let q1 = quarterNote(&world, 2027, 1)
+    artifact(&world, "q1-01", in: q1, serves: "a27-01")
+    let setup = { Overview(workspace: world.workspace, now: now).yearSetup(of: 2026) }
+    #expect(setup().questions.isEmpty)
+    world.workspace.issues = [
+      .vault(
+        path: q1.path, line: 12,
+        problem: VaultProblem(.unresolvedArtifactLink, key: "artifacts.serves"))
+    ]
+    #expect(
+      setup().questions == [
+        YearQuestion(kind: .problem(.unresolvedServes("a27-01"), in: q1), note: q1.id)
+      ])
+  }
+
   /// C3: no next year note while the last read rejected whole notes, any of which may be it:
   /// their paths, once each, in issue order (owner, 2026-12-17).
   @Test func aRejectedNoteMayBeTheMissingYearNote() {

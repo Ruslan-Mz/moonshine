@@ -201,9 +201,11 @@ private struct SetupCard: View {
   }
 }
 
-/// Each tier's name over its line chips; the quarter's and the year's setup (R1-Yc).
+/// Each tier's name over its line chips; the quarter's and the year's setup (R1-Yc). The year's
+/// dims Not in focus (`year-review.md` § 3); the quarterly design does not ask it.
 struct SetupTierChips: View {
   let tiers: [QuarterReviewScreen.Tier]
+  var dimsPaused = false
 
   var body: some View {
     ForEach(tiers) { tier in
@@ -218,6 +220,7 @@ struct SetupTierChips: View {
           }
         }
       }
+      .opacity(dimsPaused && tier.id == .paused ? 0.5 : 1)
     }
   }
 }

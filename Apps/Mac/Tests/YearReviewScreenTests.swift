@@ -318,7 +318,9 @@ import Testing
     let left = screen.questions.filter {
       $0.text.hasSuffix(", not carried to 2027: carry, reshape or drop?")
     }
-    #expect(!left.isEmpty)
+    #expect(
+      left.first?.text
+        == "Daily practice 2026 — in progress, not carried to 2027: carry, reshape or drop?")
     #expect(left.allSatisfy { $0.link == "Open Artifacts 2026" })
     #expect(
       screen.questions.contains {
@@ -395,6 +397,24 @@ import Testing
       ru.noNextNoteTexts == [
         "Заметка года 2027 не прочитана — не удалось прочитать заметку: Years/Год_2027.md"
       ])
+
+    // A problem row through the screen, linked to its note by title (round 1).
+    let note = NoteRef(
+      id: .generate(), refs: [], path: "Years/Год_2027.md", title: "Год_2027",
+      type: "year_artifacts", scale: .year,
+      period: ReviewPeriod.year(2027).horizon(Calendar.iso8601(in: zone)), parentLink: nil,
+      lineKey: nil, status: nil)
+    workspace.notes = [note]
+    workspace.issues = [
+      .vault(
+        path: note.path, line: 4, problem: VaultProblem(.duplicateArtifactId, key: "artifacts.id"))
+    ]
+    let problems = try screen(Overview(workspace: workspace, now: now), 2026, Self.en)
+    #expect(problems.noNextNoteTexts.isEmpty)
+    let row = try #require(problems.questions.first)
+    #expect(row.text == "Год_2027: an artifact id appears more than once (line 4)")
+    #expect(row.link == "Open Год_2027")
+    #expect(row.note == note.id)
   }
 
   /// Not "no note": with the vault not read nothing can be said; no year note, or one without

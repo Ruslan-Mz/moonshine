@@ -2,8 +2,8 @@ import MoonShineCore
 import SwiftUI
 
 /// `design/screens/year-review.md` (R1-Y): the review's Year mode, the reviewed year with ‹ ›
-/// and ⌘← ⌘→, section 1 (the year's artifacts and their quarter steps) and section 2 (lines over
-/// the year by month). Read-only; neutral colours: `to decide` stands out in primary text only,
+/// and ⌘← ⌘→, section 1 (the year's artifacts and their quarter steps), section 2 (lines over
+/// the year by month) and section 3 (the next year's setup, R1-Yc). Read-only; neutral colours: `to decide` stands out in primary text only,
 /// and nothing joins hours to Budget.
 struct YearReviewView: View {
   let overview: Overview
@@ -240,7 +240,7 @@ private struct YearSetupCard: View {
         HStack(alignment: .top, spacing: 24) {
           VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: screen.tiersCaption).font(.system(size: 11)).foregroundStyle(.tertiary)
-            SetupTierChips(tiers: screen.tiers)
+            SetupTierChips(tiers: screen.tiers, dimsPaused: true)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           nextArtifacts.frame(maxWidth: .infinity, alignment: .leading)

@@ -361,6 +361,9 @@ extension Overview {
     var duplicates: [Int]? = nil
     var focus: [NoteProblem] = []
     var unknown: [NoteProblem] = []
+    // The reader reported a dangling `serves` in this note: only then are its stored values
+    // named, as it checks nothing when the year list was not read (PR #106 round 1).
+    var servesReported = false
     for issue in workspace.issues {
       switch issue {
       case .vault(let path, let line, let problem) where path == note.path:
@@ -368,6 +371,8 @@ extension Overview {
           duplicates = (duplicates ?? []) + [line].compactMap { $0 }
         } else if problem.kind == .unresolvedArtifactLink, problem.key == "focus.artifact" {
           focus.append(.unresolvedFocus(line: line))
+        } else if problem.kind == .unresolvedArtifactLink, problem.key == "artifacts.serves" {
+          servesReported = true
         }
       case .unknownLineKey(let key, let artifact) where here.contains(where: { $0.key == artifact }):
         if !unknown.contains(.unknownLine(key)) { unknown.append(.unknownLine(key)) }
@@ -375,7 +380,7 @@ extension Overview {
       }
     }
     var serves: [NoteProblem] = []
-    if note.type == "quarter_focus" {
+    if note.type == "quarter_focus", servesReported {
       for key in here.compactMap(\.serves) where !yearKeys.contains(key) {
         if !serves.contains(.unresolvedServes(key)) { serves.append(.unresolvedServes(key)) }
       }

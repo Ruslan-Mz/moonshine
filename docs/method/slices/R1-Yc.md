@@ -9,18 +9,18 @@ at: 08b78bf5031ee682baab4542ff66055b51eefb9d
 
 # R1-Yc — Year review: the next year's setup
 
-The second of three PRs for the year review (`design/screens/year-review.md` § 3; plan `Claude outputs/next/r1y-plan.md` revision 2, R1-Yc; decisions `Claude outputs/next/r1y-decisions.md`). The order is R1-Ya → R1-Yc → R1-Yb (owner, 2026-12-14). R1-Yb runs at the same time in `moonshine-fx`. Both touch `DemoVault.swift` and `fixtures/vault/`, so `main` is brought in before each push (owner, 2026-12-17).
+One of four PRs for the year review (`design/screens/year-review.md` § 3; plan `Claude outputs/next/r1y-plan.md` revision 2, R1-Yc; decisions `Claude outputs/next/r1y-decisions.md`). R1-Ya and R1-Yb (#104) are merged. R1-Yd, after 24 Dec, brings Demo's May–December workbook and the reshaped year note (owner, 2026-12-16; `year-review.md` § Decisions while building). R1-Yb ran at the same time in `moonshine-fx`, so `main` was brought in before each push (owner, 2026-12-17). It changed neither `DemoVault.swift` nor `fixtures/vault/`.
 
 - **Core** (`Derived/PeriodReview.swift`, no new file): `Overview.yearSetup(of:)` with `YearSetup`, `YearQuestion` and `NoteProblem`.
   - Tiers, active lines and no-hours come from the quarterly review of the year's Q4 (R1b), so both screens ask alike. A2 holds through R1b's rule: the workbook's first day and the read must lie on or before 1 October.
   - Question 1: year artifacts neither done, dropped nor carried (`carried_to`, or the same id in the next year note).
-  - Question 4: the next year note's and its Q1 note's problems, attributed by path, and an unknown line by its artifact's key in that note (A8). Duplicate ids give one row per note, by line. A dangling `serves` shows its value, from the stored artifact. A focus link is reported by its line.
+  - Question 4: the next year note's and its Q1 note's problems, attributed by path, and an unknown line by its artifact's key in that note (A8). Duplicate ids give one row per note, by line. A dangling `serves` shows its value, from the stored artifact, and only when the reader reported one for that note (round 1). A focus link is reported by its line.
   - C3: with no next year note, the paths of the notes the last read rejected whole.
 - **App** (`Week/`):
   - section 3: tiers, the next year note's artifacts or why there are none, and the questions, each with its link;
   - (2) hidden while the stored hours can't be read (A2);
-  - the tier chips shared with the quarterly setup (`QuarterReviewScreen.tiers`, `SetupTierChips`).
-- **Demo** (risky by path): `Artifacts_2027` and `Q1_2027_focus`, clean (O5), in `fixtures/vault/` and `DemoVault.swift` in the reader's path order. Five tests pinned the fixture vault's note count or report: `VaultScanTests`, `ObsidianVaultTests`, `VaultNotesTests` (Adapters) and `FixturesTests` (Core), plus the golden `ObsidianProviderTests`, which holds with both sides changed together. `StoreContractTests`' six counts still differ: 28 artifacts now and 23 after R1-Yb's reshape, against 11 lines, 9 notes, 22 projects, 567 tasks and at most 17 tags.
+  - the tier chips shared with the quarterly setup (`QuarterReviewScreen.tiers`, `SetupTierChips`); only the year's dims Not in focus (round 1).
+- **Demo** (risky by path): `Artifacts_2027` and `Q1_2027_focus`, clean (O5), in `fixtures/vault/` and `DemoVault.swift` in the reader's path order. Five tests pinned the fixture vault's note count or report: `VaultScanTests`, `ObsidianVaultTests`, `VaultNotesTests` (Adapters) and `FixturesTests` (Core), plus the golden `ObsidianProviderTests`, which holds with both sides changed together. `StoreContractTests`' six counts still differ: 28 artifacts (29 less the one the test removes), against 11 lines, 9 notes, 22 projects, 567 tasks and at most 17 tags.
 - **Docs:**
   - `year-review.md` records the section 3 decisions as dated deviations and ticks one acceptance item;
   - `copy.md` adds the built problem rows and the C3 row;
@@ -32,9 +32,37 @@ The size factor at `08b78bf`, as `node scripts/method/slices.mjs` prints it, is 
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 359 | 382   | 23      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 359 | 382   | 23      |
+| round-1 | 367 | 392   | 25      |
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 4      | 9   | 5     |
+
+Round 1 (head `7bc9d79`, `deep`, headless, one reviewer per lens) found 14 findings after merging duplicates. 5 of 6 Medium were confirmed, one of them cut down to a Low.
+
+- Author:
+  - Medium: dangling `serves` rows were worked out from the store alone, so they showed where the reader reported nothing (no 2027 year note read, or an item skipped). They now show only where the reader reported a `serves` problem in that note.
+  - Low:
+    - the year's Not in focus tier dimmed;
+    - this file's three-PR and reshape claims;
+    - the test counts named by commit;
+    - `copy.md`'s active-lines row;
+    - the store contract comment;
+    - the view's header comment;
+    - a whole question-1 sentence and a problem row built through the screen with its link.
+- Owner (decisions in `Claude outputs/next/pr106-round1.md`):
+  - Medium:
+    - an unknown line carried by the same key is given to the 2027 note;
+    - a stored 2027 or Q1 note rejected on the latest read shows its old artifacts with no row;
+    - a year note skipped for a missing or invalid `year` is not covered by C3.
+  - Low:
+    - C3 calls an unreadable folder a note;
+    - A2 hides (2) in Year mode only.
 
 ## Method log
 
@@ -59,5 +87,5 @@ Notes:
   - focus links included, by line;
   - R1b's active-lines words;
   - C3 by path, since the app has no Problems list yet.
-- **Red first.** The four Core tests ran against a stub returning an empty setup and failed on 8 assertions, not on compilation. Then green: Core 623 tests in 55 suites, Adapters all suites, app 396 tests (456 runs).
+- **Red first.** The four Core tests ran against a stub returning an empty setup and failed on 8 assertions, not on compilation. Then green at `705c005`: Core 623 tests in 55 suites, Adapters all suites, app 396 tests (456 runs). After the merge of `main` (#104) at `7bc9d79`: Core 630 tests in 56 suites, app 400 tests (460 runs).
 - **The catalog keys** were added by a script in the session scratchpad. It first checked that the file round-trips byte for byte and that its keys are sorted.
