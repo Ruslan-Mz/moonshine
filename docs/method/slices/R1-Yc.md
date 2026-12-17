@@ -53,7 +53,7 @@ Round 1 (head `7bc9d79`, `deep`, headless, one reviewer per lens) found 14 findi
     - this file's three-PR and reshape claims;
     - the test counts named by commit;
     - `copy.md`'s active-lines row;
-    - the store contract comment;
+    - the store contract comment, which still began with the old "as many artifacts as projects (22)"; on the owner's line of 2026-12-17 it now states what the test checks with today's counts;
     - the view's header comment;
     - a whole question-1 sentence and a problem row built through the screen with its link.
 - Owner (decisions in `Claude outputs/next/pr106-round1.md`, 2026-12-17):
@@ -68,18 +68,18 @@ Round 1 (head `7bc9d79`, `deep`, headless, one reviewer per lens) found 14 findi
 
 ## Method log
 
-| Column          | Value                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| Date            | 2026-12-17                                                                                                     |
-| Agent           | Claude Code (Opus 5.5); no subagent                                                                            |
-| Prompts         | 5: the start note, the four section 3 answers, the C3 answer, the findings-file request, the round 1 decisions |
-| Δ lines         | +382 −23 production (359 net); tests +258 −5; String Catalog +240 (15 keys); fixtures +73; docs +11 −2         |
-| Accepted as-is  | no: of round 1's 13 confirmed findings, 12 fixed (8 author, 4 owner), 1 owner finding kept                     |
-| Review findings | round 1 deep: 0 High, 4 Medium, 9 Low, 5 owner (4 fix, 1 keep); no round 2                                     |
-| Owner time      | n/a                                                                                                            |
-| Wall time       | n/a                                                                                                            |
-| Tokens / cost   | session n/a                                                                                                    |
-| Notes           | See below.                                                                                                     |
+| Column          | Value                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Date            | 2026-12-17                                                                                                                                 |
+| Agent           | Claude Code (Opus 5.5); no subagent                                                                                                        |
+| Prompts         | 6: the start note, the four section 3 answers, the C3 answer, the findings-file request, the round 1 decisions, the store contract comment |
+| Δ lines         | +382 −23 production (359 net); tests +258 −5; String Catalog +240 (15 keys); fixtures +73; docs +11 −2                                     |
+| Accepted as-is  | no: of round 1's 13 confirmed findings, 12 fixed (8 author, 4 owner), 1 owner finding kept                                                 |
+| Review findings | round 1 deep: 0 High, 4 Medium, 9 Low, 5 owner (4 fix, 1 keep); no round 2                                                                 |
+| Owner time      | n/a                                                                                                                                        |
+| Wall time       | n/a                                                                                                                                        |
+| Tokens / cost   | session n/a                                                                                                                                |
+| Notes           | See below.                                                                                                                                 |
 
 Notes:
 
