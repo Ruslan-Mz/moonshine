@@ -32,11 +32,11 @@ The size factor at `08b78bf`, as `node scripts/method/slices.mjs` prints it, is 
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 359 | 382   | 23      |
-| round-1 | 367 | 392   | 25      |
-| owner-1 | 386 | 414   | 28      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 359 | 382   | 23      |
+| round-1           | 367 | 392   | 25      |
+| round-1 decisions | 386 | 414   | 28      |
 
 ## Review
 
