@@ -38,10 +38,11 @@ The slice is plain: Core only in `Derived/`, app views and their words, the cata
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 443 | 453   | 10      |
-| round-1 | 445 | 456   | 11      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 443 | 453   | 10      |
+| round-1           | 445 | 456   | 11      |
+| round-1 decisions | 445 | 455   | 10      |
 
 First head, against `main`: 443 net, 1.09 × the raw estimate of 405 and 0.95 × the 466 planned, under the ~800 limit.
 
@@ -59,6 +60,14 @@ First head, against `main`: 443 net, 1.09 × the raw estimate of 405 and 0.95 ×
 
 Round-1 head: production +3 −1 since the first head (`Week/QuarterLinesView.swift`: 8 pt between the table's columns), 445 net against `main`. Tests: app `theNumbersComeFromTheLedgerAndTheirOwnDays` (+62).
 
+Round-1 decisions head, after `main` with R1-Yb (#104) was merged in: 445 net against `main`. Production since the round-1 head:
+
+- the owner's decision (`Claude outputs/next/pr105-round1.md`), +8 −10: `QuarterLine.Fact.noActivity` carries no window start; the fact reads `no activity in Q3` (`QuarterLinesSection.fact` takes the quarter's label);
+- the merge, +3 −1 in `Week/QuarterLinesSection.swift`: Avg / week through `PeriodHours.perWeek(_:in:)`, the call R1-Yb's spec names for R1c (same number as before: one column, the quarter);
+- tests: Core `noActivityIsCountedToTheQuartersEnd` on a line first active on 1 Oct, in Q3 and Q4; app, the same line's words in Q3; the catalog +1 key (+16 lines); one line each in `copy.md` and the spec.
+
+The merge had one conflict, in `quarterly-review.md` § Data's Hours bullet: `main`'s text kept, with R1c's `not read`, Demo's R1-Yd note and the sessions amendment put back, by a scratchpad script.
+
 ## Review
 
 | Round | Mode     | High | Medium | Low | Owner |
@@ -71,7 +80,7 @@ Round 1, headless, on the first head (`f6f438c`): 7 found, 6 after merging one d
 - **Medium, tests:** no test read a row's Hours, Avg / week or Sessions, or the whole-column `no data` from `init`. Fixed: a test builds the section from invented completions and workbook entries and checks each from its fixtures, with the count alone and `no data` in both columns.
 - **Low, `R1-Yd`:** this PR names R1-Yd, as the owner decided (2026-12-17), where `year-review.md:123` and `demo-data.md:272` on `main` still say R1-Yb. PR #104 (R1-Yb) renames both, so they are left to it; editing them here would conflict.
 - **Low, test lines:** this file said +262; the two test files added 265. Fixed above.
-- **Owner, Medium:** the no-activity fact is decided up to the quarter's end but worded as Lines' open-ended `no completions since …` / `no activity yet`, false for a line with activity after the quarter.
+- **Owner, Medium:** the no-activity fact is decided up to the quarter's end but worded as Lines' open-ended `no completions since …` / `no activity yet`, false for a line with activity after the quarter. Owner (2026-12-17): fix (a), `no activity in Q3`, with a `copy.md` row and a test for a line first active on 1 Oct reviewed in Q3. Done.
 
 ## Method log
 

@@ -359,6 +359,9 @@ public struct PeriodHours: Sendable {
   public let firstDataDay: LocalDay?
   public let readDays: ClosedRange<LocalDay>?
   public let today: LocalDay
+  /// The entries read, estimates left out, for a cell's detail (R1-Yb).
+  private let entries: [TimeEntry]
+  private let workspaceLines: [Line]
 
   private enum Key: Hashable {
     case line(LineID)
@@ -375,7 +378,10 @@ public struct PeriodHours: Sendable {
     self.columns = columns
     self.readDays = readDays
     self.today = today
-    let ledger = HoursLedger(entries: entries.filter { $0.source.side != .derived })
+    let entries = entries.filter { $0.source.side != .derived }
+    self.entries = entries
+    workspaceLines = lines
+    let ledger = HoursLedger(entries: entries)
     var column: [LocalDay: Int] = [:]
     for (index, range) in columns.enumerated() {
       var day: LocalDay? = range.lowerBound
@@ -460,5 +466,29 @@ public struct PeriodHours: Sendable {
     let (week, overflow) = minutes.multipliedReportingOverflow(by: 7)
     let (rounded, over) = week.addingReportingOverflow(days / 2)
     return overflow || over ? .max : rounded / days
+  }
+
+  /// The cell of `kind` in column `index`: both sides' totals and the workbook's items, as
+  /// Time's week detail (`year-review.md` § Inspector; A4); nil when it has no minutes.
+  public func detail(_ kind: TimeWeek.Row.Kind, column index: Int) -> TimeWeek.Detail? {
+    guard columns.indices.contains(index) else { return nil }
+    var days: [LocalDay] = []
+    var day: LocalDay? = columns[index].lowerBound
+    while let current = day, current <= columns[index].upperBound {
+      days.append(current)
+      day = current.adding(days: 1)
+    }
+    // Time's week rules over the column's days: one grouping, one matching, one sides rule.
+    return TimeWeek(days: days, entries: entries, lines: workspaceLines).detail(kind, day: nil)
+  }
+
+  /// A row's Avg / week over `range` (`Avg / week · Q3`): the minutes of the columns that lie
+  /// wholly inside it, ÷ its data days (`dataDays(in:)`, O7's first day); nil without either.
+  public func perWeek(_ values: [Int?], in range: ClosedRange<LocalDay>) -> Int? {
+    let inside = columns.indices.filter { index in
+      values.indices.contains(index) && range.lowerBound <= columns[index].lowerBound
+        && columns[index].upperBound <= range.upperBound
+    }
+    return Self.perWeek(TimeWeek.sum(inside.map { values[$0] }), days: dataDays(in: range))
   }
 }

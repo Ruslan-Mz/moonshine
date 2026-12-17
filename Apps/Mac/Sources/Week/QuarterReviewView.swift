@@ -219,33 +219,51 @@ private struct SetupCard: View {
 /// keys as written, no frontmatter text and no body.
 private struct QuarterNoteInspector: View {
   let screen: QuarterReviewScreen
-  @Environment(\.openTarget) private var openTarget
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 10) {
-        Text("read-only").font(.system(size: 11)).foregroundStyle(.tertiary)
-        if let note = screen.review.note, screen.empty != .vaultNotRead {
-          Text(verbatim: note.title).font(.system(size: 13, weight: .semibold))
-          ForEach(screen.inspectorFields, id: \.self) { field in
-            Text(verbatim: field).font(.system(size: 11).monospaced())
-          }
-          ForEach(screen.inspectorArtifacts) { artifact in
-            VStack(alignment: .leading, spacing: 2) {
-              Text(verbatim: artifact.title).font(.system(size: 12))
-              ForEach(artifact.fields, id: \.self) { field in
-                Text(verbatim: field).font(.system(size: 11).monospaced())
-                  .foregroundStyle(.secondary)
-              }
-            }
-          }
-          Button("Open in Obsidian") { openTarget(.note(note.id)) }.buttonStyle(.link)
-        } else if let empty = screen.emptyText {
-          Text(verbatim: empty).foregroundStyle(.secondary)
-        }
-      }
+      NoteReadView(
+        note: screen.empty == .vaultNotRead ? nil : screen.review.note,
+        fields: screen.inspectorFields, artifacts: screen.inspectorArtifacts,
+        empty: screen.emptyText
+      )
       .padding(14)
       .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
+
+/// A review note as MoonShine read it: its keys and its artifacts' keys as written, no body;
+/// the quarterly review's inspector and the year review's with nothing selected (R1b Q2;
+/// R1-Yb, owner 2026-12-16).
+struct NoteReadView: View {
+  let note: NoteRef?
+  let fields: [String]
+  let artifacts: [QuarterReviewScreen.InspectorArtifact]
+  let empty: String?
+  @Environment(\.openTarget) private var openTarget
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text("read-only").font(.system(size: 11)).foregroundStyle(.tertiary)
+      if let note {
+        Text(verbatim: note.title).font(.system(size: 13, weight: .semibold))
+        ForEach(fields, id: \.self) { field in
+          Text(verbatim: field).font(.system(size: 11).monospaced())
+        }
+        ForEach(artifacts) { artifact in
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: artifact.title).font(.system(size: 12))
+            ForEach(artifact.fields, id: \.self) { field in
+              Text(verbatim: field).font(.system(size: 11).monospaced())
+                .foregroundStyle(.secondary)
+            }
+          }
+        }
+        Button("Open in Obsidian") { openTarget(.note(note.id)) }.buttonStyle(.link)
+      } else if let empty {
+        Text(verbatim: empty).foregroundStyle(.secondary)
+      }
     }
   }
 }

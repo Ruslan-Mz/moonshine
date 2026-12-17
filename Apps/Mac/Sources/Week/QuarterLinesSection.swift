@@ -80,8 +80,10 @@ struct QuarterLinesSection {
             sessions: Self.sessions(quarterLine, locale),
             tasks: quarterLine.tasks == 0 ? "—" : "\(quarterLine.tasks)",
             hours: Self.hours(total, state: state, locale),
+            // The Year review's `Avg / week · Q3` rule, equal by construction (R1-Yb, PR #104).
             perWeek: Self.hours(
-              PeriodHours.perWeek(total, days: dataDays), state: state, locale),
+              review.period.days.flatMap { hours?.perWeek([total], in: $0) }, state: state,
+              locale),
             budget: TimeWeekScreen.budgetParts(line, locale),
             fact: quarterLine.fact.map { Self.fact($0, year: year, quarter: quarter, locale) },
             isPaused: kind == .paused)

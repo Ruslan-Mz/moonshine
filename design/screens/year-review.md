@@ -113,18 +113,27 @@ Dated deviations and additions, from `r1y-decisions.md` (the plan's O1–O7 and 
 
 - **The read** starts no later than 1 January of last year (C1 b), so January's review of last year is whole. Months wholly before the read say `not read`, never `no data` or `0` (C1 c); a month the read starts inside of is data, its cell what was read, and Avg / week divides by its read days only (owner, PR #102 round 1, fix (a)). Since the read starts on 1 January of last year, only older years have such a month.
 - **The first data day** is the earliest day with any shown hours, workbook or MoonShine's own (O7; a deviation from r1-decisions Q6's "workbook's first day", the same day while only the workbook writes).
-- **Months after today** are empty: no band, no `so far`; only the running month says `so far`, and the caption names it (`October so far, to Thu 1 Oct`) (O2). With no hours at all the caption reads `no hours from the workbook yet`.
+- **Months after today** are empty: no band, no `so far`; only the running month says `so far`, and the caption names it (`October so far, to Thu 1 Oct`) (O2). With no hours at all the caption reads `no hours from the workbook yet`; a year wholly before the read reads `this year's hours were not read` (PR #102 round 1).
 - **A carry** is one row over its quarters with its **last** appearance's title and outcome: carried Q3 → Q4 and done in Q4 reads `Q3 → Q4 · done` (O3; the artboard draws `carried` and Q3's title). `carried` only when the last appearance itself carries on.
 - **In focus** for an unfinished step in any quarter not yet ended, not only the running one (C4).
 - **Section 1's empty states**, as the quarterly review's: `The vault was not read — the status bar says why`, `No year note for 2026`, `The year note lists no artifacts`.
 - **Year and Avg / week in words** (`441 h 15 min`, not `441:15`), as r1-design Q5 decided for every total column; month cells stay `h:mm`. So those two columns are 80 and 72 pt, not 56 and 58; the others keep this table's widths, and a band is one 44-pt column. The Avg / week header's second line is the first data day (`from 4 May`), absent when the hours fill the year (PR #102 round 1).
 - **Stored hours that can't be read** show Time's note under the table (`Stored hours can't be read — totals may be short`).
 - **Demo** stays on Thu 1 Oct 2026 (O1): its year view shows September and October so far; the 27 Dec figures of `demo-data.md` § Year review are checked in tests. Demo's 2027 notes are clean; the setup's problem rows are tested with invented fixtures only (O5).
-- **Built in three PRs**: R1-Ya the mode, the year, sections 1 and 2 (Avg / week since the first data day); R1-Yc section 3; R1-Yb the inspector, cell selection, the Avg / week · Q<n> column, paused-row styling and Demo's May–December workbook.
+- **Built in four PRs**: R1-Ya the mode, the year, sections 1 and 2 (Avg / week since the first data day); R1-Yc section 3; R1-Yb the inspector, cell selection, the Avg / week · Q<n> column and paused-row styling; **R1-Yd**, after 24 Dec, Demo's May–December workbook, the reshaped year note and the README screenshots it changes (owner, 2026-12-16: Demo's year changes the Today, Line detail, Week and Lines screenshots, so they are retaken together).
+
+R1-Yb (owner, 2026-12-16):
+
+- **Nothing selected**: the inspector shows the year note as MoonShine read it, `year`, `status` and each artifact's keys as written, with `Open in Obsidian`, no frontmatter text and no body, as the quarterly review's (R1b Q2). It is a deviation from § Inspector's "frontmatter, body": the body is not stored.
+- **One inspector state** for both modes: ⌃⌘I hides or shows it on the review, whichever mode is shown.
+- **A month cell's sources** read `134:30 · workbook · 30 days`, and MoonShine's minutes get their own line when a day has both sides, so the items never pass for the cell. A Year, Budget or average cell lists its row's twelve months: `not read` and `no data` as the bands say, `·` for a month with no hours, nothing after today.
+- **The arrows** go over the months with hours and the running month, then Year, Budget and the averages. A band or a month after today is never chosen, and the first ↓, ← or → chooses the first row's first month with hours, the first ↑ the last row's, as Time. The arrows work as soon as Year shows, with no click. The chosen cell stays in view while the table scrolls sideways.
+- **Avg / week · Q<n>** is the year's last quarter that has ended (a past year's Q4; none before 1 April) and holds data days. It is absent, with its footnote part, when no quarter of the year has ended or that quarter has no data day, never `0`. It is 72 pt like Avg / week, since both are in words. It divides by O7's data days through `PeriodHours.perWeek(_:in:)`, which R1c's quarterly hours are to call. The quarterly review's question (e) still uses the workbook's first day; the two agree while only the workbook writes.
 
 ## Acceptance
 
-- [ ] Every hour is traceable: month cell = sum of its workbook items; Year = sum of months; Avg / week = Year ÷ weeks with data; Q3 average equals the quarterly review's Avg / week.
+- [x] Every hour is traceable: month cell = sum of its workbook items (MoonShine's minutes named beside them when a day has both); Year = sum of months; Avg / week = Year ÷ weeks with data (R1-Yb; the 27 Dec figures of `demo-data.md` § Year review, checked in Core tests).
+- [ ] Q3 average equals the quarterly review's Avg / week: open until R1c builds the quarterly hours on `PeriodHours.perWeek(_:in:)`.
 - [x] Months before the workbook starts read `no data`, never `0`.
 - [x] Nothing joins hours and budget (no word, colour, bar, percentage); no 2027 budget suggestions.
 - [x] A carried quarter step is one row `Q3 → Q4`; an artifact without steps shows `no quarter step`.
