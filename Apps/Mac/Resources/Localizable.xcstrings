@@ -33,6 +33,22 @@
         }
       }
     },
+    "%@ artifacts · %lld · from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ artifacts · %lld · from %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Артефакты %1$@ · %2$lld · из %3$@"
+          }
+        }
+      }
+    },
     "%@ artifacts — what happened": {
       "localizations": {
         "en": {
@@ -305,6 +321,22 @@
         }
       }
     },
+    "%@ — %@, not carried to %@: carry, reshape or drop?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — %@, not carried to %@: carry, reshape or drop?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — %2$@, не перенесён в %3$@: перенести, переформулировать или снять?"
+          }
+        }
+      }
+    },
     "%@ — budget %@, no hours in %@": {
       "localizations": {
         "en": {
@@ -461,6 +493,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@. Внутри: %2$@."
+          }
+        }
+      }
+    },
+    "%@: a focus link names no year artifact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: a focus link names no year artifact"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: ссылка focus не называет артефакт года"
+          }
+        }
+      }
+    },
+    "%@: a focus link on line %lld names no year artifact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: a focus link on line %lld names no year artifact"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: ссылка focus в строке %2$lld не называет артефакт года"
+          }
+        }
+      }
+    },
+    "%@: an artifact id appears more than once": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: an artifact id appears more than once"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: id артефакта встречается больше одного раза"
+          }
+        }
+      }
+    },
+    "%@: an artifact id appears more than once (line %lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: an artifact id appears more than once (line %lld)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: id артефакта встречается больше одного раза (строка %2$lld)"
+          }
+        }
+      }
+    },
+    "%@: an artifact id appears more than once (lines %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: an artifact id appears more than once (lines %@)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: id артефакта встречается больше одного раза (строки %2$@)"
+          }
+        }
+      }
+    },
+    "%@: line %@ is not in the budget note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: line %@ is not in the budget note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: линии %2$@ нет в заметке бюджета"
+          }
+        }
+      }
+    },
+    "%@: serves %@ names no year artifact": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: serves %@ names no year artifact"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: serves %2$@ не называет артефакт года"
           }
         }
       }
@@ -2929,6 +3073,22 @@
         }
       }
     },
+    "Lines by tier · budget note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines by tier · budget note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Линии по уровням · заметка бюджета"
+          }
+        }
+      }
+    },
     "Lines no longer listed": {
       "localizations": {
         "en": {
@@ -3429,6 +3589,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Заметки %@ пока нет"
+          }
+        }
+      }
+    },
+    "No %@ year note read — a note could not be read: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No %@ year note read — a note could not be read: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка года %1$@ не прочитана — не удалось прочитать заметку: %2$@"
+          }
+        }
+      }
+    },
+    "No %@ year note yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No %@ year note yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметки года %@ пока нет"
           }
         }
       }
@@ -4037,6 +4229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть Системные настройки…"
+          }
+        }
+      }
+    },
+    "Open budget note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open budget note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть заметку бюджета"
           }
         }
       }
@@ -6261,6 +6469,22 @@
         }
       }
     },
+    "decided in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "decided in %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "решается в %@"
+          }
+        }
+      }
+    },
     "done": {
       "localizations": {
         "en": {
@@ -7869,6 +8093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "срок был вчера"
+          }
+        }
+      }
+    },
+    "what next year is about": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "what next year is about"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "о чём следующий год"
           }
         }
       }

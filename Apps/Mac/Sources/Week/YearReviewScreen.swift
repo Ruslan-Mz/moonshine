@@ -51,10 +51,31 @@ struct YearReviewScreen {
     let kind: Kind
   }
 
+  /// An artifact of the next year note: its line's emoji and its title.
+  struct NextRow: Identifiable {
+    let id: ArtifactID
+    let emoji: String?
+    let title: String
+  }
+
+  /// One of "Questions for this review": its words and the note it is answered in, with the
+  /// link's words (nil: shown without a link).
+  struct Question: Identifiable {
+    let id: Int
+    let text: String
+    let note: NoteID?
+    let link: String?
+  }
+
   let year: Int
   let review: YearReview
   let rows: [Row]
   let empty: Empty?
+  /// Section 3 (R1-Yc): the next year's setup.
+  let setup: YearSetup
+  let tiers: [QuarterReviewScreen.Tier]
+  let nextRows: [NextRow]
+  let questions: [Question]
   let hours: PeriodHours
   let table: [TableRow]
   let bands: [Band]
@@ -97,6 +118,32 @@ struct YearReviewScreen {
     table = Self.table(hours, locale)
     bands = Self.bands(hours.states)
     dataDays = ReviewPeriod.year(year).days.map { hours.dataDays(in: $0) } ?? 0
+
+    let setup = overview.yearSetup(of: year)
+    self.setup = setup
+    tiers = QuarterReviewScreen.tiers(setup.tiers, locale)
+    let lines = overview.workspace.lines
+    nextRows = setup.artifacts.map { artifact in
+      let line = artifact.lineIDs.first.flatMap { id in lines.first { $0.id == id } }
+      return NextRow(id: artifact.id, emoji: line?.emoji, title: artifact.title)
+    }
+    let titles = Dictionary(
+      overview.workspace.notes.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
+    let budget = overview.workspace.budgetNoteID
+    // (2) only when the stored hours were read (A2).
+    let asked = setup.questions.filter { question in
+      if case .noHours = question.kind { !unreadable } else { true }
+    }
+    questions = asked.enumerated().map { index, question in
+      let link = question.note.map { note in
+        note == budget
+          ? TodayFormat.localized("Open budget note", locale)
+          : TodayFormat.localized("Open \(titles[note] ?? "")", locale)
+      }
+      return Question(
+        id: index, text: Self.question(question.kind, year: year, locale), note: question.note,
+        link: link)
+    }
   }
 
   /// The months of `year` as `PeriodHours` columns, from the logged entries the app read.
@@ -194,6 +241,86 @@ struct YearReviewScreen {
       parts.append(QuarterReviewScreen.label(key, year: year))
     }
     return parts.joined(separator: " → ")
+  }
+
+  // MARK: Next year's setup
+
+  private var nextYear: String { String(year + 1) }
+
+  /// `2027 setup`.
+  var setupTitle: String { TodayFormat.localized("\(nextYear) setup", locale) }
+
+  /// `what next year is about · decided in Год_2027`.
+  var setupCaption: String {
+    let about = TodayFormat.localized("what next year is about", locale)
+    guard let note = setup.note else { return about }
+    return "\(about) · \(TodayFormat.localized("decided in \(note.title)", locale))"
+  }
+
+  var tiersCaption: String { TodayFormat.localized("Lines by tier · budget note", locale) }
+
+  /// `2027 artifacts · 4 · from Год_2027`; nil without the note.
+  var nextCaption: String? {
+    setup.note.map {
+      TodayFormat.localized("\(nextYear) artifacts · \(nextRows.count) · from \($0.title)", locale)
+    }
+  }
+
+  /// `No 2027 year note yet`, or, when the last read rejected notes, one row per path (C3;
+  /// owner, 2026-12-17); none with the note, or while the vault was not read.
+  var noNextNoteTexts: [String] {
+    guard setup.note == nil, empty != .vaultNotRead else { return [] }
+    guard !setup.rejected.isEmpty else {
+      return [TodayFormat.localized("No \(nextYear) year note yet", locale)]
+    }
+    return setup.rejected.map { path in
+      TodayFormat.localized(
+        "No \(nextYear) year note read — a note could not be read: \(path)", locale)
+    }
+  }
+
+  var noQuestionsText: String {
+    TodayFormat.localized("No questions for this review", locale)
+  }
+
+  /// Each question in the words of `design/screens/year-review.md` § 3; (2) and (3) in the
+  /// quarterly review's words, as their rules are its own.
+  static func question(_ kind: YearQuestion.Kind, year: Int, _ locale: Locale) -> String {
+    switch kind {
+    case .notCarried(let artifact):
+      let status = Self.status(artifact.status, locale)
+      return TodayFormat.localized(
+        "\(artifact.title) — \(status), not carried to \(String(year + 1)): carry, reshape or drop?",
+        locale)
+    case .noHours(let line):
+      return QuarterReviewScreen.question(
+        .noHours(line), reviewed: .quarter(year: year, quarter: 4), locale)
+    case .tooManyActive(let above): return QuarterReviewScreen.active(above, locale)
+    case .problem(let problem, let note): return Self.problem(problem, note.title, locale)
+    }
+  }
+
+  /// `Год_2027: line guitar is not in the budget note`.
+  static func problem(_ problem: NoteProblem, _ note: String, _ locale: Locale) -> String {
+    switch problem {
+    case .duplicateID(let lines) where lines.isEmpty:
+      TodayFormat.localized("\(note): an artifact id appears more than once", locale)
+    case .duplicateID(let lines) where lines.count == 1:
+      TodayFormat.localized(
+        "\(note): an artifact id appears more than once (line \(lines[0]))", locale)
+    case .duplicateID(let lines):
+      TodayFormat.localized(
+        "\(note): an artifact id appears more than once (lines \(lines.map(String.init).joined(separator: ", ")))",
+        locale)
+    case .unresolvedServes(let key):
+      TodayFormat.localized("\(note): serves \(key) names no year artifact", locale)
+    case .unresolvedFocus(let line?):
+      TodayFormat.localized("\(note): a focus link on line \(line) names no year artifact", locale)
+    case .unresolvedFocus(nil):
+      TodayFormat.localized("\(note): a focus link names no year artifact", locale)
+    case .unknownLine(let key):
+      TodayFormat.localized("\(note): line \(key.rawValue) is not in the budget note", locale)
+    }
   }
 
   // MARK: Lines over the year

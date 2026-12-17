@@ -255,6 +255,129 @@ extension Overview {
   }
 }
 
+/// A problem of the next year's notes the setup names (R1-Yc; `year-review.md` § 3, question 4),
+/// in the note where it is fixed. Values only where the store keeps them: a stored problem holds
+/// a path and a line, never a value from the note.
+public enum NoteProblem: Hashable, Sendable {
+  /// The same artifact id more than once, at the lines the reader reported (owner, 2026-12-17).
+  case duplicateID(lines: [Int])
+  /// A quarter artifact's `serves`, as written, names no artifact of the year note.
+  case unresolvedServes(String)
+  /// A `focus[].artifact` names no year artifact; only its line is stored (owner, 2026-12-17).
+  case unresolvedFocus(line: Int?)
+  /// An artifact names a line the budget note does not have.
+  case unknownLine(LineKey)
+}
+
+/// One of the year review's "Questions for this review" (`year-review.md` § 3).
+public struct YearQuestion: Hashable, Sendable {
+  public enum Kind: Hashable, Sendable {
+    /// (1) A year artifact neither done, dropped nor carried to the next year (owner,
+    /// 2026-12-17: a dropped one is already decided).
+    case notCarried(Artifact)
+    /// (2) A line with a weekly budget and no hours in the year's Q4, by the quarterly rule.
+    case noHours(Line)
+    /// (3) The Active tier above `active_lines.max`.
+    case tooManyActive(ActiveAbove)
+    /// (4) A problem of the next year note or of its Q1 note.
+    case problem(NoteProblem, in: NoteRef)
+  }
+
+  public let kind: Kind
+  /// The note the question is answered in; nil when it is not known (no budget note).
+  public let note: NoteID?
+}
+
+/// The next year's setup (R1-Yc): today's tiers, the next year note's artifacts, the questions.
+public struct YearSetup: Sendable {
+  public let note: NoteRef?
+  /// With no next year note, the vault paths of the whole notes the last read rejected, once
+  /// each: any of them may be it (C3; owner, 2026-12-17). Empty with a next year note.
+  public let rejected: [String]
+  public let tiers: [SetupTier]
+  public let artifacts: [Artifact]
+  public let questions: [YearQuestion]
+}
+
+extension Overview {
+  /// The setup of the year after `year`, read from the store only. Tiers, active lines and the
+  /// no-hours rule are the quarterly review's of `year`'s Q4, so both screens ask alike.
+  public func yearSetup(of year: Int) -> YearSetup {
+    let q4 = review(of: .quarter(year: year, quarter: 4))
+    let reviewed = note(for: .year(year))
+    let next = note(for: .year(year + 1))
+    let nextArtifacts = next.map(artifacts(in:)) ?? []
+    let nextKeys = Set(nextArtifacts.map(\.key))
+    var questions = (reviewed.map(artifacts(in:)) ?? []).filter {
+      $0.status != .done && $0.status != .dropped && $0.carriedTo == nil
+        && !nextKeys.contains($0.key)
+    }.map { YearQuestion(kind: .notCarried($0), note: reviewed?.id) }
+    for question in q4.questions {
+      if case .noHours(let line) = question.kind {
+        questions.append(YearQuestion(kind: .noHours(line), note: question.note))
+      }
+    }
+    if let above = q4.activeAbove {
+      questions.append(YearQuestion(kind: .tooManyActive(above), note: workspace.budgetNoteID))
+    }
+    let firstQuarter = note(for: .quarter(year: year + 1, quarter: 1))
+    for note in [next, firstQuarter].compactMap({ $0 }) {
+      questions += problems(in: note, yearKeys: nextKeys).map {
+        YearQuestion(kind: .problem($0, in: note), note: note.id)
+      }
+    }
+    var rejected: [String] = []
+    for issue in workspace.issues where next == nil {
+      if case .vault(let path, _, let problem) = issue, Self.rejectsNote.contains(problem.kind),
+        !rejected.contains(path)
+      {
+        rejected.append(path)
+      }
+    }
+    return YearSetup(
+      note: next, rejected: rejected, tiers: q4.setup, artifacts: nextArtifacts,
+      questions: questions)
+  }
+
+  /// The kinds that reject a whole note, so its type and period are never known.
+  private static let rejectsNote: Set<VaultProblem.Kind> = [
+    .unreadable, .notUTF8, .frontmatterTooLarge, .malformedYAML, .yamlTooComplex, .yamlAnchor,
+    .yamlDirective,
+  ]
+
+  /// Duplicate ids and focus links from the stored problems of this note's path; dangling
+  /// `serves` from its stored artifacts, which keep the value; unknown lines from the problems
+  /// whose artifact key this note holds (A8). One row per value.
+  private func problems(in note: NoteRef, yearKeys: Set<String>) -> [NoteProblem] {
+    let here = artifacts(in: note)
+    // nil: no duplicate reported; a reported one without a line still makes the row.
+    var duplicates: [Int]? = nil
+    var focus: [NoteProblem] = []
+    var unknown: [NoteProblem] = []
+    for issue in workspace.issues {
+      switch issue {
+      case .vault(let path, let line, let problem) where path == note.path:
+        if problem.kind == .duplicateArtifactId {
+          duplicates = (duplicates ?? []) + [line].compactMap { $0 }
+        } else if problem.kind == .unresolvedArtifactLink, problem.key == "focus.artifact" {
+          focus.append(.unresolvedFocus(line: line))
+        }
+      case .unknownLineKey(let key, let artifact) where here.contains(where: { $0.key == artifact }):
+        if !unknown.contains(.unknownLine(key)) { unknown.append(.unknownLine(key)) }
+      default: break
+      }
+    }
+    var serves: [NoteProblem] = []
+    if note.type == "quarter_focus" {
+      for key in here.compactMap(\.serves) where !yearKeys.contains(key) {
+        if !serves.contains(.unresolvedServes(key)) { serves.append(.unresolvedServes(key)) }
+      }
+    }
+    let duplicate = duplicates.map { [NoteProblem.duplicateID(lines: $0.sorted())] } ?? []
+    return duplicate + serves + focus + unknown
+  }
+}
+
 extension ReviewPeriod: Comparable {
   /// By year, a year before its quarters.
   public static func < (lhs: ReviewPeriod, rhs: ReviewPeriod) -> Bool {

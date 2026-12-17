@@ -25,6 +25,7 @@ struct YearReviewView: View {
             overview, year: year, hours: hours, unreadable: unreadable, locale: locale)
           YearArtifactsCard(screen: screen)
           YearLinesCard(screen: screen)
+          YearSetupCard(screen: screen)
         }
       }
       .padding(20)
@@ -199,6 +200,73 @@ private struct YearArtifactsCard: View {
     case .dropped: "minus.circle"
     case .toDecide: "circle.dashed"
     case .inFocus: "smallcircle.filled.circle"
+    }
+  }
+}
+
+/// Section 3 (R1-Yc): today's lines by tier on the left; the next year note's artifacts on the
+/// right; under both, "Questions for this review", each with a link to the note it is answered in.
+private struct YearSetupCard: View {
+  let screen: YearReviewScreen
+  @Environment(\.openTarget) private var openTarget
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(verbatim: screen.setupTitle).font(.system(size: 13, weight: .semibold))
+      Text(verbatim: screen.setupCaption).font(.caption).foregroundStyle(.secondary)
+        .lineLimit(1).truncationMode(.tail)
+      if screen.empty == .vaultNotRead, let empty = screen.emptyText {
+        Text(verbatim: empty).foregroundStyle(.secondary)
+      } else {
+        HStack(alignment: .top, spacing: 24) {
+          VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: screen.tiersCaption).font(.system(size: 11)).foregroundStyle(.tertiary)
+            SetupTierChips(tiers: screen.tiers)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          nextArtifacts.frame(maxWidth: .infinity, alignment: .leading)
+        }
+        questions.padding(.top, 8)
+      }
+    }
+    .padding(14)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Tokens.card, in: RoundedRectangle(cornerRadius: 10))
+    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Tokens.cardBorder))
+  }
+
+  private var nextArtifacts: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      if let caption = screen.nextCaption {
+        Text(verbatim: caption).font(.system(size: 11)).foregroundStyle(.tertiary)
+      }
+      ForEach(screen.noNextNoteTexts, id: \.self) { text in
+        Text(verbatim: text).foregroundStyle(.secondary)
+      }
+      ForEach(screen.nextRows) { row in
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(verbatim: row.emoji ?? "")
+          Text(verbatim: row.title).font(.system(size: 12.5)).lineLimit(2)
+        }
+      }
+    }
+  }
+
+  private var questions: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text("Questions for this review").font(.system(size: 12, weight: .semibold))
+      if screen.questions.isEmpty {
+        Text(verbatim: screen.noQuestionsText).foregroundStyle(.secondary)
+      }
+      ForEach(screen.questions) { question in
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Text(verbatim: question.text)
+          if let note = question.note, let link = question.link {
+            Button(link) { openTarget(.note(note)) }.buttonStyle(.link)
+          }
+        }
+        .font(.system(size: 12))
+      }
     }
   }
 }

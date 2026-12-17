@@ -15,6 +15,8 @@ public struct DemoVault: NoteProvider {
   private static let year = "00_Strategy/Years/Artifacts_2026.md"
   private static let q3 = "00_Strategy/Years/Q3_2026_focus.md"
   private static let quarter = "00_Strategy/Years/Q4_2026_focus.md"
+  private static let nextYear = "00_Strategy/Years/Artifacts_2027.md"
+  private static let nextQ1 = "00_Strategy/Years/Q1_2027_focus.md"
   private static let parent = "[[Artifacts_2026]]"
 
   public static let snapshot = VaultSnapshot(
@@ -67,6 +69,23 @@ public struct DemoVault: NoteProvider {
       artifact("a26-08", "Kana and first 300 words", "japanese", .planned),
       artifact("a26-09", "Linear algebra foundation", "math"),
       artifact("a26-10", "Family year 2026", "family"),
+      // The next year's notes, clean, in the reader's path order (R1-Yc; owner, 2026-12-14, O5).
+      artifact(
+        "a27-recital", "Spring recital performed", "violin", .planned, priority: true,
+        in: .y2027),
+      artifact("a27-eval-v2", "Eval toolkit v2", "ai", .planned, priority: true, in: .y2027),
+      artifact(
+        "a27-drift-paper", "Practice-drift paper submitted", "research", .planned, in: .y2027),
+      artifact("a27-italian-b1", "Italian B1 exam", "italian", .planned, in: .y2027),
+      artifact(
+        "q1-27-recital", "Recital dress rehearsal", "violin", .planned, in: .q1y2027,
+        serves: "a27-recital"),
+      artifact(
+        "q1-27-eval", "Eval toolkit v2 — design", "ai", .planned, in: .q1y2027,
+        serves: "a27-eval-v2"),
+      artifact(
+        "q1-27-drift", "Drift paper — submission draft", "research", .planned, in: .q1y2027,
+        serves: "a27-drift-paper"),
       // Q3, for the quarterly review (R1; `design/demo-data.md` § Quarterly review).
       artifact(
         "q3-allemande", "Allemande — notes learned", "violin", .done, in: .q3, done: (9, 18),
@@ -111,11 +130,17 @@ public struct DemoVault: NoteProvider {
         path: year, title: "Artifacts 2026", type: "year_artifacts", scale: .year,
         period: period(.year, 2026, 1), parentLink: "[[Corridor_2026-2030]]", status: "active"),
       SourceNote(
+        path: nextYear, title: "Artifacts 2027", type: "year_artifacts", scale: .year,
+        period: period(.year, 2027, 1), parentLink: "[[Corridor_2026-2030]]", status: "draft"),
+      SourceNote(
         path: "00_Strategy/Years/Corridor_2026-2030.md", title: "Corridor 2026–2030",
         type: "horizon_corridor", scale: .years(5),
         period: Horizon(
           scale: .years(5), start: date(2026, 1), end: date(2031, 1)),
         parentLink: "[[Long_horizons]]", status: "draft"),
+      SourceNote(
+        path: nextQ1, title: "Q1 2027 focus", type: "quarter_focus", scale: .quarter,
+        period: period(.quarter, 2027, 1), parentLink: "[[Artifacts_2027]]", status: "draft"),
       SourceNote(
         path: q3, title: "Q3 2026 focus",
         type: "quarter_focus", scale: .quarter, period: period(.quarter, 2026, 7),
@@ -127,7 +152,7 @@ public struct DemoVault: NoteProvider {
     ], unread: .nothing, budgetNote: budget,
     activeLines: ActiveLines(min: 3, max: 5).map(ActiveLinesRead.rule) ?? .kept)
 
-  private enum Period { case year, q3, q4 }
+  private enum Period { case year, q3, q4, y2027, q1y2027 }
 
   private static func artifact(
     _ key: String, _ title: String, _ line: LineKey, _ status: ArtifactStatus = .inProgress,
@@ -139,6 +164,8 @@ public struct DemoVault: NoteProvider {
       case .year: ("2026", year)
       case .q3: ("2026-Q3", q3)
       case .q4: ("2026-Q4", quarter)
+      case .y2027: ("2027", nextYear)
+      case .q1y2027: ("2027-Q1", nextQ1)
       }
     return SourceArtifact(
       key: key, periodKey: periodKey, title: title, lineKeys: [line], status: status,

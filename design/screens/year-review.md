@@ -121,6 +121,13 @@ Dated deviations and additions, from `r1y-decisions.md` (the plan's O1–O7 and 
 - **Stored hours that can't be read** show Time's note under the table (`Stored hours can't be read — totals may be short`).
 - **Demo** stays on Thu 1 Oct 2026 (O1): its year view shows September and October so far; the 27 Dec figures of `demo-data.md` § Year review are checked in tests. Demo's 2027 notes are clean; the setup's problem rows are tested with invented fixtures only (O5).
 - **Built in three PRs**: R1-Ya the mode, the year, sections 1 and 2 (Avg / week since the first data day); R1-Yc section 3; R1-Yb the inspector, cell selection, the Avg / week · Q<n> column, paused-row styling and Demo's May–December workbook.
+- **Section 3 (R1-Yc, owner 2026-12-17)**:
+  - Question 1 leaves out a year artifact with `status: dropped`: dropped on purpose is already decided, as on the quarterly review. Any `carried_to` carries it, as does the same `id` in the next year note.
+  - Questions 2 and 3 are the quarterly review's of the year's Q4, by its rules: (2) only when the workbook's first day and the read lie on or before 1 October, and not while the stored hours can't be read (A2); (3) in R1b's words, `7 active lines — the plan says 3–5. Move 2 to maintenance or not in focus?`.
+  - A stored problem keeps a note's path and line, never a value from it. So a duplicate id is one row per note by line: `Год_2027: an artifact id appears more than once (lines 14, 22)`, not the id. A `focus[].artifact` naming no year artifact is a row by line: `Квартал_2027-Q1: a focus link on line 8 names no year artifact`. A dangling `serves` shows its value, which the stored artifact keeps. An unknown line is matched to the next year note or its Q1 note by the artifact's key in that note (A8).
+  - Each question has its link after it: `Open <note title>`, or `Open budget note`.
+  - No next year note while the last read rejected a whole note (C3): the app has no Problems list yet, so instead of `see Problems` each rejected note's path gets one row, `No 2027 year note read — a note could not be read: <path>`.
+  - Demo's 2027 notes are `Artifacts_2027` (4 artifacts) and `Q1_2027_focus` (3 steps, each serving one of them), clean.
 
 ## Acceptance
 
@@ -129,6 +136,6 @@ Dated deviations and additions, from `r1y-decisions.md` (the plan's O1–O7 and 
 - [x] Nothing joins hours and budget (no word, colour, bar, percentage); no 2027 budget suggestions.
 - [x] A carried quarter step is one row `Q3 → Q4`; an artifact without steps shows `no quarter step`.
 - [x] Defaults: December → this year, January → last year; ⌘← ⌘→ step years.
-- [ ] No 2027 year note → `No 2027 year note yet`; the rest renders.
+- [x] No 2027 year note → `No 2027 year note yet`; the rest renders.
 - [ ] Checked in Russian at 1100 × 700 with the inspector shown.
 - [ ] Out of scope and absent: horizons, `essence`, scores, percentages, streaks, "failed", "missed".

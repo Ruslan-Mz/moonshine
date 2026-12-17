@@ -553,7 +553,7 @@ import Testing
     let report = try ObsidianVault(root: fixtureVault, timeZone: moscow).read().report
     #expect(
       Array(report[5...6]) == [
-        "notes: 7 read (month_plan 1 · quarter_focus 2 · year_artifacts 1 · horizon_corridor 2"
+        "notes: 9 read (month_plan 1 · quarter_focus 3 · year_artifacts 2 · horizon_corridor 2"
           + " · yearly-goals 0 · focus 0 · lifetime 0 · budget note 1)",
         "notes without a period: 2",
       ])

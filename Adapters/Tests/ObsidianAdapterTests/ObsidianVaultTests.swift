@@ -8,8 +8,8 @@ import Testing
   @Test func findsTheFixtureBudgetNoteByItsMarker() throws {
     let read = try ObsidianVault(root: fixtureVault, timeZone: moscow).read()
     #expect(read.budget == .found)
-    #expect(read.notesFound == 7)
-    #expect(read.frontmatterRead == 7)
+    #expect(read.notesFound == 9)
+    #expect(read.frontmatterRead == 9)
     #expect(read.issues.isEmpty)
   }
 

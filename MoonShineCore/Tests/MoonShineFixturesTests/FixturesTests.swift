@@ -42,7 +42,8 @@ import Testing
     #expect(q3.filter { $0.status == .done }.count == 5)
     #expect(q3.compactMap(\.carriedTo) == ["2026-Q4"])
     #expect(vault.activeLines == .rule(ActiveLines(min: 3, max: 5)!))
-    #expect(vault.notes.count == 7)
+    // With the clean 2027 notes of R1-Yc: a year note and its Q1 note.
+    #expect(vault.notes.count == 9)
     let month = vault.notes.first { $0.type == "month_plan" }
     #expect(month?.scale == .month)
     #expect(
