@@ -95,9 +95,10 @@ import Testing
     #expect(
       screen.linesCaption
         == "hours from the workbook · from 28 September · October so far, to Thu 1 Oct")
+    // Q3 has ended and holds three data days (28–30 Sep): its column and footnote part (R1-Yb).
     #expect(
       screen.footnote
-        == "Avg / week = the hours ÷ the weeks with data (since 28 September: 0.6). Cells are h:mm; empty means no hours."
+        == "Avg / week = the hours ÷ the weeks with data (since 28 September: 0.6; Q3: 3 days = 0.4). Cells are h:mm; empty means no hours."
     )
     let ai = try #require(
       screen.hours.lineGroups.flatMap(\.rows).first {
@@ -153,14 +154,16 @@ import Testing
     #expect(shown == 2026)
   }
 
-  /// The hours are built once per year and read, and again when the year, the entries or the
-  /// lines change (A9; round 1).
+  /// The hours are built once per year and read, and again when the year, the entries, the
+  /// lines or the read change (A9; round 1; the build counter, PR #102 round 2).
   @MainActor @Test func theHoursCacheRebuildsOnlyForAnotherYearOrRead() async throws {
     let overview = try await demoOverview()
     let cache = YearHoursCache()
     let first = try #require(cache.hours(overview, year: 2026))
     #expect(first.tracked == cache.hours(overview, year: 2026)?.tracked)
+    #expect(cache.builds == 1)
     let other = try #require(cache.hours(overview, year: 2025))
+    #expect(cache.builds == 2)
     #expect(other.columns.first?.lowerBound == LocalDay(year: 2025, month: 1, day: 1))
     #expect(other.tracked == nil)
     let again = try #require(cache.hours(overview, year: 2026))
@@ -178,6 +181,121 @@ import Testing
       logged: LoggedTime(entries: overview.logged.entries + [extra]))
     let rebuilt = try #require(cache.hours(more, year: 2026))
     #expect(rebuilt.tracked?.total == first.tracked?.total.map { $0 + 30 })
+    #expect(cache.builds == 4)
+    _ = cache.hours(more, year: 2026)
+    #expect(cache.builds == 4)
+
+    // The lines change (one renamed): built again.
+    var renamed = more.workspace
+    renamed.lines[0] = Line(
+      id: renamed.lines[0].id, refs: renamed.lines[0].refs, key: renamed.lines[0].key,
+      name: "Renamed", emoji: renamed.lines[0].emoji, block: renamed.lines[0].block,
+      state: renamed.lines[0].state, budgetHoursPerWeek: renamed.lines[0].budgetHoursPerWeek,
+      parentLink: renamed.lines[0].parentLink, taskRules: renamed.lines[0].taskRules,
+      foundation: renamed.lines[0].foundation,
+      floorHoursPerDay: renamed.lines[0].floorHoursPerDay)
+    _ = cache.hours(Overview(workspace: renamed, now: more.now, logged: more.logged), year: 2026)
+    #expect(cache.builds == 5)
+
+    // A later day moves the read (today and its window): built again.
+    let later = Overview(
+      workspace: renamed, now: more.now.addingTimeInterval(86_400), logged: more.logged)
+    _ = cache.hours(later, year: 2026)
+    #expect(cache.builds == 6)
+  }
+
+  /// Avg / week · Q3 on Demo: Q3 ended on 30 Sep and holds 28–30 Sep; a year with no ended
+  /// quarter, or whose ended quarter has no data day, has no column (A2, A3).
+  @MainActor @Test func theQuarterColumnShowsOnlyWithAnEndedQuarterWithData() async throws {
+    let overview = try await demoOverview()
+    let screen = try screen(overview, 2026, Self.en)
+    #expect(screen.quarter == .quarter(year: 2026, quarter: 3))
+    #expect(screen.quarterHeader == "Q3")
+    let ai = try #require(screen.row(YearCell(row: screen.selectableRows[2], column: 8)))
+    // AI/ML, 28–30 Sep: 1015 min × 7 ÷ 3 days.
+    #expect(ai.columns[8] == 1_015)
+    #expect(screen.quarterPerWeek(ai.columns) == "39 h 28 min")
+    #expect(screen.selectableColumns.last == YearCell.quarter)
+
+    let zone = TimeZone(identifier: "Europe/Moscow")!
+    let now = Date(timeIntervalSince1970: 1_790_000_000)
+    let empty = try self.screen(
+      Overview(workspace: Workspace(timeZone: zone), now: now), 2026, Self.en)
+    #expect(empty.quarter == nil)
+    #expect(empty.quarterHeader == nil)
+  }
+
+  /// ↑↓←→ on Demo (W40 only): the first arrow chooses the first row's September, never January
+  /// in the band; → walks October, Year, Budget, Avg / week, Q3 and stops; ← stops at September
+  /// (A1, A5).
+  @MainActor @Test func theArrowsMoveOverTheCellsWithHours() async throws {
+    let overview = try await demoOverview()
+    let screen = try screen(overview, 2026, Self.en)
+    let rows = screen.selectableRows
+    let first = try #require(screen.moved(nil, columns: 1))
+    #expect(first == YearCell(row: rows[0], column: 8))
+    #expect(screen.moved(nil, rows: -1)?.row == rows.last)
+    var cell: YearCell? = first
+    var columns: [Int] = []
+    for _ in 0..<7 {
+      cell = screen.moved(cell, columns: 1)
+      columns.append(cell?.column ?? -1)
+    }
+    #expect(columns == [9, 12, 13, 14, 15, 15, 15])
+    #expect(screen.moved(first, columns: -1) == first)
+    #expect(screen.moved(first, rows: -1) == first)
+    #expect(screen.moved(first, rows: 1) == YearCell(row: rows[1], column: 8))
+    // A choice on a row the table no longer has starts again.
+    let gone = YearCell(row: .removedLines, column: 8)
+    #expect(screen.moved(gone, rows: 1) == first)
+  }
+
+  /// The inspector on Demo: a month cell's title, its sides with the month's data days and its
+  /// items; a Year cell's twelve months as the bands say (A1, A4, A7), in English and Russian.
+  @MainActor @Test func theInspectorNamesTheChosenCell() async throws {
+    let overview = try await demoOverview()
+    for (locale, september, workbook, notRead, year) in [
+      (Self.en, "September 2026", "16:55 · workbook · 3 days", "no data", "2026"),
+      (Self.ru, "сентябрь 2026", "16:55 · таблица часов · 3 дня", "нет данных", "2026"),
+    ] {
+      let screen = try screen(overview, 2026, locale)
+      let ai = try #require(
+        screen.selectableRows.first {
+          if case .line(let line) = $0 { line.key == "ai" } else { false }
+        })
+      let cell = YearCell(row: ai, column: 8)
+      #expect(screen.detailTitle(cell).hasSuffix(" · \(september)"))
+      let detail = try #require(screen.hours.detail(ai, column: 8))
+      #expect(screen.sources(detail, column: 8) == [workbook])
+      #expect(detail.groups.first?.items.map(\.name) == ["Eval toolkit", "Paper reading"])
+      #expect(detail.groups.first?.items.map(\.minutes) == [745, 270])
+      #expect(screen.detailTitle(YearCell(row: ai, column: YearCell.year)).hasSuffix(" · \(year)"))
+      let row = try #require(screen.row(cell))
+      let months = screen.months(row).map(\.value)
+      #expect(months[0..<8].allSatisfy { $0 == notRead })
+      #expect(months[8...] == ["16:55", "4:45", "", ""])
+    }
+  }
+
+  /// Nothing chosen: the year note as MoonShine read it, no body (owner, 2026-12-16, Q2).
+  @MainActor @Test func nothingChosenShowsWhatWasReadFromTheYearNote() async throws {
+    let overview = try await demoOverview()
+    let screen = try screen(overview, 2026, Self.en)
+    #expect(screen.inspectorNote?.title == "Artifacts 2026")
+    #expect(screen.inspectorFields.first == "year: 2026")
+    #expect(screen.inspectorArtifacts.count == 10)
+    #expect(screen.inspectorArtifacts.first?.title == "Daily practice 2026")
+    #expect(screen.inspectorArtifacts.first?.fields.first?.hasPrefix("status: ") == true)
+    // A paused line's row is drawn paused; others are not.
+    let paused = overview.workspace.lines.first { $0.state == .paused }
+    #expect(paused.map { YearReviewScreen.isPaused(.line($0)) } == true)
+    #expect(YearReviewScreen.isPaused(.notMapped) == false)
+
+    let zone = TimeZone(identifier: "Europe/Moscow")!
+    let unread = Workspace(timeZone: zone, issues: [.vaultWide(VaultProblem(.vaultNotChosen))])
+    let notRead = try self.screen(
+      Overview(workspace: unread, now: Date(timeIntervalSince1970: 1_790_000_000)), 2026, Self.en)
+    #expect(notRead.inspectorNote == nil)
   }
 
   /// Not "no note": with the vault not read nothing can be said; no year note, or one without
