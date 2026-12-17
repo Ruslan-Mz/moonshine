@@ -256,33 +256,33 @@ private struct YearLinesCard: View {
               ForEach(segments, id: \.self) { segment in
                 switch segment {
                 case .band(let band): bandColumn(band)
-                case .month(let index): monthColumn(index).id(index)
+                case .month(let index): monthColumn(index).id(Column(index))
                 }
               }
               column(YearCell.year, Text("Year"), nil, width: Self.year, weight: .semibold) {
                 TimeWeekScreen.length($1, locale)
               }
-              .id(YearCell.year)
-              budgetColumn.id(YearCell.budget)
+              .id(Column(YearCell.year))
+              budgetColumn.id(Column(YearCell.budget))
               // Beside Budget, never compared with it (`year-review.md` § 2).
               column(
                 YearCell.average, Text("Avg / week"), screen.averageSince, width: Self.average,
                 weight: .regular
               ) { screen.perWeek($1) }
-              .id(YearCell.average)
+              .id(Column(YearCell.average))
               if let quarter = screen.quarterHeader {
                 column(
                   YearCell.quarter, Text("Avg / week"), quarter, width: Self.average,
                   weight: .regular
                 ) { columns, _ in screen.quarterPerWeek(columns) }
-                .id(YearCell.quarter)
+                .id(Column(YearCell.quarter))
               }
             }
             .monospacedDigit()
           }
           // The chosen cell stays in view while the table scrolls sideways (A5).
           .onChange(of: chosen) { _, cell in
-            if let cell { horizontal.scrollTo(cell.column) }
+            if let cell { horizontal.scrollTo(Column(cell.column)) }
           }
         }
       }
@@ -295,6 +295,8 @@ private struct YearLinesCard: View {
     .focusable()
     .focused($focused)
     .focusEffectDisabled()
+    // The arrows work as soon as Year shows, with no click, as on Time (PR #104 round 1).
+    .onAppear { focused = true }
     // ↑↓←→ move the chosen cell, as Time § Week; ⌘← ⌘→ stay the year stepper's.
     .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
       guard !press.modifiers.contains(.command) else { return .ignored }
@@ -321,6 +323,13 @@ private struct YearLinesCard: View {
       .overlay(
         RoundedRectangle(cornerRadius: 3)
           .strokeBorder(isChosen ? Color.accentColor : .clear, lineWidth: 1.5))
+  }
+
+  /// A column's scroll id, its own type so `scrollTo` never meets a row's `Int` id in the same
+  /// scroll view (PR #104 round 1).
+  private struct Column: Hashable {
+    let index: Int
+    init(_ index: Int) { self.index = index }
   }
 
   private enum Segment: Hashable {

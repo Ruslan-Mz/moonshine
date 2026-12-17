@@ -27,9 +27,12 @@ The size factor at `08b78bf`, as `node scripts/method/slices.mjs` prints it, is 
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 375 | 448   | 73      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 375 | 448   | 73      |
+| round-1 | 384 | 457   | 73      |
+
+`first` is `f8839bb`, the head round 1 reviewed (`5615c8c` plus CI's Swift 6.3 fix to one test, no production line). `round-1` adds round 1's author fixes: the year table takes focus when it appears, and the columns' scroll id is a type of its own (+9). Against `main`: 384 net, 0.82 × the raw estimate of 470.
 
 First head, against `main`: 375 net, 0.80 × the raw estimate of 470.
 
@@ -41,20 +44,36 @@ First head, against `main`: 375 net, 0.80 × the raw estimate of 470.
   - the String Catalog: 2 keys added, EN and RU, +32 lines;
   - the docs above.
 
+## Review
+
+| Round | Mode     | High | Medium | Low | Owner |
+| ----- | -------- | ---- | ------ | --- | ----- |
+| 1     | standard | 0    | 2      | 4   | 0     |
+
+Round 1 (head `f8839bb`, headless, 3 reviewers, 2 verifiers): 8 findings after merging duplicates. Both Mediums were confirmed and are the author's; the four Lows were not verified; one plausible Medium was dropped by the rule that keeps only plausible Highs.
+
+- Medium, fixed: the year table took focus only on a click, so the arrows did nothing when Year mode opened (rule 9). It now takes focus on appear, as Time's table does.
+- Medium, fixed: `quarterly-review.md` § 2 still counted Avg / week's data days from the workbook's first day. It now uses O7's first day with any shown hours, and says that R1c computes the average with `PeriodHours.perWeek(_:in:)`, so it equals the Year review's `Q3` by construction.
+- Low, fixed in the spec: with nothing chosen, ↑ chooses the last row, as Time's does; `year-review.md` now says so.
+- Low, fixed: this file's test count was the first commit's; the counts below are the heads'.
+- Low, deferred to R1c: `perWeek(_:in:)` adds only columns wholly inside the range, which is exact for months; R1c's weeks across a quarter's edge need clipping.
+- Low, deferred: no app test of the inspector's MoonShine line on a month with both sides. The Core test `aMonthWithBothSidesNamesBoth` pins the detail's two sides.
+- Plausible Medium, taken: the columns' scroll id is now a type of its own, so `scrollTo` cannot meet a row's `Int` id.
+
 ## Method log
 
-| Column          | Value                                                                           |
-| --------------- | ------------------------------------------------------------------------------- |
-| Date            | 2026-12-16                                                                      |
-| Agent           | Claude Code (Opus 5.5); one subagent, `plan-critic`, on the plan                |
-| Prompts         | 3: the move note (it waited for #102), "PR 102 closed", the plan's decisions    |
-| Δ lines         | +448 −73 production (375 net); tests +437 −3; String Catalog +32 (2 keys); docs |
-| Accepted as-is  | n/a until the review                                                            |
-| Review findings | n/a until the review                                                            |
-| Owner time      | n/a                                                                             |
-| Wall time       | n/a                                                                             |
-| Tokens / cost   | plan-critic 210,844 tokens; session n/a                                         |
-| Notes           | See below.                                                                      |
+| Column          | Value                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| Date            | 2026-12-16                                                                                             |
+| Agent           | Claude Code (Opus 5.5); one subagent, `plan-critic`, on the plan                                       |
+| Prompts         | 3: the move note (it waited for #102), "PR 102 closed", the plan's decisions                           |
+| Δ lines         | +457 −73 production (384 net; 375 at the first head); tests +440 −3; String Catalog +32 (2 keys); docs |
+| Accepted as-is  | No: round 1 had 2 author fixes (both Medium), 2 Lows and one plausible Medium taken                    |
+| Review findings | Round 1 standard: 2 Medium, 4 Low, no owner finding                                                    |
+| Owner time      | n/a                                                                                                    |
+| Wall time       | n/a                                                                                                    |
+| Tokens / cost   | plan-critic 210,844 tokens; session n/a                                                                |
+| Notes           | See below.                                                                                             |
 
 Notes:
 
