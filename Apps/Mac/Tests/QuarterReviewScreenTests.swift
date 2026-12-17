@@ -114,6 +114,19 @@ import Testing
     #expect(older.budgetNoteNowText == "as the budget note says now")
   }
 
+  /// (e) is not asked while the stored hours can't be read, as in the year review (A2; PR #106
+  /// round 1, owner); the other questions stay.
+  @MainActor @Test func noHoursIsNotAskedWhileTheHoursCantBeRead() async throws {
+    let overview = try await demoOverview()
+    let read = QuarterReviewScreen(overview, period: q4, locale: Self.en)
+    let noHours = read.questions.filter { $0.text.hasSuffix(", no hours in Q4") }
+    #expect(!noHours.isEmpty)
+    let unreadable = QuarterReviewScreen(overview, period: q4, unreadable: true, locale: Self.en)
+    #expect(!unreadable.questions.contains { $0.text.hasSuffix(", no hours in Q4") })
+    #expect(unreadable.questions.count == read.questions.count - noHours.count)
+    #expect(unreadable.questions.map(\.id) == Array(0..<unreadable.questions.count))
+  }
+
   @MainActor @Test func theSetupReadsInRussian() async throws {
     let overview = try await demoOverview()
     let screen = QuarterReviewScreen(overview, period: q3, locale: Self.ru)

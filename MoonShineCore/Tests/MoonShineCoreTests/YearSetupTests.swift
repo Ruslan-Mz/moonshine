@@ -149,6 +149,49 @@ import Testing
       ])
   }
 
+  /// An unknown line is stored by artifact key only, so it is named in a 2027 note only when
+  /// no other stored note holds that key: a key carried as is may be the older note's problem
+  /// (PR #106 round 1, owner; A8).
+  @Test func anUnknownLineOnAKeyAnotherNoteHoldsIsNotNamed() {
+    var world = TestWorld()
+    let reviewed = world.yearNote(2026)
+    let year = world.yearNote(2027)
+    artifact(&world, "a-carried", in: reviewed)
+    artifact(&world, "a-carried", in: year)
+    artifact(&world, "a27-new", in: year)
+    world.workspace.issues = [
+      .unknownLineKey("guitar", in: "a-carried"),
+      .unknownLineKey("cello", in: "a27-new"),
+    ]
+    let setup = Overview(workspace: world.workspace, now: now).yearSetup(of: 2026)
+    #expect(
+      setup.questions.filter { if case .problem = $0.kind { true } else { false } } == [
+        YearQuestion(kind: .problem(.unknownLine("cello"), in: year), note: year.id)
+      ])
+  }
+
+  /// A stored 2027 or Q1 note the last read rejected whole is still shown from the earlier
+  /// read, so it gets its row first, opening the note (PR #106 round 1, owner). A problem that
+  /// rejects only a value does not.
+  @Test func aStoredNoteTheLastReadRejectedIsSaid() {
+    var world = TestWorld()
+    world.yearNote(2026)
+    let year = world.yearNote(2027)
+    let q1 = quarterNote(&world, 2027, 1)
+    artifact(&world, "a27-01", in: year)
+    artifact(&world, "q1-01", in: q1, serves: "a27-01")
+    world.workspace.issues = [
+      .vault(
+        path: year.path, line: 3, problem: VaultProblem(.invalidValue, key: "artifacts.status")),
+      .vault(path: q1.path, line: nil, problem: VaultProblem(.malformedYAML)),
+      .vault(path: q1.path, line: 2, problem: VaultProblem(.yamlAnchor)),
+    ]
+    let setup = Overview(workspace: world.workspace, now: now).yearSetup(of: 2026)
+    #expect(
+      setup.questions == [YearQuestion(kind: .problem(.notRead, in: q1), note: q1.id)])
+    #expect(setup.rejected.isEmpty)
+  }
+
   /// C3: no next year note while the last read rejected whole notes, any of which may be it:
   /// their paths, once each, in issue order (owner, 2026-12-17).
   @Test func aRejectedNoteMayBeTheMissingYearNote() {

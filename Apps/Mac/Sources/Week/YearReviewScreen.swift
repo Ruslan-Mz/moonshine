@@ -295,7 +295,7 @@ struct YearReviewScreen {
     }
     return setup.rejected.map { path in
       TodayFormat.localized(
-        "No \(nextYear) year note read — a note could not be read: \(path)", locale)
+        "No \(nextYear) year note read — a note or folder could not be read: \(path)", locale)
     }
   }
 
@@ -323,6 +323,9 @@ struct YearReviewScreen {
   /// `Год_2027: line guitar is not in the budget note`.
   static func problem(_ problem: NoteProblem, _ note: String, _ locale: Locale) -> String {
     switch problem {
+    case .notRead:
+      TodayFormat.localized(
+        "\(note): could not be read on the last import — showing what was read before", locale)
     case .duplicateID(let lines) where lines.isEmpty:
       TodayFormat.localized("\(note): an artifact id appears more than once", locale)
     case .duplicateID(let lines) where lines.count == 1:

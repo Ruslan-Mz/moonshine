@@ -577,6 +577,22 @@
         }
       }
     },
+    "%@: could not be read on the last import — showing what was read before": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: could not be read on the last import — showing what was read before"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: не прочитана при последнем импорте — показано прочитанное раньше"
+          }
+        }
+      }
+    },
     "%@: line %@ is not in the budget note": {
       "localizations": {
         "en": {
@@ -3609,18 +3625,18 @@
         }
       }
     },
-    "No %@ year note read — a note could not be read: %@": {
+    "No %@ year note read — a note or folder could not be read: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No %@ year note read — a note could not be read: %@"
+            "value": "No %@ year note read — a note or folder could not be read: %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Заметка года %1$@ не прочитана — не удалось прочитать заметку: %2$@"
+            "value": "Заметка года %1$@ не прочитана — заметку или папку не удалось прочитать: %2$@"
           }
         }
       }

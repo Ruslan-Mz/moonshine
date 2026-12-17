@@ -266,6 +266,9 @@ extension Overview {
 /// in the note where it is fixed. Values only where the store keeps them: a stored problem holds
 /// a path and a line, never a value from the note.
 public enum NoteProblem: Hashable, Sendable {
+  /// The last read rejected this stored note whole: what is shown was read before (owner,
+  /// 2026-12-17, PR #106 round 1).
+  case notRead
   /// The same artifact id more than once, at the lines the reader reported (owner, 2026-12-17).
   case duplicateID(lines: [Int])
   /// A quarter artifact's `serves`, as written, names no artifact of the year note.
@@ -354,9 +357,13 @@ extension Overview {
 
   /// Duplicate ids and focus links from the stored problems of this note's path; dangling
   /// `serves` from its stored artifacts, which keep the value; unknown lines from the problems
-  /// whose artifact key this note holds (A8). One row per value.
+  /// whose artifact key this note holds and no other stored note does (A8; PR #106 round 1).
+  /// First, when the last read rejected this stored note whole, that it was not read. One row
+  /// per value.
   private func problems(in note: NoteRef, yearKeys: Set<String>) -> [NoteProblem] {
     let here = artifacts(in: note)
+    let elsewhere = Set(workspace.artifacts.filter { $0.noteID != note.id }.map(\.key))
+    var notRead = false
     // nil: no duplicate reported; a reported one without a line still makes the row.
     var duplicates: [Int]? = nil
     var focus: [NoteProblem] = []
@@ -367,14 +374,17 @@ extension Overview {
     for issue in workspace.issues {
       switch issue {
       case .vault(let path, let line, let problem) where path == note.path:
-        if problem.kind == .duplicateArtifactId {
+        if Self.rejectsNote.contains(problem.kind) {
+          notRead = true
+        } else if problem.kind == .duplicateArtifactId {
           duplicates = (duplicates ?? []) + [line].compactMap { $0 }
         } else if problem.kind == .unresolvedArtifactLink, problem.key == "focus.artifact" {
           focus.append(.unresolvedFocus(line: line))
         } else if problem.kind == .unresolvedArtifactLink, problem.key == "artifacts.serves" {
           servesReported = true
         }
-      case .unknownLineKey(let key, let artifact) where here.contains(where: { $0.key == artifact }):
+      case .unknownLineKey(let key, let artifact)
+      where here.contains(where: { $0.key == artifact }) && !elsewhere.contains(artifact):
         if !unknown.contains(.unknownLine(key)) { unknown.append(.unknownLine(key)) }
       default: break
       }
@@ -386,7 +396,7 @@ extension Overview {
       }
     }
     let duplicate = duplicates.map { [NoteProblem.duplicateID(lines: $0.sorted())] } ?? []
-    return duplicate + serves + focus + unknown
+    return (notRead ? [.notRead] : []) + duplicate + serves + focus + unknown
   }
 }
 

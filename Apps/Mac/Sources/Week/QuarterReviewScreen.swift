@@ -63,7 +63,9 @@ struct QuarterReviewScreen {
   let tiersAreToday: Bool
   private let locale: Locale
 
-  init(_ overview: Overview, period: ReviewPeriod, locale: Locale) {
+  /// `unreadable`: the last read of the stored hours did not succeed, so (e), no hours in the
+  /// quarter, is not asked (A2; PR #106 round 1, owner).
+  init(_ overview: Overview, period: ReviewPeriod, unreadable: Bool = false, locale: Locale) {
     let review = overview.review(of: period)
     self.review = review
     self.locale = locale
@@ -79,7 +81,10 @@ struct QuarterReviewScreen {
         id: next.artifact.id, title: next.artifact.title,
         detail: detail.isEmpty ? nil : detail.joined(separator: " · "))
     }
-    questions = review.questions.enumerated().map { index, question in
+    let asked = review.questions.filter { question in
+      if case .noHours = question.kind { !unreadable } else { true }
+    }
+    questions = asked.enumerated().map { index, question in
       Question(
         id: index, text: Self.question(question.kind, reviewed: period, locale),
         note: question.note, nextAction: question.nextAction)

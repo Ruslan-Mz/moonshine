@@ -390,12 +390,12 @@ import Testing
     let rejected = try screen(Overview(workspace: workspace, now: now), 2026, Self.en)
     #expect(
       rejected.noNextNoteTexts == [
-        "No 2027 year note read — a note could not be read: Years/Год_2027.md"
+        "No 2027 year note read — a note or folder could not be read: Years/Год_2027.md"
       ])
     let ru = try screen(Overview(workspace: workspace, now: now), 2026, Self.ru)
     #expect(
       ru.noNextNoteTexts == [
-        "Заметка года 2027 не прочитана — не удалось прочитать заметку: Years/Год_2027.md"
+        "Заметка года 2027 не прочитана — заметку или папку не удалось прочитать: Years/Год_2027.md"
       ])
 
     // A problem row through the screen, linked to its note by title (round 1).
@@ -415,6 +415,22 @@ import Testing
     #expect(row.text == "Год_2027: an artifact id appears more than once (line 4)")
     #expect(row.link == "Open Год_2027")
     #expect(row.note == note.id)
+
+    // The stored note the last read rejected whole: said first, opening it (PR #106 round 1).
+    #expect(
+      problem(.notRead, Self.en)
+        == "Год_2027: could not be read on the last import — showing what was read before")
+    #expect(
+      problem(.notRead, Self.ru)
+        == "Год_2027: не прочитана при последнем импорте — показано прочитанное раньше")
+    workspace.issues.append(
+      .vault(path: note.path, line: nil, problem: VaultProblem(.malformedYAML)))
+    let notRead = try screen(Overview(workspace: workspace, now: now), 2026, Self.en)
+    #expect(notRead.noNextNoteTexts.isEmpty)
+    let first = try #require(notRead.questions.first)
+    #expect(first.text == problem(.notRead, Self.en))
+    #expect(first.link == "Open Год_2027")
+    #expect(first.note == note.id)
   }
 
   /// Not "no note": with the vault not read nothing can be said; no year note, or one without
