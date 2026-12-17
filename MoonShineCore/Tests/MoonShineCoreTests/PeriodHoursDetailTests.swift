@@ -292,6 +292,9 @@ import Testing
     // Q3 hours as the quarterly review will show them (`demo-data.md:302-314`).
     let violin = try #require(
       hours.lineGroups.flatMap(\.rows).first { $0.kind == .line(line["violin"]!) })
-    #expect(violin.columns[6...8].compactMap { $0 }.reduce(0, +) == 49 * 60 + 5)
+    // Split for CI's Swift 6.3, which cannot type-check it as one expression in time.
+    let q3Months: [Int?] = Array(violin.columns[6...8])
+    let q3Minutes: Int = q3Months.compactMap { $0 }.reduce(0, +)
+    #expect(q3Minutes == 2_945)
   }
 }
