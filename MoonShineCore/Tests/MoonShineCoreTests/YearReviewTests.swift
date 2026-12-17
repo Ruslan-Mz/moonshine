@@ -164,6 +164,25 @@ import Testing
     #expect(steps.map(\.outcome) == [.done, .toDecide])
   }
 
+  /// A `carried_to` naming another quarter than the one the key comes back in does not join
+  /// them: Q1 carries to Q2, the key returns in Q3, so Q1 reads carried and Q3 is a step of its
+  /// own (PR #102 round 2, deferred to R1-Yb).
+  @Test func aCarryToAnotherQuarterDoesNotJoinALaterReuse() {
+    var world = TestWorld()
+    let year = world.yearNote(2026)
+    artifact(&world, "goal", in: year)
+    let q1 = quarterNote(&world, 1)
+    let q3 = quarterNote(&world, 3)
+    artifact(&world, "step", title: "First part", in: q1, carriedTo: "2026-Q2", serves: "goal")
+    artifact(&world, "step", title: "Later part", status: .done, in: q3, serves: "goal")
+    let overview = Overview(workspace: world.workspace, now: TestWorld.date(2026, 12, 14))
+    let steps = overview.yearReview(of: 2026).artifacts.first?.steps ?? []
+    #expect(steps.map(\.artifact.title) == ["First part", "Later part"])
+    #expect(steps.map(\.first) == [1, 3])
+    #expect(steps.map(\.last) == [1, 3])
+    #expect(steps.map(\.outcome) == [.carried(to: "2026-Q2"), .done])
+  }
+
   /// The one note rule of the quarterly review: a stored copy without artifacts gives way.
   @Test func theYearNoteFollowsTheOneRule() {
     var world = TestWorld()

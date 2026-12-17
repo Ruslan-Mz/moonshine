@@ -169,14 +169,17 @@ struct QuarterReviewScreen {
 
   /// Each artifact with `status`, `done`, `carried_to` and `serves` as written (Q2).
   var inspectorArtifacts: [InspectorArtifact] {
-    review.outcomes.map(\.artifact).map { artifact in
-      InspectorArtifact(
-        id: artifact.id, title: artifact.title,
-        fields: [
-          "status: \(artifact.status.rawValue)", artifact.done.map { "done: \($0)" },
-          artifact.carriedTo.map { "carried_to: \($0)" }, artifact.serves.map { "serves: \($0)" },
-        ].compactMap { $0 })
-    }
+    review.outcomes.map(\.artifact).map(Self.inspectorArtifact)
+  }
+
+  /// An artifact's keys as written; the year review's inspector shows the same (R1-Yb).
+  static func inspectorArtifact(_ artifact: Artifact) -> InspectorArtifact {
+    InspectorArtifact(
+      id: artifact.id, title: artifact.title,
+      fields: [
+        "status: \(artifact.status.rawValue)", artifact.done.map { "done: \($0)" },
+        artifact.carriedTo.map { "carried_to: \($0)" }, artifact.serves.map { "serves: \($0)" },
+      ].compactMap { $0 })
   }
 
   private var nextLabel: String { Self.label(review.period.next.key, year: review.period.year) }

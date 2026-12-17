@@ -11,27 +11,43 @@ struct YearReviewView: View {
   @Binding var shown: Int?
   @Binding var mode: ReviewMode
   @State private var cache = YearHoursCache()
+  @State private var chosen: YearCell?
+  /// One shown state with Quarter mode's, so ⌃⌘I means one thing on the review (owner,
+  /// 2026-12-16).
+  @SceneStorage("quarterReview.inspectorShown") private var inspectorShown = true
   @Environment(\.locale) private var locale
   @Environment(\.openTarget) private var openTarget
 
   var body: some View {
     let stepper = YearStepper(overview, shown: $shown)
     let year = stepper.current
-    let hours = cache.hours(overview, year: year)
-    ScrollView {
-      VStack(alignment: .leading, spacing: 16) {
-        if let hours {
-          let screen = YearReviewScreen(
-            overview, year: year, hours: hours, unreadable: unreadable, locale: locale)
-          YearArtifactsCard(screen: screen)
-          YearLinesCard(screen: screen)
-          YearSetupCard(screen: screen)
-        }
-      }
-      .padding(20)
-      .frame(maxWidth: 1040, alignment: .leading)
-      .frame(maxWidth: .infinity, alignment: .leading)
+    let screen = cache.hours(overview, year: year).map { hours in
+      YearReviewScreen(overview, year: year, hours: hours, unreadable: unreadable, locale: locale)
     }
+    ScrollViewReader { vertical in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          if let screen {
+            YearArtifactsCard(screen: screen)
+            YearLinesCard(screen: screen, chosen: $chosen)
+            YearSetupCard(screen: screen)
+          }
+        }
+        .padding(20)
+        .frame(maxWidth: 1040, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .onChange(of: chosen) { _, cell in
+        if let cell { vertical.scrollTo(cell.row) }
+      }
+    }
+    .inspector(isPresented: $inspectorShown) {
+      Group {
+        if let screen { YearInspector(screen: screen, chosen: chosen) }
+      }
+      .inspectorColumnWidth(340)
+    }
+    .onChange(of: year) { chosen = nil }
     .navigationTitle(Text(verbatim: YearReviewScreen.title(year, locale)))
     .navigationSubtitle(
       Text(verbatim: YearReviewScreen.subtitle(year, calendar: overview.calendar, locale))
@@ -79,6 +95,8 @@ struct YearReviewView: View {
 
   private var key: Key?
   private var hours: PeriodHours?
+  /// How many times the hours were built: the cache test reads it (PR #102 round 2).
+  private(set) var builds = 0
 
   func hours(_ overview: Overview, year: Int) -> PeriodHours? {
     let key = Key(
@@ -87,6 +105,7 @@ struct YearReviewView: View {
       readDays: LoggedTime.readDays(workspace: overview.workspace, now: overview.now))
     if key == self.key, let hours { return hours }
     let built = YearReviewScreen.hours(overview, year: year)
+    builds += 1
     self.key = key
     hours = built
     return built
@@ -275,6 +294,8 @@ private struct YearSetupCard: View {
 /// narrow split); months before the read or the first day with hours as one band each.
 private struct YearLinesCard: View {
   let screen: YearReviewScreen
+  @Binding var chosen: YearCell?
+  @FocusState private var focused: Bool
   @Environment(\.locale) private var locale
 
   // `design/screens/year-review.md` § 2's widths; Year and Avg / week wider than its 56 and 58,
@@ -297,24 +318,40 @@ private struct YearLinesCard: View {
         .lineLimit(1).truncationMode(.tail)
       HStack(alignment: .top, spacing: 0) {
         names
-        ScrollView(.horizontal) {
-          HStack(alignment: .top, spacing: 0) {
-            ForEach(segments, id: \.self) { segment in
-              switch segment {
-              case .band(let band): bandColumn(band)
-              case .month(let index): monthColumn(index)
+        ScrollViewReader { horizontal in
+          ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 0) {
+              ForEach(segments, id: \.self) { segment in
+                switch segment {
+                case .band(let band): bandColumn(band)
+                case .month(let index): monthColumn(index).id(Column(index))
+                }
+              }
+              column(YearCell.year, Text("Year"), nil, width: Self.year, weight: .semibold) {
+                TimeWeekScreen.length($1, locale)
+              }
+              .id(Column(YearCell.year))
+              budgetColumn.id(Column(YearCell.budget))
+              // Beside Budget, never compared with it (`year-review.md` § 2).
+              column(
+                YearCell.average, Text("Avg / week"), screen.averageSince, width: Self.average,
+                weight: .regular
+              ) { screen.perWeek($1) }
+              .id(Column(YearCell.average))
+              if let quarter = screen.quarterHeader {
+                column(
+                  YearCell.quarter, Text("Avg / week"), quarter, width: Self.average,
+                  weight: .regular
+                ) { columns, _ in screen.quarterPerWeek(columns) }
+                .id(Column(YearCell.quarter))
               }
             }
-            column(Text("Year"), nil, width: Self.year, weight: .semibold) {
-              TimeWeekScreen.length($0, locale)
-            }
-            budgetColumn
-            // Beside Budget, never compared with it (`year-review.md` § 2).
-            column(Text("Avg / week"), screen.averageSince, width: Self.average, weight: .regular) {
-              screen.perWeek($0)
-            }
+            .monospacedDigit()
           }
-          .monospacedDigit()
+          // The chosen cell stays in view while the table scrolls sideways (A5).
+          .onChange(of: chosen) { _, cell in
+            if let cell { horizontal.scrollTo(Column(cell.column)) }
+          }
         }
       }
       notes
@@ -323,6 +360,44 @@ private struct YearLinesCard: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(Tokens.card, in: RoundedRectangle(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Tokens.cardBorder))
+    .focusable()
+    .focused($focused)
+    .focusEffectDisabled()
+    // The arrows work as soon as Year shows, with no click, as on Time (PR #104 round 1).
+    .onAppear { focused = true }
+    // ↑↓←→ move the chosen cell, as Time § Week; ⌘← ⌘→ stay the year stepper's.
+    .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
+      guard !press.modifiers.contains(.command) else { return .ignored }
+      switch press.key {
+      case .upArrow: chosen = screen.moved(chosen, rows: -1)
+      case .downArrow: chosen = screen.moved(chosen, rows: 1)
+      case .leftArrow: chosen = screen.moved(chosen, columns: -1)
+      default: chosen = screen.moved(chosen, columns: 1)
+      }
+      return .handled
+    }
+  }
+
+  private func choose(_ cell: YearCell) {
+    chosen = cell
+    focused = true
+  }
+
+  /// The chosen cell: the accent outline on the selection fill (`year-review.md` § 2, Keyboard).
+  private func mark(_ kind: TimeWeek.Row.Kind, _ column: Int) -> some View {
+    let isChosen = chosen == YearCell(row: kind, column: column)
+    return RoundedRectangle(cornerRadius: 3)
+      .fill(isChosen ? Tokens.selection : .clear)
+      .overlay(
+        RoundedRectangle(cornerRadius: 3)
+          .strokeBorder(isChosen ? Color.accentColor : .clear, lineWidth: 1.5))
+  }
+
+  /// A column's scroll id, its own type so `scrollTo` never meets a row's `Int` id in the same
+  /// scroll view (PR #104 round 1).
+  private struct Column: Hashable {
+    let index: Int
+    init(_ index: Int) { self.index = index }
   }
 
   private enum Segment: Hashable {
@@ -354,14 +429,33 @@ private struct YearLinesCard: View {
         Group {
           switch row.kind {
           case .header(let name): Text(verbatim: name).font(.caption.weight(.semibold))
-          case .data(let data): Text(verbatim: TimeWeekScreen.name(data.kind, locale))
+          case .data(let data): name(data.kind)
           case .total(let name, _): Text(verbatim: name).fontWeight(.medium)
           }
         }
         .lineLimit(1)
         .truncationMode(.tail)
         .frame(width: Self.line, height: height(row), alignment: .leading)
+        .id(rowID(row))
       }
+    }
+  }
+
+  /// A data row by what it counts, so a chosen cell scrolls its row into view.
+  private func rowID(_ row: YearReviewScreen.TableRow) -> AnyHashable {
+    if case .data(let data) = row.kind { AnyHashable(data.kind) } else { AnyHashable(row.id) }
+  }
+
+  /// A paused line in `paused` text with its emoji at 50 % (`year-review.md` § 2).
+  @ViewBuilder private func name(_ kind: TimeWeek.Row.Kind) -> some View {
+    if case .line(let line) = kind, YearReviewScreen.isPaused(kind) {
+      HStack(spacing: 4) {
+        if let emoji = line.emoji { Text(verbatim: emoji).opacity(0.5) }
+        Text(verbatim: line.name)
+      }
+      .foregroundStyle(Tokens.paused)
+    } else {
+      Text(verbatim: TimeWeekScreen.name(kind, locale))
     }
   }
 
@@ -392,7 +486,18 @@ private struct YearLinesCard: View {
       .font(.caption).foregroundStyle(.secondary)
       .frame(width: Self.month, height: Self.header, alignment: .bottomTrailing)
       ForEach(screen.table) { row in
-        cell(row, at: index).frame(width: Self.month, height: height(row), alignment: .trailing)
+        if case .data(let data) = row.kind, screen.selectableColumns.contains(index) {
+          cell(row, at: index)
+            .padding(.trailing, 3)
+            .frame(width: Self.month, height: height(row), alignment: .trailing)
+            .background(mark(data.kind, index))
+            .contentShape(Rectangle())
+            .onTapGesture { choose(YearCell(row: data.kind, column: index)) }
+        } else {
+          cell(row, at: index)
+            .padding(.trailing, 3)
+            .frame(width: Self.month, height: height(row), alignment: .trailing)
+        }
       }
     }
     .background(running ? Tokens.track : .clear)
@@ -401,8 +506,8 @@ private struct YearLinesCard: View {
   /// A column of row totals in words: Year, Avg / week (r1-design Q5), with an optional second
   /// header line (`from 4 May`).
   private func column(
-    _ header: Text, _ second: String?, width: CGFloat, weight: Font.Weight,
-    _ text: @escaping (Int?) -> String
+    _ index: Int, _ header: Text, _ second: String?, width: CGFloat, weight: Font.Weight,
+    _ text: @escaping ([Int?], Int?) -> String
   ) -> some View {
     VStack(spacing: 0) {
       VStack(alignment: .trailing, spacing: 0) {
@@ -412,15 +517,23 @@ private struct YearLinesCard: View {
       .font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
       .frame(width: width, height: Self.header, alignment: .bottomTrailing)
       ForEach(screen.table) { row in
-        Group {
-          switch row.kind {
-          case .header: Text(verbatim: "")
-          case .data(let data): Text(verbatim: text(data.total))
-          case .total(_, let total): Text(verbatim: text(total.total))
-          }
+        switch row.kind {
+        case .header: Text(verbatim: "").frame(width: width, height: height(row))
+        case .data(let data):
+          Text(verbatim: text(data.columns, data.total))
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .foregroundStyle(YearReviewScreen.isPaused(data.kind) ? Tokens.paused : .primary)
+            .padding(.trailing, 3)
+            .frame(width: width, height: height(row), alignment: .trailing)
+            .background(mark(data.kind, index))
+            .contentShape(Rectangle())
+            .onTapGesture { choose(YearCell(row: data.kind, column: index)) }
+        case .total(_, let total):
+          Text(verbatim: text(total.columns, total.total))
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .padding(.trailing, 3)
+            .frame(width: width, height: height(row), alignment: .trailing)
         }
-        .lineLimit(1).minimumScaleFactor(0.75)
-        .frame(width: width, height: height(row), alignment: .trailing)
       }
     }
     .fontWeight(weight)
@@ -440,7 +553,15 @@ private struct YearLinesCard: View {
         .foregroundStyle(.secondary)
         .lineLimit(1).minimumScaleFactor(0.75)
         .help(Text(verbatim: parts.joined(separator: " · ")))
+        .padding(.leading, 3)
         .frame(width: Self.budget, height: height(row), alignment: .leading)
+        .background { if case .data(let data) = row.kind { mark(data.kind, YearCell.budget) } }
+        .contentShape(Rectangle())
+        .onTapGesture {
+          if case .data(let data) = row.kind {
+            choose(YearCell(row: data.kind, column: YearCell.budget))
+          }
+        }
       }
     }
     .padding(.leading, 12)
@@ -456,7 +577,9 @@ private struct YearLinesCard: View {
   private func cell(_ row: YearReviewScreen.TableRow, at index: Int) -> some View {
     switch row.kind {
     case .header: Text(verbatim: "")
-    case .data(let data): Text(verbatim: TimeWeekScreen.cell(data.columns[index]))
+    case .data(let data):
+      Text(verbatim: TimeWeekScreen.cell(data.columns[index]))
+        .foregroundStyle(YearReviewScreen.isPaused(data.kind) ? Tokens.paused : .primary)
     case .total(_, let total):
       Text(verbatim: TimeWeekScreen.cell(total.columns[index])).fontWeight(.medium)
     }
@@ -469,5 +592,63 @@ private struct YearLinesCard: View {
     }
     .font(.caption)
     .foregroundStyle(.secondary)
+  }
+}
+
+/// The inspector (340; `year-review.md` § Inspector): a month cell's sides and its workbook
+/// items, Time's list; a Year, Budget or average cell its row's twelve months; nothing chosen,
+/// the year note as MoonShine read it, no body (owner, 2026-12-16, Q2).
+private struct YearInspector: View {
+  let screen: YearReviewScreen
+  let chosen: YearCell?
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 12) {
+        if let chosen, let row = screen.row(chosen) {
+          Text(verbatim: screen.detailTitle(chosen)).font(.headline)
+          if chosen.isMonth {
+            month(row, chosen.column)
+          } else {
+            months(row)
+          }
+        } else {
+          NoteReadView(
+            note: screen.inspectorNote, fields: screen.inspectorFields,
+            artifacts: screen.inspectorArtifacts, empty: screen.emptyText)
+        }
+        Text("↑↓←→ cell · ⌘← ⌘→ year")
+          .font(.caption)
+          .foregroundStyle(.tertiary)
+      }
+      .padding(16)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  @ViewBuilder private func month(_ row: PeriodHours.Row, _ column: Int) -> some View {
+    if let detail = screen.hours.detail(row.kind, column: column) {
+      Text(verbatim: TimeWeekScreen.length(row.columns[column], locale))
+        .font(.title3.weight(.semibold))
+      ForEach(screen.sources(detail, column: column), id: \.self) { Text(verbatim: $0) }
+        .foregroundStyle(.secondary)
+      TimeItemsList(detail: detail)
+    } else {
+      Text("No hours in this cell.").foregroundStyle(.secondary)
+    }
+  }
+
+  private func months(_ row: PeriodHours.Row) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(verbatim: TimeWeekScreen.length(row.total, locale)).font(.title3.weight(.semibold))
+      ForEach(Array(screen.months(row).enumerated()), id: \.offset) { _, month in
+        HStack {
+          Text(verbatim: month.name)
+          Spacer()
+          Text(verbatim: month.value).monospacedDigit().foregroundStyle(.secondary)
+        }
+      }
+    }
   }
 }

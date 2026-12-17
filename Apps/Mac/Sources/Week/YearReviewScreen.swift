@@ -1,6 +1,20 @@
 import Foundation
 import MoonShineCore
 
+/// A chosen cell of the year table: a row by what it counts, so a reload that adds a row keeps
+/// the choice on its own (as `TimeCell`; A5), and a column, 0…11 the months, then Year, Budget,
+/// Avg / week and Avg / week · Q<n>.
+struct YearCell: Hashable {
+  static let year = 12
+  static let budget = 13
+  static let average = 14
+  static let quarter = 15
+  let row: TimeWeek.Row.Kind
+  let column: Int
+
+  var isMonth: Bool { column < Self.year }
+}
+
 /// The year review as data (R1-Y; `design/screens/year-review.md` draft-1): the year's words,
 /// section 1 (each year artifact with the quarter steps that serve it) and section 2 (lines
 /// over the year by month). Every fact and figure is Core's (`Overview.yearReview(of:)`,
@@ -81,6 +95,9 @@ struct YearReviewScreen {
   let bands: [Band]
   /// The days of the year with hours: what Avg / week divides by.
   let dataDays: Int
+  /// The year's last ended quarter with data days: the Avg / week · Q<n> column's; nil → no
+  /// column and no footnote part, never `0` (R1-Yb, A2, A3).
+  let quarter: ReviewPeriod?
   let unreadable: Bool
   private let locale: Locale
 
@@ -118,6 +135,9 @@ struct YearReviewScreen {
     table = Self.table(hours, locale)
     bands = Self.bands(hours.states)
     dataDays = ReviewPeriod.year(year).days.map { hours.dataDays(in: $0) } ?? 0
+    quarter = ReviewPeriod.lastEndedQuarter(of: year, today: hours.today).flatMap { quarter in
+      (quarter.days.map { hours.dataDays(in: $0) } ?? 0) > 0 ? quarter : nil
+    }
 
     let setup = overview.yearSetup(of: year)
     self.setup = setup
@@ -361,11 +381,35 @@ struct YearReviewScreen {
   /// means no hours.`; nil without data days.
   var footnote: String? {
     guard let start = dataStart else { return nil }
-    let weeks = (Double(dataDays) / 7).formatted(
-      .number.precision(.fractionLength(0...1)).locale(locale))
+    let weeks = Self.weeks(dataDays, locale)
+    if let header = quarterHeader, let days = quarter?.days.map({ hours.dataDays(in: $0) }) {
+      // `Q3: 92 days = 13.1` (`year-review.md` § 2); the days' plural from their own key.
+      let count = TodayFormat.localized("\(days) days", locale)
+      return TodayFormat.localized(
+        "Avg / week = the hours ÷ the weeks with data (since \(dayMonth(start)): \(weeks); \(header): \(count) = \(Self.weeks(days, locale))). Cells are h:mm; empty means no hours.",
+        locale)
+    }
     return TodayFormat.localized(
       "Avg / week = the hours ÷ the weeks with data (since \(dayMonth(start)): \(weeks)). Cells are h:mm; empty means no hours.",
       locale)
+  }
+
+  /// `34`, `13.1`: days as weeks, one decimal at most.
+  private static func weeks(_ days: Int, _ locale: Locale) -> String {
+    (Double(days) / 7).formatted(.number.precision(.fractionLength(0...1)).locale(locale))
+  }
+
+  /// `Q3`, the second line of the last column's header; nil without the column.
+  var quarterHeader: String? {
+    guard case .quarter(_, let number)? = quarter else { return nil }
+    return "Q\(number)"
+  }
+
+  /// A row's Avg / week over the quarter (`PeriodHours.perWeek(_:in:)`), in words; empty without
+  /// minutes.
+  func quarterPerWeek(_ columns: [Int?]) -> String {
+    guard let days = quarter?.days else { return "" }
+    return TimeWeekScreen.length(hours.perWeek(columns, in: days), locale)
   }
 
   /// Avg / week of a row over the year's data days, in words; empty without minutes.
@@ -445,6 +489,101 @@ struct YearReviewScreen {
       }
     }
     return bands
+  }
+
+  // MARK: Selection and inspector (R1-Yb)
+
+  /// The rows a cell can be chosen in, by what they count: Time's rule, totals left out.
+  var selectableRows: [TimeWeek.Row.Kind] {
+    table.compactMap { row in if case .data(let data) = row.kind { data.kind } else { nil } }
+  }
+
+  /// The months with hours or running, then Year, Budget and the averages: a band or a month
+  /// after today is never chosen, so no cell says "no hours" for months not read (A1).
+  var selectableColumns: [Int] {
+    let months = hours.states.indices.filter { [.data, .running].contains(hours.states[$0]) }
+    let quarter = self.quarter == nil ? [] : [YearCell.quarter]
+    return months + [YearCell.year, YearCell.budget, YearCell.average] + quarter
+  }
+
+  /// The cell the arrows lead to: the first row and the first month with hours when nothing is
+  /// chosen, clamped at the edges, never into a band.
+  func moved(_ cell: YearCell?, rows: Int = 0, columns: Int = 0) -> YearCell? {
+    let kinds = selectableRows
+    let indices = selectableColumns
+    guard let firstKind = kinds.first, let lastKind = kinds.last, let start = indices.first
+    else { return nil }
+    guard let cell, let row = kinds.firstIndex(of: cell.row),
+      let column = indices.firstIndex(of: cell.column)
+    else { return YearCell(row: rows < 0 ? lastKind : firstKind, column: start) }
+    let nextRow = min(max(row + rows, 0), kinds.count - 1)
+    let nextColumn = min(max(column + columns, 0), indices.count - 1)
+    return YearCell(row: kinds[nextRow], column: indices[nextColumn])
+  }
+
+  /// The chosen cell's row, while the table still has it.
+  func row(_ cell: YearCell?) -> PeriodHours.Row? {
+    guard let cell else { return nil }
+    for row in table { if case .data(let data) = row.kind, data.kind == cell.row { return data } }
+    return nil
+  }
+
+  /// `🤖 AI/ML · November 2026`; Year, Budget and the averages: `🤖 AI/ML · 2026`.
+  func detailTitle(_ cell: YearCell) -> String {
+    let name = TimeWeekScreen.name(cell.row, locale)
+    guard cell.isMonth else { return "\(name) · \(year)" }
+    return "\(name) · \(Self.monthName(cell.column + 1, short: false, locale)) \(year)"
+  }
+
+  /// `134:30 · workbook · 30 days`: a line per side, MoonShine's too when a day has both, so
+  /// the items never pass for the cell (A7); the month's data days on the last.
+  func sources(_ detail: TimeWeek.Detail, column: Int) -> [String] {
+    var parts: [String] = []
+    if let native = detail.native, native > 0 {
+      parts.append(TodayFormat.localized("\(TimeWeekScreen.cell(native)) · MoonShine", locale))
+    }
+    if let workbook = detail.workbook, workbook > 0 {
+      parts.append(TodayFormat.localized("\(TimeWeekScreen.cell(workbook)) · workbook", locale))
+    }
+    let days =
+      hours.columns.indices.contains(column) ? hours.dataDays(in: hours.columns[column]) : 0
+    if days > 0, let last = parts.popLast() {
+      parts.append("\(last) · \(TodayFormat.localized("\(days) days", locale))")
+    }
+    return parts
+  }
+
+  /// A Year cell's twelve months: `not read` and `no data` as the bands say, `·` for a month
+  /// with no hours, nothing after today (C1 c, A1).
+  func months(_ row: PeriodHours.Row) -> [(name: String, value: String)] {
+    hours.states.enumerated().map { index, state in
+      let value =
+        switch state {
+        case .notRead: TodayFormat.localized("not read", locale)
+        case .noData: TodayFormat.localized("no data", locale)
+        case .future: ""
+        case .data, .running: row.columns[index].map { TimeWeekScreen.cell($0) } ?? "·"
+        }
+      return (Self.monthName(index + 1, short: false, locale), value)
+    }
+  }
+
+  /// The year note as MoonShine read it, for the inspector with nothing chosen (owner,
+  /// 2026-12-16, Q2): nil while the vault was not read.
+  var inspectorNote: NoteRef? { empty == .vaultNotRead ? nil : review.note }
+
+  /// `year: 2026`, `status: active`.
+  var inspectorFields: [String] {
+    ["year: \(year)", review.note?.status.map { "status: \($0)" }].compactMap { $0 }
+  }
+
+  var inspectorArtifacts: [QuarterReviewScreen.InspectorArtifact] {
+    review.artifacts.map { QuarterReviewScreen.inspectorArtifact($0.artifact) }
+  }
+
+  /// A line paused on purpose: its row in `paused` text, the emoji at 50 % (§ 2).
+  static func isPaused(_ kind: TimeWeek.Row.Kind) -> Bool {
+    if case .line(let line) = kind { line.state == .paused } else { false }
   }
 
   /// The tiers, removed lines, Life ops, Not mapped, then `Lines` · `Life ops` · `Tracked`.

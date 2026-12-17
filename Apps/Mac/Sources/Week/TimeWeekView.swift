@@ -396,7 +396,7 @@ private struct TimeInspector: View {
       }
     } else if let unmapped = screen.table.detail(.notMapped, day: nil) {
       Text("Not mapped").font(.headline)
-      items(unmapped)
+      TimeItemsList(detail: unmapped)
       Text("Add these labels to excel-mapping.yaml to count them on a line.")
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -413,10 +413,16 @@ private struct TimeInspector: View {
         Text(verbatim: sentence).font(.callout).fixedSize(horizontal: false, vertical: true)
       }
     }
-    items(detail)
+    TimeItemsList(detail: detail)
   }
+}
 
-  private func items(_ detail: TimeWeek.Detail) -> some View {
+/// A detail's workbook items by group, most minutes first: Time's inspector and the year
+/// review's (`year-review.md` § Inspector, "same component").
+struct TimeItemsList: View {
+  let detail: TimeWeek.Detail
+
+  var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       ForEach(detail.groups, id: \.self) { group in
         VStack(alignment: .leading, spacing: 2) {

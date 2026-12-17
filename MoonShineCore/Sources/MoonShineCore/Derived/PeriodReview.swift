@@ -66,6 +66,13 @@ public enum ReviewPeriod: Hashable, Sendable {
     return start...end
   }
 
+  /// The last quarter of `year` whose last day is before `today`; nil while none has ended
+  /// (`year-review.md` § 2, Avg / week · Q<n>; A2): tied to the year shown, never the year before.
+  public static func lastEndedQuarter(of year: Int, today: LocalDay) -> ReviewPeriod? {
+    (1...4).reversed().map { ReviewPeriod.quarter(year: year, quarter: $0) }
+      .first { $0.days.map { $0.upperBound < today } ?? false }
+  }
+
   /// From its first day's start to the next period's, in the calendar's zone.
   public func horizon(_ calendar: Calendar) -> Horizon? {
     guard let days, let start = days.lowerBound.interval(in: calendar.timeZone)?.start else {
