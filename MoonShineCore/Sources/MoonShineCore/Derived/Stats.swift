@@ -146,6 +146,15 @@ public struct Stats: Sendable {
       progress: (oneOffDates[line] ?? []).filter(day.contains).count)
   }
 
+  /// The counts inside `interval` (R1c), as the weeks count them: a session on its first
+  /// completion, a one-off on its own.
+  public func counts(_ line: LineAssignment, in interval: DateInterval) -> WeekCounts {
+    let inside = { (date: Date) in interval.start <= date && date < interval.end }
+    return WeekCounts(
+      rhythm: (sessionDates[line] ?? []).compactMap { $0.min() }.filter(inside).count,
+      progress: (oneOffDates[line] ?? []).filter(inside).count)
+  }
+
   public func lastCompletion(_ line: LineAssignment) -> Date? {
     last[line]
   }

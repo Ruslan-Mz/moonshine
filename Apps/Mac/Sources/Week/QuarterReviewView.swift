@@ -30,10 +30,12 @@ struct QuarterReviewView: View {
 
   @ViewBuilder private var quarter: some View {
     let stepper = QuarterStepper(overview, shown: $shown)
-    let screen = QuarterReviewScreen(overview, period: stepper.current, locale: locale)
+    let screen = QuarterReviewScreen(
+      overview, period: stepper.current, unreadable: unreadable, locale: locale)
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         OutcomesCard(screen: screen)
+        QuarterLinesCard(screen: screen)
         SetupCard(screen: screen)
       }
       .padding(20)

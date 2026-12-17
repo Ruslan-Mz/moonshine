@@ -209,6 +209,22 @@
         }
       }
     },
+    "%@ weeks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ weeks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недели %@"
+          }
+        }
+      }
+    },
     "%@ · %@": {
       "localizations": {
         "en": {
@@ -2625,6 +2641,22 @@
         }
       }
     },
+    "Hours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы"
+          }
+        }
+      }
+    },
     "Hours workbook": {
       "localizations": {
         "en": {
@@ -2957,6 +2989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Линии, которых больше нет"
+          }
+        }
+      }
+    },
+    "Lines over the quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines over the quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Линии за квартал"
           }
         }
       }
@@ -3493,6 +3541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "За эту неделю часов нет."
+          }
+        }
+      }
+    },
+    "No lines in the budget note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lines in the budget note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В заметке бюджета нет линий"
           }
         }
       }
@@ -4685,6 +4749,22 @@
         }
       }
     },
+    "Sessions · avg / week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions · avg / week"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сессии · в неделю"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "en": {
@@ -5033,6 +5113,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Задача"
+          }
+        }
+      }
+    },
+    "Tasks done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks done"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задачи"
           }
         }
       }
@@ -6445,6 +6541,38 @@
         }
       }
     },
+    "fewer sessions in %@–%@, back to usual since %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fewer sessions in %1$@–%2$@, back to usual since %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "меньше сессий в %1$@–%2$@, как обычно с %3$@"
+          }
+        }
+      }
+    },
+    "fewer sessions since %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fewer sessions since %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "меньше сессий с %@"
+          }
+        }
+      }
+    },
     "floor %@ h/day": {
       "localizations": {
         "en": {
@@ -6917,6 +7045,22 @@
         }
       }
     },
+    "no activity in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no activity in %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нет активности в %@"
+          }
+        }
+      }
+    },
     "no activity yet": {
       "localizations": {
         "en": {
@@ -7269,6 +7413,22 @@
         }
       }
     },
+    "paused on purpose · last activity %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "paused on purpose · last activity %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "на паузе намеренно · последняя активность %@"
+          }
+        }
+      }
+    },
     "planned": {
       "localizations": {
         "en": {
@@ -7465,6 +7625,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "quiet since %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quiet since %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "тихая с %@"
           }
         }
       }
