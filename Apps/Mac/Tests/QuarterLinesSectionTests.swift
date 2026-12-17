@@ -35,6 +35,68 @@ import Testing
     #expect(unreadable.lines.unreadable)
   }
 
+  /// Invented Q3, reviewed on 10 Dec: three sessions and 3 h of workbook hours (PR #105 round 1).
+  /// Hours from the ledger; Avg / week = minutes × 7 ÷ data days (3 Aug–30 Sep, 59 days); sessions
+  /// over their own days (1 Jul–30 Sep, 92), or the count alone with none; `—` for a line with no
+  /// hours; `no data` in both columns when the read quarter has no data day.
+  @Test func theNumbersComeFromTheLedgerAndTheirOwnDays() throws {
+    let calendar = Calendar.iso8601(in: Self.zone)
+    let date = { (m: Int, d: Int) in
+      calendar.date(from: DateComponents(year: 2026, month: m, day: d, hour: 12))!
+    }
+    func line(_ key: LineKey, budget: Double?) -> Line {
+      Line(
+        id: .generate(), refs: [], key: key, name: key.rawValue.capitalized, emoji: nil,
+        block: "Creative", state: .active, budgetHoursPerWeek: budget, parentLink: nil,
+        taskRules: LineTaskRules())
+    }
+    let violin = line("violin", budget: 2)
+    let piano = line("piano", budget: 1)
+    func task(_ title: String, completed: Date?, occurrenceOf: TaskItemID?) -> TaskItem {
+      TaskItem(
+        id: .generate(), refs: [], title: title, projectID: nil, parentTaskID: nil, tagIDs: [],
+        status: completed == nil ? .available : .completed, flagged: false, plannedAt: nil,
+        deferUntil: nil, dueAt: nil, effectivePlannedAt: nil, effectiveDeferUntil: nil,
+        effectiveDueAt: nil, estimateMinutes: nil, completedAt: completed, modifiedAt: nil,
+        occurrenceOf: occurrenceOf, line: .line(violin.id))
+    }
+    let live = task("Scales", completed: nil, occurrenceOf: nil)
+    let sessions = [date(7, 8), date(8, 12), date(9, 16)].map {
+      task("Scales", completed: $0, occurrenceOf: live.id)
+    }
+    func entry(_ d: Int) throws -> TimeEntry {
+      let day = try #require(LocalDay(year: 2026, month: 8, day: d))
+      return try TimeEntry.validated(
+        day: day, clock: nil, minutes: 90, subject: .line(violin.id), source: .excel,
+        sourceKey: SourceKey.workbook(day: day, section: nil, group: nil, item: "Violin"))
+    }
+    func section(
+      _ since: Date, _ entries: [TimeEntry], tasks: [TaskItem]? = nil
+    ) -> [String: QuarterLinesSection.Row] {
+      let workspace = Workspace(
+        timeZone: Self.zone, lines: [violin, piano], tasks: tasks ?? [live] + sessions,
+        completedSince: since)
+      let overview = Overview(
+        workspace: workspace, now: date(12, 10), logged: LoggedTime(entries: entries))
+      let rows = QuarterReviewScreen(overview, period: q3, locale: Self.en).lines.groups
+        .flatMap(\.rows)
+      return Dictionary(uniqueKeysWithValues: rows.map { ($0.name, $0) })
+    }
+    let rows = section(date(7, 1), [try entry(3), try entry(4)])
+    #expect(rows["Violin"]?.hours == "3 h")
+    // 180 × 7 ÷ 59 = 21.4 min.
+    #expect(rows["Violin"]?.perWeek == "21 min")
+    // 3 × 7 ÷ 92 = 0.23.
+    #expect(rows["Violin"]?.sessions == "3 · 0.2 / week")
+    #expect(rows["Piano"]?.hours == "—")
+    #expect(rows["Piano"]?.sessions == "0 · 0.0 / week")
+    // Known only from Mon 5 Oct, with no earlier completion: no known day in Q3, the count alone.
+    #expect(section(date(10, 7), [], tasks: [live])["Violin"]?.sessions == "0")
+    let empty = section(date(7, 1), [])
+    #expect(empty["Violin"]?.hours == "no data")
+    #expect(empty["Violin"]?.perWeek == "no data")
+  }
+
   /// A quarter wholly before the days the app reads is `not read`, never `no data`.
   @Test func aQuarterBeforeTheReadIsNotRead() {
     let now = Calendar.iso8601(in: Self.zone).date(

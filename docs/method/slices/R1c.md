@@ -38,9 +38,10 @@ The slice is plain: Core only in `Derived/`, app views and their words, the cata
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 443 | 453   | 10      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 443 | 453   | 10      |
+| round-1 | 445 | 456   | 11      |
 
 First head, against `main`: 443 net, 1.09 × the raw estimate of 405 and 0.95 × the 466 planned, under the ~800 limit.
 
@@ -56,20 +57,36 @@ First head, against `main`: 443 net, 1.09 × the raw estimate of 405 and 0.95 ×
   - the String Catalog: 10 keys added, EN and RU, +160 lines.
   - the docs: `design/screens/quarterly-review.md` +12 −7, `design/copy.md` +18 −1.
 
+Round-1 head: production +3 −1 since the first head (`Week/QuarterLinesView.swift`: 8 pt between the table's columns), 445 net against `main`. Tests: app `theNumbersComeFromTheLedgerAndTheirOwnDays` (+62).
+
+## Review
+
+| Round | Mode     | High | Medium | Low | Owner |
+| ----- | -------- | ---- | ------ | --- | ----- |
+| 1     | standard | 0    | 3      | 2   | 1     |
+
+Round 1, headless, on the first head (`f6f438c`): 7 found, 6 after merging one duplicate; the 3 Medium sent to verifiers, all confirmed; the 2 Low not verified.
+
+- **Medium, layout:** the table needed 848 pt where the default window with the inspector leaves 832. Fixed: 8 pt between columns, 824.
+- **Medium, tests:** no test read a row's Hours, Avg / week or Sessions, or the whole-column `no data` from `init`. Fixed: a test builds the section from invented completions and workbook entries and checks each from its fixtures, with the count alone and `no data` in both columns.
+- **Low, `R1-Yd`:** this PR names R1-Yd, as the owner decided (2026-12-17), where `year-review.md:123` and `demo-data.md:272` on `main` still say R1-Yb. PR #104 (R1-Yb) renames both, so they are left to it; editing them here would conflict.
+- **Low, test lines:** this file said +262; the two test files added 265. Fixed above.
+- **Owner, Medium:** the no-activity fact is decided up to the quarter's end but worded as Lines' open-ended `no completions since …` / `no activity yet`, false for a line with activity after the quarter.
+
 ## Method log
 
-| Column          | Value                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| Date            | 2026-12-17                                                                                        |
-| Agent           | Claude Code (Opus 5.5); one `plan-critic` run on revision 1                                       |
-| Prompts         | 2: "start R1c" and the plan's decisions                                                           |
-| Δ lines         | +453 −10 production (443 net); tests +262; String Catalog +10 keys (+160 lines); two design notes |
-| Accepted as-is  | n/a (before review)                                                                               |
-| Review findings | n/a (before review)                                                                               |
-| Owner time      | n/a                                                                                               |
-| Wall time       | n/a                                                                                               |
-| Tokens / cost   | plan-critic 190,625 tokens; session n/a                                                           |
-| Notes           | See below.                                                                                        |
+| Column          | Value                                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-17                                                                                                                              |
+| Agent           | Claude Code (Opus 5.5); one `plan-critic` run on revision 1                                                                             |
+| Prompts         | 2: "start R1c" and the plan's decisions                                                                                                 |
+| Δ lines         | +453 −10 production (443 net); tests +265 at the first head, +327 after round 1; String Catalog +10 keys (+160 lines); two design notes |
+| Accepted as-is  | n/a (before review)                                                                                                                     |
+| Review findings | n/a (before review)                                                                                                                     |
+| Owner time      | n/a                                                                                                                                     |
+| Wall time       | n/a                                                                                                                                     |
+| Tokens / cost   | plan-critic 190,625 tokens; session n/a                                                                                                 |
+| Notes           | See below.                                                                                                                              |
 
 Notes:
 

@@ -44,7 +44,9 @@ struct QuarterLinesCard: View {
   }
 
   private func table(_ section: QuarterLinesSection) -> some View {
-    Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
+    // 8 pt between columns: 776 + 6 × 8 = 824 fits the 832 pt left at the default window with
+    // the inspector shown (PR #105 round 1).
+    Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 6) {
       GridRow {
         Text("Line").frame(width: Width.line, alignment: .leading)
         Text(verbatim: "").frame(width: Width.weeks)
