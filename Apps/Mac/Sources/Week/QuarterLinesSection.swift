@@ -65,6 +65,7 @@ struct QuarterLinesSection {
         return (line.id, total)
       }, uniquingKeysWith: { first, _ in first })
     let year = review.period.year
+    let quarter = QuarterReviewScreen.label(review.period.key, year: year)
     let grouped = Dictionary(grouping: review.lines, by: \.kind)
     groups = LineTier.Kind.allCases.compactMap { kind in
       guard let lines = grouped[kind] else { return nil }
@@ -82,7 +83,7 @@ struct QuarterLinesSection {
             perWeek: Self.hours(
               PeriodHours.perWeek(total, days: dataDays), state: state, locale),
             budget: TimeWeekScreen.budgetParts(line, locale),
-            fact: quarterLine.fact.map { Self.fact($0, year: year, zone: zone, locale) },
+            fact: quarterLine.fact.map { Self.fact($0, year: year, quarter: quarter, locale) },
             isPaused: kind == .paused)
         })
     }
@@ -109,7 +110,7 @@ struct QuarterLinesSection {
 
   /// One fact, in the words of `design/copy.md` § Quarterly review (R1c).
   static func fact(
-    _ fact: QuarterLine.Fact, year: Int, zone: TimeZone, _ locale: Locale
+    _ fact: QuarterLine.Fact, year: Int, quarter: String, _ locale: Locale
   ) -> String {
     let day = { QuarterReviewScreen.day($0, year: year, locale) }
     let week = { (week: ISOWeek) in TodayFormat.localized("W\(week.week)", locale) }
@@ -117,10 +118,7 @@ struct QuarterLinesSection {
     case .paused(let last?):
       return TodayFormat.localized("paused on purpose · last activity \(day(last))", locale)
     case .paused(nil): return TodayFormat.localized("paused on purpose", locale)
-    case .noActivity(let since?):
-      let start = LocalDay(containing: since, timeZone: zone).map(day) ?? ""
-      return TodayFormat.localized("no completions since \(start)", locale)
-    case .noActivity(nil): return TodayFormat.localized("no activity yet", locale)
+    case .noActivity: return TodayFormat.localized("no activity in \(quarter)", locale)
     case .quietSince(let last): return TodayFormat.localized("quiet since \(day(last))", locale)
     case .fewerSessions(let from, let to, let back?):
       return TodayFormat.localized(

@@ -92,6 +92,9 @@ import Testing
     #expect(rows["Piano"]?.sessions == "0 · 0.0 / week")
     // Known only from Mon 5 Oct, with no earlier completion: no known day in Q3, the count alone.
     #expect(section(date(10, 7), [], tasks: [live])["Violin"]?.sessions == "0")
+    // First active on 1 Oct, reviewed in Q3: said of the quarter (PR #105 round 1).
+    let october = [live, task("Scales", completed: date(10, 1), occurrenceOf: live.id)]
+    #expect(section(date(7, 1), [], tasks: october)["Violin"]?.fact == "no activity in Q3")
     let empty = section(date(7, 1), [])
     #expect(empty["Violin"]?.hours == "no data")
     #expect(empty["Violin"]?.perWeek == "no data")
@@ -115,8 +118,6 @@ import Testing
   @Test func eachFactHasItsWords() throws {
     let day = try #require(LocalDay(year: 2026, month: 9, day: 2))
     let w = { ISOWeek(year: 2026, week: $0) }
-    let since = Calendar.iso8601(in: Self.zone).date(
-      from: DateComponents(year: 2026, month: 7, day: 6, hour: 0))!
     let cases: [(QuarterLine.Fact, String, String)] = [
       (
         .fewerSessions(from: w(35), to: w(36), back: w(37)),
@@ -133,12 +134,11 @@ import Testing
         "на паузе намеренно · последняя активность 2 сент."
       ),
       (.paused(last: nil), "paused on purpose", "на паузе намеренно"),
-      (.noActivity(since: nil), "no activity yet", "пока без активности"),
-      (.noActivity(since: since), "no completions since 6 Jul", "нет выполненных задач с 6 июля"),
+      (.noActivity, "no activity in Q3", "нет активности в Q3"),
     ]
     for (fact, en, ru) in cases {
-      #expect(QuarterLinesSection.fact(fact, year: 2026, zone: Self.zone, Self.en) == en)
-      #expect(QuarterLinesSection.fact(fact, year: 2026, zone: Self.zone, Self.ru) == ru)
+      #expect(QuarterLinesSection.fact(fact, year: 2026, quarter: "Q3", Self.en) == en)
+      #expect(QuarterLinesSection.fact(fact, year: 2026, quarter: "Q3", Self.ru) == ru)
     }
   }
 }

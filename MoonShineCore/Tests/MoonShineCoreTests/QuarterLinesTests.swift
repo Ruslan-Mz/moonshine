@@ -16,8 +16,10 @@ import Testing
     calendar.date(byAdding: .day, value: 7 * (week - 28) + 2, to: TestWorld.date(2026, 7, 6))!
   }
 
-  func lines(_ world: TestWorld, now: Date) -> [LineKey: QuarterLine] {
-    let lines = Overview(workspace: world.workspace, now: now).review(of: q3).lines
+  func lines(
+    _ world: TestWorld, now: Date, period: ReviewPeriod? = nil
+  ) -> [LineKey: QuarterLine] {
+    let lines = Overview(workspace: world.workspace, now: now).review(of: period ?? q3).lines
     return Dictionary(uniqueKeysWithValues: lines.map { ($0.line.key, $0) })
   }
 
@@ -73,8 +75,8 @@ import Testing
 
   // MARK: Facts
 
-  /// Paused first, with its last activity if any; then no activity, with the provider's window
-  /// start as Lines says it; then quiet, for active lines that are not foundation only.
+  /// Paused first, with its last activity if any; then no activity in the quarter, whatever the
+  /// provider's window start; then quiet, for active lines that are not foundation only.
   @Test func theFactsComeInOrder() {
     var world = TestWorld()
     let calligraphy = world.line("calligraphy", state: .paused)
@@ -90,24 +92,25 @@ import Testing
     var rows = lines(world, now: now)
     #expect(rows["calligraphy"]?.fact == .paused(last: day(9, 2)))
     #expect(rows["rest"]?.fact == .paused(last: nil))
-    // Another line's completion does not make a window start: `no activity yet`.
-    #expect(rows["japanese"]?.fact == .noActivity(since: nil))
+    #expect(rows["japanese"]?.fact == .noActivity)
     #expect(rows["italian"]?.fact == .quietSince(day(9, 2)))
     #expect(rows["piano"]?.fact == nil)
     #expect(rows["core"]?.fact == nil)
     world.workspace.completedSince = TestWorld.date(2026, 7, 6)
     rows = lines(world, now: now)
-    #expect(rows["japanese"]?.fact == .noActivity(since: TestWorld.date(2026, 7, 6)))
+    #expect(rows["japanese"]?.fact == .noActivity)
   }
 
-  /// No activity is bounded as quiet is: a line first active after the quarter has none in it.
+  /// No activity is bounded as quiet is: a line first active on 1 Oct has none in Q3, and some
+  /// in Q4 (PR #105 round 1).
   @Test func noActivityIsCountedToTheQuartersEnd() {
     var world = TestWorld()
     let japanese = world.line("japanese")
-    world.task("Kana", line: .line(japanese.id), completed: TestWorld.date(2026, 10, 20))
-    #expect(
-      lines(world, now: TestWorld.date(2026, 12, 10))["japanese"]?.fact
-        == .noActivity(since: nil))
+    world.task("Kana", line: .line(japanese.id), completed: TestWorld.date(2026, 10, 1))
+    let now = TestWorld.date(2026, 12, 10)
+    #expect(lines(world, now: now)["japanese"]?.fact == .noActivity)
+    let q4 = ReviewPeriod.quarter(year: 2026, quarter: 4)
+    #expect(lines(world, now: now, period: q4)["japanese"]?.fact != .noActivity)
   }
 
   /// Sessions per whole, known, past week; the latest run of two or more below half the median.

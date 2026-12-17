@@ -7029,6 +7029,22 @@
         }
       }
     },
+    "no activity in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no activity in %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нет активности в %@"
+          }
+        }
+      }
+    },
     "no activity yet": {
       "localizations": {
         "en": {

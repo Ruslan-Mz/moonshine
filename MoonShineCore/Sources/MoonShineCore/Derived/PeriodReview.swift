@@ -372,9 +372,9 @@ public struct QuarterLine: Hashable, Sendable {
   public enum Fact: Hashable, Sendable {
     /// Paused now, with its last activity on or before the bound, if any.
     case paused(last: LocalDay?)
-    /// No completion and no logged day on or before the bound; `since` is the task provider's
-    /// window start, nil when not known (as Lines and Today).
-    case noActivity(since: Date?)
+    /// No completion and no logged day on or before the bound: said of the quarter, never of
+    /// today (owner, 2026-12-17, PR #105 round 1).
+    case noActivity
     case quietSince(LocalDay)
     /// Two or more whole, known, past weeks with sessions below half the line's median;
     /// `back` is the first later such week at or above it (owner, 2026-12-17, R1c decision 1).
@@ -552,7 +552,7 @@ extension Overview {
   ) -> QuarterLine.Fact? {
     let last = lastActivity(of: line, onOrBefore: bound)
     if line.state == .paused { return .paused(last: last) }
-    guard let last else { return .noActivity(since: workspace.completedSince) }
+    guard let last else { return .noActivity }
     if isQuiet(line, last: last, bound: bound) { return .quietSince(last) }
     // Sessions only (owner, 2026-12-17, R1c decision 1): the latest run of two or more past
     // weeks below half the median of the past weeks; any other week breaks a run.

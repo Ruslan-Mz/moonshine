@@ -458,6 +458,6 @@ RU plural: `1 ISO-неделя`, `2 ISO-недели`, `14 ISO-недель`. Da
 | Fact — fewer sessions | `fewer sessions in W35–W36, back to usual since W37` · `fewer sessions since W38`   | `меньше сессий в Н35–Н36, как обычно с Н37` · `меньше сессий с Н38`                      |
 | Fact — quiet          | `quiet since 2 Sep`                                                                 | `тихая с 2 сент.`                                                                        |
 | Fact — paused         | `paused on purpose · last activity 2 Sep` · `paused on purpose`                     | `на паузе намеренно · последняя активность 2 сент.` · `на паузе намеренно`               |
-| Fact — no activity    | `no completions since 6 Jul` · `no activity yet`                                    | `нет выполненных задач с 6 июля` · `пока без активности`                                 |
+| Fact — no activity    | `no activity in Q3` (up to the quarter's end; PR #105 round 1)                      | `нет активности в Q3`                                                                    |
 | Empty and notes       | `No lines in the budget note` · `Stored hours can't be read — totals may be short`  | `В заметке бюджета нет линий` · `Сохранённые часы не читаются — итоги могут быть меньше` |
 | Sparkline (VoiceOver) | `Q3 weeks`                                                                          | `Недели Q3`                                                                              |
