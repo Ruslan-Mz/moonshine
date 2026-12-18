@@ -250,6 +250,16 @@ import Testing
     #expect(screen.moved(gone, rows: 1) == first)
   }
 
+  /// U-7: a click on the chosen cell gives the inspector back to the year note and its
+  /// artifacts; a click on another cell, or with nothing chosen, chooses it.
+  @MainActor @Test func aClickOnTheChosenCellShowsTheYearNoteAgain() {
+    let september = YearCell(row: .notMapped, column: 8)
+    let october = YearCell(row: .notMapped, column: 9)
+    #expect(YearReviewScreen.toggled(september, by: september) == nil)
+    #expect(YearReviewScreen.toggled(september, by: october) == october)
+    #expect(YearReviewScreen.toggled(nil, by: september) == september)
+  }
+
   /// The inspector on Demo: a month cell's title, its sides with the month's data days and its
   /// items; a Year cell's twelve months as the bands say (A1, A4, A7), in English and Russian.
   @MainActor @Test func theInspectorNamesTheChosenCell() async throws {

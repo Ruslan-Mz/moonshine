@@ -8353,18 +8353,18 @@
         }
       }
     },
-    "↑↓←→ cell · ⌘← ⌘→ year": {
+    "↑↓←→ cell · esc year note · ⌘← ⌘→ year": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "↑↓←→ cell · ⌘← ⌘→ year"
+            "value": "↑↓←→ cell · esc year note · ⌘← ⌘→ year"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "↑↓←→ ячейка · ⌘← ⌘→ год"
+            "value": "↑↓←→ ячейка · esc заметка года · ⌘← ⌘→ год"
           }
         }
       }
