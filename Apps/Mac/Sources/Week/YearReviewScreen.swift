@@ -524,6 +524,12 @@ struct YearReviewScreen {
     return YearCell(row: kinds[nextRow], column: indices[nextColumn])
   }
 
+  /// A click: the chosen cell again → nothing chosen, so the inspector shows the year note and
+  /// its artifacts again (U-7); any other cell → that cell.
+  static func toggled(_ chosen: YearCell?, by cell: YearCell) -> YearCell? {
+    chosen == cell ? nil : cell
+  }
+
   /// The chosen cell's row, while the table still has it.
   func row(_ cell: YearCell?) -> PeriodHours.Row? {
     guard let cell else { return nil }
