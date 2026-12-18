@@ -298,6 +298,141 @@ import Testing
     #expect(notRead.inspectorNote == nil)
   }
 
+  /// Section 3 (R1-Yc): Demo's clean 2027 notes, so no problem row (O5); the questions linked
+  /// to their notes; no hours in Q4 not asked while the stored hours can't be read (A2).
+  @MainActor @Test func demoSetsUpTheNextYear() async throws {
+    let overview = try await demoOverview()
+    let screen = try screen(overview, 2026, Self.en)
+    #expect(screen.setupTitle == "2027 setup")
+    #expect(screen.setupCaption == "what next year is about · decided in Artifacts 2027")
+    #expect(screen.tiersCaption == "Lines by tier · budget note")
+    #expect(screen.nextCaption == "2027 artifacts · 4 · from Artifacts 2027")
+    #expect(
+      screen.nextRows.map(\.title) == [
+        "Spring recital performed", "Eval toolkit v2", "Practice-drift paper submitted",
+        "Italian B1 exam",
+      ])
+    #expect(screen.nextRows.map(\.emoji) == ["🎻", "🤖", "🔬", "🇮🇹"])
+    #expect(screen.noNextNoteTexts.isEmpty)
+    #expect(!screen.setup.questions.contains { if case .problem = $0.kind { true } else { false } })
+    let left = screen.questions.filter {
+      $0.text.hasSuffix(", not carried to 2027: carry, reshape or drop?")
+    }
+    #expect(
+      left.first?.text
+        == "Daily practice 2026 — in progress, not carried to 2027: carry, reshape or drop?")
+    #expect(left.allSatisfy { $0.link == "Open Artifacts 2026" })
+    #expect(
+      screen.questions.contains {
+        $0.text == "7 active lines — the plan says 3–5. Move 2 to maintenance or not in focus?"
+          && $0.link == "Open budget note"
+      })
+    let noHours = screen.questions.filter { $0.text.hasSuffix(", no hours in Q4") }
+    #expect(!noHours.isEmpty)
+    #expect(noHours.allSatisfy { $0.link == "Open budget note" })
+
+    let hours = try #require(YearReviewScreen.hours(overview, year: 2026))
+    let unreadable = YearReviewScreen(
+      overview, year: 2026, hours: hours, unreadable: true, locale: Self.en)
+    #expect(!unreadable.questions.contains { $0.text.hasSuffix(", no hours in Q4") })
+    #expect(unreadable.questions.count == screen.questions.count - noHours.count)
+
+    let ru = try self.screen(overview, 2026, Self.ru)
+    #expect(ru.setupTitle == "Настройка 2027")
+    #expect(ru.setupCaption == "о чём следующий год · решается в Artifacts 2027")
+    #expect(ru.nextCaption == "Артефакты 2027 · 4 · из Artifacts 2027")
+    #expect(
+      ru.questions.contains {
+        $0.text.hasSuffix(", не перенесён в 2027: перенести, переформулировать или снять?")
+          && $0.link == "Открыть Artifacts 2026"
+      })
+  }
+
+  /// The new notes' problems in their notes' words (owner, 2026-12-17: duplicates by line, a
+  /// focus link by line); no 2027 note, or a rejected note that may be it (C3).
+  @MainActor @Test func theNextYearsProblemsAndMissingNoteAreSaid() throws {
+    let problem = { (problem: NoteProblem, locale: Locale) in
+      YearReviewScreen.problem(problem, "Год_2027", locale)
+    }
+    #expect(
+      problem(.duplicateID(lines: [14, 22]), Self.en)
+        == "Год_2027: an artifact id appears more than once (lines 14, 22)")
+    #expect(
+      problem(.duplicateID(lines: [14]), Self.en)
+        == "Год_2027: an artifact id appears more than once (line 14)")
+    #expect(
+      problem(.duplicateID(lines: []), Self.en)
+        == "Год_2027: an artifact id appears more than once")
+    #expect(
+      problem(.unresolvedServes("a27-recital"), Self.en)
+        == "Год_2027: serves a27-recital names no year artifact")
+    #expect(
+      problem(.unresolvedFocus(line: 8), Self.en)
+        == "Год_2027: a focus link on line 8 names no year artifact")
+    #expect(
+      problem(.unknownLine("guitar"), Self.en) == "Год_2027: line guitar is not in the budget note")
+    #expect(
+      problem(.unknownLine("guitar"), Self.ru) == "Год_2027: линии guitar нет в заметке бюджета")
+    #expect(
+      problem(.duplicateID(lines: [14, 22]), Self.ru)
+        == "Год_2027: id артефакта встречается больше одного раза (строки 14, 22)")
+
+    let zone = TimeZone(identifier: "Europe/Moscow")!
+    let now = Date(timeIntervalSince1970: 1_790_000_000)
+    var workspace = Workspace(timeZone: zone)
+    let none = try screen(Overview(workspace: workspace, now: now), 2026, Self.en)
+    #expect(none.noNextNoteTexts == ["No 2027 year note yet"])
+    #expect(none.setupCaption == "what next year is about")
+    #expect(none.nextCaption == nil)
+    workspace.issues = [
+      .vault(path: "Years/Год_2027.md", line: nil, problem: VaultProblem(.malformedYAML))
+    ]
+    let rejected = try screen(Overview(workspace: workspace, now: now), 2026, Self.en)
+    #expect(
+      rejected.noNextNoteTexts == [
+        "No 2027 year note read — a note or folder could not be read: Years/Год_2027.md"
+      ])
+    let ru = try screen(Overview(workspace: workspace, now: now), 2026, Self.ru)
+    #expect(
+      ru.noNextNoteTexts == [
+        "Заметка года 2027 не прочитана — заметку или папку не удалось прочитать: Years/Год_2027.md"
+      ])
+
+    // A problem row through the screen, linked to its note by title (round 1).
+    let note = NoteRef(
+      id: .generate(), refs: [], path: "Years/Год_2027.md", title: "Год_2027",
+      type: "year_artifacts", scale: .year,
+      period: ReviewPeriod.year(2027).horizon(Calendar.iso8601(in: zone)), parentLink: nil,
+      lineKey: nil, status: nil)
+    workspace.notes = [note]
+    workspace.issues = [
+      .vault(
+        path: note.path, line: 4, problem: VaultProblem(.duplicateArtifactId, key: "artifacts.id"))
+    ]
+    let problems = try screen(Overview(workspace: workspace, now: now), 2026, Self.en)
+    #expect(problems.noNextNoteTexts.isEmpty)
+    let row = try #require(problems.questions.first)
+    #expect(row.text == "Год_2027: an artifact id appears more than once (line 4)")
+    #expect(row.link == "Open Год_2027")
+    #expect(row.note == note.id)
+
+    // The stored note the last read rejected whole: said first, opening it (PR #106 round 1).
+    #expect(
+      problem(.notRead, Self.en)
+        == "Год_2027: could not be read on the last import — showing what was read before")
+    #expect(
+      problem(.notRead, Self.ru)
+        == "Год_2027: не прочитана при последнем импорте — показано прочитанное раньше")
+    workspace.issues.append(
+      .vault(path: note.path, line: nil, problem: VaultProblem(.malformedYAML)))
+    let notRead = try screen(Overview(workspace: workspace, now: now), 2026, Self.en)
+    #expect(notRead.noNextNoteTexts.isEmpty)
+    let first = try #require(notRead.questions.first)
+    #expect(first.text == problem(.notRead, Self.en))
+    #expect(first.link == "Open Год_2027")
+    #expect(first.note == note.id)
+  }
+
   /// Not "no note": with the vault not read nothing can be said; no year note, or one without
   /// artifacts, says so (A7); no hours at all, and years before the read, say so (C1).
   @MainActor @Test func theEmptyStatesAreSaid() throws {

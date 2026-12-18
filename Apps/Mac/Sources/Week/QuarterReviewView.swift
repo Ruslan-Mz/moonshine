@@ -158,19 +158,7 @@ private struct SetupCard: View {
 
   private var tiers: some View {
     VStack(alignment: .leading, spacing: 10) {
-      ForEach(screen.tiers) { tier in
-        VStack(alignment: .leading, spacing: 4) {
-          Text(verbatim: tier.name).font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.secondary)
-          FlowLayout(spacing: 6) {
-            ForEach(tier.chips) { chip in
-              Text(verbatim: chip.text).font(.system(size: 12))
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(.quaternary, in: Capsule())
-            }
-          }
-        }
-      }
+      SetupTierChips(tiers: screen.tiers)
       if let active = screen.activeText { Text(verbatim: active).font(.system(size: 12)) }
       if let now = screen.budgetNoteNowText {
         Text(verbatim: now).font(.system(size: 11)).foregroundStyle(.tertiary)
@@ -211,6 +199,30 @@ private struct SetupCard: View {
         }
         .font(.system(size: 12))
       }
+    }
+  }
+}
+
+/// Each tier's name over its line chips; the quarter's and the year's setup (R1-Yc). The year's
+/// dims Not in focus (`year-review.md` § 3); the quarterly design does not ask it.
+struct SetupTierChips: View {
+  let tiers: [QuarterReviewScreen.Tier]
+  var dimsPaused = false
+
+  var body: some View {
+    ForEach(tiers) { tier in
+      VStack(alignment: .leading, spacing: 4) {
+        Text(verbatim: tier.name).font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(.secondary)
+        FlowLayout(spacing: 6) {
+          ForEach(tier.chips) { chip in
+            Text(verbatim: chip.text).font(.system(size: 12))
+              .padding(.horizontal, 8).padding(.vertical, 3)
+              .background(.quaternary, in: Capsule())
+          }
+        }
+      }
+      .opacity(dimsPaused && tier.id == .paused ? 0.5 : 1)
     }
   }
 }

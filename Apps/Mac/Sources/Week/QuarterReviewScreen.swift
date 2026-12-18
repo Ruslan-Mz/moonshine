@@ -65,6 +65,8 @@ struct QuarterReviewScreen {
   let lines: QuarterLinesSection
   private let locale: Locale
 
+  /// `unreadable`: the last read of the stored hours did not succeed, so the lines section says
+  /// so (R1c), and (e), no hours in the quarter, is not asked (A2; PR #106 round 1, owner).
   init(_ overview: Overview, period: ReviewPeriod, unreadable: Bool = false, locale: Locale) {
     let review = overview.review(of: period)
     self.review = review
@@ -72,15 +74,7 @@ struct QuarterReviewScreen {
     lines = QuarterLinesSection(overview, review: review, unreadable: unreadable, locale: locale)
     weeks = period.weeks(overview.calendar).count
     tiersAreToday = period != .defaultQuarter(now: overview.now, calendar: overview.calendar)
-    tiers = review.setup.map { tier in
-      Tier(
-        id: tier.kind, name: TimeTableRow.tier(tier.kind, locale),
-        chips: tier.lines.map { line in
-          let name = [line.emoji, line.name].compactMap { $0 }.joined(separator: " ")
-          let floor = tier.kind == .foundation ? TimeWeekScreen.budget(line, locale) : ""
-          return Chip(id: line.id, text: floor.isEmpty ? name : "\(name) · \(floor)")
-        })
-    }
+    tiers = Self.tiers(review.setup, locale)
     nextRows = review.nextArtifacts.map { next in
       let carried = next.carriedFrom.map {
         TodayFormat.localized("carried from \(Self.label($0, year: period.next.year))", locale)
@@ -90,7 +84,10 @@ struct QuarterReviewScreen {
         id: next.artifact.id, title: next.artifact.title,
         detail: detail.isEmpty ? nil : detail.joined(separator: " · "))
     }
-    questions = review.questions.enumerated().map { index, question in
+    let asked = review.questions.filter { question in
+      if case .noHours = question.kind { !unreadable } else { true }
+    }
+    questions = asked.enumerated().map { index, question in
       Question(
         id: index, text: Self.question(question.kind, reviewed: period, locale),
         note: question.note, nextAction: question.nextAction)
@@ -203,6 +200,19 @@ struct QuarterReviewScreen {
   }
 
   private var nextLabel: String { Self.label(review.period.next.key, year: review.period.year) }
+
+  /// The chips of each tier, a foundation line with its floor; the year review's too (R1-Yc).
+  static func tiers(_ setup: [SetupTier], _ locale: Locale) -> [Tier] {
+    setup.map { tier in
+      Tier(
+        id: tier.kind, name: TimeTableRow.tier(tier.kind, locale),
+        chips: tier.lines.map { line in
+          let name = [line.emoji, line.name].compactMap { $0 }.joined(separator: " ")
+          let floor = tier.kind == .foundation ? TimeWeekScreen.budget(line, locale) : ""
+          return Chip(id: line.id, text: floor.isEmpty ? name : "\(name) · \(floor)")
+        })
+    }
+  }
 
   static func active(_ above: ActiveAbove, _ locale: Locale) -> String {
     let count = TodayFormat.localized("\(above.count) active lines", locale)
