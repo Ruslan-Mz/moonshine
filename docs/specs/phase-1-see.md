@@ -279,6 +279,8 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     1. In Demo at about 1080 pt with the inspector shown, Time's Line column reads 140 pt (Budget 90) or 184 pt (Budget 140). At 140 pt the narrow widths apply as designed: every build since X5 chose columns by the same rule, so the screenshots' full columns came from a window wider than the 1080 pt the owner estimated, and nothing follows. At 184 pt the table's width ignores the inspector, and a follow-up measures the table's own frame (PR #100 round 1).
     2. Today's header ends where the others do, at both widths.
     3. Demo violin W39–W40: the moved `avg` label on its patch, and the `budget` label clear of the current bar.
+- [x] **U-7 — the year review's inspector after a cell is chosen** (plain, ~22 × 1.11 ≈ 24; the actual is in its slice file; owner, 2026-12-18): after a click on a cell of Lines over the year, only a year or mode change gave the inspector back to the year note and its artifacts. Esc in the table, or a click on the chosen cell, now chooses nothing again, and the inspector's hint names Esc (`design/screens/year-review.md` § Decisions while building, U-7).
+  - [ ] **The owner's live check after the merge**: ⌘7, Year; click a September cell (the inspector shows the cell); Esc brings the year note and its artifacts back; so does a second click on the chosen cell.
 
 ## Acceptance
 
