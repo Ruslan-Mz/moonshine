@@ -1,11 +1,13 @@
 import Foundation
+import MoonShineFixtures
 import Testing
 
 @testable import MoonShineCore
 
 /// R1-Yb (`design/screens/year-review.md` § 2 and § Inspector): a month cell's detail, the last
 /// ended quarter of the year shown, and the Avg / week columns, checked against
-/// `design/demo-data.md` § Year review on an invented workbook built here. Invented data only.
+/// `design/demo-data.md` § Year review on an invented workbook built here, and on Demo's own
+/// (R1-Yd). Invented data only.
 @Suite struct PeriodHoursDetailTests {
   typealias W = TestWorld
   typealias Days = PeriodHoursTests
@@ -255,7 +257,40 @@ import Testing
         }
       }
     }
-    let hours = try year(entries, lines: world.workspace.lines)
+    try expectTheYearTable(entries, line: line, lines: world.workspace.lines)
+  }
+
+  /// R1-Yd: Demo's own May–December workbook, read as the import reads it, gives the same 27 Dec
+  /// figures (`design/demo-data.md:302-318`).
+  @Test func demosOwnWorkbookGivesTheYearTable() throws {
+    var world = W()
+    let keys = [
+      "core", "calisthenics", "ai", "research", "violin", "italian", "japanese", "math",
+      "family", "piano", "calligraphy",
+    ]
+    var line: [String: Line] = [:]
+    for key in keys { line[key] = world.line(LineKey(stringLiteral: key)) }
+    let mapping = try #require(DemoWorkbook.mapping)
+    let ids = Dictionary(
+      uniqueKeysWithValues: line.map { (LineKey(stringLiteral: $0.key), $0.value.id) })
+    guard
+      case .read(let months, _) = WorkbookRows.read(
+        DemoWorkbook.snapshot, mapping: mapping, lines: ids)
+    else {
+      Issue.record("the Demo workbook was not read")
+      return
+    }
+    let entries = months.flatMap { month -> [TimeEntry] in
+      if case .read(let rows) = month.outcome { rows.entries } else { [] }
+    }
+    try expectTheYearTable(entries, line: line, lines: world.workspace.lines)
+  }
+
+  /// The figures of `design/demo-data.md:302-318` at Sun 27 Dec 2026.
+  func expectTheYearTable(
+    _ entries: [TimeEntry], line: [String: Line], lines lineList: [Line]
+  ) throws {
+    let hours = try year(entries, lines: lineList)
     #expect(hours.firstDataDay == (try Days.day(5, 4)))
     let wholeYear = try Days.day(1, 1)...Days.day(12, 31)
     let q3 = try #require(ReviewPeriod.lastEndedQuarter(of: 2026, today: hours.today)?.days)

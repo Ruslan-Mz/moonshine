@@ -31,7 +31,33 @@ import Testing
   }
 
   @Test func mirrorsTheFixtureArtifactsAndNotes() {
-    #expect(vault.artifacts.filter { $0.periodKey == "2026" }.count == 10)
+    // `design/demo-data.md` § Year review, `Год_2026`: five artifacts (R1-Yd).
+    let year = vault.artifacts.filter { $0.periodKey == "2026" }
+    #expect(
+      year.map(\.key) == [
+        "a26-eval-toolkit", "a26-recital-programme", "a26-drift-paper", "a26-pullups",
+        "a26-linear-algebra",
+      ])
+    #expect(year.filter(\.priority).map(\.key) == ["a26-eval-toolkit", "a26-recital-programme"])
+    #expect(year.map(\.status) == [.inProgress, .inProgress, .inProgress, .planned, .done])
+    // Every quarter step's `serves`, as R1-Y's plan A5 listed them; the rest serve nothing.
+    let serves = Dictionary(
+      vault.artifacts.filter { $0.periodKey.hasPrefix("2026-Q") }.map {
+        ("\($0.periodKey) \($0.key)", $0.serves ?? "-")
+      }, uniquingKeysWith: { first, _ in first })
+    #expect(
+      serves == [
+        "2026-Q3 q3-allemande": "-", "2026-Q3 q3-linear-algebra": "-",
+        "2026-Q3 q3-harness": "a26-eval-toolkit",
+        "2026-Q3 recital-programme": "a26-recital-programme", "2026-Q3 q3-italian-a2": "-",
+        "2026-Q3 q3-pullups": "-", "2026-Q3 q3-related-work": "-",
+        "2026-Q4 recital-programme": "a26-recital-programme",
+        "2026-Q4 q4-02": "a26-eval-toolkit", "2026-Q4 q4-03": "a26-drift-paper",
+        "2026-Q4 q4-04": "a26-linear-algebra", "2026-Q4 q4-05": "-",
+      ])
+    // No `serves` dangles, in either year.
+    let ids = Set(vault.artifacts.filter { !$0.periodKey.contains("-") }.map(\.key))
+    #expect(vault.artifacts.compactMap(\.serves).allSatisfy(ids.contains))
     // `design/demo-data.md` § Draft-2: the Q4 focus, two of five done.
     let quarter = vault.artifacts.filter { $0.periodKey == "2026-Q4" }
     #expect(quarter.map(\.key) == ["recital-programme", "q4-02", "q4-03", "q4-04", "q4-05"])

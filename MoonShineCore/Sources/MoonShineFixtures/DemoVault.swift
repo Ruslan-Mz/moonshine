@@ -59,16 +59,13 @@ public struct DemoVault: NoteProvider {
           parentLink: parent, folders: ["Family"]),
       ], complete: true),
     artifacts: [
-      artifact("a26-01", "Daily practice 2026", "core", priority: true),
-      artifact("a26-02", "20 strict pull-ups", "calisthenics"),
-      artifact("a26-03", "Eval toolkit v1", "ai", priority: true),
-      artifact("a26-04", "Practice-drift paper", "research"),
-      artifact("a26-05", "Spring recital 2027", "violin", priority: true),
-      artifact("a26-06", "Keep repertoire alive", "piano"),
-      artifact("a26-07", "B1 by summer 2027", "italian", .planned),
-      artifact("a26-08", "Kana and first 300 words", "japanese", .planned),
-      artifact("a26-09", "Linear algebra foundation", "math"),
-      artifact("a26-10", "Family year 2026", "family"),
+      // `Год_2026` as `design/demo-data.md` § Year review has it (R1-Yd).
+      artifact("a26-eval-toolkit", "Eval toolkit v1 published", "ai", priority: true),
+      artifact(
+        "a26-recital-programme", "Spring recital programme", "violin", priority: true),
+      artifact("a26-drift-paper", "Practice-drift paper", "research"),
+      artifact("a26-pullups", "10 strict pull-ups", "calisthenics", .planned),
+      artifact("a26-linear-algebra", "Linear algebra ch. 1–8", "math", .done),
       // The next year's notes, clean, in the reader's path order (R1-Yc; owner, 2026-12-14, O5).
       artifact(
         "a27-recital", "Spring recital performed", "violin", .planned, priority: true,
@@ -86,32 +83,33 @@ public struct DemoVault: NoteProvider {
       artifact(
         "q1-27-drift", "Drift paper — submission draft", "research", .planned, in: .q1y2027,
         serves: "a27-drift-paper"),
-      // Q3, for the quarterly review (R1; `design/demo-data.md` § Quarterly review).
+      // Q3, for the quarterly review (R1; `design/demo-data.md` § Quarterly review). Only the
+      // year view's quarter steps serve a year artifact (R1-Yd).
       artifact(
-        "q3-allemande", "Allemande — notes learned", "violin", .done, in: .q3, done: (9, 18),
-        serves: "a26-05"),
+        "q3-allemande", "Allemande — notes learned", "violin", .done, in: .q3, done: (9, 18)),
       artifact(
         "q3-linear-algebra", "Linear algebra, chapters 1–2", "math", .done, in: .q3,
-        done: (8, 28), serves: "a26-09"),
+        done: (8, 28)),
       artifact(
-        "q3-harness", "Harness skeleton", "ai", .done, in: .q3, done: (9, 10), serves: "a26-03"),
+        "q3-harness", "Harness skeleton", "ai", .done, in: .q3, done: (9, 10),
+        serves: "a26-eval-toolkit"),
       artifact(
         "recital-programme", "Recital programme chosen", "violin", in: .q3,
-        carriedTo: "2026-Q4", serves: "a26-05"),
-      artifact("q3-italian-a2", "Italian A2 exam", "italian", in: .q3, serves: "a26-07"),
-      artifact(
-        "q3-pullups", "8 strict pull-ups", "calisthenics", .done, in: .q3, done: (8, 14),
-        serves: "a26-02"),
+        carriedTo: "2026-Q4", serves: "a26-recital-programme"),
+      artifact("q3-italian-a2", "Italian A2 exam", "italian", in: .q3),
+      artifact("q3-pullups", "8 strict pull-ups", "calisthenics", .done, in: .q3, done: (8, 14)),
       artifact(
         "q3-related-work", "Drift paper — related work", "research", .done, in: .q3,
-        done: (7, 30), serves: "a26-04"),
+        done: (7, 30)),
       artifact(
         "recital-programme", "Spring recital programme chosen", "violin", .done, in: .q4,
-        serves: "a26-05"),
-      artifact("q4-02", "Eval toolkit v1 published", "ai", in: .q4, serves: "a26-03"),
-      artifact("q4-03", "Practice-drift paper draft", "research", in: .q4, serves: "a26-04"),
-      artifact("q4-04", "Linear algebra ch. 1–4", "math", .done, in: .q4, serves: "a26-09"),
-      artifact("q4-05", "10 strict pull-ups", "calisthenics", in: .q4, serves: "a26-02"),
+        serves: "a26-recital-programme"),
+      artifact("q4-02", "Eval toolkit v1 published", "ai", in: .q4, serves: "a26-eval-toolkit"),
+      artifact(
+        "q4-03", "Practice-drift paper draft", "research", in: .q4, serves: "a26-drift-paper"),
+      artifact(
+        "q4-04", "Linear algebra ch. 1–4", "math", .done, in: .q4, serves: "a26-linear-algebra"),
+      artifact("q4-05", "10 strict pull-ups", "calisthenics", in: .q4),
     ],
     // In path order, as the vault reader returns them (its golden test compares the two).
     notes: [

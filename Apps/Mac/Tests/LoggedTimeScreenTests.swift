@@ -56,7 +56,8 @@ import Testing
     let japanese = try #require(demo.workspace.lines.first { $0.key == "japanese" })
     let before = try #require(WeekScreen(demo).cells.first { $0.id == japanese.id })
     #expect(before.showsLast)
-    #expect(before.last == .noCompletions(since: demo.workspace.completedSince))
+    // Demo's Kana hours end on 30 Jun (R1-Yd): quiet for 93 days, from the workbook.
+    #expect(before.last == .quiet(days: 93))
 
     let today = try #require(LocalDay(containing: demo.now, timeZone: demo.workspace.timeZone))
     let day = try #require(today.adding(days: -3))

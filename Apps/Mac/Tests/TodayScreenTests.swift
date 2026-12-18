@@ -477,8 +477,9 @@ private struct NotLoaded: Error {}
     let (overview, screen) = try await demo()
     let lines = overview.workspace.lines
     func key(_ id: LineID) -> LineKey? { lines.first { $0.id == id }?.key }
-    let italian = try #require(screen.quiet.first)
-    #expect(screen.quiet.compactMap { key($0.id) } == ["italian"])
+    // 🇯🇵 is quiet too since R1-Yd: its last Kana hours are on 30 Jun (`design/demo-data.md`).
+    #expect(Set(screen.quiet.compactMap { key($0.id) }) == ["italian", "japanese"])
+    let italian = try #require(screen.quiet.first { key($0.id) == "italian" })
     // `quiet for 29 days · Last: 2 September` (owner, 2026-10-24).
     let last = try #require(
       DemoVault.calendar.date(from: DateComponents(year: 2026, month: 9, day: 2, hour: 19)))
@@ -494,11 +495,16 @@ private struct NotLoaded: Error {}
           [.day], from: calendar.startOfDay(for: last), to: calendar.startOfDay(for: screen.day)
         ).day)
     #expect(italian.days == 29)
-    #expect(screen.noActivity.compactMap { key($0.id) } == ["japanese"])
-    // `no completions since 6 July`: the fixture's window start (S4-4c-3).
+    let japanese = try #require(screen.quiet.first { key($0.id) == "japanese" })
+    #expect(japanese.days == 93)
     #expect(
-      screen.noActivity.first?.since
-        == DemoVault.calendar.date(from: DateComponents(year: 2026, month: 7, day: 6)))
+      japanese.last
+        == .logged(
+          LoggedDay(
+            day: try #require(LocalDay(year: 2026, month: 6, day: 30)), minutes: 3,
+            side: .workbook)))
+    // No line without any activity: 🇯🇵's `no completions since 6 July` gave way to its hours.
+    #expect(screen.noActivity.isEmpty)
     let quietOrNew = Set(screen.quiet.map(\.id) + screen.noActivity.map(\.id))
     for line in lines where line.state != .active {
       #expect(!quietOrNew.contains(line.id))

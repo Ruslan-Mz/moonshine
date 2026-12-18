@@ -53,68 +53,81 @@ import Testing
     #expect(screen.artifactsTitle == "2026 artifacts — what happened")
     #expect(
       screen.artifactsCaption
-        == "10 year artifacts from Artifacts 2026 · status as written in the note · under each, the quarter steps that serve it"
+        == "5 year artifacts from Artifacts 2026 · status as written in the note · under each, the quarter steps that serve it"
     )
-    let recital = try #require(screen.rows.first { $0.key == "a26-05" })
-    #expect(recital.statusText == "in progress")
-    #expect(recital.steps.map(\.quarters) == ["Q3", "Q3 → Q4"])
+    // `Год_2026` as `design/demo-data.md` § Year review has it (R1-Yd).
     #expect(
-      recital.steps.map(\.title) == [
-        "Allemande — notes learned", "Spring recital programme chosen",
+      screen.rows.map(\.key) == [
+        "a26-eval-toolkit", "a26-recital-programme", "a26-drift-paper", "a26-pullups",
+        "a26-linear-algebra",
       ])
-    #expect(recital.steps.map(\.outcomeText) == ["done", "done"])
-    let eval = try #require(screen.rows.first { $0.key == "a26-03" })
+    let recital = try #require(screen.rows.first { $0.key == "a26-recital-programme" })
+    #expect(recital.statusText == "in progress")
+    #expect(recital.steps.map(\.quarters) == ["Q3 → Q4"])
+    #expect(recital.steps.map(\.title) == ["Spring recital programme chosen"])
+    #expect(recital.steps.map(\.outcomeText) == ["done"])
+    let eval = try #require(screen.rows.first { $0.key == "a26-eval-toolkit" })
     #expect(eval.steps.map(\.outcomeText) == ["done", "in focus"])
-    let italian = try #require(screen.rows.first { $0.key == "a26-07" })
-    #expect(italian.statusText == "planned")
-    #expect(italian.steps.map(\.outcome) == [.toDecide])
-    #expect(screen.rows.first { $0.key == "a26-01" }?.steps.isEmpty == true)
+    let drift = try #require(screen.rows.first { $0.key == "a26-drift-paper" })
+    #expect(drift.steps.map(\.outcomeText) == ["in focus"])
+    let pullups = try #require(screen.rows.first { $0.key == "a26-pullups" })
+    #expect(pullups.statusText == "planned")
+    #expect(pullups.steps.isEmpty)
+    // Demo's Q4 title, not the artboard's `ch. 5–8` (`design/demo-data.md` § Year review).
+    let algebra = try #require(screen.rows.first { $0.key == "a26-linear-algebra" })
+    #expect(algebra.statusText == "done")
+    #expect(algebra.steps.map(\.title) == ["Linear algebra ch. 1–4"])
+    #expect(algebra.steps.map(\.outcomeText) == ["done"])
     #expect(screen.noQuarterStep == "no quarter step")
 
     let russian = try self.screen(overview, 2026, Self.ru)
     #expect(russian.artifactsTitle == "Артефакты 2026 — что получилось")
-    #expect(russian.artifactsCaption?.hasPrefix("10 артефактов года из Artifacts 2026 · ") == true)
+    #expect(russian.artifactsCaption?.hasPrefix("5 артефактов года из Artifacts 2026 · ") == true)
     #expect(
-      russian.rows.first { $0.key == "a26-03" }?.steps.map(\.outcomeText) == ["сделан", "в фокусе"])
+      russian.rows.first { $0.key == "a26-eval-toolkit" }?.steps.map(\.outcomeText) == [
+        "сделан", "в фокусе",
+      ])
     #expect(russian.noQuarterStep == "нет шага в квартале")
   }
 
-  /// Section 2 on Demo's W40 workbook: months before the first day with hours are one `no
-  /// data` band, October runs, November and December are empty (O2).
+  /// Section 2 on Demo's workbook from Mon 4 May (R1-Yd): months before the first day with hours
+  /// are one `no data` band, October runs, November and December are empty (O2).
   @MainActor @Test func theLinesOverTheYearStartAtTheFirstDayWithHours() async throws {
     let overview = try await demoOverview()
     let screen = try screen(overview, 2026, Self.en)
-    #expect(screen.hours.firstDataDay == LocalDay(year: 2026, month: 9, day: 28))
-    #expect(screen.bands.map(\.months) == [1...8])
-    #expect(screen.bands.first.map(screen.bandHeader) == "Jan–Aug")
+    #expect(screen.hours.firstDataDay == LocalDay(year: 2026, month: 5, day: 4))
+    #expect(screen.bands.map(\.months) == [1...4])
+    #expect(screen.bands.first.map(screen.bandHeader) == "Jan–Apr")
     #expect(screen.bands.first.map(screen.bandText) == "no data")
     #expect(screen.hours.states[9] == .running)
     #expect(screen.hours.states[10...] == [.future, .future])
-    #expect(screen.dataDays == 4)
+    // 4 May – 1 Oct: 28 + 30 + 31 + 31 + 30 + 1.
+    #expect(screen.dataDays == 151)
     #expect(screen.linesTitle == "Lines over the year")
     #expect(
       screen.linesCaption
-        == "hours from the workbook · from 28 September · October so far, to Thu 1 Oct")
-    // Q3 has ended and holds three data days (28–30 Sep): its column and footnote part (R1-Yb).
+        == "hours from the workbook · from 4 May · October so far, to Thu 1 Oct")
+    // Q3 has ended and holds all its 92 days: its column and footnote part (R1-Yb).
     #expect(
       screen.footnote
-        == "Avg / week = the hours ÷ the weeks with data (since 28 September: 0.6; Q3: 3 days = 0.4). Cells are h:mm; empty means no hours."
+        == "Avg / week = the hours ÷ the weeks with data (since 4 May: 21.6; Q3: 92 days = 13.1). Cells are h:mm; empty means no hours."
     )
     let ai = try #require(
       screen.hours.lineGroups.flatMap(\.rows).first {
         if case .line(let line) = $0.kind { line.key == "ai" } else { false }
       })
-    // `demo-data.md` § Week 40: Eval toolkit and Paper reading, 28–30 Sep and 1 Oct.
-    #expect(ai.columns[8] == 1_015)
+    // `demo-data.md` § Year review: Eval toolkit and Paper reading, May to September, and
+    // § Week 40's 1 Oct (225 + 60).
+    #expect(ai.columns[8] == 7_785)
     #expect(ai.columns[9] == 285)
-    #expect(ai.total == 1_300)
-    #expect(screen.perWeek(ai.total) == "37 h 55 min")
+    #expect(ai.total == 34_860)
+    #expect(screen.perWeek(ai.total) == "26 h 56 min")
 
     let russian = try self.screen(overview, 2026, Self.ru)
     #expect(
       russian.linesCaption
-        == "часы из таблицы учёта · с 28 сентября · октябрь пока, до чт 1 окт")
-    #expect(russian.bands.first.map(russian.bandHeader) == "янв–авг")
+        == "часы из таблицы учёта · с 4 мая · октябрь пока, до чт 1 окт")
+    #expect(russian.bands.first.map(russian.bandHeader) == "янв–апр")
     #expect(russian.bands.first.map(russian.bandText) == "нет данных")
     // `design/copy.md` § Year review's headers, never ICU's `сент`, `нояб` (round 1).
     let headers = (1...12).map { YearReviewScreen.monthName($0, short: true, Self.ru) }
@@ -124,7 +137,7 @@ import Testing
       ])
     #expect(YearReviewScreen.monthName(9, short: true, Self.en) == "Sep")
     #expect(YearReviewScreen.monthName(11, short: false, Self.ru) == "ноябрь")
-    #expect(screen.averageSince == "from 28 September")
+    #expect(screen.averageSince == "from 4 May")
   }
 
   /// ‹ › step years inside the reviewable years: ‹ stops at the first, › at this year (round 1).
@@ -204,17 +217,17 @@ import Testing
     #expect(cache.builds == 6)
   }
 
-  /// Avg / week · Q3 on Demo: Q3 ended on 30 Sep and holds 28–30 Sep; a year with no ended
-  /// quarter, or whose ended quarter has no data day, has no column (A2, A3).
+  /// Avg / week · Q3 on Demo: Q3 ended on 30 Sep and holds all its 92 days (R1-Yd); a year with
+  /// no ended quarter, or whose ended quarter has no data day, has no column (A2, A3).
   @MainActor @Test func theQuarterColumnShowsOnlyWithAnEndedQuarterWithData() async throws {
     let overview = try await demoOverview()
     let screen = try screen(overview, 2026, Self.en)
     #expect(screen.quarter == .quarter(year: 2026, quarter: 3))
     #expect(screen.quarterHeader == "Q3")
     let ai = try #require(screen.row(YearCell(row: screen.selectableRows[2], column: 8)))
-    // AI/ML, 28–30 Sep: 1015 min × 7 ÷ 3 days.
-    #expect(ai.columns[8] == 1_015)
-    #expect(screen.quarterPerWeek(ai.columns) == "39 h 28 min")
+    // AI/ML, Q3: 340:20 × 7 ÷ 92 days = 25:54 (`design/demo-data.md:306`).
+    #expect(ai.columns[8] == 7_785)
+    #expect(screen.quarterPerWeek(ai.columns) == "25 h 54 min")
     #expect(screen.selectableColumns.last == YearCell.quarter)
 
     let zone = TimeZone(identifier: "Europe/Moscow")!
@@ -225,38 +238,39 @@ import Testing
     #expect(empty.quarterHeader == nil)
   }
 
-  /// ↑↓←→ on Demo (W40 only): the first arrow chooses the first row's September, never January
-  /// in the band; → walks October, Year, Budget, Avg / week, Q3 and stops; ← stops at September
-  /// (A1, A5).
+  /// ↑↓←→ on Demo (workbook from 4 May, R1-Yd): the first arrow chooses the first row's May,
+  /// never January in the band; → walks June to October, Year, Budget, Avg / week, Q3 and stops;
+  /// ← stops at May (A1, A5).
   @MainActor @Test func theArrowsMoveOverTheCellsWithHours() async throws {
     let overview = try await demoOverview()
     let screen = try screen(overview, 2026, Self.en)
     let rows = screen.selectableRows
     let first = try #require(screen.moved(nil, columns: 1))
-    #expect(first == YearCell(row: rows[0], column: 8))
+    #expect(first == YearCell(row: rows[0], column: 4))
     #expect(screen.moved(nil, rows: -1)?.row == rows.last)
     var cell: YearCell? = first
     var columns: [Int] = []
-    for _ in 0..<7 {
+    for _ in 0..<11 {
       cell = screen.moved(cell, columns: 1)
       columns.append(cell?.column ?? -1)
     }
-    #expect(columns == [9, 12, 13, 14, 15, 15, 15])
+    #expect(columns == [5, 6, 7, 8, 9, 12, 13, 14, 15, 15, 15])
     #expect(screen.moved(first, columns: -1) == first)
     #expect(screen.moved(first, rows: -1) == first)
-    #expect(screen.moved(first, rows: 1) == YearCell(row: rows[1], column: 8))
+    #expect(screen.moved(first, rows: 1) == YearCell(row: rows[1], column: 4))
     // A choice on a row the table no longer has starts again.
-    let gone = YearCell(row: .removedLines, column: 8)
+    let gone = YearCell(row: .removedLines, column: 4)
     #expect(screen.moved(gone, rows: 1) == first)
   }
 
   /// The inspector on Demo: a month cell's title, its sides with the month's data days and its
   /// items; a Year cell's twelve months as the bands say (A1, A4, A7), in English and Russian.
+  /// Demo's workbook from 4 May (R1-Yd): September is Eval toolkit 99:45 + Paper reading 30:00.
   @MainActor @Test func theInspectorNamesTheChosenCell() async throws {
     let overview = try await demoOverview()
     for (locale, september, workbook, notRead, year) in [
-      (Self.en, "September 2026", "16:55 · workbook · 3 days", "no data", "2026"),
-      (Self.ru, "сентябрь 2026", "16:55 · таблица часов · 3 дня", "нет данных", "2026"),
+      (Self.en, "September 2026", "129:45 · workbook · 30 days", "no data", "2026"),
+      (Self.ru, "сентябрь 2026", "129:45 · таблица часов · 30 дней", "нет данных", "2026"),
     ] {
       let screen = try screen(overview, 2026, locale)
       let ai = try #require(
@@ -268,12 +282,34 @@ import Testing
       let detail = try #require(screen.hours.detail(ai, column: 8))
       #expect(screen.sources(detail, column: 8) == [workbook])
       #expect(detail.groups.first?.items.map(\.name) == ["Eval toolkit", "Paper reading"])
-      #expect(detail.groups.first?.items.map(\.minutes) == [745, 270])
+      #expect(detail.groups.first?.items.map(\.minutes) == [5_985, 1_800])
       #expect(screen.detailTitle(YearCell(row: ai, column: YearCell.year)).hasSuffix(" · \(year)"))
       let row = try #require(screen.row(cell))
       let months = screen.months(row).map(\.value)
-      #expect(months[0..<8].allSatisfy { $0 == notRead })
-      #expect(months[8...] == ["16:55", "4:45", "", ""])
+      #expect(months[0..<4].allSatisfy { $0 == notRead })
+      #expect(months[4...] == ["112:25", "123:30", "130:00", "80:35", "129:45", "4:45", "", ""])
+    }
+  }
+
+  /// A month with both sides (R1-Yb's deferred Low, taken in R1-Yd): MoonShine's minutes get their
+  /// own line before the workbook's, which names the month's data days, in English and Russian.
+  /// Demo has no MoonShine entries until TM1, so one invented entry is added on 10 Sep.
+  @MainActor @Test func aMonthWithBothSidesNamesMoonShineFirst() async throws {
+    let demo = try await demoOverview()
+    let ai = try #require(demo.workspace.lines.first { $0.key == "ai" })
+    let day = try #require(LocalDay(year: 2026, month: 9, day: 10))
+    let native = try TimeEntry.validated(
+      day: day, clock: nil, minutes: 60, subject: .line(ai.id), source: .manual)
+    let overview = Overview(
+      workspace: demo.workspace, now: demo.now,
+      logged: LoggedTime(entries: demo.logged.entries + [native]))
+    for (locale, expected) in [
+      (Self.en, ["1:00 · MoonShine", "129:45 · workbook · 30 days"]),
+      (Self.ru, ["1:00 · MoonShine", "129:45 · таблица часов · 30 дней"]),
+    ] {
+      let screen = try screen(overview, 2026, locale)
+      let detail = try #require(screen.hours.detail(.line(ai), column: 8))
+      #expect(screen.sources(detail, column: 8) == expected)
     }
   }
 
@@ -283,8 +319,8 @@ import Testing
     let screen = try screen(overview, 2026, Self.en)
     #expect(screen.inspectorNote?.title == "Artifacts 2026")
     #expect(screen.inspectorFields.first == "year: 2026")
-    #expect(screen.inspectorArtifacts.count == 10)
-    #expect(screen.inspectorArtifacts.first?.title == "Daily practice 2026")
+    #expect(screen.inspectorArtifacts.count == 5)
+    #expect(screen.inspectorArtifacts.first?.title == "Eval toolkit v1 published")
     #expect(screen.inspectorArtifacts.first?.fields.first?.hasPrefix("status: ") == true)
     // A paused line's row is drawn paused; others are not.
     let paused = overview.workspace.lines.first { $0.state == .paused }
@@ -318,9 +354,14 @@ import Testing
     let left = screen.questions.filter {
       $0.text.hasSuffix(", not carried to 2027: carry, reshape or drop?")
     }
+    // `Год_2026` since R1-Yd: four of its five are neither done nor carried.
     #expect(
-      left.first?.text
-        == "Daily practice 2026 — in progress, not carried to 2027: carry, reshape or drop?")
+      left.map(\.text) == [
+        "Eval toolkit v1 published — in progress, not carried to 2027: carry, reshape or drop?",
+        "Spring recital programme — in progress, not carried to 2027: carry, reshape or drop?",
+        "Practice-drift paper — in progress, not carried to 2027: carry, reshape or drop?",
+        "10 strict pull-ups — planned, not carried to 2027: carry, reshape or drop?",
+      ])
     #expect(left.allSatisfy { $0.link == "Open Artifacts 2026" })
     #expect(
       screen.questions.contains {
