@@ -17,7 +17,7 @@ The last of the year review's four PRs (`design/screens/year-review.md` § Decis
   - Days after 1 Oct are stored and never read while Demo's clock is on 1 Oct.
 - **Demo's notes** (`DemoVault.swift` and `fixtures/vault/00_Strategy/Years/`): `Год_2026` reshaped to § Year review's five artifacts, and every quarter item's `serves` as the R1-Y plan's A5 listed it. Only the year view's quarter steps serve a year artifact: Q3's Harness skeleton and Recital programme chosen, and Q4's first four items. No `serves` dangles.
 - **What Demo shows now**:
-  - 🇯🇵 Japanese is `quiet for 93 days` (its last Kana hours, 30 Jun), and ✒️ Calligraphy, paused, reads `14 Jul` (C2's fallback (a)).
+  - 🇯🇵 Japanese is `quiet for 93 days` (its last Kana hours, 30 Jun), and ✒️ Calligraphy, paused, reads `14 July` (C2's fallback (a)).
   - 🧘, 👨‍👩‍👧, 🎹, 🇮🇹 and 🇯🇵 have no year artifact, so they trace to the year note.
   - The year view's hours start on 4 May; the quarterly review's Q3 has all 92 data days and asks (e) for 🇯🇵.
   - Line detail's hours strip fills its weeks.
@@ -29,9 +29,10 @@ The size factor at `7bef696`, as `node scripts/method/slices.mjs` prints it, is 
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 91  | 150   | 59      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 91  | 150   | 59      |
+| round-1 | 91  | 150   | 59      |
 
 First head, against `main`: 91 net, 0.59 × the raw estimate of 155.
 
@@ -40,6 +41,24 @@ First head, against `main`: 91 net, 0.59 × the raw estimate of 155.
 - Not counted: tests, the fixture notes (+28 −60), the docs.
 
 The estimate ran high: the 16 old rows were replaced line for line, so most of the rows' 55 raw lines are changed lines counted once as net.
+
+Round-1 head: no production change since the first head (91 net against `main`). Tests: Core `theDaysKeepTheDemoFacts` bounds each day's total across items; app `demoShowsQ3sLinesByTier` pins 🤖's Q3 hours (`340 h 20 min`) and 🇯🇵 as the only `—`; five `demo-data.md:NNN` references moved by 2. Docs: the year view's months, Calligraphy's `14 July` and the screenshot decision's date.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 0      | 7   | 1     |
+
+Round 1, headless, on `f734e4b`: 15 found, 7 after merging duplicates; all Low, none verified.
+
+- **Owner, Low, decision not recorded:** the README screenshots moved out of R1-Yd to a follow-up after 2026-12-28 with no dated owner decision in the docs. The decision is the owner's of 2026-12-17 (`Claude outputs/next/r1yd-decisions.md`); `year-review.md` and `demo-data.md` now name it. The owner decides the finding.
+- **Low, stale doc:** `year-review.md:122` said Demo's year view shows September and October. Fixed: May to October, hours from 4 May.
+- **Low, stale doc:** `phase-1-see.md:194` said Demo shows `—` for Calligraphy. Fixed: `14 July` since R1-Yd.
+- **Low, doc and code:** `14 Jul` where the app prints `14 July`. Fixed in `demo-data.md:21` and this file.
+- **Low, references:** five `demo-data.md:NNN` references in tests were 2 lines off after this PR's two added lines. Fixed.
+- **Low, stale test comment:** `QuarterLinesSectionTests.swift:15` still said Demo has hours only on 28–30 Sep, and no Demo test pinned Q3's hours. Fixed: the comment, 🤖's Q3 hours and the `—` row pinned.
+- **Low, test:** "no day over 1440 minutes" was checked per item. Fixed: per day, across items.
 
 ## Method log
 

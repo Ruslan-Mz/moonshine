@@ -225,7 +225,7 @@ import Testing
     #expect(screen.quarter == .quarter(year: 2026, quarter: 3))
     #expect(screen.quarterHeader == "Q3")
     let ai = try #require(screen.row(YearCell(row: screen.selectableRows[2], column: 8)))
-    // AI/ML, Q3: 340:20 × 7 ÷ 92 days = 25:54 (`design/demo-data.md:306`).
+    // AI/ML, Q3: 340:20 × 7 ÷ 92 days = 25:54 (`design/demo-data.md:308`).
     #expect(ai.columns[8] == 7_785)
     #expect(screen.quarterPerWeek(ai.columns) == "25 h 54 min")
     #expect(screen.selectableColumns.last == YearCell.quarter)

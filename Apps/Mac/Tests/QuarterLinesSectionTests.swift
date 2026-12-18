@@ -12,8 +12,9 @@ import Testing
   static let zone = TimeZone(identifier: "Europe/Moscow")!
   let q3 = ReviewPeriod.quarter(year: 2026, quarter: 3)
 
-  /// Demo on 1 Oct: today's lines by tier; hours only on 28–30 Sep until R1-Yd's workbook, so a
-  /// line with no hours there reads `—`, never `0`.
+  /// Demo on 1 Oct: today's lines by tier. Since R1-Yd's workbook Q3 has all 92 data days, and
+  /// 🤖's hours are `design/demo-data.md`'s Q3 hours (340:20); 🇯🇵 has none in Q3 (its last Kana
+  /// hours are 30 Jun), so it reads `—`, never `0`.
   @MainActor @Test func demoShowsQ3sLinesByTier() async throws {
     let overview = try await demoOverview()
     let screen = QuarterReviewScreen(overview, period: q3, locale: Self.en)
@@ -26,7 +27,8 @@ import Testing
     let rows = section.groups.flatMap(\.rows)
     #expect(rows.count == overview.workspace.lines.count)
     #expect(rows.allSatisfy { $0.weeks.count == 14 })
-    #expect(rows.contains { $0.hours == "—" })
+    #expect(rows.first { $0.name.hasSuffix("AI/ML") }?.hours == "340 h 20 min")
+    #expect(rows.filter { $0.hours == "—" }.map(\.name) == ["🇯🇵 Japanese"])
     #expect(!rows.contains { $0.hours == "0" || $0.hours.isEmpty })
     #expect(rows.first { $0.name.hasSuffix("Math") }?.budget.count == 2)
     #expect(rows.filter(\.isPaused).map(\.name) == ["✒️ Calligraphy"])

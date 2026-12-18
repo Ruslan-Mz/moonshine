@@ -128,7 +128,7 @@ import Testing
   }
 
   /// R1-Yd: the days the hours go on keep the Demo facts of 1 Oct as `design/demo-data.md` writes
-  /// them. Nothing before Mon 4 May or after Sun 27 Dec; no day over 1440 minutes; 🇯🇵 Kana's
+  /// them. Nothing before Mon 4 May or after Sun 27 Dec; no item's day empty and no day's total, every item together, over 1440 minutes; 🇯🇵 Kana's
   /// last day 30 Jun (`quiet for 93 days`); ✒️ Calligraphy's 14 Jul; 🇮🇹 and 🎹 September on 1–2
   /// Sep, so the 2 Sep completion stays their last activity.
   @Test func theDaysKeepTheDemoFacts() throws {
@@ -141,7 +141,9 @@ import Testing
     let days = entries.map(\.day)
     #expect(days.min() == (try Self.day(5, 4)))
     #expect(days.max() == (try Self.day(12, 27)))
-    #expect(perDay.values.allSatisfy { $0.values.allSatisfy { (1...1_440).contains($0) } })
+    #expect(perDay.values.allSatisfy { $0.values.allSatisfy { $0 >= 1 } })
+    let dayTotals = Dictionary(entries.map { ($0.day, $0.minutes) }, uniquingKeysWith: +)
+    #expect(dayTotals.values.allSatisfy { (1...1_440).contains($0) })
     #expect(perDay["Kana"]?.keys.max() == (try Self.day(6, 30)))
     #expect(perDay["Calligraphy"]?.keys.max() == (try Self.day(7, 14)))
     #expect(perDay["Italian"]?.keys.max() == (try Self.day(9, 2)))
