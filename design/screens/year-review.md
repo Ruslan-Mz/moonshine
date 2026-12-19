@@ -138,6 +138,10 @@ R1-Yb (owner, 2026-12-16):
 - **The arrows** go over the months with hours and the running month, then Year, Budget and the averages. A band or a month after today is never chosen, and the first ↓, ← or → chooses the first row's first month with hours, the first ↑ the last row's, as Time. The arrows work as soon as Year shows, with no click. The chosen cell stays in view while the table scrolls sideways.
 - **Avg / week · Q<n>** is the year's last quarter that has ended (a past year's Q4; none before 1 April) and holds data days. It is absent, with its footnote part, when no quarter of the year has ended or that quarter has no data day, never `0`. It is 72 pt like Avg / week, since both are in words. It divides by O7's data days through `PeriodHours.perWeek(_:in:)`, which R1c's quarterly hours are to call. The quarterly review's question (e) still uses the workbook's first day; the two agree while only the workbook writes.
 
+U-7 (2026-12-18):
+
+- **Nothing selected again**: Esc, or a click on the chosen cell, chooses nothing, so the inspector shows the year note and its artifacts again; the inspector's hint reads `↑↓←→ cell · esc year note · ⌘← ⌘→ year`. Before, only a year or mode change did, so the artifacts seemed gone after a click.
+
 ## Acceptance
 
 - [x] Every hour is traceable: month cell = sum of its workbook items (MoonShine's minutes named beside them when a day has both); Year = sum of months; Avg / week = Year ÷ weeks with data (R1-Yb; the 27 Dec figures of `demo-data.md` § Year review, checked in Core tests).

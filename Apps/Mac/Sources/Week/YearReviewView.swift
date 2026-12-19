@@ -376,10 +376,18 @@ private struct YearLinesCard: View {
       }
       return .handled
     }
+    // Esc gives the inspector back to the year note and its artifacts (U-7); with nothing
+    // chosen it goes on to the window.
+    .onKeyPress(.escape) {
+      guard chosen != nil else { return .ignored }
+      chosen = nil
+      return .handled
+    }
   }
 
+  /// A click; on the chosen cell it chooses nothing again (U-7).
   private func choose(_ cell: YearCell) {
-    chosen = cell
+    chosen = YearReviewScreen.toggled(chosen, by: cell)
     focused = true
   }
 
@@ -618,7 +626,7 @@ private struct YearInspector: View {
             note: screen.inspectorNote, fields: screen.inspectorFields,
             artifacts: screen.inspectorArtifacts, empty: screen.emptyText)
         }
-        Text("↑↓←→ cell · ⌘← ⌘→ year")
+        Text("↑↓←→ cell · esc year note · ⌘← ⌘→ year")
           .font(.caption)
           .foregroundStyle(.tertiary)
       }
