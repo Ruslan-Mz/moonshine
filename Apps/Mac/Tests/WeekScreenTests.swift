@@ -131,8 +131,8 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0, _ min: Int = 0) ->
     #expect(cells["Violin"]?.hasRhythm == true)
     #expect(cells["Japanese"]?.showsLast == true)
     #expect(cells["Violin"]?.showsLast == false)
-    let since = try #require(overview.workspace.completedSince)
-    #expect(cells["Japanese"]?.last == .noCompletions(since: since))
+    // No completion, and Kana hours to 30 Jun in Demo's workbook (R1-Yd).
+    #expect(cells["Japanese"]?.last == .quiet(days: 93))
   }
 
   @MainActor @Test func theTrayHoldsOnlyActiveLinesUndatedTasks() async throws {

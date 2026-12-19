@@ -121,11 +121,12 @@ import Testing
 
   @MainActor @Test func anEmptyWeekSaysNoHoursOrThatTheyCannotBeRead() async throws {
     let overview = try await demoOverview()
-    let earlier = ISOWeek(year: 2026, week: 38)
+    // Before Demo's workbook starts on Mon 4 May (R1-Yd).
+    let earlier = ISOWeek(year: 2026, week: 17)
     let screen = Screen(overview, week: earlier, unreadable: false)
     #expect(!screen.table.hasEntries)
     #expect(screen.notes == [.noHours])
-    #expect(screen.subtitle(Self.en) == "Week 38 · 14 Sep – 20 Sep")
+    #expect(screen.subtitle(Self.en) == "Week 17 · 20 Apr – 26 Apr")
     #expect(Screen(overview, week: earlier, unreadable: true).notes == [.unreadable])
     #expect(Screen(overview, week: nil, unreadable: true).notes == [.noClockTimes, .unreadable])
   }

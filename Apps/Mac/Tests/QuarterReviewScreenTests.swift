@@ -41,8 +41,10 @@ import Testing
     #expect(first.title == "Allemande — notes learned")
     #expect(first.outcomeText == "done")
     #expect(first.evidence == "done 18 Sep")
-    #expect(first.serves == "Spring recital 2027")
+    // Only the year view's steps serve a year artifact since R1-Yd's reshape.
+    #expect(first.serves == nil)
     let carried = try #require(screen.rows.first { $0.title == "Recital programme chosen" })
+    #expect(carried.serves == "Spring recital programme")
     #expect(carried.outcomeText == "carried to Q4")
     #expect(carried.evidence == "continues as “Spring recital programme chosen”")
     let open = try #require(screen.rows.first { $0.title == "Italian A2 exam" })
@@ -82,9 +84,9 @@ import Testing
       QuarterReviewScreen.outcome(.carried(to: "2027"), year: 2026, Self.en) == "carried to 2027")
   }
 
-  /// R1b, section 3 on Demo's 1 Oct: today's tiers, Q4's artifacts, the questions. The no-hours
-  /// rows wait for R1-Y's workbook from May: main's starts on 28 Sep, so its data days do not
-  /// start on 1 Jul (owner, 2026-12-14, R1b decisions 1 (b)).
+  /// R1b, section 3 on Demo's 1 Oct: today's tiers, Q4's artifacts, the questions. Since R1-Yd's
+  /// workbook from 4 May the data days start before 1 Jul, so (e) asks for 🇯🇵 Japanese alone:
+  /// every other line with a budget has Q3 hours (owner, 2026-12-14, R1b decisions 1 (b)).
   @MainActor @Test func demoSetsUpQ4() async throws {
     let overview = try await demoOverview()
     let screen = QuarterReviewScreen(overview, period: q3, locale: Self.en)
@@ -104,7 +106,8 @@ import Testing
     #expect(texts.contains("Italian A2 exam — carry, reshape or drop?"))
     #expect(texts.contains(screen.activeText ?? "-"))
     #expect(texts.contains("Weekly budgets for Q4 — still right?"))
-    #expect(!texts.contains { $0.contains("no hours in") })
+    let noHours = texts.filter { $0.contains("no hours in") }
+    #expect(noHours == ["🇯🇵 Japanese — budget 1 h / week, no hours in Q3"])
     #expect(screen.questions.allSatisfy { $0.note != nil })
     // The inspector: the note's keys as written.
     #expect(screen.inspectorFields.first == "period: 2026-Q3")

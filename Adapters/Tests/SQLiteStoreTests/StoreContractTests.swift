@@ -292,8 +292,8 @@ import Testing
       stored: Workspace(timeZone: .gmt), approvedLineRemovals: [], identities: &identities,
       now: first)
     // The test needs six different counts, none zero, so a field stored or read as another
-    // fails. Demo gives 11 lines, 9 notes, 29 artifacts, 22 projects, 567 tasks and at most 17
-    // tags (R1-Yc); one artifact is removed (28 here) so that a reshape of Demo's notes back to
+    // fails. Demo gives 11 lines, 9 notes, 24 artifacts, 22 projects, 567 tasks and at most 17
+    // tags (R1-Yd); one artifact is removed (23 here) so that a reshape of Demo's notes back to
     // 22 artifacts cannot make the artifact and project counts equal.
     workspace.artifacts.removeLast()
     let counts = ImportCounts(workspace)

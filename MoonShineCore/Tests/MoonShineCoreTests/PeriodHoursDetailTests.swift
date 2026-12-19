@@ -1,11 +1,13 @@
 import Foundation
+import MoonShineFixtures
 import Testing
 
 @testable import MoonShineCore
 
 /// R1-Yb (`design/screens/year-review.md` § 2 and § Inspector): a month cell's detail, the last
 /// ended quarter of the year shown, and the Avg / week columns, checked against
-/// `design/demo-data.md` § Year review on an invented workbook built here. Invented data only.
+/// `design/demo-data.md` § Year review on an invented workbook built here, and on Demo's own
+/// (R1-Yd). Invented data only.
 @Suite struct PeriodHoursDetailTests {
   typealias W = TestWorld
   typealias Days = PeriodHoursTests
@@ -30,7 +32,7 @@ import Testing
       readDays: try Days.day(1, 1, 2025)...today, today: today)
   }
 
-  /// `demo-data.md:327`: 🤖 AI/ML · November = Eval toolkit 104:30 + Paper reading 30:00 =
+  /// `demo-data.md:329`: 🤖 AI/ML · November = Eval toolkit 104:30 + Paper reading 30:00 =
   /// 134:30, by workbook group, most minutes first, and nothing from another month (A4).
   @Test func aMonthCellListsItsOwnMonthsItems() throws {
     var world = W()
@@ -146,7 +148,7 @@ import Testing
     #expect(native.perWeek(nativeRow?.columns ?? [], in: q3) == 70)
   }
 
-  /// `design/demo-data.md:276-318` on an invented workbook: each item's month total from the
+  /// `design/demo-data.md:278-320` on an invented workbook: each item's month total from the
   /// month's first day with data (May's from the 4th), today Sun 27 Dec. Year = sum of the
   /// months; Avg / week from 4 May over 238 days; Avg / week Q3 over 92 days (acceptance item 1).
   @Test func theDemoYearTablesFiguresHold() throws {
@@ -255,7 +257,40 @@ import Testing
         }
       }
     }
-    let hours = try year(entries, lines: world.workspace.lines)
+    try expectTheYearTable(entries, line: line, lines: world.workspace.lines)
+  }
+
+  /// R1-Yd: Demo's own May–December workbook, read as the import reads it, gives the same 27 Dec
+  /// figures (`design/demo-data.md:304-320`).
+  @Test func demosOwnWorkbookGivesTheYearTable() throws {
+    var world = W()
+    let keys = [
+      "core", "calisthenics", "ai", "research", "violin", "italian", "japanese", "math",
+      "family", "piano", "calligraphy",
+    ]
+    var line: [String: Line] = [:]
+    for key in keys { line[key] = world.line(LineKey(stringLiteral: key)) }
+    let mapping = try #require(DemoWorkbook.mapping)
+    let ids = Dictionary(
+      uniqueKeysWithValues: line.map { (LineKey(stringLiteral: $0.key), $0.value.id) })
+    guard
+      case .read(let months, _) = WorkbookRows.read(
+        DemoWorkbook.snapshot, mapping: mapping, lines: ids)
+    else {
+      Issue.record("the Demo workbook was not read")
+      return
+    }
+    let entries = months.flatMap { month -> [TimeEntry] in
+      if case .read(let rows) = month.outcome { rows.entries } else { [] }
+    }
+    try expectTheYearTable(entries, line: line, lines: world.workspace.lines)
+  }
+
+  /// The figures of `design/demo-data.md:304-320` at Sun 27 Dec 2026.
+  func expectTheYearTable(
+    _ entries: [TimeEntry], line: [String: Line], lines lineList: [Line]
+  ) throws {
+    let hours = try year(entries, lines: lineList)
     #expect(hours.firstDataDay == (try Days.day(5, 4)))
     let wholeYear = try Days.day(1, 1)...Days.day(12, 31)
     let q3 = try #require(ReviewPeriod.lastEndedQuarter(of: 2026, today: hours.today)?.days)
@@ -267,7 +302,7 @@ import Testing
         value.map { String(format: "%d:%02d", $0 / 60, $0 % 60) } ?? "—"
       }
     }
-    // `demo-data.md:302-318`: Year, Avg / week from 4 May, Avg / week Q3.
+    // `demo-data.md:304-320`: Year, Avg / week from 4 May, Avg / week Q3.
     let expected: [String: [String]] = [
       "core": ["441:15", "12:59", "12:34"], "calisthenics": ["149:55", "4:25", "4:17"],
       "ai": ["943:35", "27:45", "25:54"], "research": ["266:10", "7:50", "7:45"],
@@ -289,7 +324,7 @@ import Testing
     #expect(figures(lifeOps.columns, lifeOps.total) == ["2507:20", "73:45", "73:49"])
     #expect(figures(notMapped.columns, notMapped.total) == ["12:00", "0:21", "0:34"])
     #expect(figures(tracked.columns, tracked.total) == ["5049:05", "148:30", "146:04"])
-    // Q3 hours as the quarterly review will show them (`demo-data.md:302-314`).
+    // Q3 hours as the quarterly review will show them (`demo-data.md:304-316`).
     let violin = try #require(
       hours.lineGroups.flatMap(\.rows).first { $0.kind == .line(line["violin"]!) })
     // Split for CI's Swift 6.3, which cannot type-check it as one expression in time.
