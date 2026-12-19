@@ -1162,6 +1162,7 @@ for (const line of [
   ".buttonStyle(.link)",
   "let link = row.link",
   // P-PNG: a comparison opens nothing (R1-Yd's false positive, YearReviewScreenTests.swift:375).
+  // `==` and `===` test the `(?!=)`; `!=` never matched `\.link\s*=` and guards against a regression.
   '#expect(left.allSatisfy { $0.link == "Open Artifacts 2026" })',
   "if row.link != title { }",
   "let same = row.link===other",

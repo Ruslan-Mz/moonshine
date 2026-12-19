@@ -30,9 +30,12 @@ The factor at the branch point, as `node scripts/method/slices.mjs --at 2585a82d
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 110 | 131   | 21      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 110 | 131   | 21      |
+| round-1 | 115 | 136   | 21      |
+
+Round-1 head, against `main`: `scripts/guard/commit-scan.mjs` +128 −12. Round 1's fixes add 5 net: a palette image's PLTE is bounded by its bit depth (finding 2), and the hint names `.png` (finding 4). Not counted: tests +16 (`pre-push.test.mjs`: four IHDR cases, five PLTE cases, the hint's absence outside `docs/assets/`, `.PNG`; `plain-rules.test.mjs`: a comment); the spec's H1b pointer (+1 −1).
 
 First head, against `main`: `scripts/guard/commit-scan.mjs` +123 −12, `scripts/guard/binary-allowlist.txt` +3 −6, `scripts/guard/plain-rules.mjs` +3 −2, `scripts/guard/pre-push.mjs` +2 −1. That is 0.81 × the raw estimate of 135.
 
@@ -41,6 +44,24 @@ Not counted:
 - docs: `README.md` +5 −1 and `docs/specs/phase-1-see.md` +12 −1;
 - tests: `scripts/pre-push.test.mjs` +169 −3, `scripts/guard-scan.test.mjs` +15 −1, `scripts/plain-rules.test.mjs` +11 −1, and the PNG builders in `scripts/guard-fixture.mjs` +37;
 - this file.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 0      | 8   | 1     |
+
+Round 1 (headless, `deep`, at 393e369): 12 reported, merged into 8 Lows; nothing went to a verifier.
+
+- The owner's Low (finding 1): the stated leftover risk is narrower than the code's, because IDAT is never checked to be zlib, so an accepted PNG can carry about 2 MB of any bytes. It waits for the owner's decisions file.
+- The seven author Lows are fixed or answered:
+  - 2, PLTE bounded by the bit depth: fixed;
+  - 3, H1b's A1 sentence in the spec: a dated pointer;
+  - 4, the hint on `.PNG`: it now names `.png`;
+  - 5–7, missing tests: added;
+  - 8, the `!=` case never tested `(?!=)`: labelled a regression guard.
+
+No round 2 unless the owner's decision calls for one: risky, and no High.
 
 ## Method log
 

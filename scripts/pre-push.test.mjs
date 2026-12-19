@@ -361,6 +361,8 @@ const accepted = [
   ["IHDR, IDAT and IEND only", png(ihdr(), idat(), iend)],
   ["gAMA and cHRM beside sRGB", png(ihdr(), gama, chrm, srgb, idat(), iend)],
   ["a palette image with PLTE", png(ihdr(3), plte, idat(), iend)],
+  ["an 8-bit palette of 256 entries (768 bytes)", png(ihdr(3, 8), chunk("PLTE", Buffer.alloc(768)), idat(), iend)],
+  ["a 1-bit palette of 2 entries", png(ihdr(3, 1), chunk("PLTE", Buffer.alloc(6)), idat(), iend)],
   ["a suggested palette in a truecolour image", png(ihdr(2), srgb, plte, idat(), iend)],
   ["two IDAT chunks", png(ihdr(), idat(), idat(7), iend)],
   ["16-bit RGBA, interlaced", png(chunk("IHDR", Buffer.from([0, 0, 0, 9, 0, 0, 0, 9, 16, 6, 0, 0, 1])), idat(), iend)],
@@ -393,6 +395,10 @@ const refused = [
   ["a width above 2^31 - 1", png(ihdr(2, 8, 0x80000000), idat(), iend), "a bad IHDR chunk"],
   ["a bit depth its colour type does not allow", png(ihdr(2, 4), idat(), iend), "a bad IHDR chunk"],
   ["an unknown colour type", png(ihdr(5), idat(), iend), "a bad IHDR chunk"],
+  ["a zero height", png(chunk("IHDR", Buffer.from([0, 0, 0, 4, 0, 0, 0, 0, 8, 2, 0, 0, 0])), idat(), iend), "a bad IHDR chunk"],
+  ["a compression method of 1", png(chunk("IHDR", Buffer.from([0, 0, 0, 4, 0, 0, 0, 4, 8, 2, 1, 0, 0])), idat(), iend), "a bad IHDR chunk"],
+  ["a filter method of 1", png(chunk("IHDR", Buffer.from([0, 0, 0, 4, 0, 0, 0, 4, 8, 2, 0, 1, 0])), idat(), iend), "a bad IHDR chunk"],
+  ["an interlace method of 2", png(chunk("IHDR", Buffer.from([0, 0, 0, 4, 0, 0, 0, 4, 8, 2, 0, 0, 2])), idat(), iend), "a bad IHDR chunk"],
   ["no IDAT", png(ihdr(), srgb, iend), "no IDAT"],
   ["no IEND", png(ihdr(), idat()), "no IEND"],
   ["IDAT chunks split by gAMA", png(ihdr(), idat(), gama, idat(), iend), "gAMA after PLTE or IDAT"],
@@ -408,6 +414,10 @@ const refused = [
   ["a palette image without PLTE", png(ihdr(3), idat(), iend), "a palette image without PLTE"],
   ["a PLTE whose length is not a multiple of 3", png(ihdr(3), chunk("PLTE", Buffer.alloc(10)), idat(), iend), "a bad PLTE chunk"],
   ["a PLTE above 256 entries", png(ihdr(3), chunk("PLTE", Buffer.alloc(771)), idat(), iend), "a bad PLTE chunk"],
+  ["an empty PLTE", png(ihdr(3), chunk("PLTE"), idat(), iend), "a bad PLTE chunk"],
+  ["a 1-bit palette of 3 entries", png(ihdr(3, 1), chunk("PLTE", Buffer.alloc(9)), idat(), iend), "a bad PLTE chunk"],
+  ["a 1-bit palette of 256 entries", png(ihdr(3, 1), chunk("PLTE", Buffer.alloc(768)), idat(), iend), "a bad PLTE chunk"],
+  ["a PLTE in a grey image with alpha", png(ihdr(4), plte, idat(), iend), "a PLTE in a grey image"],
   ["an IEND with data", png(ihdr(), idat(), chunk("IEND", Buffer.from([0]))), "a bad IEND chunk"],
 ];
 
@@ -452,7 +462,15 @@ test("P-PNG: a refused PNG under docs/assets/ blocks with its reason and no text
 test("P-PNG: an accepted PNG outside docs/assets/ is still binary data", () => {
   const work = setUp();
   commit(work, "assets/shot.png", png(ihdr(), srgb, idat(), iend), "image");
-  blocked(push(work), '"assets/shot.png": binary data');
+  const result = push(work);
+  blocked(result, '"assets/shot.png": binary data');
+  assert.ok(!result.stderr.includes("docs/assets/ only"), `no hint outside docs/assets/:\n${result.stderr}`);
+});
+
+test("P-PNG: a PNG named .PNG under docs/assets/ is refused, the hint naming .png", () => {
+  const work = setUp();
+  commit(work, "docs/assets/shot.PNG", png(ihdr(), srgb, idat(), iend), "image");
+  blocked(push(work), '"docs/assets/shot.PNG": binary data (under docs/assets/ only a checked .png file passes)');
 });
 
 test("P-PNG: another binary under docs/assets/ is refused with the hint; a text file is scanned as text", () => {
@@ -460,7 +478,7 @@ test("P-PNG: another binary under docs/assets/ is refused with the hint; a text 
   commit(work, "docs/assets/diagram.svg", "<svg><text>Demo</text></svg>\n", "svg");
   passes(push(work));
   commit(work, "docs/assets/shot.jpg", Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0]), "jpeg");
-  blocked(push(work), '"docs/assets/shot.jpg": binary data (under docs/assets/ only a PNG passes)');
+  blocked(push(work), '"docs/assets/shot.jpg": binary data (under docs/assets/ only a checked .png file passes)');
 });
 
 test("P-PNG: a text file under docs/assets/ holding an entry blocks by line", () => {

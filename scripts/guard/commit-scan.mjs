@@ -88,6 +88,7 @@ export function pngProblem(bytes, mode) {
   if (bytes.length > pngLimit) return "larger than 2 MB";
   if (bytes.length < 8 || !bytes.subarray(0, 8).equals(pngSignature)) return "not a PNG";
   let colour = null; // from IHDR
+  let depth = 0; // from IHDR
   let palette = false; // a PLTE seen
   let image = false; // an IDAT seen
   let end = false; // IEND seen
@@ -111,7 +112,7 @@ export function pngProblem(bytes, mode) {
     if (type === "IHDR") {
       if (colour !== null) return "a second IHDR";
       if (!validHeader(data)) return "a bad IHDR chunk";
-      colour = data[9];
+      [depth, colour] = data.subarray(8, 10);
     } else if (Object.hasOwn(colourChunks, type)) {
       if (seen.has(type)) return `a second ${type}`;
       if (palette || image) return `${type} after PLTE or IDAT`;
@@ -120,7 +121,11 @@ export function pngProblem(bytes, mode) {
       if (palette) return "a second PLTE";
       if (image) return "PLTE after IDAT";
       if (colour === 0 || colour === 4) return "a PLTE in a grey image";
-      if (length === 0 || length > 768 || length % 3 !== 0) return "a bad PLTE chunk";
+      // 1 to 256 entries, and in a palette image no more than its bit depth can index.
+      const entries = length / 3;
+      if (length === 0 || length > 768 || length % 3 !== 0 || (colour === 3 && entries > 2 ** depth)) {
+        return "a bad PLTE chunk";
+      }
       palette = true;
     } else if (type === "IDAT") {
       image = true;
@@ -181,7 +186,7 @@ export function scan(git, sha, entries, allowed, findings) {
         continue;
       }
       const why = unreadable(bytes);
-      const hint = assetFolder.test(path) ? " (under docs/assets/ only a PNG passes)" : "";
+      const hint = assetFolder.test(path) ? " (under docs/assets/ only a checked .png file passes)" : "";
       if (why) findings.push(`commit ${short}, ${where}: ${why}${hint}`);
     }
     for (const added of addedLines(git, sha, path)) {
