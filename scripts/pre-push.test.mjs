@@ -4,10 +4,28 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { commit, denyListFile, install, installed, ok, git, repository, secret, vault } from "./guard-fixture.mjs";
+import { fileURLToPath } from "node:url";
+import { pngProblem } from "./guard/commit-scan.mjs";
+import {
+  chunk,
+  commit,
+  denyListFile,
+  idat,
+  iend,
+  ihdr,
+  install,
+  installed,
+  ok,
+  git,
+  png,
+  pngSignature as signature,
+  repository,
+  secret,
+  vault,
+} from "./guard-fixture.mjs";
 
 /// A working repository on branch `feature`, with the guard installed and a deny-list.
 function setUp({ denyList = `${secret}\n\nкирилл тест\nmirelbrook\n` } = {}) {
@@ -324,6 +342,154 @@ test("deleting a binary file already on the remote passes", () => {
   ok(work, "rm", "-q", "a.bin");
   ok(work, "commit", "-q", "-m", "remove");
   passes(push(work));
+});
+
+// P-PNG: a PNG under docs/assets/ passes without an allowlist line iff its chunks are only image and
+// sRGB colour chunks and it is at most 2 MB (docs/specs/phase-1-see.md, DOCS-README-2). The PNGs are
+// built from invented bytes (guard-fixture.mjs).
+
+const srgb = chunk("sRGB", Buffer.from([0]));
+const gama = chunk("gAMA", Buffer.from([0, 0, 0xb1, 0x8f]));
+const chrm = chunk("cHRM", Buffer.alloc(32, 1));
+const plte = chunk("PLTE", Buffer.alloc(12, 0x40));
+const twoMB = 2 * 1024 * 1024;
+// IDAT data that makes signature + IHDR + IDAT + IEND exactly `total` bytes.
+const sized = (total) => png(ihdr(), idat(total - 8 - 25 - 12 - 12), iend);
+
+const accepted = [
+  ["the README images' shape (IHDR, sRGB, IDAT, IEND)", png(ihdr(), srgb, idat(), iend)],
+  ["IHDR, IDAT and IEND only", png(ihdr(), idat(), iend)],
+  ["gAMA and cHRM beside sRGB", png(ihdr(), gama, chrm, srgb, idat(), iend)],
+  ["a palette image with PLTE", png(ihdr(3), plte, idat(), iend)],
+  ["a suggested palette in a truecolour image", png(ihdr(2), srgb, plte, idat(), iend)],
+  ["two IDAT chunks", png(ihdr(), idat(), idat(7), iend)],
+  ["16-bit RGBA, interlaced", png(chunk("IHDR", Buffer.from([0, 0, 0, 9, 0, 0, 0, 9, 16, 6, 0, 0, 1])), idat(), iend)],
+  ["exactly 2 MB", sized(twoMB)],
+];
+
+const refused = [
+  ...["tEXt", "zTXt", "iTXt", "eXIf", "caBX", "pHYs", "iDOT", "iCCP", "tIME"].map((type) => [
+    `a ${type} chunk`,
+    png(ihdr(), chunk(type, Buffer.from("invented\u0000text")), idat(), iend),
+    `a ${type} chunk`,
+  ]),
+  ["a chunk of a type not registered", png(ihdr(), chunk("quOL", Buffer.from("x")), idat(), iend), "an unregistered chunk"],
+  ["a chunk type with a digit", png(ihdr(), chunk("ab1d", Buffer.from("x")), idat(), iend), "a malformed chunk type"],
+  ["a bad CRC", png(ihdr(), chunk("IDAT", Buffer.alloc(20), { badCrc: true }), iend), "a chunk with a bad CRC"],
+  ["data after IEND", Buffer.concat([png(ihdr(), idat(), iend), Buffer.from("trailing")]), "data after IEND"],
+  ["a second IEND", png(ihdr(), idat(), iend, iend), "data after IEND"],
+  ["a truncated chunk", png(ihdr(), idat(), iend).subarray(0, -3), "a truncated chunk"],
+  ["a length past the end", Buffer.concat([signature, ihdr(), Buffer.from([0, 0, 0x10, 0, 0x49, 0x44, 0x41, 0x54])]), "a truncated chunk"],
+  ["a length above 2^31 - 1", Buffer.concat([png(ihdr()), Buffer.from([0x80, 0, 0, 0, 0x49, 0x44, 0x41, 0x54, 0, 0, 0, 0])]), "a truncated chunk"],
+  ["a JPEG", Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46]), "not a PNG"],
+  ["a text file", Buffer.from("not an image\n"), "not a PNG"],
+  ["an empty file", Buffer.alloc(0), "not a PNG"],
+  ["one byte over 2 MB", sized(twoMB + 1), "larger than 2 MB"],
+  ["IHDR not first", png(srgb, ihdr(), idat(), iend), "IHDR is not first"],
+  ["the signature alone", signature, "IHDR is not first"],
+  ["a second IHDR", png(ihdr(), ihdr(), idat(), iend), "a second IHDR"],
+  ["an IHDR of the wrong length", png(chunk("IHDR", Buffer.alloc(12)), idat(), iend), "a bad IHDR chunk"],
+  ["a zero width", png(ihdr(2, 8, 0), idat(), iend), "a bad IHDR chunk"],
+  ["a width above 2^31 - 1", png(ihdr(2, 8, 0x80000000), idat(), iend), "a bad IHDR chunk"],
+  ["a bit depth its colour type does not allow", png(ihdr(2, 4), idat(), iend), "a bad IHDR chunk"],
+  ["an unknown colour type", png(ihdr(5), idat(), iend), "a bad IHDR chunk"],
+  ["no IDAT", png(ihdr(), srgb, iend), "no IDAT"],
+  ["no IEND", png(ihdr(), idat()), "no IEND"],
+  ["IDAT chunks split by gAMA", png(ihdr(), idat(), gama, idat(), iend), "gAMA after PLTE or IDAT"],
+  ["sRGB after PLTE", png(ihdr(3), plte, srgb, idat(), iend), "sRGB after PLTE or IDAT"],
+  ["a second sRGB", png(ihdr(), srgb, srgb, idat(), iend), "a second sRGB"],
+  ["an sRGB of length 2", png(ihdr(), chunk("sRGB", Buffer.from([0, 0])), idat(), iend), "a bad sRGB chunk"],
+  ["an sRGB intent of 4", png(ihdr(), chunk("sRGB", Buffer.from([4])), idat(), iend), "a bad sRGB chunk"],
+  ["a gAMA of length 3", png(ihdr(), chunk("gAMA", Buffer.alloc(3)), idat(), iend), "a bad gAMA chunk"],
+  ["a cHRM of length 31", png(ihdr(), chunk("cHRM", Buffer.alloc(31)), idat(), iend), "a bad cHRM chunk"],
+  ["PLTE after IDAT", png(ihdr(3), idat(), plte, iend), "PLTE after IDAT"],
+  ["a second PLTE", png(ihdr(3), plte, plte, idat(), iend), "a second PLTE"],
+  ["a PLTE in a grey image", png(ihdr(0), plte, idat(), iend), "a PLTE in a grey image"],
+  ["a palette image without PLTE", png(ihdr(3), idat(), iend), "a palette image without PLTE"],
+  ["a PLTE whose length is not a multiple of 3", png(ihdr(3), chunk("PLTE", Buffer.alloc(10)), idat(), iend), "a bad PLTE chunk"],
+  ["a PLTE above 256 entries", png(ihdr(3), chunk("PLTE", Buffer.alloc(771)), idat(), iend), "a bad PLTE chunk"],
+  ["an IEND with data", png(ihdr(), idat(), chunk("IEND", Buffer.from([0]))), "a bad IEND chunk"],
+];
+
+for (const [name, bytes] of accepted) {
+  test(`P-PNG: ${name} is an accepted PNG`, () => {
+    assert.equal(pngProblem(bytes, "100644"), null);
+  });
+}
+
+for (const [name, bytes, reason] of refused) {
+  test(`P-PNG: ${name} is refused as ${reason}`, () => {
+    assert.equal(pngProblem(bytes, "100644"), reason);
+  });
+}
+
+for (const mode of ["100755", "120000", undefined]) {
+  test(`P-PNG: a valid PNG of mode ${mode} is not a regular file`, () => {
+    assert.equal(pngProblem(png(ihdr(), srgb, idat(), iend), mode), "not a regular file");
+  });
+}
+
+test("P-PNG: the README's tracked images are accepted", () => {
+  const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "assets");
+  for (const name of ["today.png", "week.png", "lines.png", "line-detail.png", "time.png"]) {
+    assert.equal(pngProblem(readFileSync(join(assets, name)), "100644"), null, name);
+  }
+});
+
+test("P-PNG: an accepted PNG under docs/assets/ pushes without an allowlist line, at any depth", () => {
+  const work = setUp();
+  commit(work, "docs/assets/shot.png", png(ihdr(), srgb, idat(), iend), "image");
+  commit(work, "docs/assets/more/shot.png", png(ihdr(), idat(), iend), "nested image");
+  passes(push(work));
+});
+
+test("P-PNG: a refused PNG under docs/assets/ blocks with its reason and no text", () => {
+  const work = setUp();
+  commit(work, "docs/assets/shot.png", png(ihdr(), chunk("tEXt", Buffer.from(`Author\u0000${secret}`)), idat(), iend), "image");
+  blocked(push(work), '"docs/assets/shot.png": not an accepted PNG: a tEXt chunk');
+});
+
+test("P-PNG: an accepted PNG outside docs/assets/ is still binary data", () => {
+  const work = setUp();
+  commit(work, "assets/shot.png", png(ihdr(), srgb, idat(), iend), "image");
+  blocked(push(work), '"assets/shot.png": binary data');
+});
+
+test("P-PNG: another binary under docs/assets/ is refused with the hint; a text file is scanned as text", () => {
+  const work = setUp();
+  commit(work, "docs/assets/diagram.svg", "<svg><text>Demo</text></svg>\n", "svg");
+  passes(push(work));
+  commit(work, "docs/assets/shot.jpg", Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0]), "jpeg");
+  blocked(push(work), '"docs/assets/shot.jpg": binary data (under docs/assets/ only a PNG passes)');
+});
+
+test("P-PNG: a text file under docs/assets/ holding an entry blocks by line", () => {
+  const work = setUp();
+  commit(work, "docs/assets/diagram.svg", `<svg><text>${secret}</text></svg>\n`, "svg");
+  blocked(push(work), '"docs/assets/diagram.svg":1: a deny-list entry');
+});
+
+test("P-PNG: an accepted PNG whose name matches is blocked by its name", () => {
+  const work = setUp();
+  commit(work, `docs/assets/${secret}.png`, png(ihdr(), srgb, idat(), iend), "image");
+  blocked(push(work), "a file name: a deny-list entry");
+});
+
+test("P-PNG: an accepted PNG committed as an executable is not a regular file", () => {
+  const work = setUp();
+  commit(work, "docs/assets/shot.png", png(ihdr(), srgb, idat(), iend), "image");
+  ok(work, "update-index", "--chmod=+x", "--", "docs/assets/shot.png");
+  ok(work, "commit", "-q", "-m", "executable");
+  blocked(push(work), '"docs/assets/shot.png": not an accepted PNG: not a regular file');
+});
+
+test("P-PNG: a link at a .png path under docs/assets/ is not a regular file", () => {
+  const work = setUp();
+  mkdirSync(join(work.cwd, "docs", "assets"), { recursive: true });
+  symlinkSync("../../README.md", join(work.cwd, "docs", "assets", "shot.png"));
+  ok(work, "add", "--", "docs/assets/shot.png");
+  ok(work, "commit", "-q", "-m", "link");
+  blocked(push(work), '"docs/assets/shot.png": not an accepted PNG: not a regular file');
 });
 
 test("a missing installed allowlist blocks", () => {

@@ -118,8 +118,9 @@ const tokens = [
   // A markdown link opens the browser on a click, as `Link` does: in a string literal, which `Text`
   // reads as markdown, in `AttributedString(markdown:)`, or as the `.link` attribute (set, as a key,
   // subscripted, in a dictionary literal, or added). `.link(` is left to check-vault-writes.mjs:
-  // here it would catch `items.link(to:)`, which P-AM keeps plain.
-  ["URL", part(["AttributedString\\s*(?:\\.init\\s*)?\\(\\s*markdown", "\\.link\\s*=", "Key\\.link(?![A-Za-z0-9_])", "\\[\\s*\\.link\\s*\\]"]), true],
+  // here it would catch `items.link(to:)`, which P-AM keeps plain. A comparison, `.link ==`, sets
+  // nothing (P-PNG).
+  ["URL", part(["AttributedString\\s*(?:\\.init\\s*)?\\(\\s*markdown", "\\.link\\s*=(?!=)","Key\\.link(?![A-Za-z0-9_])", "\\[\\s*\\.link\\s*\\]"]), true],
   ["URL", part(["[[,]\\s*\\.link\\s*:", "^\\s*\\.link\\s*:", "addAttribute\\s*\\(\\s*\\.link(?![A-Za-z0-9_])"]), true],
   ["URL", markdownLink, true],
   ["drag, pasteboard or sharing", part(["onDrop", "dropDestination", "draggable", "NSItemProvider", "NSPasteboard", "UIPasteboard", "ShareLink", "NSSharingService"]), true],

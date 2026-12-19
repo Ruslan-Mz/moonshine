@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { defaultLimits, guardScan } from "./ci/guard-scan.mjs";
-import { commit, environment, ok, repository, secret, vault } from "./guard-fixture.mjs";
+import { chunk, commit, environment, idat, iend, ihdr, ok, png, repository, secret, vault } from "./guard-fixture.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "ci", "guard-scan.mjs");
 const denyList = `${secret}\n\nmirelbrook\n`;
@@ -286,6 +286,20 @@ test("a file on the binary allowlist is never read and counts toward no cap, but
   assert.ok(result.bytes < 4096, `diff bytes: ${result.bytes}`);
   commit(work, "assets/mirelbrook.gif", gif, "a second");
   found(scanned(work, prEnv(work), { allowlist }), "a file name: a deny-list entry");
+});
+
+test("P-PNG: an accepted PNG under docs/assets/ scans clean with no allowlist line and no patch read", () => {
+  const work = setUp();
+  commit(work, "docs/assets/shot.png", png(ihdr(), chunk("sRGB", Buffer.from([0])), idat(64 * 1024), iend), "image");
+  const result = scanned(work, prEnv(work));
+  assert.equal(result.status, 0, result.lines.join("\n"));
+  assert.ok(result.bytes < 4096, `diff bytes: ${result.bytes}`);
+});
+
+test("P-PNG: a PNG with a tEXt chunk under docs/assets/ is refused with its reason", () => {
+  const work = setUp();
+  commit(work, "docs/assets/shot.png", png(ihdr(), chunk("tEXt", Buffer.from(`Author\u0000${secret}`)), idat(), iend), "image");
+  found(scanned(work, prEnv(work)), '"docs/assets/shot.png": not an accepted PNG: a tEXt chunk');
 });
 
 test("a 3 MB binary that is not on the allowlist is still refused as binary data", () => {

@@ -93,3 +93,40 @@ export function install(work, args, cwd = work.cwd, extra = {}) {
 export function installed(work, ...parts) {
   return join(work.home, ".config", "moonshine", ...parts);
 }
+
+// Invented PNGs for the P-PNG tests (pre-push, guard-scan). The CRC is computed here independently
+// of commit-scan.mjs's own table.
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (const byte of bytes) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+export const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/// One chunk: length, type, data and its CRC (or a wrong one).
+export function chunk(type, data = Buffer.alloc(0), { badCrc = false } = {}) {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, "latin1");
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE((crc32(Buffer.concat([head.subarray(4), data])) ^ (badCrc ? 1 : 0)) >>> 0);
+  return Buffer.concat([head, data, crc]);
+}
+
+/// An IHDR of a 4-pixel-high image: colour type, bit depth, width.
+export function ihdr(colourType = 2, depth = 8, width = 4) {
+  const data = Buffer.from([0, 0, 0, 0, 0, 0, 0, 4, depth, colourType, 0, 0, 0]);
+  data.writeUInt32BE(width, 0);
+  return chunk("IHDR", data);
+}
+
+export const idat = (size = 20) => chunk("IDAT", Buffer.alloc(size, 0x78));
+export const iend = chunk("IEND");
+export const png = (...chunks) => Buffer.concat([pngSignature, ...chunks]);
