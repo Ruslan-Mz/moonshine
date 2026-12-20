@@ -377,6 +377,8 @@ const accepted = [
   ["16-bit RGBA, interlaced", png(chunk("IHDR", Buffer.from([0, 0, 0, 9, 0, 0, 0, 9, 16, 6, 0, 0, 1])), idat(Buffer.alloc(667)), iend)],
   ["8192 pixels wide", png(ihdr(0, 8, 8192), idat(Buffer.alloc(4 * 8193)), iend)],
   ["exactly 2 MB", exactlyTwoMB],
+  // 8191 × 8192 8-bit grey: 8192 rows of 1 + 8191 bytes, exactly 64 MB inflated.
+  ["exactly 64 MB of pixel data", png(chunk("IHDR", Buffer.from([0, 0, 0x1f, 0xff, 0, 0, 0x20, 0, 8, 0, 0, 0, 0])), idat(Buffer.alloc(64 * 1024 * 1024)), iend)],
 ];
 
 test("P-PNG: the 2 MB case is 2 MB", () => {
@@ -445,6 +447,10 @@ const refused = [
   ["text in place of pixels", png(ihdr(), chunk("IDAT", storedZlib(Buffer.from("invented text, not 52 bytes of pixels"))), iend), "image data shorter than its size"],
   ["8193 pixels wide", png(ihdr(0, 8, 8193), idat(Buffer.alloc(4 * 8194)), iend), "an image above 8192 pixels on a side"],
   ["8193 pixels high", png(chunk("IHDR", Buffer.from([0, 0, 0, 1, 0, 0, 0x20, 0x01, 8, 0, 0, 0, 0])), idat(Buffer.alloc(2 * 8193)), iend), "an image above 8192 pixels on a side"],
+  // Post-review (architect): the inflated size itself is bounded, before inflating; no IDAT is read.
+  ["8192 × 8192 8-bit grey, 8 KB over 64 MB", png(chunk("IHDR", Buffer.from([0, 0, 0x20, 0, 0, 0, 0x20, 0, 8, 0, 0, 0, 0])), idat(), iend), "an image above 64 MB of pixel data"],
+  ["8192 × 8192 16-bit RGBA, about 537 MB", png(chunk("IHDR", Buffer.from([0, 0, 0x20, 0, 0, 0, 0x20, 0, 16, 6, 0, 0, 0])), idat(), iend), "an image above 64 MB of pixel data"],
+  ["8192 × 8192 16-bit RGBA interlaced", png(chunk("IHDR", Buffer.from([0, 0, 0x20, 0, 0, 0, 0x20, 0, 16, 6, 0, 0, 1])), idat(), iend), "an image above 64 MB of pixel data"],
 ];
 
 for (const [name, bytes] of accepted) {

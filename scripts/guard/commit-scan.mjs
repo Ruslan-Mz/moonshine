@@ -58,8 +58,10 @@ const registered = new Set(
 // The bit depths each colour type allows, and its samples per pixel.
 const depths = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
 const samples = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
-// The bound on IDAT's inflated size: at most 8192 pixels on a side.
+// The bounds on IDAT's inflated size: at most 8192 pixels on a side, and at most 64 MB of pixel
+// data as IHDR implies it, both checked before inflating (8192 × 8192 16-bit RGBA would be ~537 MB).
 const maxSide = 8192;
+const maxImageSize = 64 * 1024 * 1024;
 // Adam7's seven passes: first column, first row, column step, row step.
 const adam7 = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
 
@@ -150,6 +152,7 @@ export function pngProblem(bytes, mode) {
       const [width, height] = [data.readUInt32BE(0), data.readUInt32BE(4)];
       if (width > maxSide || height > maxSide) return `an image above ${maxSide} pixels on a side`;
       expected = imageSize(width, height, depth, colour, data[12]);
+      if (expected > maxImageSize) return "an image above 64 MB of pixel data";
     } else if (Object.hasOwn(colourChunks, type)) {
       if (seen.has(type)) return `a second ${type}`;
       if (palette || image) return `${type} after PLTE or IDAT`;
