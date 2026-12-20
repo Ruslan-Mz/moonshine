@@ -20,7 +20,11 @@ More in [`docs/VISION.md`](docs/VISION.md) and [`docs/ROADMAP.md`](docs/ROADMAP.
 
 Phase 1, **See**, is built: a read-only macOS app with Today, Week, Lines and Line detail, the day's calendar beside Today, and links that open a task in OmniFocus or a note in Obsidian. It runs in Demo mode on invented data, or in Live mode on the owner's OmniFocus, Obsidian vault and calendars (chosen in Settings).
 
-Phase 2, **Plan**, is under way, time first: the hours workbook (Excel) is imported into the store, and the Time view shows the week's hours per line beside its budget. Lines count logged hours as activity, and Line detail shows where a line comes from, its hours and its dated goals ahead. Next: the quarterly and year review, a slice beside the phases ([`docs/ROADMAP.md`](docs/ROADMAP.md), R1), then Log by text, where a dictated or pasted sentence becomes time entries the owner confirms, then a timer ([`docs/specs/phase-2-plan.md`](docs/specs/phase-2-plan.md)).
+Phase 2, **Plan**, is under way, time first: the hours workbook (Excel) is imported into the store, and the Time view shows the week's hours per line beside its budget. Lines count logged hours as activity, and Line detail shows where a line comes from, its hours and its dated goals ahead.
+
+The quarterly and year review, a slice beside the phases ([`docs/ROADMAP.md`](docs/ROADMAP.md), R1), is built. For a quarter it shows what happened to each of the quarter's artifacts; for a year, each year artifact with the quarter steps that serve it. Both show the lines over the period, with their hours beside the budget, and the setup of the next quarter or year with the questions this review should answer. Both are read-only: decisions are written in the quarter or year note in Obsidian ([`design/screens/quarterly-review.md`](design/screens/quarterly-review.md), [`design/screens/year-review.md`](design/screens/year-review.md)).
+
+Next: Log by text, where a dictated or pasted sentence becomes time entries the owner confirms, then a timer ([`docs/specs/phase-2-plan.md`](docs/specs/phase-2-plan.md)).
 
 MoonShine only reads OmniFocus, the vault, the calendars and the workbook; writing to the vault and OmniFocus comes with later phases (Write, Act).
 

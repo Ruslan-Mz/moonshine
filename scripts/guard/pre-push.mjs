@@ -6,7 +6,8 @@
 // main, deletes a ref, or rewrites (non-fast-forward) a branch other than the one HEAD is on; a
 // push whose ref names or commits (messages, file names, added lines) carry a deny-list line or a
 // vault path; and one that adds or changes a binary or non-UTF-8 file whose path is not on the
-// installed binary-allowlist.txt. Commits count as already on the remote only when `git ls-remote`
+// installed binary-allowlist.txt, unless it is a PNG under docs/assets/ that passes the chunk check
+// of commit-scan.mjs (P-PNG). Commits count as already on the remote only when `git ls-remote`
 // on the push URL reports them. A finding names the commit and the file and line, never the
 // matched text. A missing config, allowlist or deny-list, an empty deny-list, or a git error
 // blocks the push. The commit scan itself is commit-scan.mjs, shared with the CI guard. Nothing is

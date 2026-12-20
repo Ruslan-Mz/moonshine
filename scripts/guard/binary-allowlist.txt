@@ -3,9 +3,6 @@
 # reviewed in its PR; the owner reinstalls the guard after the merge.
 # A listed path is never read, so new content at a listed path gets the hand check its first version
 # had: Demo mode only, metadata removed, every readable string checked (owner, 2026-12-14, PR #99).
-# The README's Demo screenshots (DOCS-README-a, owner 2026-12-13).
-docs/assets/today.png
-docs/assets/week.png
-docs/assets/lines.png
-docs/assets/line-detail.png
-docs/assets/time.png
+# A PNG under docs/assets/ needs no line here when it passes the chunk check of commit-scan.mjs
+# (P-PNG, owner 2026-12-19); its strings are still checked by hand in its PR. The README's five
+# Demo screenshots (DOCS-README-a) left this list then.

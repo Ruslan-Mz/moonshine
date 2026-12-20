@@ -951,6 +951,7 @@ for (const [line, kind] of [
   ['Text(try! AttributedString(markdown: text))', "URL"],
   ['Text("[Mail](mailto:someone)")', "URL"],
   ["s.link = URL(string: address)", "URL"],
+  ["s.link=url", "URL"],
 ]) {
   test(`a risky token added in P-AM is risky: ${line}`, () => {
     risky({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` }, kind);
@@ -1155,7 +1156,17 @@ for (const line of [
   });
 }
 
-for (const line of ["NavigationLink<Text, Text>(destination: Text(\"a\")) { }", "SettingsLink { Text(\"Settings\") }", ".buttonStyle(.link)", "let link = row.link"]) {
+for (const line of [
+  "NavigationLink<Text, Text>(destination: Text(\"a\")) { }",
+  "SettingsLink { Text(\"Settings\") }",
+  ".buttonStyle(.link)",
+  "let link = row.link",
+  // P-PNG: a comparison opens nothing (R1-Yd's false positive, YearReviewScreenTests.swift:375).
+  // `==` and `===` test the `(?!=)`; `!=` never matched `\.link\s*=` and guards against a regression.
+  '#expect(left.allSatisfy { $0.link == "Open Artifacts 2026" })',
+  "if row.link != title { }",
+  "let same = row.link===other",
+]) {
   test(`P-GX: a harmless line next to a URL opener passes: ${line}`, () => {
     plain({}, { "Apps/Mac/Sources/Today/Probe.swift": `${line}\n` });
   });
