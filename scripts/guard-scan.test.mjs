@@ -290,7 +290,7 @@ test("a file on the binary allowlist is never read and counts toward no cap, but
 
 test("P-PNG: an accepted PNG under docs/assets/ scans clean with no allowlist line and no patch read", () => {
   const work = setUp();
-  commit(work, "docs/assets/shot.png", png(ihdr(), chunk("sRGB", Buffer.from([0])), idat(64 * 1024), iend), "image");
+  commit(work, "docs/assets/shot.png", png(ihdr(), chunk("sRGB", Buffer.from([0])), idat(), iend), "image");
   const result = scanned(work, prEnv(work));
   assert.equal(result.status, 0, result.lines.join("\n"));
   assert.ok(result.bytes < 4096, `diff bytes: ${result.bytes}`);

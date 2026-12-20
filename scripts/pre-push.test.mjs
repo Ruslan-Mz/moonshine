@@ -8,6 +8,7 @@ import { appendFileSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkS
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { deflateSync } from "node:zlib";
 import { pngProblem } from "./guard/commit-scan.mjs";
 import {
   chunk,
@@ -24,6 +25,7 @@ import {
   pngSignature as signature,
   repository,
   secret,
+  storedZlib,
   vault,
 } from "./guard-fixture.mjs";
 
@@ -353,21 +355,33 @@ const gama = chunk("gAMA", Buffer.from([0, 0, 0xb1, 0x8f]));
 const chrm = chunk("cHRM", Buffer.alloc(32, 1));
 const plte = chunk("PLTE", Buffer.alloc(12, 0x40));
 const twoMB = 2 * 1024 * 1024;
-// IDAT data that makes signature + IHDR + IDAT + IEND exactly `total` bytes.
-const sized = (total) => png(ihdr(), idat(total - 8 - 25 - 12 - 12), iend);
+// A 3 × 4 grey image (4 rows of 1 + 3 bytes) whose stored zlib stream is padded with empty blocks to
+// make the file exactly 2 MB: 8 + 25 (IHDR) + 13 (sRGB) + 12 + (2 + 5 + 16 + 5 × 419,411 + 4) + 12.
+const exactlyTwoMB = png(ihdr(0, 8, 3), srgb, chunk("IDAT", storedZlib(Buffer.alloc(16), 419_411)), iend);
+// The raw size of IHDR's image: 52 for the default 4 × 4 RGB; 4 × (1 + 4) for a 4 × 4 8-bit palette
+// image; 4 × (1 + 1) at 1 bit. A 9 × 9 16-bit RGBA image, Adam7-interlaced, has passes of 2 × 2,
+// 1 × 2, 3 × 1, 2 × 3, 5 × 2, 4 × 5 and 9 × 4 pixels of 8 bytes, each row with its filter byte:
+// 34 + 18 + 25 + 51 + 82 + 165 + 292 = 667.
+const stream = deflateSync(Buffer.alloc(52));
 
 const accepted = [
   ["the README images' shape (IHDR, sRGB, IDAT, IEND)", png(ihdr(), srgb, idat(), iend)],
   ["IHDR, IDAT and IEND only", png(ihdr(), idat(), iend)],
   ["gAMA and cHRM beside sRGB", png(ihdr(), gama, chrm, srgb, idat(), iend)],
-  ["a palette image with PLTE", png(ihdr(3), plte, idat(), iend)],
-  ["an 8-bit palette of 256 entries (768 bytes)", png(ihdr(3, 8), chunk("PLTE", Buffer.alloc(768)), idat(), iend)],
-  ["a 1-bit palette of 2 entries", png(ihdr(3, 1), chunk("PLTE", Buffer.alloc(6)), idat(), iend)],
+  ["a palette image with PLTE", png(ihdr(3), plte, idat(Buffer.alloc(20)), iend)],
+  ["an 8-bit palette of 256 entries (768 bytes)", png(ihdr(3, 8), chunk("PLTE", Buffer.alloc(768)), idat(Buffer.alloc(20)), iend)],
+  ["a 1-bit palette of 2 entries", png(ihdr(3, 1), chunk("PLTE", Buffer.alloc(6)), idat(Buffer.alloc(8)), iend)],
   ["a suggested palette in a truecolour image", png(ihdr(2), srgb, plte, idat(), iend)],
-  ["two IDAT chunks", png(ihdr(), idat(), idat(7), iend)],
-  ["16-bit RGBA, interlaced", png(chunk("IHDR", Buffer.from([0, 0, 0, 9, 0, 0, 0, 9, 16, 6, 0, 0, 1])), idat(), iend)],
-  ["exactly 2 MB", sized(twoMB)],
+  ["one stream over two IDAT chunks", png(ihdr(), chunk("IDAT", stream.subarray(0, 5)), chunk("IDAT", stream.subarray(5)), iend)],
+  ["an empty IDAT beside the stream", png(ihdr(), idat(), chunk("IDAT"), iend)],
+  ["16-bit RGBA, interlaced", png(chunk("IHDR", Buffer.from([0, 0, 0, 9, 0, 0, 0, 9, 16, 6, 0, 0, 1])), idat(Buffer.alloc(667)), iend)],
+  ["8192 pixels wide", png(ihdr(0, 8, 8192), idat(Buffer.alloc(4 * 8193)), iend)],
+  ["exactly 2 MB", exactlyTwoMB],
 ];
+
+test("P-PNG: the 2 MB case is 2 MB", () => {
+  assert.equal(exactlyTwoMB.length, twoMB);
+});
 
 const refused = [
   ...["tEXt", "zTXt", "iTXt", "eXIf", "caBX", "pHYs", "iDOT", "iCCP", "tIME"].map((type) => [
@@ -386,7 +400,7 @@ const refused = [
   ["a JPEG", Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46]), "not a PNG"],
   ["a text file", Buffer.from("not an image\n"), "not a PNG"],
   ["an empty file", Buffer.alloc(0), "not a PNG"],
-  ["one byte over 2 MB", sized(twoMB + 1), "larger than 2 MB"],
+  ["one byte over 2 MB", Buffer.concat([exactlyTwoMB, Buffer.from([0])]), "larger than 2 MB"],
   ["IHDR not first", png(srgb, ihdr(), idat(), iend), "IHDR is not first"],
   ["the signature alone", signature, "IHDR is not first"],
   ["a second IHDR", png(ihdr(), ihdr(), idat(), iend), "a second IHDR"],
@@ -419,6 +433,18 @@ const refused = [
   ["a 1-bit palette of 256 entries", png(ihdr(3, 1), chunk("PLTE", Buffer.alloc(768)), idat(), iend), "a bad PLTE chunk"],
   ["a PLTE in a grey image with alpha", png(ihdr(4), plte, idat(), iend), "a PLTE in a grey image"],
   ["an IEND with data", png(ihdr(), idat(), chunk("IEND", Buffer.from([0]))), "a bad IEND chunk"],
+  // PR #109 round 1 (owner): IDAT must inflate to exactly the size IHDR implies, under a bound.
+  ["a short stream", png(ihdr(), idat(Buffer.alloc(51)), iend), "image data shorter than its size"],
+  ["a long stream", png(ihdr(), idat(Buffer.alloc(53)), iend), "image data longer than its size"],
+  ["a stream one byte long under the bound", png(ihdr(), idat(Buffer.alloc(54)), iend), "image data longer than its size"],
+  ["bytes after the stream's end", png(ihdr(), chunk("IDAT", Buffer.concat([stream, Buffer.from("invented")])), iend), "bytes after the image data"],
+  ["a stream cut short", png(ihdr(), chunk("IDAT", stream.subarray(0, -3)), iend), "image data that does not inflate"],
+  ["IDAT bytes that are not zlib", png(ihdr(), chunk("IDAT", Buffer.alloc(20, 0x78)), iend), "image data that does not inflate"],
+  ["an empty IDAT alone", png(ihdr(), chunk("IDAT"), iend), "image data that does not inflate"],
+  ["a bomb over the bound", png(ihdr(), idat(Buffer.alloc(64 * 1024 * 1024)), iend), "image data longer than its size"],
+  ["text in place of pixels", png(ihdr(), chunk("IDAT", storedZlib(Buffer.from("invented text, not 52 bytes of pixels"))), iend), "image data shorter than its size"],
+  ["8193 pixels wide", png(ihdr(0, 8, 8193), idat(Buffer.alloc(4 * 8194)), iend), "an image above 8192 pixels on a side"],
+  ["8193 pixels high", png(chunk("IHDR", Buffer.from([0, 0, 0, 1, 0, 0, 0x20, 0x01, 8, 0, 0, 0, 0])), idat(Buffer.alloc(2 * 8193)), iend), "an image above 8192 pixels on a side"],
 ];
 
 for (const [name, bytes] of accepted) {

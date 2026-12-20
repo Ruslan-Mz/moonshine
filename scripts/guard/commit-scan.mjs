@@ -7,6 +7,7 @@
 // matched text. The caller passes its own `git(args, options)`, which returns stdout and must not
 // return on a failure.
 import { readFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import { match, printable, unreadable } from "./matcher.mjs";
 
 const zero = /^0+$/;
@@ -40,9 +41,10 @@ function changes(git, sha) {
 
 // P-PNG (docs/specs/phase-1-see.md, DOCS-README-2; owner, 2026-12-19): a PNG under docs/assets/
 // passes without an allowlist line iff it is a regular file of at most 2 MB, a well-formed PNG, and
-// its chunks are only image and sRGB colour chunks. Its bytes are not scanned further, as an
-// allowlisted file's are not: a crafted file can still carry raw bytes in stored deflate blocks or
-// PLTE, which the guard does not claim to stop; pixels that show text stay the PR's hand check.
+// its chunks are only image and sRGB colour chunks, and its IDAT data inflates, under a bound, to
+// exactly the size IHDR implies (PR #109 round 1, owner). Its bytes are not scanned further, as an
+// allowlisted file's are not: what is left unscanned is the real pixels, PLTE's colours and the
+// fixed bytes of gAMA and cHRM; pixels that show text stay the PR's hand check.
 const assetFolder = /^docs\/assets\//;
 const assetPng = /^docs\/assets\/.+\.png$/;
 const pngLimit = 2 * 1024 * 1024;
@@ -53,8 +55,38 @@ const colourChunks = { sRGB: 1, gAMA: 4, cHRM: 32 };
 const registered = new Set(
   "IHDR PLTE IDAT IEND sRGB gAMA cHRM iCCP cICP mDCV cLLI sBIT tRNS bKGD hIST pHYs sPLT eXIf tIME tEXt zTXt iTXt acTL fcTL fdAT caBX iDOT".split(" "),
 );
-// The bit depths each colour type allows.
+// The bit depths each colour type allows, and its samples per pixel.
 const depths = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
+const samples = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+// The bound on IDAT's inflated size: at most 8192 pixels on a side.
+const maxSide = 8192;
+// Adam7's seven passes: first column, first row, column step, row step.
+const adam7 = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
+
+/// The bytes IHDR's image inflates to: each row's filter byte and its packed pixels, over Adam7's
+/// seven passes when interlaced (an empty pass has no rows).
+function imageSize(width, height, depth, colour, interlace) {
+  const bits = samples[colour] * depth;
+  const rows = (w, h) => (w === 0 || h === 0 ? 0 : h * (1 + Math.ceil((w * bits) / 8)));
+  if (interlace === 0) return rows(width, height);
+  const passes = adam7.map(([x, y, dx, dy]) => rows(Math.ceil(Math.max(width - x, 0) / dx), Math.ceil(Math.max(height - y, 0) / dy)));
+  return passes.reduce((sum, size) => sum + size, 0);
+}
+
+/// Why IDAT's concatenated data is not exactly `expected` bytes of zlib, or null. The output stops
+/// at `expected` + 1 bytes, so a bomb ends at the bound.
+function imageDataProblem(data, expected) {
+  let result;
+  try {
+    result = inflateSync(data, { maxOutputLength: expected + 1, info: true });
+  } catch (error) {
+    return error?.code === "ERR_BUFFER_TOO_LARGE" ? "image data longer than its size" : "image data that does not inflate";
+  }
+  if (result.buffer.length > expected) return "image data longer than its size";
+  if (result.buffer.length < expected) return "image data shorter than its size";
+  if (result.engine.bytesWritten !== data.length) return "bytes after the image data";
+  return null;
+}
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -92,7 +124,9 @@ export function pngProblem(bytes, mode) {
   let palette = false; // a PLTE seen
   let image = false; // an IDAT seen
   let end = false; // IEND seen
+  let expected = 0; // IDAT's inflated size, from IHDR
   const seen = new Set();
+  const imageData = [];
   for (let at = 8; at < bytes.length; ) {
     if (end) return "data after IEND";
     if (at + 12 > bytes.length) return "a truncated chunk";
@@ -113,6 +147,9 @@ export function pngProblem(bytes, mode) {
       if (colour !== null) return "a second IHDR";
       if (!validHeader(data)) return "a bad IHDR chunk";
       [depth, colour] = data.subarray(8, 10);
+      const [width, height] = [data.readUInt32BE(0), data.readUInt32BE(4)];
+      if (width > maxSide || height > maxSide) return `an image above ${maxSide} pixels on a side`;
+      expected = imageSize(width, height, depth, colour, data[12]);
     } else if (Object.hasOwn(colourChunks, type)) {
       if (seen.has(type)) return `a second ${type}`;
       if (palette || image) return `${type} after PLTE or IDAT`;
@@ -129,6 +166,7 @@ export function pngProblem(bytes, mode) {
       palette = true;
     } else if (type === "IDAT") {
       image = true;
+      imageData.push(data);
     } else if (type === "IEND") {
       if (length !== 0) return "a bad IEND chunk";
       end = true;
@@ -141,7 +179,7 @@ export function pngProblem(bytes, mode) {
   if (!image) return "no IDAT";
   if (!end) return "no IEND";
   if (colour === 3 && !palette) return "a palette image without PLTE";
-  return null;
+  return imageDataProblem(Buffer.concat(imageData), expected);
 }
 
 /// Added lines of one file in one commit, with their line numbers in that commit.

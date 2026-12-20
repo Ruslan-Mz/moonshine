@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { deflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -127,6 +128,33 @@ export function ihdr(colourType = 2, depth = 8, width = 4) {
   return chunk("IHDR", data);
 }
 
-export const idat = (size = 20) => chunk("IDAT", Buffer.alloc(size, 0x78));
+/// An IDAT holding `raw` (each row's filter byte and pixels) deflated: 52 bytes fit the default
+/// IHDR (4 rows of 1 + 4 × 3 bytes).
+export const idat = (raw = Buffer.alloc(52)) => chunk("IDAT", deflateSync(raw));
+
+function adler32(bytes) {
+  let [a, b] = [1, 0];
+  for (const byte of bytes) {
+    a = (a + byte) % 65521;
+    b = (b + a) % 65521;
+  }
+  return ((b << 16) | a) >>> 0;
+}
+
+/// A zlib stream of `raw` in one stored block, followed by `empty` empty stored blocks: a stream of a
+/// chosen length.
+export function storedZlib(raw, empty = 0) {
+  const block = (data, last) => {
+    const head = Buffer.from([last ? 1 : 0, 0, 0, 0, 0]);
+    head.writeUInt16LE(data.length, 1);
+    head.writeUInt16LE(~data.length & 0xffff, 3);
+    return Buffer.concat([head, data]);
+  };
+  const blocks = [block(raw, empty === 0)];
+  for (let n = 1; n <= empty; n += 1) blocks.push(block(Buffer.alloc(0), n === empty));
+  const sum = Buffer.alloc(4);
+  sum.writeUInt32BE(adler32(raw));
+  return Buffer.concat([Buffer.from([0x78, 0x01]), ...blocks, sum]);
+}
 export const iend = chunk("IEND");
 export const png = (...chunks) => Buffer.concat([pngSignature, ...chunks]);

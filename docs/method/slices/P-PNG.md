@@ -30,10 +30,13 @@ The factor at the branch point, as `node scripts/method/slices.mjs --at 2585a82d
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 110 | 131   | 21      |
-| round-1 | 115 | 136   | 21      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 110 | 131   | 21      |
+| round-1           | 115 | 136   | 21      |
+| round-1 decisions | 153 | 174   | 21      |
+
+Decisions head, against `main`: `scripts/guard/commit-scan.mjs` +166 −12. The owner's fix (b) for finding 1 adds 38 net (+43 −5 against the round-1 head): IDAT's data inflates to exactly the size IHDR implies (Adam7 included) under the bound of 8192 pixels on a side, with the output stopped at that size plus one byte. Red first: 11 new cases failed on assertions, then green. Not counted: tests +65 −15 (`pre-push.test.mjs` +35 −9: real zlib IDATs, the 2 MB case built from stored blocks, 11 refused cases and two accepted ones; `guard-fixture.mjs` +29 −1: `idat()` deflates, `storedZlib()`; `guard-scan.test.mjs` +1 −1); the spec item +4 −3.
 
 Round-1 head, against `main`: `scripts/guard/commit-scan.mjs` +128 −12. Round 1's fixes add 5 net: a palette image's PLTE is bounded by its bit depth (finding 2), and the hint names `.png` (finding 4). Not counted: tests +16 (`pre-push.test.mjs`: four IHDR cases, five PLTE cases, the hint's absence outside `docs/assets/`, `.PNG`; `plain-rules.test.mjs`: a comment); the spec's H1b pointer (+1 −1).
 
@@ -53,7 +56,7 @@ Not counted:
 
 Round 1 (headless, `deep`, at 393e369): 12 reported, merged into 8 Lows; nothing went to a verifier.
 
-- The owner's Low (finding 1): the stated leftover risk is narrower than the code's, because IDAT is never checked to be zlib, so an accepted PNG can carry about 2 MB of any bytes. It waits for the owner's decisions file.
+- The owner's Low (finding 1): the stated leftover risk is narrower than the code's, because IDAT is never checked to be zlib, so an accepted PNG can carry about 2 MB of any bytes. The owner decided fix (b) (`Claude outputs/next/pr109-round1.md`, 2026-12-20): IDAT is inflated under a hard bound, and only data of exactly IHDR's size passes. Done at the decisions head; the architect reads `Claude outputs/next/pr109-fix.diff` before the owner merges.
 - The seven author Lows are fixed or answered:
   - 2, PLTE bounded by the bit depth: fixed;
   - 3, H1b's A1 sentence in the spec: a dated pointer;
@@ -61,7 +64,7 @@ Round 1 (headless, `deep`, at 393e369): 12 reported, merged into 8 Lows; nothing
   - 5–7, missing tests: added;
   - 8, the `!=` case never tested `(?!=)`: labelled a regression guard.
 
-No round 2 unless the owner's decision calls for one: risky, and no High.
+No round 2: risky, and no High (the decisions file).
 
 ## Method log
 
@@ -69,8 +72,8 @@ No round 2 unless the owner's decision calls for one: risky, and no High.
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Date            | 2026-12-19                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Agent           | Claude Code (Opus 5.5); 1 plan-critic subagent                                                                                                                                                                                                                                                                                                                                                                                            |
-| Prompts         | 2 (the start; the decisions)                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Δ lines         | 110 net production at the first head (+131 −21); tests +232 −5; docs +17 −2                                                                                                                                                                                                                                                                                                                                                               |
+| Prompts         | 3 (the start; the plan's decisions; round 1's decision)                                                                                                                                                                                                                                                                                                                                                                                   |
+| Δ lines         | 110 net production at the first head (+131 −21); 153 at the decisions head (+174 −21); tests at the first head +232 −5; docs +17 −2                                                                                                                                                                                                                                                                                                       |
 | Accepted as-is  | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Review findings | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Owner time      | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                       |
