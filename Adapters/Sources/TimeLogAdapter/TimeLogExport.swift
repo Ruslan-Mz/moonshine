@@ -8,7 +8,9 @@ enum TimeLogExport {
   static let header = ["Activity type", "Duration", "From", "To", "Комментарий", "Tags"]
   static let maxRecords = 100_000
 
-  static func records(_ data: Data) throws(TimeLogUnread) -> [TimeLogRecord] {
+  static func records(_ data: Data, maxRecords: Int = Self.maxRecords) throws(TimeLogUnread)
+    -> [TimeLogRecord]
+  {
     guard var text = String(data: data, encoding: .utf8) else { throw .malformed }
     if text.unicodeScalars.first == "\u{FEFF}" { text.unicodeScalars.removeFirst() }
     var rows = CSVRows(text)

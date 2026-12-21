@@ -19,7 +19,7 @@ The factor at the branch point, as `node scripts/method/slices.mjs` prints it, i
 | ----------------- | ---- | ----- | ------- |
 | first             | 992  | 1009  | 17      |
 | round-1           | 1032 | 1049  | 17      |
-| round-1 decisions | 1032 | 1049  | 17      |
+| round-1 decisions | 1034 | 1051  | 17      |
 
 First head, against `main`: 992 net, 1.08 × the raw estimate, under the ~1050 limit but over the ~754 the factor gave.
 
@@ -38,7 +38,7 @@ First head, against `main`: 992 net, 1.08 × the raw estimate, under the ~1050 l
 
 The `round-1` head, with round 1's author fixes, is 1032 net, 1.12 × the estimate: `TimeLogRows.swift` (problems on every day a record touches, in one walk; the night pieces without a scan per piece; a running record before the cutover; a negative duration), the key's start checked in `TimeEntry.swift`, `марта` in `TimeLogExport.swift`, and the limits' bounds in `TimeLogFolder.swift`.
 
-The `round-1 decisions` head changes documents only: the three owner decisions of `Claude outputs/next/pr112-round1.md`.
+The `round-1 decisions` head has the three owner decisions of `Claude outputs/next/pr112-round1.md`, in documents only, and the record limit as a parameter (+2). CI's run on the decisions alone failed: `bridgeScriptCompiles` passed its 20 s on a runner where round 1's test of the record limit, over 200,000 records, ran 20.5 s beside it. That test needs three records now.
 
 ## Review
 

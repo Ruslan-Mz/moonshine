@@ -84,9 +84,13 @@ import Testing
   }
 
   @Test func tooManyRecordsOrFieldsAreRefused() throws {
-    let most = String(repeating: row(), count: TimeLogExport.maxRecords)
-    #expect(try read(most).count == TimeLogExport.maxRecords)
-    #expect(refusal(most + row()) == .tooManyRecords)
+    // A small limit: a file at the real one slowed every test beside it on CI (PR #112).
+    let three = Data((Self.header + row() + row() + row()).utf8)
+    #expect(try TimeLogExport.records(three, maxRecords: 3).count == 3)
+    #expect(throws: TimeLogUnread.tooManyRecords) {
+      try TimeLogExport.records(three, maxRecords: 2)
+    }
+    #expect(TimeLogExport.maxRecords == 100_000)
     var fields = CSVRows(String(repeating: ",", count: CSVRows.maxFields - 1))
     #expect(try fields.next()?.count == CSVRows.maxFields)
     var over = CSVRows(String(repeating: ",", count: CSVRows.maxFields))
