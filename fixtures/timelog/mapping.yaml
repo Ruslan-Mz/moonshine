@@ -1,0 +1,10 @@
+# An invented aTimeLogger mapping (docs/discovery/atimelogger-contract.md § Mapping file).
+# The owner's own file lives in the data folder and never in the repository.
+from: 2031-02-01
+time_zone: Europe/Riga
+activities:
+  - { activity: Scales, to: violin }
+  - { activity: "Scales ", to: piano }
+  - { activity: "Tram + walk", to: lifeops/transport }
+  - { activity: Nap, to: lifeops/sleep }
+  - { activity: Pause, to: ignore }

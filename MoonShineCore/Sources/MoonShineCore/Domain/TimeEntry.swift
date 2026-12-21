@@ -29,7 +29,8 @@ public enum TimeSubject: Hashable, Sendable {
   case line(LineID)
   /// Life ops with its category; nil is uncategorised, a unit of its own (spec question 16).
   case lifeOps(LifeCategoryKey?)
-  /// A workbook label or a Health workout that no mapping names (spec question 15).
+  /// A workbook label, an aTimeLogger activity or a Health workout that no mapping names (spec
+  /// question 15).
   case unmapped
 }
 
@@ -45,13 +46,14 @@ public enum TimeSide: String, Hashable, Sendable {
 }
 
 /// Where an entry came from (ADR-0016 § Records, amendment 2026-11-01). `manual` and `calendar`
-/// are reserved: no phase-2 slice builds them.
+/// are reserved: no phase-2 slice builds them. `atimelogger` is the owner's tracker app, imported
+/// from the cutover on (amendment 2026-12-21).
 public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
-  case timer, manual, excel, calendar, dictation, health, omnifocusEstimate
+  case timer, manual, excel, calendar, dictation, health, atimelogger, omnifocusEstimate
 
   public var evidence: TimeEvidence {
     switch self {
-    case .timer, .health: .measured
+    case .timer, .health, .atimelogger: .measured
     case .manual, .excel, .calendar, .dictation: .stated
     case .omnifocusEstimate: .derived
     }
@@ -59,7 +61,7 @@ public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
 
   public var side: TimeSide {
     switch self {
-    case .timer, .manual, .calendar, .dictation, .health: .native
+    case .timer, .manual, .calendar, .dictation, .health, .atimelogger: .native
     case .excel: .workbook
     case .omnifocusEstimate: .derived
     }
@@ -69,12 +71,27 @@ public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
 /// The key that lets a re-import replace exactly its own rows. The workbook's is its cell:
 /// the contract's (sheet, row label, date) (`docs/discovery/excel-contract.md`), held as the day
 /// (which names the sheet) and the row's section, group and item labels, since an item label
-/// alone may repeat across groups. Health's kind joins with slice H.
-/// Labels are stored trimmed and in NFC, so equal cells give byte-equal keys. Its description
+/// alone may repeat across groups. aTimeLogger's is the day, the start as the wall clock showed it
+/// and the activity: never the instant, so a corrected time zone keeps every key. Health's kind
+/// joins with slice H.
+/// The workbook's labels are stored trimmed and in NFC, so equal cells give byte-equal keys. Its description
 /// names the kind only, never a label (CLAUDE.md rule 5).
 public struct SourceKey: Hashable, Sendable, CustomStringConvertible {
   public enum Kind: String, Hashable, Sendable {
-    case workbook
+    case workbook, atimelogger
+  }
+
+  /// A start on the wall clock; `repeated` is the second pass of an hour that comes twice.
+  public struct Start: Hashable, Sendable {
+    public let hour: Int
+    public let minute: Int
+    public let repeated: Bool
+
+    public init(hour: Int, minute: Int, repeated: Bool = false) {
+      self.hour = hour
+      self.minute = minute
+      self.repeated = repeated
+    }
   }
 
   public let kind: Kind
@@ -82,6 +99,8 @@ public struct SourceKey: Hashable, Sendable, CustomStringConvertible {
   public let section: String?
   public let group: String?
   public let item: String
+  /// aTimeLogger's only.
+  public let start: Start?
 
   /// A workbook cell's key; nil when the item label is empty. An empty section or group is none.
   public static func workbook(day: LocalDay, section: String?, group: String?, item: String)
@@ -90,7 +109,16 @@ public struct SourceKey: Hashable, Sendable, CustomStringConvertible {
     guard let item = label(item) else { return nil }
     return SourceKey(
       kind: .workbook, day: day, section: section.flatMap(label), group: group.flatMap(label),
-      item: item)
+      item: item, start: nil)
+  }
+
+  /// An aTimeLogger piece's key; nil when the activity is empty. The name is kept as written, in
+  /// NFC and never trimmed: two activities may differ by a trailing space.
+  public static func atimelogger(day: LocalDay, start: Start, activity: String) -> SourceKey? {
+    guard !activity.isEmpty else { return nil }
+    return SourceKey(
+      kind: .atimelogger, day: day, section: nil, group: nil,
+      item: activity.precomposedStringWithCanonicalMapping, start: start)
   }
 
   /// Trimmed and in NFC; nil when nothing is left.
@@ -133,7 +161,12 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
   case workbookKeyMissing
   case workbookKeyOnOtherSource
   case sourceKeyDayDiffers
-  /// `.unmapped` is only for the workbook and Health.
+  case timeLogWithoutClock
+  case timeLogKeyMissing
+  case timeLogKeyOnOtherSource
+  /// The key's start is not what the zone's clock shows at the entry's start.
+  case timeLogKeyStartDiffers
+  /// `.unmapped` is only for the workbook, aTimeLogger and Health.
   case unmappedSubjectForSource
   /// Uncategorised Life ops is only for the workbook: an entry MoonShine captures carries its
   /// category (ADR-0016 § Records; spec question 16).
@@ -195,9 +228,17 @@ public struct TimeEntry: Hashable, Sendable {
       guard sourceKey?.day == day else { throw .sourceKeyDayDiffers }
     case (.excel, nil): throw .workbookKeyMissing
     case (_, .workbook): throw .workbookKeyOnOtherSource
+    case (.atimelogger, .atimelogger):
+      guard let clock else { throw .timeLogWithoutClock }
+      guard sourceKey?.day == day else { throw .sourceKeyDayDiffers }
+      guard sourceKey?.start == TimeLogClock.start(clock.start, in: clock.timeZone) else {
+        throw .timeLogKeyStartDiffers
+      }
+    case (.atimelogger, nil): throw .timeLogKeyMissing
+    case (_, .atimelogger): throw .timeLogKeyOnOtherSource
     case (_, nil): break
     }
-    if subject == .unmapped, source != .excel, source != .health {
+    if subject == .unmapped, ![.excel, .atimelogger, .health].contains(source) {
       throw .unmappedSubjectForSource
     }
     if case .lifeOps = subject, source == .omnifocusEstimate { throw .lifeOpsFromEstimate }

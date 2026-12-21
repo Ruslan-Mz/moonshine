@@ -137,7 +137,7 @@ public enum WorkbookMappingFile {
   }
 
   /// A label by the line `name` rule (vault contract §1): text, 1–120 characters, no control.
-  private static func label(_ node: FrontNode) -> String? {
+  static func label(_ node: FrontNode) -> String? {
     node.scalar.flatMap { Fields.text($0, characters: 120, bytes: 1024) ? $0 : nil }
   }
 
@@ -149,7 +149,7 @@ public enum WorkbookMappingFile {
   }
 
   /// `ignore`, `lifeops`, `lifeops/<one of the eight default categories>`, or a line id.
-  private static func target(_ text: String) -> WorkbookTarget? {
+  static func target(_ text: String) -> WorkbookTarget? {
     if text == "ignore" { return .ignore }
     if text == "lifeops" { return .lifeOps(nil) }
     if text.hasPrefix("lifeops/") {
