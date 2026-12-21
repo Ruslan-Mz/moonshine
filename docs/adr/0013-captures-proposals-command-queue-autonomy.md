@@ -92,6 +92,14 @@ The classes are fixed defaults now. A per-class setting in Settings comes later 
 
 **Amendment (2026-11-01, owner; `docs/specs/phase-2-plan.md`).** A capture is interpreted before the Ask phase, for one feature: Log by text (phase 2). The owner dictates or pastes what he did; the `Capture` is stored on the Mac before any network call; the model returns only literal spans, which the app checks and turns into times; the owner confirms the list as one `LogEntries` command of the `confirm` class, with undo. Consent for cloud AI is required from LT3, per provider (ADR-0005, amendment 2026-11-01). Nothing in this path is `auto`. `AddCapacityException` and `RemoveCapacityException` of kind `away` (ADR-0023) are native `auto` commands, with undo: the one exception to "capacity changes" in the `confirm` class above. An away mark may be set from today up to 400 days ahead, and back to the running and the previous ISO week (spec question 34).
 
+**Amendment (2026-12-21, owner; spec slice LT2b).** How the first native command is built:
+
+- **`LogEntries` also stores what the owner types** in the add-time window, not only a dictated list; the class is `confirm` and the origin `owner`. The `Capture` record arrives with LT3, the first slice that has a network call for it to precede.
+- **A native command runs in one transaction** with its row of the activity log, so it is only ever seen `done` or `undone`. The other states come with the first queued command.
+- **A refused or failed native `confirm` command writes nothing, not even a row of the activity log.** The error goes to the window that sent it, which must keep the list open and show the refusal. The `needs attention` item and the log entry of a failed command (§ Answers) are for `auto` and queued commands, which nobody is watching.
+- **The id is the idempotency key, and the values are compared.** The same command again writes nothing; the same ids with other values are refused, never answered as done.
+- **The log holds ids, kinds and times.** The parameters of `LogEntries` are the rows it inserted, which an undo hides and keeps (ADR-0002).
+
 ### Where the assistant runs
 
 On each device, against that device's replicated store, through the typed read tools of ADR-0005. The provider key is stored in that device's Keychain. Without a network the capture stays `new` and is interpreted when a connection returns.

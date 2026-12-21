@@ -62,7 +62,8 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 1. **Time entries** with the ADR-0016 fields that phase-2 sources fill, from their first slice (X2): day, optional clock times with the time zone at capture, minutes, subject, source, edited. `session` comes with TM1 and `step` with F2 (question 17).
    - Sources:
      - `timer` · `excel` · `dictation` (stated);
-     - `manual` and `calendar` stay reserved source values, not built in phase 2 (owner, 2026-11-01; Non-goals);
+     - `manual` (stated): what the owner types in the add-time window (owner, 2026-12-21; until then reserved);
+     - `calendar` stays a reserved source value, not built in phase 2 (owner, 2026-11-01; Non-goals);
      - **`health`** (measured; owner, 2026-11-01);
      - `omnifocusEstimate` (derived, computed, never stored).
    - The ADR-0016 amendments land with this spec's PR.
@@ -122,7 +123,8 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
   - native reminders and P2–P4; the Hub and Library slices;
   - capacity exceptions from the workbook's context rows;
   - idle detection, a watch, standalone countdown timers;
-  - **`manual` and `calendar` entries** (owner, 2026-11-01): the quick log and a time entry confirmed from an ended event, and with them the calendar-based nudges and the day portion from a line's calendar (ADR-0016), which need the calendar's line mapping cut in phase 1. Both stay reserved source values; Log by text replaces the quick log in phase 2;
+  - **`calendar` entries** (owner, 2026-11-01): a time entry confirmed from an ended event, and with it the calendar-based nudges and the day portion from a line's calendar (ADR-0016), which need the calendar's line mapping cut in phase 1. It stays a reserved source value;
+  - **`manual` entries anywhere but in the add-time window**: the owner's decision of 2026-11-01 (no `manual` in phase 2) is reversed for that window only (owner, 2026-12-21). `Fill…` and `LogTime` stay later;
   - **the data rules of ADR-0024's catalogue** (owner, 2026-11-01): built in phase 4; nothing from the catalogue lands inside a phase-2 slice;
   - **a session kind captured by dictation** (owner, 2026-11-01; open question 37).
 
@@ -162,9 +164,11 @@ The owner's order, with the architect's two additions: P2-RV right after P2-R2, 
 
 **Naming:** in the repository, the routine slices are written P2-R1, P2-R2, P2-RV, P2-RC and P2-R3. The bare "R1" stays the Quarterly review (`docs/ROADMAP.md:11`; the vault contract's "read from R1").
 
-X2 → LT2a → X1a → X1b → X3 → X4 → X5 → LT1 → LT2b → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
+**The cutover** (owner, 2026-12-20): from 2027-02-01 the owner types his evening into MoonShine; the day comes from an import of his time tracker, and the workbook becomes an archive. So LT2b comes before LT1, and the add-time window right after it (owner, 2026-12-21; was: … X5 → LT1 → LT2b → LT3 …).
 
-X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, the first native capture, is the 13th (X4 is two PRs since 2026-12-05). Sizes are each plan's raw estimate × 1.49; a plan re-sizes and splits before coding with the factor `node scripts/method/slices.mjs` prints at its branch point (CLAUDE.md rule 2; P-ML, owner 2026-12-01: `docs/method/forecast.md`'s table is frozen). The limits are CLAUDE.md rule 2's: a risky slice splits only above ~1050 and stops at ~1100 while building (owner, 2026-12-05); a plain one ~800, stop at ~850.
+X2 → LT2a → X1a → X1b → X3 → X4 → X5 → LT2b → the add-time window → LT1 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
+
+X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is two PRs since 2026-12-05); the add-time window, the first native capture since 2026-12-21, is the 10th (was: LT4, the 13th). Sizes are each plan's raw estimate × 1.49; a plan re-sizes and splits before coding with the factor `node scripts/method/slices.mjs` prints at its branch point (CLAUDE.md rule 2; P-ML, owner 2026-12-01: `docs/method/forecast.md`'s table is frozen). The limits are CLAUDE.md rule 2's: a risky slice splits only above ~1050 and stops at ~1100 while building (owner, 2026-12-05); a plain one ~800, stop at ~850.
 
 **Time capture**
 
@@ -192,13 +196,25 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, t
       - A removal is soft (`removed_at`) and ids are never used again.
       - A boundary's stored day is the instant's day or, for a bed, the day before; the boundary-day function picks which.
       - Removed rows stay only in the local store, like every other row, and never reach a log or the method log (CLAUDE.md rule 5).
-  - [ ] **LT2b — `CommandBus`, activity log, `Capture`, `LogEntries`** (~210 × 1.49 ≈ 313).
-    - The `CommandBus` in Core (ADR-0013: the id as idempotency key, origin, class, state, undo data) and the activity log table.
-    - `Capture`: the text as dictated, stored on the Mac before any network call.
-    - `LogEntries`: a `confirm` command for the confirmed list; its undo removes exactly the rows it inserted: its entries and the day boundaries dictated in the same confirmation. Dictated wake and bed are stored as day boundaries (question 9).
+  - [x] **LT2b — `CommandBus`, activity log, `LogEntries`** (~210 × 1.49 ≈ 313 in this spec, with `Capture`; planned at ~555 × 0.82 ≈ 455, with both stores, `DayBoundaries.resolve` and the activity's name, which the 210 did not count).
+    - [x] The `CommandBus` in Core (ADR-0013: the id as idempotency key, origin, class, state, undo data) and the activity log table (`v5`).
+    - [x] `LogEntries`: a `confirm` command for the confirmed list; its undo removes exactly the rows it inserted: its entries and the day boundaries dictated in the same confirmation. Dictated wake and bed are stored as day boundaries (question 9).
+    - Decided at planning (owner, 2026-12-21):
+      - `Capture` moves to LT3, with its acceptance line: nothing can write one before.
+      - One command serves the add-time window and Log by text: entries of the sources `manual` and `dictation`, with clock times or minutes only, up to 200 rows.
+      - The command's id and its rows' ids are made with the list, before it is confirmed. The same command again writes nothing and says so; the same ids with other values are refused, so a corrected list is never taken for the stored one.
+      - An activity with no line is stored by its name, under Not mapped. Unmapped minutes are never reconciled, so before 2027-02-01 the same minutes in the workbook would count twice. Accepted: the owner types from the cutover on.
+      - A refused or failed command leaves no row in the activity log (ADR-0013, amendment 2026-12-21).
+      - A bed is not taken from a Sleep entry until P2-R2.
+  - [ ] **The add-time window** (owner, 2026-12-20): rows of an activity, a line, minutes or from–to, in Time; ⌘↩ confirms, ⌘Z undoes. LT4's window grows from it. What LT2b requires of it:
+    - on a refused or failed command it **keeps the list open and shows the refusal** (owner, 2026-12-21);
+    - it shows what `LogEntries` does not check: rows that overlap, an end after now, a line the workspace no longer has; a row across midnight becomes two entries of one command;
+    - its first version types no wake and no bed (owner, 2026-12-21);
+    - the Not mapped list in Time shows typed names too: it is built from workbook labels only.
   - **The boundary-day function** (Core): a bed before 06:00 belongs to the day before. Every writer of boundaries uses it (LT2b, H2).
-  - **`DayBoundaries.resolve`** (Core, LT2b), the first slice that stores boundaries; DC, TM4 and P2-R2 reuse it. ADR-0022 § The day and ADR-0023 § Adherence state it in the same words: The day's wake and bed come from one Core rule, `DayBoundaries.resolve` (spec slice LT2b): Health's boundary first (measured), then the dictated one confirmed most recently (stated), then a Sleep entry with clock times, for the wake the end of the first one that ends after local midnight, so a nap later in the day never moves it; with none of these, the day starts at the day window's start. A bed before 06:00 belongs to the day before; the writer stores the day, and readers take it as stored.
+  - **`DayBoundaries.resolve`** (Core, LT2b), the first slice that stores boundaries; DC, TM4 and P2-R2 reuse it. ADR-0022 § The day and ADR-0023 § Adherence state it in the same words: The day's wake and bed come from one Core rule, `DayBoundaries.resolve` (spec slice LT2b): Health's boundary first (measured), then the dictated one confirmed most recently (stated), then a Sleep entry with clock times, for the wake the end of the first one that ends after local midnight, so a nap later in the day never moves it; with none of these, the day starts at the day window's start. A Sleep entry that ends with the day is no wake: the night's Sleep is split there. A bed comes from Health or dictation only, until P2-R2 (owner, 2026-12-21). A bed before 06:00 belongs to the day before; the writer stores the day, and readers take it as stored. The answer says when a stored row of the day does not read, since a stronger boundary may be missing (LT2b).
 - [ ] **LT3 — The model call** (risky: the assistant, network, a secret, outside data; ~265 × 1.49 ≈ 395 before the configurability of Q8, re-sized and likely split at its planning; the cut and the eval command may change then, the configurability may not).
+  - `Capture`: the text as dictated, stored on the Mac before any network call, with its table and its acceptance line (from LT2b; owner, 2026-12-21; about 75 raw lines more).
   - The `AIProvider` port in Core (`docs/ARCHITECTURE.md:24`), provider-neutral: a request with a JSON-schema output, and a typed reply. Nothing in Core names a vendor.
   - A Claude adapter over `POST /v1/messages` with URLSession (there is no official Swift SDK), with a JSON-schema output (`output_config.format`; for the cheaper model, open question 39). The only adapter this slice ships.
   - **Settings → Assistant** lists the providers and keeps a model id per feature: Log by text now; checkpoints L2 and the routine assistant in phase 4. Each provider has its own key in the Mac's Keychain (not synchronizable) and its own consent text; consent for cloud AI is off by default. The endpoint rule applies (§ Rules this phase adds). What is sent per question 7.
@@ -406,7 +422,7 @@ Next if the timebox review needs more: 3. Q (300), then PL (350), to after the p
   - an invented dictation gives the times the code computes;
   - no value only the model read goes unmarked;
   - nothing reaches the model before consent;
-  - the capture is stored before the request;
+  - the capture is stored before the request (LT3);
   - undo removes exactly the confirmed entries and the day boundaries dictated with them.
 - **The routine:**
   - the owner's routine note reads with no problems;
@@ -450,7 +466,7 @@ The 36 questions below are accepted as proposed, with these exceptions:
   - The session kind is a new open question (37, below), decided at TM1's planning; dictation does not capture it in phase 2.
 - **The critic's owner items (2026-11-01):**
   - Health on a locked phone: a day is read only when every file covering it is readable; a covered day with steps 0, no sleep rows and no workouts is `notRead(emptyDay)` and deletes nothing; H's live checks include one run with the phone locked, which changes nothing stored.
-  - `manual` and `calendar`: out of phase 2, kept as reserved source values, with the calendar-based nudges (Non-goals).
+  - `manual` and `calendar`: out of phase 2, kept as reserved source values, with the calendar-based nudges (Non-goals). Reversed for `manual` in the add-time window only (owner, 2026-12-21).
   - ADR-0024's data rules: phase 4.
   - The session kind: decided at TM1's planning; dictation does not capture it in phase 2, so LT1a's schema stays as planned.
   - HealthKit: open item 38.

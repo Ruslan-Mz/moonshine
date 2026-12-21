@@ -216,6 +216,15 @@ struct UnreadableStore: Store {
   func apply(_ change: TimeChange, at now: Date) async throws {
     try await inner.apply(change, at: now)
   }
+  func run(_ command: CommandRun, at now: Date) async throws -> CommandOutcome {
+    try await inner.run(command, at: now)
+  }
+  func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome {
+    try await inner.undo(id, at: now)
+  }
+  func commands(limit: Int) async throws -> [CommandLogItem] {
+    try await inner.commands(limit: limit)
+  }
 }
 
 /// A store that has committed once, but whose workspace cannot be read; with `gate`, the
@@ -251,6 +260,15 @@ struct HalfReadableStore: Store {
   }
   func apply(_ change: TimeChange, at now: Date) async throws {
     try await inner.apply(change, at: now)
+  }
+  func run(_ command: CommandRun, at now: Date) async throws -> CommandOutcome {
+    try await inner.run(command, at: now)
+  }
+  func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome {
+    try await inner.undo(id, at: now)
+  }
+  func commands(limit: Int) async throws -> [CommandLogItem] {
+    try await inner.commands(limit: limit)
   }
 }
 
@@ -1181,6 +1199,15 @@ final class EntriesFailingStore: Store {
   }
   func apply(_ change: TimeChange, at now: Date) async throws {
     try await inner.apply(change, at: now)
+  }
+  func run(_ command: CommandRun, at now: Date) async throws -> CommandOutcome {
+    try await inner.run(command, at: now)
+  }
+  func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome {
+    try await inner.undo(id, at: now)
+  }
+  func commands(limit: Int) async throws -> [CommandLogItem] {
+    try await inner.commands(limit: limit)
   }
 }
 

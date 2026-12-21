@@ -115,10 +115,11 @@ import Testing
       problem(minutes: 30, source: .dictation, sourceKey: key(day)) == .workbookKeyOnOtherSource)
   }
 
-  @Test func onlyTheWorkbookAndHealthAreUnmapped() {
+  /// A typed or dictated one needs its activity's name (`LogEntriesTests`).
+  @Test func theWorkbookAndHealthAreUnmappedWithoutAName() {
     #expect(problem(minutes: 30, subject: .unmapped, source: .excel, sourceKey: key(day)) == nil)
     #expect(problem(minutes: 30, subject: .unmapped, source: .health) == nil)
-    for source in [TimeEntrySource.timer, .manual, .calendar, .dictation, .omnifocusEstimate] {
+    for source in [TimeEntrySource.timer, .calendar, .omnifocusEstimate] {
       #expect(problem(minutes: 30, subject: .unmapped, source: source) == .unmappedSubjectForSource)
     }
   }

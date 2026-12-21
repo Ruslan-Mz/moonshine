@@ -29,7 +29,8 @@ public enum TimeSubject: Hashable, Sendable {
   case line(LineID)
   /// Life ops with its category; nil is uncategorised, a unit of its own (spec question 16).
   case lifeOps(LifeCategoryKey?)
-  /// A workbook label or a Health workout that no mapping names (spec question 15).
+  /// A workbook label or a Health workout that no mapping names (spec question 15), or a typed or
+  /// dictated activity with no line, kept by its name (owner, 2026-12-21).
   case unmapped
 }
 
@@ -44,8 +45,9 @@ public enum TimeSide: String, Hashable, Sendable {
   case native, workbook, derived
 }
 
-/// Where an entry came from (ADR-0016 § Records, amendment 2026-11-01). `manual` and `calendar`
-/// are reserved: no phase-2 slice builds them.
+/// Where an entry came from (ADR-0016 § Records, amendment 2026-11-01). `manual` is what the owner
+/// types in the add-time window (amendment 2026-12-21); `calendar` is reserved: no phase-2 slice
+/// builds it.
 public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
   case timer, manual, excel, calendar, dictation, health, omnifocusEstimate
 
@@ -133,8 +135,14 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
   case workbookKeyMissing
   case workbookKeyOnOtherSource
   case sourceKeyDayDiffers
-  /// `.unmapped` is only for the workbook and Health.
+  /// `.unmapped` is only for the workbook, Health and a named typed or dictated activity.
   case unmappedSubjectForSource
+  /// A typed or dictated entry with no line has no name either.
+  case activityMissing
+  /// Nothing visible, over `TimeEntry.maxActivityScalars`, or a control character or line break.
+  case activityInvalid
+  /// The name is only for typed and dictated entries: a workbook entry's label is in its key.
+  case activityOnOtherSource
   /// Uncategorised Life ops is only for the workbook: an entry MoonShine captures carries its
   /// category (ADR-0016 § Records; spec question 16).
   case uncategorisedLifeOpsForSource
@@ -158,10 +166,16 @@ public struct TimeEntry: Hashable, Sendable {
   public let source: TimeEntrySource
   public let sourceKey: SourceKey?
   public let edited: Bool
+  /// What the owner typed or dictated, trimmed and in NFC (ADR-0016, amendment 2026-12-21). His own
+  /// words: never in a log, a problem or a description (CLAUDE.md rule 5).
+  public let activity: String?
+
+  public static let maxActivityScalars = 200
 
   private init(
     day: LocalDay, clock: ClockSpan?, minutes: Int, subject: TimeSubject, project: ProjectID?,
-    task: TaskItemID?, source: TimeEntrySource, sourceKey: SourceKey?, edited: Bool
+    task: TaskItemID?, source: TimeEntrySource, sourceKey: SourceKey?, edited: Bool,
+    activity: String?
   ) {
     self.day = day
     self.clock = clock
@@ -172,12 +186,13 @@ public struct TimeEntry: Hashable, Sendable {
     self.source = source
     self.sourceKey = sourceKey
     self.edited = edited
+    self.activity = activity
   }
 
   public static func validated(
     day: LocalDay, clock: ClockSpan?, minutes: Int, subject: TimeSubject,
     project: ProjectID? = nil, task: TaskItemID? = nil, source: TimeEntrySource,
-    sourceKey: SourceKey? = nil, edited: Bool = false
+    sourceKey: SourceKey? = nil, edited: Bool = false, activity: String? = nil
   ) throws(TimeEntryProblem) -> TimeEntry {
     var clock = clock
     if let span = clock {
@@ -197,8 +212,16 @@ public struct TimeEntry: Hashable, Sendable {
     case (_, .workbook): throw .workbookKeyOnOtherSource
     case (_, nil): break
     }
-    if subject == .unmapped, source != .excel, source != .health {
-      throw .unmappedSubjectForSource
+    var name: String?
+    switch source {
+    case .manual, .dictation:
+      name = try activity.map(activityName)
+      if subject == .unmapped, name == nil { throw .activityMissing }
+    case .timer, .excel, .calendar, .health, .omnifocusEstimate:
+      if activity != nil { throw .activityOnOtherSource }
+      if subject == .unmapped, source != .excel, source != .health {
+        throw .unmappedSubjectForSource
+      }
     }
     if case .lifeOps = subject, source == .omnifocusEstimate { throw .lifeOpsFromEstimate }
     if subject == .lifeOps(nil), source.side == .native {
@@ -206,7 +229,24 @@ public struct TimeEntry: Hashable, Sendable {
     }
     return TimeEntry(
       day: day, clock: clock, minutes: minutes, subject: subject, project: project, task: task,
-      source: source, sourceKey: sourceKey, edited: edited)
+      source: source, sourceKey: sourceKey, edited: edited, activity: name)
+  }
+
+  /// Trimmed and in NFC. Counted in Unicode scalars, so both stores agree on the limit. Format
+  /// characters are allowed (a joined emoji holds U+200D), but not alone.
+  private static func activityName(_ text: String) throws(TimeEntryProblem) -> String {
+    let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+      .precomposedStringWithCanonicalMapping
+    let scalars = name.unicodeScalars
+    let breaks: [Unicode.GeneralCategory] = [.control, .lineSeparator, .paragraphSeparator]
+    let unseen: [Unicode.GeneralCategory] = [
+      .format, .spaceSeparator, .nonspacingMark, .enclosingMark,
+    ]
+    guard scalars.count <= maxActivityScalars,
+      !scalars.contains(where: { breaks.contains($0.properties.generalCategory) }),
+      scalars.contains(where: { !unseen.contains($0.properties.generalCategory) })
+    else { throw .activityInvalid }
+    return name
   }
 
   /// Whole minutes inside one local day of the capture zone, so a 25-hour day may hold 1500

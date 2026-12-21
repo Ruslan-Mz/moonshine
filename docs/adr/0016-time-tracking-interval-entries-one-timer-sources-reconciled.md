@@ -181,6 +181,13 @@ Both stay. The unit of comparison is **(day, line)**.
 
 **Amendment (2026-11-29, owner; spec slice LT2a).** A day boundary also keeps the time zone it was captured in and a source key (Health's, from slice H), as the spec and `docs/ARCHITECTURE.md` list them. The store keeps the day as its writer set it: the instant's day, or for a bed the day before (past a day the zone skipped, the day before that one).
 
+**Amendment (2026-12-21, owner; spec slice LT2b).** From 2027-02-01 the owner types his evening into MoonShine. This reverses the amendment of 2026-11-01 ("`manual` … not built in phase 2") for the add-time window only; `Fill…`, `LogTime` and `calendar` stay later.
+
+- **`manual`** is a stated, native source: what the owner types in that window, with clock times or minutes only.
+- **`activity`**: a typed or dictated entry may carry the activity's name in the owner's words, at most 200 Unicode scalars on one line. No other source has it: a workbook entry's label is in its source key.
+- **An activity with no line** is stored as unmapped, and then its name is required. Like the other unmapped minutes it is never reconciled, so the same minutes in the workbook would count twice. Accepted until the cutover.
+- **Wake and bed:** a Sleep entry gives the wake only. A bed comes from Health or dictation until P2-R2. A Sleep entry that ends with the day is no wake: the night's Sleep is split there.
+
 ### Consequences
 
 - Good — exact hours with one action; the forecast gets actual against estimate per task and per line.
