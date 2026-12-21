@@ -12,6 +12,8 @@ public enum DataFolder {
   public static let mapping = "mapping.yaml"
   /// The workbook's mapping file (X4), read by `WorkbookMappingFile`; the owner writes it.
   public static let workbookMapping = "excel-mapping.yaml"
+  /// aTimeLogger's mapping file (AT), read by `TimeLogMappingFile`; the owner writes it.
+  public static let timeLogMapping = "atimelogger-mapping.yaml"
 
   public static func url(base: URL) -> URL {
     base.appending(path: "MoonShine", directoryHint: .isDirectory)
@@ -44,5 +46,9 @@ public enum DataFolder {
 
   public static func workbookMappingFile(in folder: URL) -> URL {
     folder.appending(path: workbookMapping)
+  }
+
+  public static func timeLogMappingFile(in folder: URL) -> URL {
+    folder.appending(path: timeLogMapping)
   }
 }

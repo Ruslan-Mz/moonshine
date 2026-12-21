@@ -230,10 +230,10 @@ import Testing
     let path = temporaryDatabasePath()
     let store = try SQLiteStore(path: path)
     try await store.writer.read { db in
-      #expect(try SQLiteStore.migrator.appliedIdentifiers(db) == ["v1", "v2", "v3", "v4"])
+      #expect(try SQLiteStore.migrator.appliedIdentifiers(db) == ["v1", "v2", "v3", "v4", "v5"])
       for table in [
         "workspace", "external_ref", "line", "artifact", "note", "tag", "project", "task",
-        "changes", "imports", "time_entry", "day_boundary",
+        "changes", "imports", "time_entry", "day_boundary", "command",
       ] {
         #expect(try db.tableExists(table), "\(table)")
       }
@@ -251,7 +251,7 @@ import Testing
         try SQLiteStore.migrator.hasCompletedMigrations(db)
       )
     }
-    #expect(applied == ["v1", "v2", "v3", "v4"])
+    #expect(applied == ["v1", "v2", "v3", "v4", "v5"])
     #expect(completed)
   }
 

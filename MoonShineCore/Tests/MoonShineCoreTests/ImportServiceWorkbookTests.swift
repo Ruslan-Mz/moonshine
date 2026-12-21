@@ -305,4 +305,13 @@ actor RefusingStore: Store {
     if refusing { throw TimeChangeRefused.sourceKeyTaken }
     try await inner.apply(change, at: now)
   }
+  func run(_ command: CommandRun, at now: Date) async throws -> CommandOutcome {
+    try await inner.run(command, at: now)
+  }
+  func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome {
+    try await inner.undo(id, at: now)
+  }
+  func commands(limit: Int) async throws -> [CommandLogItem] {
+    await inner.commands(limit: limit)
+  }
 }

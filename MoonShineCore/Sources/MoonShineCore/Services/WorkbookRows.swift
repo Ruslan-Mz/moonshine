@@ -236,14 +236,18 @@ public enum WorkbookRows {
       }
     }
 
-    /// Every refusal of `validated`, by kind; only the minutes' range is reachable from a cell.
+    /// Every refusal of `validated`, by kind; only the minutes' range and a bidi control in the
+    /// item's label are reachable from a cell.
     static func kind(of problem: TimeEntryProblem) -> WorkbookRowProblem {
       switch problem {
       case .minutesOutOfRange: .minutesOutOfRange
       case .clockNotWholeMinutes, .endNotAfterStart, .minutesDisagreeWithClock, .startNotOnDay,
         .crossesMidnight, .dayNotInZone, .clockOnWorkbookEntry, .workbookKeyMissing,
         .workbookKeyOnOtherSource, .sourceKeyDayDiffers, .unmappedSubjectForSource,
-        .uncategorisedLifeOpsForSource, .lifeOpsFromEstimate, .zoneWithoutIdentifier:
+        .activityMissing, .activityInvalid, .activityOnOtherSource,
+        .uncategorisedLifeOpsForSource, .lifeOpsFromEstimate, .zoneWithoutIdentifier,
+        .timeLogWithoutClock, .timeLogKeyMissing, .timeLogKeyOnOtherSource,
+        .timeLogKeyStartDiffers:
         .entryRefused
       }
     }

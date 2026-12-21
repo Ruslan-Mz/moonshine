@@ -1,0 +1,12 @@
+﻿Activity type,Duration,From,To,Комментарий,Tags
+Scales,00:31,"мар. 5, 2031, 08:03 AM","мар. 5, 2031, 08:35 AM",,
+Nap,07:15,"мар. 4, 2031, 11:30 PM","мар. 5, 2031, 06:45 AM","an invented note, with ""quotes""
+on two lines",
+Tram + walk,00:40,"мар. 4, 2031, 12:10 PM","мар. 4, 2031, 12:50 PM",,
+Sketches,00:20,"мар. 4, 2031, 09:00 AM","мар. 4, 2031, 09:20 AM",,indoors
+Scales,00:30,"янв. 10, 2031, 12:00 AM","янв. 10, 2031, 12:30 AM",,
+,
+Activity type,Duration,Percent
+Scales,1:01,10.9%
+Music/Scales,1:01,10.9%
+Total,9:16

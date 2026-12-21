@@ -1,0 +1,132 @@
+import Foundation
+
+public typealias CommandID = EntityID<LoggedCommand>
+
+/// What a command does. Written out: the store keeps the name.
+public enum CommandKind: String, Hashable, Sendable {
+  case logEntries
+}
+
+/// Who asked: the owner through the UI, or the assistant from an utterance (ADR-0013).
+public enum CommandOrigin: String, Hashable, Sendable {
+  case owner, assistant
+}
+
+/// ADR-0013 § Autonomy classes.
+public enum CommandAutonomy: String, Hashable, Sendable {
+  case auto, confirm
+}
+
+/// A native command runs in one transaction, so it is only ever seen done or undone. The queue's
+/// states (ADR-0013 § Entities) come with the first provider command.
+public enum CommandState: String, Hashable, Sendable {
+  case done, undone
+}
+
+/// What undoing a command needs: the ids of the rows it inserted, never their values.
+public struct CommandUndo: Hashable, Sendable {
+  public let entries: [TimeEntryID]
+  public let boundaries: [DayBoundaryID]
+
+  public init(entries: [TimeEntryID], boundaries: [DayBoundaryID]) {
+    self.entries = entries
+    self.boundaries = boundaries
+  }
+
+  /// Removes exactly the rows the command inserted.
+  public var change: TimeChange {
+    TimeChange(removedEntries: entries, removedBoundaries: boundaries)
+  }
+}
+
+/// A command as the store runs it. The rows it inserts are its only effect, so the change and what
+/// undoes it both come from them and cannot disagree. The id is the idempotency key. Only a
+/// command's own type makes one (`LogEntries.run`), so no store is given rows its rules refuse.
+public struct CommandRun: Hashable, Sendable {
+  public let id: CommandID
+  public let kind: CommandKind
+  public let origin: CommandOrigin
+  public let autonomy: CommandAutonomy
+  public let entries: [Identified<TimeEntry>]
+  public let boundaries: [Identified<DayBoundary>]
+
+  init(
+    id: CommandID, kind: CommandKind, origin: CommandOrigin, autonomy: CommandAutonomy,
+    entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>]
+  ) {
+    self.id = id
+    self.kind = kind
+    self.origin = origin
+    self.autonomy = autonomy
+    self.entries = entries
+    self.boundaries = boundaries
+  }
+
+  public var change: TimeChange {
+    TimeChange(insertedEntries: entries, insertedBoundaries: boundaries)
+  }
+
+  public var undo: CommandUndo {
+    CommandUndo(entries: entries.map(\.id), boundaries: boundaries.map(\.id))
+  }
+}
+
+/// A row of the activity log (ADR-0013): ids, kinds and times only. What was logged is in the time
+/// rows themselves, which a removal keeps.
+public struct LoggedCommand: Hashable, Sendable {
+  public let id: CommandID
+  public let kind: CommandKind
+  public let origin: CommandOrigin
+  public let autonomy: CommandAutonomy
+  public let undo: CommandUndo
+  public let recordedAt: Date
+  /// Nil until it is undone.
+  public let undoneAt: Date?
+
+  public var state: CommandState { undoneAt == nil ? .done : .undone }
+
+  public init(
+    id: CommandID, kind: CommandKind, origin: CommandOrigin, autonomy: CommandAutonomy,
+    undo: CommandUndo, recordedAt: Date, undoneAt: Date?
+  ) {
+    self.id = id
+    self.kind = kind
+    self.origin = origin
+    self.autonomy = autonomy
+    self.undo = undo
+    self.recordedAt = recordedAt
+    self.undoneAt = undoneAt
+  }
+}
+
+/// One place in the activity log. A row that does not read keeps its place, so the newest command is
+/// never mistaken for the one before it.
+public enum CommandLogItem: Hashable, Sendable {
+  case read(LoggedCommand)
+  case unreadable(CommandID, TimeRowProblem)
+}
+
+public enum CommandOutcome: Hashable, Sendable {
+  case done
+  /// The same command is stored already: nothing was written.
+  case alreadyDone
+  case undone
+  /// Undone before, whatever values it is given now: nothing was written. Storing the list again
+  /// takes a new command id and new row ids: a removed row's id is never used again.
+  case alreadyUndone
+}
+
+/// Why a command was refused: a kind, never an id or a value. Nothing was written, not even a row
+/// of the activity log.
+public enum CommandRefused: Error, Hashable, Sendable {
+  /// The id is stored for a command of another kind or with other rows.
+  case idTaken
+  /// The same command and row ids are stored with other values, or a row is no longer there.
+  case contentDiffers
+  /// An undo names no stored command.
+  case notFound
+  /// The stored command, or a row of it, does not read back.
+  case unreadable
+  /// Its time rows were refused.
+  case change(TimeChangeRefused)
+}

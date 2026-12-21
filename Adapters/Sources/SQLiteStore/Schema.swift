@@ -181,6 +181,28 @@ extension SQLiteStore {
         t.column("time_zone", .text).notNull()
       }
     }
+    // The activity log (spec LT2b): one row per command, in the order written, with `v4`'s checks on
+    // `id` and `seq`. `undo` is JSON, the ids of the rows the command inserted; `undone_at` is set
+    // with the state `undone`. An entry's `activity` is its owner's words, null for every row stored
+    // before.
+    migrator.registerMigration("v5") { db in
+      try db.create(table: "command") { t in
+        t.primaryKey("id", .blob).check(sql: "typeof(id) = 'blob' AND length(id) = 16")
+        t.column("seq", .integer).notNull().unique().check(
+          sql: "typeof(seq) = 'integer' AND seq BETWEEN 1 AND 1000000000000000000")
+        t.column("kind", .text).notNull()
+        t.column("origin", .text).notNull()
+        t.column("autonomy", .text).notNull()
+        t.column("state", .text).notNull()
+        t.column("undo", .jsonText).notNull()
+        t.column("recorded_at", .integer).notNull()
+        t.column("undone_at", .integer)
+        t.column("attrs", .jsonText).notNull()
+      }
+      try db.alter(table: "time_entry") { t in
+        t.add(column: "activity", .text).check(sql: "typeof(activity) IN ('text', 'null')")
+      }
+    }
     return migrator
   }
 }

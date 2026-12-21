@@ -4,6 +4,7 @@ import MoonShineCore
 import ObsidianAdapter
 import OmniFocusAdapter
 import SQLiteStore
+import TimeLogAdapter
 
 #if os(macOS)
 
@@ -92,6 +93,21 @@ import SQLiteStore
           for line in try await workbookImport(source: source, months: months, dataFolder: folder) {
             print(line)
           }
+        case ("timelog", let exports?) where arguments.count == 3:
+          // Checked before anything is read, as for `vault --paths`.
+          if let refusal = timeLogRefusal(output: STDOUT_FILENO) {
+            FileHandle.standardError.write(Data((refusal + "\n").utf8))
+            exit(2)
+          }
+          guard let day = typedDay(arguments[2]) else { usage() }
+          let folder = DataFolder.url(base: try applicationSupport())
+          let source = TimeLogFolder(
+            folder: URL(filePath: exports, directoryHint: .isDirectory),
+            mappingFile: DataFolder.timeLogMappingFile(in: folder),
+            readMapping: { TimeLogMappingFile.forImport(file: $0) })
+          for line in try await timeLog(source: source, day: day, dataFolder: folder) {
+            print(line)
+          }
         default: usage()
         }
       } catch {
@@ -107,6 +123,7 @@ import SQLiteStore
                              | vault [--paths] <folder> | timings | workbook-sheets <file>
                              | workbook <file> <mapping> <vault>
                              | workbook-import <file> <YYYY-MM> <YYYY-MM>
+                             | timelog <folder> <YYYY-MM-DD>
           vault <folder>  reads the vault and prints counts only; writes nothing (no store, no files)
           vault --paths <folder>  also prints each problem's kind, vault-relative path and line;
                           for the owner's own terminal only: never run by an agent, never pasted
@@ -121,6 +138,9 @@ import SQLiteStore
           workbook-import <file> <month> <month>  imports the workbook twice into a copy of the
                           app's store, through excel-mapping.yaml in the data folder, and prints
                           the two months' totals by line key; the app's store is never written;
+                          for the owner's own terminal only, like vault --paths
+          timelog <folder> <day>  reads aTimeLogger's exports through atimelogger-mapping.yaml in
+                          the data folder and prints counts, and the day's minutes; stores nothing;
                           for the owner's own terminal only, like vault --paths
         """)
       exit(2)
@@ -439,9 +459,7 @@ import SQLiteStore
     ) async throws -> [String] {
       let app = DataFolder.appStorePath(in: dataFolder)
       guard FileManager.default.fileExists(atPath: app) else { throw NoAppStore() }
-      let scratch = dataFolder.appending(
-        path: "workbook-import-\(UUID().uuidString)", directoryHint: .isDirectory)
-      try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+      let scratch = try scratchFolder("workbook-import", in: dataFolder)
       defer { try? FileManager.default.removeItem(at: scratch) }
       let path = scratch.appending(path: DataFolder.appStore).path(percentEncoded: false)
       try SQLiteStore.copy(readOnlyFrom: app, to: path)
@@ -495,6 +513,103 @@ import SQLiteStore
         again = statusLine(second?.status)
       }
       output.append("second import: \(again) · changes rows +\(changesAfter - changesBefore)")
+      return output
+    }
+
+    /// A new folder inside the data folder, so a copy of the store left by a Ctrl-C stays there.
+    static func scratchFolder(_ name: String, in dataFolder: URL) throws -> URL {
+      let scratch = dataFolder.appending(
+        path: "\(name)-\(UUID().uuidString)", directoryHint: .isDirectory)
+      try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+      return scratch
+    }
+
+    // MARK: timelog (AT)
+
+    /// Why `timelog` refuses to run, or nil when `output` is a terminal: its counts and minutes are
+    /// of the owner's own days.
+    static func timeLogRefusal(output: Int32) -> String? {
+      guard isatty(output) == 0 else { return nil }
+      return "timelog prints counts and minutes of the owner's days and is for his own terminal "
+        + "only; it refuses to run when its output is a pipe or a file. Nothing was read."
+    }
+
+    /// A day the owner typed, strict `YYYY-MM-DD`.
+    static func typedDay(_ text: String) -> LocalDay? {
+      let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+      guard parts.map(\.utf8.count) == [4, 2, 2],
+        parts.allSatisfy({ $0.utf8.allSatisfy { (0x30...0x39).contains($0) } }),
+        let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2])
+      else { return nil }
+      return LocalDay(year: year, month: month, day: day)
+    }
+
+    /// AT-a's live check: the exports through the mapping file and the budget note's lines, which
+    /// come from a copy of the app's store, removed at the end and on any error. Stores nothing.
+    static func timeLog(source: any TimeLogSource, day: LocalDay, dataFolder: URL) async throws
+      -> [String]
+    {
+      let app = DataFolder.appStorePath(in: dataFolder)
+      guard FileManager.default.fileExists(atPath: app) else { throw NoAppStore() }
+      let scratch = try scratchFolder("timelog", in: dataFolder)
+      defer { try? FileManager.default.removeItem(at: scratch) }
+      let path = scratch.appending(path: DataFolder.appStore).path(percentEncoded: false)
+      try SQLiteStore.copy(readOnlyFrom: app, to: path)
+      let copy = try SQLiteStore(path: path)
+      defer { try? copy.close() }
+      let lines = WorkbookStoreChange.lines(try await copy.workspace().lines)
+      switch await source.read() {
+      case .unavailable(let kind): return ["exports: not read (\(kind.rawValue))"]
+      case .read(let mapping, let snapshot):
+        let read = TimeLogRows.read(snapshot, mapping: mapping, lines: lines)
+        return timeLogLines(read, snapshot: snapshot, day: day)
+      }
+    }
+
+    /// Counts, kinds and the typed day's minutes only: never an activity, a line or a file name.
+    static func timeLogLines(_ read: TimeLogImport, snapshot: TimeLogSnapshot, day: LocalDay)
+      -> [String]
+    {
+      func kinds<Kind: CaseIterable & Hashable & RawRepresentable>(_ counts: [Kind: Int]) -> String
+      where Kind.RawValue == String {
+        let named = Kind.allCases.compactMap { kind in
+          counts[kind].map { "\(kind.rawValue) \($0)" }
+        }
+        return "\(counts.values.reduce(0, +))"
+          + (named.isEmpty ? "" : " (\(named.joined(separator: ", ")))")
+      }
+      let days = read.days.values
+      let entries = days.flatMap(\.entries)
+      var output = [
+        "exports: read \(snapshot.exports.count) · not read \(kinds(snapshot.unread))"
+          + " · older not read \(snapshot.olderNotRead)"
+          + " · records in the newest \(snapshot.exports.first?.count ?? 0)",
+        "days: \(days.count) · with night pieces only \(days.count { !$0.isCovered })"
+          + " · with problems \(days.count { !$0.problems.isEmpty })"
+          + " · night pieces not used \(days.reduce(0) { $0 + $1.nightPiecesNotUsed })"
+          + " · records before the cutover \(read.beforeCutover)",
+        "entries: \(entries.count) · not mapped \(entries.count { $0.subject == .unmapped })"
+          + " · activities not mapped"
+          + " \(Set(entries.filter { $0.subject == .unmapped }.map { $0.sourceKey?.item }).count)",
+        "problems: \(kinds(days.map(\.problems).reduce(into: [:]) { $0.merge($1, uniquingKeysWith: +) }))"
+          + " · notes: \(kinds(days.map(\.notes).reduce(into: [:]) { $0.merge($1, uniquingKeysWith: +) }))",
+      ]
+      guard let typed = read.days[day] else { return output + ["day: not in the exports"] }
+      let minutes = { (entries: [TimeEntry]) in entries.reduce(0) { $0 + $1.minutes } }
+      // By the clock: the union of the day's intervals, each overlap once.
+      var union = 0
+      var reached = Date.distantPast
+      for clock in typed.entries.compactMap(\.clock).sorted(by: { $0.start < $1.start }) {
+        let start = max(clock.start, reached)
+        if clock.end > start { union += Int(clock.end.timeIntervalSince(start) / 60) }
+        reached = max(reached, clock.end)
+      }
+      let tracked = minutes(typed.entries)
+      output.append(
+        "day: entries \(typed.entries.count) · tracked \(tracked) min"
+          + " · by the clock \(union) min · in parallel \(tracked - union) min"
+          + " · not mapped \(minutes(typed.entries.filter { $0.subject == .unmapped })) min"
+          + " · problems \(kinds(typed.problems))")
       return output
     }
 

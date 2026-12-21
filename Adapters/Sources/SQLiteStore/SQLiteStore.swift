@@ -225,18 +225,21 @@ public struct SQLiteStore: Store {
   /// One transaction, checked in `InMemoryStore.apply`'s order: a refusal thrown inside the
   /// write rolls all of it back. Every row written logs one `changes` entry.
   public func apply(_ change: TimeChange, at now: Date) async throws {
-    if let conflict = change.conflict { throw conflict }
     guard !change.isEmpty else { return }
     let at = now.millis
-    try await writer.write { db in
-      try Self.remove(change.removedEntries, from: TimeRecords.entries, db, at: at)
-      try Self.remove(change.removedBoundaries, from: TimeRecords.boundaries, db, at: at)
-      try Self.insert(change.insertedEntries, into: TimeRecords.entries, db, at: at) {
-        TimeEntryRecord($0, seq: $1, recordedAt: at)
-      }
-      try Self.insert(change.insertedBoundaries, into: TimeRecords.boundaries, db, at: at) {
-        DayBoundaryRecord($0, seq: $1, recordedAt: at)
-      }
+    try await writer.write { db in try Self.apply(change, db, at: at) }
+  }
+
+  /// The change's rows inside the caller's transaction, which a refusal must roll back.
+  static func apply(_ change: TimeChange, _ db: Database, at: Millis) throws {
+    if let conflict = change.conflict { throw conflict }
+    try Self.remove(change.removedEntries, from: TimeRecords.entries, db, at: at)
+    try Self.remove(change.removedBoundaries, from: TimeRecords.boundaries, db, at: at)
+    try Self.insert(change.insertedEntries, into: TimeRecords.entries, db, at: at) {
+      TimeEntryRecord($0, seq: $1, recordedAt: at)
+    }
+    try Self.insert(change.insertedBoundaries, into: TimeRecords.boundaries, db, at: at) {
+      DayBoundaryRecord($0, seq: $1, recordedAt: at)
     }
   }
 

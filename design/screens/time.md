@@ -44,16 +44,16 @@ The owner switches constantly; the demo day has 15 intervals between 10:00 and 1
 
 - **Selected cluster:** `10:00–12:40` · `2 h 40 min · 15 intervals` · the shares (`🤖 AI/ML 1 h 38 min · 🔬 Research 51 min · 📥 Inbox 11 min`) · one row per interval (time range · emoji · subject · minutes). The selected row opens an editor under it.
 - **Selected interval:** Start and End fields (↑↓ step 5 min, typing allowed), `For` (the palette's subjects; nested lines are not offered, ADR-0019), Note, `Split…`, `Delete`, and a source line (`timer · session 10:35`).
-- **Not tracked:** the day's gaps, each with `Fill…`, which opens a manual entry with the gap's bounds. `Fill…` arrives with the slice that builds `manual` entries, not in phase 2 (`docs/specs/phase-2-plan.md` § Non-goals).
+- **Not tracked:** the day's gaps, each with `Fill…`, which opens a manual entry with the gap's bounds. `Fill…` arrives after phase 2: `manual` entries exist from LT2b for the add-time window only (owner, 2026-12-21; `docs/specs/phase-2-plan.md` § Non-goals).
 - **Nothing selected:** the full `DayBalance` (as Today's card).
 - Key hints: `↑↓ interval · ↩ edit · ⌫ delete · ⌘Z undo · ⌘+ ⌘− scale`.
 
 ### Editing
 
-- Commands of ADR-0016, each undoable with ⌘Z: `EditTimeEntry` (fields, edge drag), `SplitTimeEntry`, `DeleteTimeEntry` (TM5); `LogTime` (`Fill…`) with the slice that builds `manual` entries, after phase 2.
+- Commands of ADR-0016, each undoable with ⌘Z: `EditTimeEntry` (fields, edge drag), `SplitTimeEntry`, `DeleteTimeEntry` (TM5); `LogTime` (`Fill…`) with its own slice, after phase 2.
 - Edge drag snaps to 5 min; ⌥ drags by the minute.
 - **An edit never overlaps silently** (ADR-0016): `New end 15:30 overlaps 🎻 Violin 15:20–15:40 by 10 min.` · `Trim 🎻 Violin to 15:30–15:40` · `Cancel` (`TimerStates`).
-- Deleting leaves a gap; from the slice that builds `manual` entries, `Fill…` gives it to a neighbour or a new subject.
+- Deleting leaves a gap; from the slice that builds it, `Fill…` gives it to a neighbour or a new subject.
 
 ## Week (`TimeWeek`, week 40 so far)
 
@@ -81,7 +81,7 @@ The selected cell: `🤖 AI/ML · Mon 28 Sep`, `5 h 40 min · 9 intervals · tim
 
 X5 builds the Week mode alone, over the stored entries; the rest of this section is still the target.
 
-1. **Absence.** Core computes By the clock (the union of a day's intervals), In parallel (the clock entries' minutes less that union) and Intervals from any entry with clock times. While no entry of the shown week has them, all three and Not tracked are absent, not zero: the totals show the Tracked row only, and, when the week has entries, one line: `By the clock, in parallel, not tracked and intervals need start and end times; these hours have none.` With clock entries the three rows show; Not tracked stays absent until LT2b's day boundaries, with `Not tracked needs the day's wake time.` The definitions line names only the rows shown.
+1. **Absence.** Core computes By the clock (the union of a day's intervals), In parallel (the clock entries' minutes less that union) and Intervals from any entry with clock times. While no entry of the shown week has them, all three and Not tracked are absent, not zero: the totals show the Tracked row only, and, when the week has entries, one line: `By the clock, in parallel, not tracked and intervals need start and end times; these hours have none.` With clock entries the three rows show; Not tracked stays absent until a slice shows it from the day's wake (`DayBoundaries.resolve`, in Core since LT2b, has no reader yet), with `Not tracked needs the day's wake time.` The definitions line names only the rows shown.
 2. **Day | Week** is hidden until TM5 or P2-RV adds Day or Routine. ⌃⌘1 / ⌃⌘2 are registered by the review's `Quarter` and `Year` and disabled on Time until then (PR #102 round 1).
 3. **The inspector** lists a workbook cell's entries by workbook group, items most minutes first (`Group › Item` with its section only when the cell spans several sections); the Week column's cell does the same for the week. A native cell shows its total only until LT4 (projects and tasks). The two-sources block shows both totals and the sentence, without the choices. Keys shown: `↑↓←→ cell · ⌘← ⌘→ week` (↩ and ⌘Z come with Day and editing).
 4. **Edges.** Entries are per day, so a week across two month sheets needs nothing. Today's column is on `track`, headed `Thu 1`, with `so far` in its tooltip and VoiceOver label; the subtitle says `so far` (amended by the owner, 2026-12-14, U-6 and PR #100 round 1: the full form fits the 64 pt column on some days and not others). A week with no entry keeps its rows with empty cells and says `No hours stored for this week.` ‹ stops at the first whole ISO week inside the days the app reads (365 days back and at least to 1 January of last year, R1-Y C1, owner 2026-12-14; or further to the store's first completion), › at this week. When stored hours can't be read, `Stored hours can't be read — totals may be short` replaces the empty-week line, and stands under a week with entries.

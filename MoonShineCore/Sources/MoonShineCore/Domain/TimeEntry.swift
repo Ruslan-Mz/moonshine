@@ -29,7 +29,9 @@ public enum TimeSubject: Hashable, Sendable {
   case line(LineID)
   /// Life ops with its category; nil is uncategorised, a unit of its own (spec question 16).
   case lifeOps(LifeCategoryKey?)
-  /// A workbook label or a Health workout that no mapping names (spec question 15).
+  /// A workbook label, an aTimeLogger activity or a Health workout that no mapping names (spec
+  /// question 15), or a typed or dictated activity with no line, kept by its name (owner,
+  /// 2026-12-21).
   case unmapped
 }
 
@@ -44,14 +46,15 @@ public enum TimeSide: String, Hashable, Sendable {
   case native, workbook, derived
 }
 
-/// Where an entry came from (ADR-0016 § Records, amendment 2026-11-01). `manual` and `calendar`
-/// are reserved: no phase-2 slice builds them.
+/// Where an entry came from (ADR-0016 § Records, amendment 2026-11-01). `manual` is what the owner
+/// types in the add-time window, and `atimelogger` the owner's tracker app, imported from the
+/// cutover on (amendments 2026-12-21); `calendar` is reserved: no phase-2 slice builds it.
 public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
-  case timer, manual, excel, calendar, dictation, health, omnifocusEstimate
+  case timer, manual, excel, calendar, dictation, health, atimelogger, omnifocusEstimate
 
   public var evidence: TimeEvidence {
     switch self {
-    case .timer, .health: .measured
+    case .timer, .health, .atimelogger: .measured
     case .manual, .excel, .calendar, .dictation: .stated
     case .omnifocusEstimate: .derived
     }
@@ -59,7 +62,7 @@ public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
 
   public var side: TimeSide {
     switch self {
-    case .timer, .manual, .calendar, .dictation, .health: .native
+    case .timer, .manual, .calendar, .dictation, .health, .atimelogger: .native
     case .excel: .workbook
     case .omnifocusEstimate: .derived
     }
@@ -69,12 +72,27 @@ public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
 /// The key that lets a re-import replace exactly its own rows. The workbook's is its cell:
 /// the contract's (sheet, row label, date) (`docs/discovery/excel-contract.md`), held as the day
 /// (which names the sheet) and the row's section, group and item labels, since an item label
-/// alone may repeat across groups. Health's kind joins with slice H.
-/// Labels are stored trimmed and in NFC, so equal cells give byte-equal keys. Its description
+/// alone may repeat across groups. aTimeLogger's is the day, the start as the wall clock showed it
+/// and the activity: never the instant, so a corrected time zone keeps every key. Health's kind
+/// joins with slice H.
+/// The workbook's labels are stored trimmed and in NFC, so equal cells give byte-equal keys. Its description
 /// names the kind only, never a label (CLAUDE.md rule 5).
 public struct SourceKey: Hashable, Sendable, CustomStringConvertible {
   public enum Kind: String, Hashable, Sendable {
-    case workbook
+    case workbook, atimelogger
+  }
+
+  /// A start on the wall clock; `repeated` is the second pass of an hour that comes twice.
+  public struct Start: Hashable, Sendable {
+    public let hour: Int
+    public let minute: Int
+    public let repeated: Bool
+
+    public init(hour: Int, minute: Int, repeated: Bool = false) {
+      self.hour = hour
+      self.minute = minute
+      self.repeated = repeated
+    }
   }
 
   public let kind: Kind
@@ -82,6 +100,8 @@ public struct SourceKey: Hashable, Sendable, CustomStringConvertible {
   public let section: String?
   public let group: String?
   public let item: String
+  /// aTimeLogger's only.
+  public let start: Start?
 
   /// A workbook cell's key; nil when the item label is empty. An empty section or group is none.
   public static func workbook(day: LocalDay, section: String?, group: String?, item: String)
@@ -90,7 +110,16 @@ public struct SourceKey: Hashable, Sendable, CustomStringConvertible {
     guard let item = label(item) else { return nil }
     return SourceKey(
       kind: .workbook, day: day, section: section.flatMap(label), group: group.flatMap(label),
-      item: item)
+      item: item, start: nil)
+  }
+
+  /// An aTimeLogger piece's key; nil when the activity is empty. The name is kept as written, in
+  /// NFC and never trimmed: two activities may differ by a trailing space.
+  public static func atimelogger(day: LocalDay, start: Start, activity: String) -> SourceKey? {
+    guard !activity.isEmpty else { return nil }
+    return SourceKey(
+      kind: .atimelogger, day: day, section: nil, group: nil,
+      item: activity.precomposedStringWithCanonicalMapping, start: start)
   }
 
   /// Trimmed and in NFC; nil when nothing is left.
@@ -133,8 +162,21 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
   case workbookKeyMissing
   case workbookKeyOnOtherSource
   case sourceKeyDayDiffers
-  /// `.unmapped` is only for the workbook and Health.
+  case timeLogWithoutClock
+  case timeLogKeyMissing
+  case timeLogKeyOnOtherSource
+  /// The key's start is not what the zone's clock shows at the entry's start.
+  case timeLogKeyStartDiffers
+  /// `.unmapped` is only for the workbook, aTimeLogger, Health and a named typed or dictated
+  /// activity.
   case unmappedSubjectForSource
+  /// A typed or dictated entry with no line has no name either.
+  case activityMissing
+  /// Nothing visible, over `TimeEntry.maxActivityScalars`, or a control character or line break; for
+  /// every source, the item of a workbook's or aTimeLogger's key too, a bidi control.
+  case activityInvalid
+  /// The name is only for typed and dictated entries: an imported entry's is in its key.
+  case activityOnOtherSource
   /// Uncategorised Life ops is only for the workbook: an entry MoonShine captures carries its
   /// category (ADR-0016 § Records; spec question 16).
   case uncategorisedLifeOpsForSource
@@ -148,7 +190,9 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
 /// clock times, minutes, a subject and a source. `session` comes with TM1, `step` with F2. The
 /// id is the store's (`StoredRow`), so two equal entries are equal values. Built only through
 /// `validated`.
-public struct TimeEntry: Hashable, Sendable {
+public struct TimeEntry: Hashable, Sendable, CustomStringConvertible,
+  CustomDebugStringConvertible, CustomReflectable
+{
   public let day: LocalDay
   public let clock: ClockSpan?
   public let minutes: Int
@@ -158,10 +202,21 @@ public struct TimeEntry: Hashable, Sendable {
   public let source: TimeEntrySource
   public let sourceKey: SourceKey?
   public let edited: Bool
+  /// What the owner typed or dictated, trimmed and in NFC (ADR-0016, amendment 2026-12-21). His own
+  /// words: never in a log, a problem or a description (CLAUDE.md rule 5).
+  public let activity: String?
+
+  public static let maxActivityScalars = 200
+
+  /// Names the source only, in every printed form.
+  public var description: String { "TimeEntry(\(source.rawValue))" }
+  public var debugDescription: String { description }
+  public var customMirror: Mirror { Mirror(self, children: []) }
 
   private init(
     day: LocalDay, clock: ClockSpan?, minutes: Int, subject: TimeSubject, project: ProjectID?,
-    task: TaskItemID?, source: TimeEntrySource, sourceKey: SourceKey?, edited: Bool
+    task: TaskItemID?, source: TimeEntrySource, sourceKey: SourceKey?, edited: Bool,
+    activity: String?
   ) {
     self.day = day
     self.clock = clock
@@ -172,12 +227,13 @@ public struct TimeEntry: Hashable, Sendable {
     self.source = source
     self.sourceKey = sourceKey
     self.edited = edited
+    self.activity = activity
   }
 
   public static func validated(
     day: LocalDay, clock: ClockSpan?, minutes: Int, subject: TimeSubject,
     project: ProjectID? = nil, task: TaskItemID? = nil, source: TimeEntrySource,
-    sourceKey: SourceKey? = nil, edited: Bool = false
+    sourceKey: SourceKey? = nil, edited: Bool = false, activity: String? = nil
   ) throws(TimeEntryProblem) -> TimeEntry {
     var clock = clock
     if let span = clock {
@@ -195,10 +251,32 @@ public struct TimeEntry: Hashable, Sendable {
       guard sourceKey?.day == day else { throw .sourceKeyDayDiffers }
     case (.excel, nil): throw .workbookKeyMissing
     case (_, .workbook): throw .workbookKeyOnOtherSource
+    case (.atimelogger, .atimelogger):
+      guard let clock else { throw .timeLogWithoutClock }
+      guard sourceKey?.day == day else { throw .sourceKeyDayDiffers }
+      guard sourceKey?.start == TimeLogClock.start(clock.start, in: clock.timeZone) else {
+        throw .timeLogKeyStartDiffers
+      }
+    case (.atimelogger, nil): throw .timeLogKeyMissing
+    case (_, .atimelogger): throw .timeLogKeyOnOtherSource
     case (_, nil): break
     }
-    if subject == .unmapped, source != .excel, source != .health {
-      throw .unmappedSubjectForSource
+    // For every source: a bidi control could show a name in another order than it is stored. A
+    // workbook's or aTimeLogger's name is its key's item.
+    let names = [activity, sourceKey?.item].compactMap { $0 }
+    if names.contains(where: { $0.unicodeScalars.contains(where: \.properties.isBidiControl) }) {
+      throw .activityInvalid
+    }
+    var name: String?
+    switch source {
+    case .manual, .dictation:
+      name = try activity.map(activityName)
+      if subject == .unmapped, name == nil { throw .activityMissing }
+    case .timer, .excel, .calendar, .health, .atimelogger, .omnifocusEstimate:
+      if activity != nil { throw .activityOnOtherSource }
+      if subject == .unmapped, ![.excel, .atimelogger, .health].contains(source) {
+        throw .unmappedSubjectForSource
+      }
     }
     if case .lifeOps = subject, source == .omnifocusEstimate { throw .lifeOpsFromEstimate }
     if subject == .lifeOps(nil), source.side == .native {
@@ -206,7 +284,30 @@ public struct TimeEntry: Hashable, Sendable {
     }
     return TimeEntry(
       day: day, clock: clock, minutes: minutes, subject: subject, project: project, task: task,
-      source: source, sourceKey: sourceKey, edited: edited)
+      source: source, sourceKey: sourceKey, edited: edited, activity: name)
+  }
+
+  /// Trimmed and in NFC. Counted in Unicode scalars, so both stores agree on the limit. Format
+  /// characters are allowed (a joined emoji holds U+200D), but not alone.
+  private static func activityName(_ text: String) throws(TimeEntryProblem) -> String {
+    let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+      .precomposedStringWithCanonicalMapping
+    let scalars = name.unicodeScalars
+    let breaks: [Unicode.GeneralCategory] = [.control, .lineSeparator, .paragraphSeparator]
+    guard scalars.count <= maxActivityScalars,
+      !scalars.contains(where: { breaks.contains($0.properties.generalCategory) }),
+      scalars.contains(where: isSeen)
+    else { throw .activityInvalid }
+    return name
+  }
+
+  /// Not blank on its own: some letters (U+3164) and the empty braille cell draw nothing.
+  private static func isSeen(_ scalar: Unicode.Scalar) -> Bool {
+    let unseen: [Unicode.GeneralCategory] = [
+      .format, .spaceSeparator, .nonspacingMark, .enclosingMark, .unassigned,
+    ]
+    return !unseen.contains(scalar.properties.generalCategory)
+      && !scalar.properties.isDefaultIgnorableCodePoint && scalar != "\u{2800}"
   }
 
   /// Whole minutes inside one local day of the capture zone, so a 25-hour day may hold 1500
