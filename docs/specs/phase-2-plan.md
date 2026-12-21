@@ -33,7 +33,7 @@ Raw estimates by group, from the slice rows below:
 | Vault-backed          | P1, PL, Q           | 1,050     |
 | **Total**             |                     | **9,671** |
 
-Time reconcile (300) is a slice outside the phase, built right after it.
+Time reconcile (300) is a slice outside the phase, built right after it. BK (~880 raw; owner, 2026-12-21) came later, beside the order, and is not in these totals or the dates below.
 
 | Scope                                        | Estimate (raw) | × 1.49 | Days at 250 | Ends (base, from 12-04) | Ends (slow from January) |
 | -------------------------------------------- | -------------- | ------ | ----------- | ----------------------- | ------------------------ |

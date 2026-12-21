@@ -89,11 +89,13 @@ public struct StoreCopier: Sendable {
   private static func copies(in folder: URL) throws -> [StoreCopyName] {
     try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
       .compactMap(StoreCopyName.init(fileName:))
-      .filter {
-        var status = stat()
-        let path = folder.appending(path: $0.fileName).path(percentEncoded: false)
-        return lstat(path, &status) == 0 && status.st_mode & S_IFMT == S_IFREG
-      }
+      .filter { isRegular(folder.appending(path: $0.fileName)) }
+  }
+
+  private static func isRegular(_ file: URL) -> Bool {
+    var status = stat()
+    return lstat(file.path(percentEncoded: false), &status) == 0
+      && status.st_mode & S_IFMT == S_IFREG
   }
 
   private static func liveEntries(in folder: URL, _ name: StoreCopyName) -> Int? {
@@ -101,7 +103,9 @@ public struct StoreCopier: Sendable {
       inCopyAt: folder.appending(path: name.fileName).path(percentEncoded: false))
   }
 
-  /// Under a hidden name until every byte is on the disk; the move never overwrites.
+  /// Under a hidden name until every byte is on the disk, the drive's own cache included where
+  /// the volume can say so; the move never overwrites. What a quit left under such a name goes
+  /// first, regular files only.
   private static func place(_ staged: URL, in folder: URL, as name: StoreCopyName) throws {
     let (before, after) = (".", ".partial")
     for left in try FileManager.default.contentsOfDirectory(
@@ -110,7 +114,7 @@ public struct StoreCopier: Sendable {
       && StoreCopyName(fileName: String(left.dropFirst().dropLast(after.count))) != nil
     {
       let leftover = folder.appending(path: left)
-      try? FileManager.default.removeItem(at: leftover)
+      if isRegular(leftover) { try? FileManager.default.removeItem(at: leftover) }
     }
     let partial = folder.appending(path: before + name.fileName + after)
     do {
@@ -121,7 +125,10 @@ public struct StoreCopier: Sendable {
         try? from.close()
         try? to.close()
       }
-      guard try from.seekToEnd() == to.seekToEnd(), fsync(to.fileDescriptor) == 0 else {
+      // `fsync` alone leaves the drive's cache; some volumes have only that (PR #110 round 1).
+      guard try from.seekToEnd() == to.seekToEnd(),
+        fcntl(to.fileDescriptor, F_FULLFSYNC) == 0 || fsync(to.fileDescriptor) == 0
+      else {
         throw StoreCopyProblem.unfinished
       }
       try FileManager.default.moveItem(at: partial, to: folder.appending(path: name.fileName))

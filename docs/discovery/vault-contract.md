@@ -463,7 +463,7 @@ Examples (illustrative; the shapes are P1's): a memo whose matcher has `title: "
 - Tasks match by `omnifocus_tag` or `project` only; links in a task's note bind nothing (the snapshot carries no task-note text, `snapshot-contract.md`).
 - **Several memos on one item:** all are shown, ordered by path; no memo hides another. At most 5 are shown; above that, a problem names the item.
 - **A memo never shows a note with `moonshine: entry`** (§6.3), however it is named.
-- **Sections are stored** on the Mac. The stored and synced copy is at most 2 KiB per section. A longer section is cut at the last line break before the limit, ends with "…" and gives `memoSectionTruncated`; on the Mac the full section opens from the vault. With sync on, sections are synced in encrypted fields (ADR-0010, ADR-0015); a memo with `private: true` is never synced and stays on the Mac.
+- **Sections are stored** on the Mac. The stored and synced copy is at most 2 KiB per section. A longer section is cut at the last line break before the limit, ends with "…" and gives `memoSectionTruncated`; on the Mac the full section opens from the vault. With sync on, sections are synced in encrypted fields (ADR-0010, ADR-0015); a memo with `private: true` is never synced and stays on the Mac, except that a copy in the owner's backup folder holds what the store holds (owner, 2026-12-21; ADR-0010, amendment of that day; the slice that stores memos decides whether copies leave them out).
 
 Problems:
 

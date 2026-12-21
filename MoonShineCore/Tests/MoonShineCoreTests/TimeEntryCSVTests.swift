@@ -51,6 +51,26 @@ import Testing
       ])
   }
 
+  @Test func aProjectAndATaskAreWrittenByTheirTitles() throws {
+    let project = Project(
+      id: .generate(), refs: [], title: "Recital", status: .active, tagIDs: [], line: .lifeOps)
+    let task = TaskItem(
+      id: .generate(), refs: [], title: "Book, then \"tune\"", projectID: project.id,
+      parentTaskID: nil, tagIDs: [], status: .completed, flagged: false, plannedAt: nil,
+      deferUntil: nil, dueAt: nil, effectivePlannedAt: nil, effectiveDeferUntil: nil,
+      effectiveDueAt: nil, estimateMinutes: nil, completedAt: nil, modifiedAt: nil,
+      occurrenceOf: nil, line: .lifeOps)
+    let stored = StoredWorkspace(
+      timeZone: Self.riga, projects: [Stored(project)], tasks: [Stored(task)])
+    let entry = try TimeEntry.validated(
+      day: day, clock: nil, minutes: 5, subject: .lifeOps(.errands), project: project.id,
+      task: task.id, source: .dictation)
+    #expect(
+      try rows([entry], TimeEntryNames(stored)) == [
+        "2031-02-03,,,,,5,lifeOps,errands,,Recital,\"Book, then \"\"tune\"\"\",dictation,,,"
+      ])
+  }
+
   /// No row for the id: the id stands in its place, never an empty cell.
   @Test func withoutNamesTheIdsAreWritten() throws {
     let (line, project, task) = (LineID.generate(), ProjectID.generate(), TaskItemID.generate())

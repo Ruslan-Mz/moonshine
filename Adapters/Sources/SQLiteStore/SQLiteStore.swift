@@ -167,7 +167,9 @@ public struct SQLiteStore: Store {
     }
   }
 
-  /// The live time entries of a copy, opened read-only; nil when it cannot be read.
+  /// The live time entries of a copy, opened read-only; nil when it cannot be read. The folder is
+  /// not only ours: entries that are not an ordinary table are not counted, since a view under
+  /// that name can run without end (PR #110 round 1).
   static func liveEntries(inCopyAt path: String) -> Int? {
     var configuration = Configuration()
     configuration.readonly = true
@@ -175,7 +177,13 @@ public struct SQLiteStore: Store {
       return nil
     }
     defer { try? queue.close() }
-    return try? queue.read(liveEntries)
+    return try? queue.read { db in
+      let isTable = try Bool.fetchOne(
+        db,
+        sql: "SELECT type = 'table' AND rootpage > 0 FROM sqlite_master WHERE name = ?",
+        arguments: [TimeRecords.entries])
+      return isTable == true ? try liveEntries(db) : nil
+    }
   }
 
   private static func liveEntries(_ db: Database) throws -> Int {

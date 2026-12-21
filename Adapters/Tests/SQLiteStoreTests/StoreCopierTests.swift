@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import MoonShineCore
 import Testing
 
@@ -140,8 +141,16 @@ import Testing
     try Data([1]).write(
       to: folder.appending(path: ".MoonShine-2031-03-01-080000.sqlite.partial"))
     try Data([1]).write(to: folder.appending(path: ".other.partial"))
+    // Not files we made: a folder and a link with such a name (PR #110 round 1).
+    let kept = [
+      ".MoonShine-2031-03-02-080000.sqlite.partial", ".MoonShine-2031-03-03-080000.sqlite.partial",
+    ]
+    try Data([1]).write(to: folder("Backups/\(kept[0])").appending(path: "inside.txt"))
+    try files.createSymbolicLink(
+      at: folder.appending(path: kept[1]), withDestinationURL: folder.appending(path: "x"))
     try copy()
-    #expect(try names() == [".other.partial", "MoonShine-2031-03-04-120000.sqlite"])
+    #expect(try names() == kept + [".other.partial", "MoonShine-2031-03-04-120000.sqlite"])
+    #expect(try names(folder.appending(path: kept[0])) == ["inside.txt"])
     #expect(!files.fileExists(atPath: staging.path))
   }
 
@@ -187,9 +196,11 @@ import Testing
     for day in 1...31 { try place(String(format: "MoonShine-2031-01-%02d-080000.sqlite", day)) }
     let others = ["MoonShine-2031-01-02-080000 2.sqlite", "notes.txt"]
     for name in others { try Data([1]).write(to: folder.appending(path: name)) }
-    let link = "MoonShine-2030-01-02-080000.sqlite"
+    // On the day that expires, and not its month's first copy: only what they are keeps them.
     try files.createSymbolicLink(
-      at: folder.appending(path: link), withDestinationURL: folder.appending(path: "notes.txt"))
+      at: folder.appending(path: "MoonShine-2031-01-02-090000.sqlite"),
+      withDestinationURL: folder.appending(path: "MoonShine-2031-01-03-080000.sqlite"))
+    _ = try folder("Backups/MoonShine-2031-01-02-100000.sqlite")
     let before = Set(try names())
     let report = try copy()
     #expect(report.copied && report.note == nil)
@@ -212,6 +223,32 @@ import Testing
     try await log(1)
     #expect(try copy(asked: true, after: 120).note == nil)
     #expect(try names().count == before + 2)
+  }
+
+  /// The newest earlier copy alone holds the deletion: the expiring one is as small as the new
+  /// one, so the guard per copy would let it go (PR #110 round 1).
+  @Test func aDropAfterTheNewestCopyHoldsSmallExpiredCopiesToo() async throws {
+    try await log(1)
+    for day in 1...30 { try place(String(format: "MoonShine-2031-01-%02d-080000.sqlite", day)) }
+    try await log(9)
+    #expect(try copy(asked: true).note == nil)
+    let entries = try store.timeEntriesNow(day)
+    try await store.apply(TimeChange(removedEntries: Array(entries.prefix(9))), at: noon)
+    let before = try names()
+    let report = try copy(asked: true, after: 86_400)
+    #expect(report.note == .fewerEntries)
+    #expect(try Set(before).isSubset(of: names()))
+    #expect(try names().contains("MoonShine-2031-01-02-080000.sqlite"))
+  }
+
+  /// A file named like a copy whose `time_entry` is a view: a view can run without end, so it is
+  /// not counted at all (PR #110 round 1). This one would count 1.
+  @Test func aViewIsNotCountedAsTheEntries() throws {
+    let path = folder.appending(path: "MoonShine-2031-01-02-080000.sqlite").path
+    let queue = try DatabaseQueue(path: path)
+    try queue.write { try $0.execute(sql: "CREATE VIEW time_entry AS SELECT NULL AS removed_at") }
+    try queue.close()
+    #expect(SQLiteStore.liveEntries(inCopyAt: path) == nil)
   }
 
   @Test func anExpiredCopyThatDoesNotReadStaysAndIsSaid() throws {
@@ -265,6 +302,10 @@ import Testing
     try files.setAttributes([.posixPermissions: 0], ofItemAtPath: closed)
     defer { try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: closed) }
     #expect(copier.refusal(for: inner, vault: nil) == .cannotCheck)
+    // The path resolves here, and only the look inside it is denied (PR #110 round 1).
+    let shut = try folder("Shut")
+    try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: shut.path)
+    #expect(copier.refusal(for: shut, vault: nil) == .cannotCheck)
   }
 
   // MARK: The export's file
