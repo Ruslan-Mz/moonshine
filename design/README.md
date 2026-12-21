@@ -32,20 +32,21 @@ related:
 
 ## Screens
 
-| Screen                           | Spec                              | Phase                                                    | Artboards                                                    |
-| -------------------------------- | --------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
-| Today                            | `screens/today.md`                | 1 (S4)                                                   | `Today`, `Today-Dark`                                        |
-| Lines                            | `screens/lines.md`                | 1 (S4)                                                   | `Lines`, `Lines-Dark`                                        |
-| Line detail                      | `screens/line-detail.md`          | 1 (S4)                                                   | `LineDetail`, `LineDetail-Dark`                              |
-| Week                             | `screens/week.md`                 | 1 (S5)                                                   | `Week`, `Week-Dark`                                          |
-| Month                            | `screens/month.md`                | 1 (S5)                                                   | `Month`, `Month-Dark`                                        |
-| ⌘K palette                       | `screens/command-palette.md`      | 1 (S5)                                                   | `Palette`, `Palette-Dark`                                    |
-| Settings + status bar            | `screens/settings.md`             | 1 (S4)                                                   | `Settings`, `Settings-Dark`                                  |
-| Project forecast                 | `screens/forecast.md`             | **future** (2–3)                                         | `Forecast`, `Forecast-Dark`                                  |
-| Planning board                   | `screens/planning-board.md`       | **future** (2–3)                                         | `Board`, `Board-Dark`                                        |
-| Weekly review (mode of Week)     | `screens/week.md` § Weekly review | 1 (S5); cut from phase 1 (owner, 2026-10-30)             | `Week-Review`, `Week-Review-Dark`                            |
-| Quarterly review                 | `screens/quarterly-review.md`     | **R1** — own slice, before the Q4 review (by 2026-12-28) | `QuarterReview`, `QuarterReview-Dark`                        |
-| Year review (mode of the review) | `screens/year-review.md`          | R1 follow-up — built right after this round              | `YearReview`, `YearReview-Note`, `YearReview-RU` (+ `-Dark`) |
+| Screen                           | Spec                              | Phase                                                    | Artboards                                                                |
+| -------------------------------- | --------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Today                            | `screens/today.md`                | 1 (S4)                                                   | `Today`, `Today-Dark`                                                    |
+| Lines                            | `screens/lines.md`                | 1 (S4)                                                   | `Lines`, `Lines-Dark`                                                    |
+| Line detail                      | `screens/line-detail.md`          | 1 (S4)                                                   | `LineDetail`, `LineDetail-Dark`                                          |
+| Week                             | `screens/week.md`                 | 1 (S5)                                                   | `Week`, `Week-Dark`                                                      |
+| Month                            | `screens/month.md`                | 1 (S5)                                                   | `Month`, `Month-Dark`                                                    |
+| ⌘K palette                       | `screens/command-palette.md`      | 1 (S5)                                                   | `Palette`, `Palette-Dark`                                                |
+| Settings + status bar            | `screens/settings.md`             | 1 (S4)                                                   | `Settings`, `Settings-Dark`                                              |
+| Project forecast                 | `screens/forecast.md`             | **future** (2–3)                                         | `Forecast`, `Forecast-Dark`                                              |
+| Planning board                   | `screens/planning-board.md`       | **future** (2–3)                                         | `Board`, `Board-Dark`                                                    |
+| Weekly review (mode of Week)     | `screens/week.md` § Weekly review | 1 (S5); cut from phase 1 (owner, 2026-10-30)             | `Week-Review`, `Week-Review-Dark`                                        |
+| Quarterly review                 | `screens/quarterly-review.md`     | **R1** — own slice, before the Q4 review (by 2026-12-28) | `QuarterReview`, `QuarterReview-Dark`                                    |
+| Year review (mode of the review) | `screens/year-review.md`          | R1 follow-up — built right after this round              | `YearReview`, `YearReview-Note`, `YearReview-RU` (+ `-Dark`)             |
+| Add time (evening log)           | `screens/add-time.md`             | for 2027-02-01                                           | `AddTime`, `AddTime-Refused`, `AddTime-Stored`, `AddTime-RU` (+ `-Dark`) |
 
 Each `*-Dark` artboard is a wrapper that renders the light one with `dark = true`. The real values are in the light file's `theme()` function.
 
