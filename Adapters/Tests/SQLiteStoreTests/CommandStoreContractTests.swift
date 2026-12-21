@@ -32,9 +32,7 @@ import Testing
     _ entries: [Identified<TimeEntry>], _ boundaries: [Identified<DayBoundary>] = [],
     id: CommandID = .generate()
   ) -> CommandRun {
-    CommandRun(
-      id: id, kind: .logEntries, origin: .owner, autonomy: .confirm, entries: entries,
-      boundaries: boundaries)
+    try! LogEntries(id: id, entries: entries, boundaries: boundaries).run
   }
 
   func logged(_ run: CommandRun, at: Date, undone: Date? = nil) -> CommandLogItem {
@@ -165,6 +163,33 @@ import Testing
     }
   }
 
+  /// Storing an undone list again takes a new command id and new row ids.
+  @Test(arguments: StoreKind.allCases)
+  func anUndoneListIsStoredAgainUnderNewIds(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let run = command([Identified(try typed(30, "Scales"))])
+    #expect(try await store.run(run, at: now) == .done)
+    #expect(try await store.undo(run.id, at: later) == .undone)
+    await #expect(throws: CommandRefused.change(.idTaken)) {
+      try await store.run(command(run.entries), at: later)
+    }
+    let again = command(run.entries.map { Identified($0.value) })
+    #expect(try await store.run(again, at: later) == .done)
+    #expect(try await entryIDs(store) == again.entries.map(\.id))
+  }
+
+  /// A second ⌘↩ while the first is still being written.
+  @Test(arguments: StoreKind.allCases)
+  func theSameCommandTwiceAtOnceIsStoredOnce(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let run = command([Identified(try typed())])
+    async let one = store.run(run, at: now)
+    async let two = store.run(run, at: now)
+    #expect(try await Set([one, two]) == [.done, .alreadyDone])
+    #expect(try await entryIDs(store) == run.entries.map(\.id))
+    #expect(try await store.commands(limit: 10) == [logged(run, at: now)])
+  }
+
   /// Two undos at once: one of them undoes, the other finds it undone.
   @Test(arguments: StoreKind.allCases)
   func twoUndosAtOnceUndoOnce(kind: StoreKind) async throws {
@@ -203,6 +228,17 @@ import Testing
     #expect(try await store.commands(limit: 2) == Array(all.prefix(2)))
     #expect(try await store.commands(limit: 0) == Array(all.prefix(1)))
     #expect(try await store.commands(limit: -1) == Array(all.prefix(1)))
+  }
+
+  @Test(arguments: StoreKind.allCases)
+  func theLogGivesAtMostTwoHundredCommands(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let runs = try (0...200).map { _ in command([Identified(try typed())]) }
+    for run in runs { _ = try await store.run(run, at: now) }
+    let log = try await store.commands(limit: .max)
+    #expect(log.count == 200)
+    #expect(log.first == logged(runs[200], at: now))
+    #expect(log.last == logged(runs[1], at: now))
   }
 
   /// The name's limits are Core's alone: what `validated` takes, both stores keep.

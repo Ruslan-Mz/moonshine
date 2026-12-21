@@ -156,7 +156,9 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
 /// clock times, minutes, a subject and a source. `session` comes with TM1, `step` with F2. The
 /// id is the store's (`StoredRow`), so two equal entries are equal values. Built only through
 /// `validated`.
-public struct TimeEntry: Hashable, Sendable {
+public struct TimeEntry: Hashable, Sendable, CustomStringConvertible,
+  CustomDebugStringConvertible, CustomReflectable
+{
   public let day: LocalDay
   public let clock: ClockSpan?
   public let minutes: Int
@@ -171,6 +173,11 @@ public struct TimeEntry: Hashable, Sendable {
   public let activity: String?
 
   public static let maxActivityScalars = 200
+
+  /// Names the source only, in every printed form.
+  public var description: String { "TimeEntry(\(source.rawValue))" }
+  public var debugDescription: String { description }
+  public var customMirror: Mirror { Mirror(self, children: []) }
 
   private init(
     day: LocalDay, clock: ClockSpan?, minutes: Int, subject: TimeSubject, project: ProjectID?,
@@ -239,14 +246,20 @@ public struct TimeEntry: Hashable, Sendable {
       .precomposedStringWithCanonicalMapping
     let scalars = name.unicodeScalars
     let breaks: [Unicode.GeneralCategory] = [.control, .lineSeparator, .paragraphSeparator]
-    let unseen: [Unicode.GeneralCategory] = [
-      .format, .spaceSeparator, .nonspacingMark, .enclosingMark,
-    ]
     guard scalars.count <= maxActivityScalars,
       !scalars.contains(where: { breaks.contains($0.properties.generalCategory) }),
-      scalars.contains(where: { !unseen.contains($0.properties.generalCategory) })
+      scalars.contains(where: isSeen)
     else { throw .activityInvalid }
     return name
+  }
+
+  /// Not blank on its own: some letters (U+3164) and the empty braille cell draw nothing.
+  private static func isSeen(_ scalar: Unicode.Scalar) -> Bool {
+    let unseen: [Unicode.GeneralCategory] = [
+      .format, .spaceSeparator, .nonspacingMark, .enclosingMark, .unassigned,
+    ]
+    return !unseen.contains(scalar.properties.generalCategory)
+      && !scalar.properties.isDefaultIgnorableCodePoint && scalar != "\u{2800}"
   }
 
   /// Whole minutes inside one local day of the capture zone, so a 25-hour day may hold 1500

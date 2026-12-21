@@ -18,6 +18,8 @@ import Testing
   ) throws -> TimeEntry {
     try TimeEntry.validated(
       day: day, clock: nil, minutes: 30, subject: subject ?? line, source: source,
+      sourceKey: source == .excel
+        ? SourceKey.workbook(day: day, section: nil, group: "Group B", item: "Item C") : nil,
       activity: activity)
   }
 
@@ -65,10 +67,41 @@ import Testing
     for source in [TimeEntrySource.manual, .dictation] {
       #expect(problem([try entry(source)]) == nil)
     }
-    for source in [TimeEntrySource.timer, .calendar, .health, .omnifocusEstimate] {
+    for source in [TimeEntrySource.timer, .excel, .calendar, .health, .omnifocusEstimate] {
       #expect(problem([try entry(), try entry(source)]) == .sourceNotAllowed)
     }
     #expect(problem([try entry()], [try wake(.health)]) == .sourceNotAllowed)
+  }
+
+  /// `DayBoundary.validated` takes either day for a bed; a command takes only the rule's.
+  @Test func aBoundaryIsConfirmedOnTheDayTheRuleGivesIt() throws {
+    let before = try #require(day.previous)
+    func bed(_ hour: Int, _ minute: Int, on day: LocalDay) throws -> DayBoundary {
+      let at = try #require(
+        Calendar.iso8601(in: Self.riga).date(
+          from: DateComponents(year: 2031, month: 3, day: 4, hour: hour, minute: minute)))
+      return try DayBoundary.validated(
+        kind: .bed, at: at, timeZone: Self.riga, day: day, source: .dictation)
+    }
+    #expect(problem([], [try bed(1, 0, on: before)]) == nil)
+    #expect(problem([], [try bed(22, 30, on: day)]) == nil)
+    #expect(problem([], [try bed(1, 0, on: day)]) == .boundaryOnOtherDay)
+    #expect(problem([], [try bed(22, 30, on: before)]) == .boundaryOnOtherDay)
+  }
+
+  /// The owner's words stay out of every printed form (CLAUDE.md rule 5).
+  @Test func aNameIsInNoPrintedForm() throws {
+    let planted = "planted-activity-9b2e"
+    let row = Identified(try entry(activity: planted))
+    let list = try LogEntries(id: .generate(), entries: [row], boundaries: [])
+    for value in [row.value, row, list, list.run] as [Any] {
+      var dumped = ""
+      dump(value, to: &dumped)
+      for text in ["\(value)", String(reflecting: value), dumped] {
+        #expect(!text.contains(planted))
+      }
+    }
+    #expect("\(row.value)" == "TimeEntry(manual)")
   }
 
   @Test func theBusRunsAndUndoesAtItsClocksTime() async throws {
@@ -103,7 +136,7 @@ import Testing
   }
 
   @Test func otherSourcesCarryNoName() {
-    for source in [TimeEntrySource.timer, .calendar, .health, .omnifocusEstimate] {
+    for source in [TimeEntrySource.timer, .excel, .calendar, .health, .omnifocusEstimate] {
       #expect(activityProblem("Scales", source: source) == .activityOnOtherSource)
     }
   }
@@ -120,6 +153,8 @@ import Testing
     for bad in [
       "", "  ", "\u{200B}", "\u{200D}\u{FE0F}", "a\u{0}b", "a\tb", "a\nb", "a\u{85}b",
       "a\u{2028}b", "a\u{2029}b",
+      // Blank letters, the blank braille cell and a code point with no character.
+      "\u{3164}", "\u{115F}", "\u{FFA0}", "\u{2800}", "\u{0378}", "\u{3164}\u{2800} \u{200B}",
     ] {
       #expect(activityProblem(bad) == .activityInvalid, "\(bad.unicodeScalars.map(\.value))")
     }

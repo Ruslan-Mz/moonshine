@@ -71,13 +71,13 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 2. **Workbook hours import with label mapping** ("decision 2026-10-01: forecast calibration needs the hours"; `docs/discovery/excel-contract.md`), now first, right after X2 and LT2a (owner, 2026-11-28): months of the owner's hours are already in the workbook, and imported first they show where the time goes and test the line mapping. Still before the forecast engine that needs the hours.
    - "Column mapping" in the ROADMAP means two things. The day columns are found by structure (layout A or B) and checked against the sheet's month. Item labels map to lines through a mapping file in the data folder.
    - The time view's week table (X5) shows its hours with the other sources.
-3. **Log by text** (owner, 2026-11-01), the first model-backed feature and the first native capture.
+3. **Log by text** (owner, 2026-11-01), the first model-backed feature (and the first native capture until 2026-12-21: the add-time window comes before it).
    - The owner dictates (macOS dictation) or pastes a sentence about what he did.
    - The model only extracts, as literal spans: activities; start, duration or end; "then" links.
    - Code computes the times from the anchor and the local date, maps activities through the owner's alias file, and checks overlaps and gaps.
    - The owner confirms a list with inline edits: one `confirm` command (ADR-0013) with undo, source `dictation`.
    - **Provider and model are configurable** (owner, 2026-11-01; ADR-0005, amendment 2026-11-01): other users will want other models. The `AIProvider` port is provider-neutral, Settings → Assistant keeps a model per feature, and LT3 ships the Claude adapter, AP2 an OpenAI-compatible one (§ Decided, Q8).
-4. **The `CommandBus` and the activity log with undo** for native writes (ADR-0013), from LT2b. The ROADMAP's first native slice was My take until this spec; it is Log by text now, and My take is cut from phase 2.
+4. **The `CommandBus` and the activity log with undo** for native writes (ADR-0013), from LT2b. The ROADMAP's first native slice was My take until this spec, then Log by text; since 2026-12-21 it is LT2b with the add-time window. My take is cut from phase 2.
 5. **Timer (Mac)** (ADR-0016, `design/screens/timer-mac.md`, `design/screens/time.md`, `design/screens/today.md` § Time), in two groups:
    - the sessions, the notifier and the menu bar (TM1–TM3) early;
    - the Today time lane, the Day view and Settings → Time (TM4–TM6) after the Health bridge.
@@ -185,7 +185,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
 - [ ] **LT1 — Log by text: the reading, in Core** (risky: the assistant; ~315, two PRs). No model, no store, no UI.
   - [ ] **LT1a — The extraction, spans, readers and wall time** (~177 × 1.49 ≈ 264).
   - [ ] **LT1b — The chain, subjects and checks** (~138 × 1.49 ≈ 206).
-- [ ] **LT2 — Native time storage, the command bus and `LogEntries`** (risky: storage and a command; ~380 in this spec, two PRs; LT2a alone was planned at ~485 × 1.48 ≈ 718). It brings the `time_entry` table, split out of X4.
+- [x] **LT2 — Native time storage, the command bus and `LogEntries`** (risky: storage and a command; ~380 in this spec, two PRs; LT2a alone was planned at ~485 × 1.48 ≈ 718). It brings the `time_entry` table, split out of X4.
   - [x] **LT2a — `time_entry` and `day_boundary` in the store** (~170 × 1.49 ≈ 253 in this spec; planned at ~485 × 1.48 ≈ 718, with the counted-problem read, the canonical key, the refusals and #80's three round-2 Lows).
     - [x] A numbered migration after phase 1's (`v4`): `time_entry` (core columns, an indexed `source_key`, `attrs`; the `changes` log of ADR-0002) and `day_boundary` (wake or bed, instant, its time zone, the stored day, source, `source_key`). Both keep `recorded_at` (the change's time, which `DayBoundaries.resolve` needs for "confirmed most recently") and `seq` (the order written).
     - [x] `Store` methods for the entries and boundaries of a range, and one transaction that inserts or removes the rows of one command (removals first, then inserts; refused as a whole).
@@ -202,17 +202,17 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - Decided at planning (owner, 2026-12-21):
       - `Capture` moves to LT3, with its acceptance line: nothing can write one before.
       - One command serves the add-time window and Log by text: entries of the sources `manual` and `dictation`, with clock times or minutes only, up to 200 rows.
-      - The command's id and its rows' ids are made with the list, before it is confirmed. The same command again writes nothing and says so; the same ids with other values are refused, so a corrected list is never taken for the stored one.
+      - The command's id and its rows' ids are made with the list, before it is confirmed. The same command again writes nothing and says so. While it is done, the same ids with other values are refused, so a corrected list is never taken for the stored one. Once it is undone it answers so, whatever the values; storing the list again takes a new command id and new row ids.
       - An activity with no line is stored by its name, under Not mapped. Unmapped minutes are never reconciled, so before 2027-02-01 the same minutes in the workbook would count twice. Accepted: the owner types from the cutover on.
       - A refused or failed command leaves no row in the activity log (ADR-0013, amendment 2026-12-21).
       - A bed is not taken from a Sleep entry until P2-R2.
-  - [ ] **The add-time window** (owner, 2026-12-20): rows of an activity, a line, minutes or from–to, in Time; ⌘↩ confirms, ⌘Z undoes. LT4's window grows from it. What LT2b requires of it:
-    - on a refused or failed command it **keeps the list open and shows the refusal** (owner, 2026-12-21);
-    - it shows what `LogEntries` does not check: rows that overlap, an end after now, a line the workspace no longer has; a row across midnight becomes two entries of one command;
-    - its first version types no wake and no bed (owner, 2026-12-21);
-    - the Not mapped list in Time shows typed names too: it is built from workbook labels only.
-  - **The boundary-day function** (Core): a bed before 06:00 belongs to the day before. Every writer of boundaries uses it (LT2b, H2).
+  - **The boundary-day function** (Core): a bed before 06:00 belongs to the day before. Every writer of boundaries uses it (LT2b, H2); `LogEntries` refuses a boundary on another day.
   - **`DayBoundaries.resolve`** (Core, LT2b), the first slice that stores boundaries; DC, TM4 and P2-R2 reuse it. ADR-0022 § The day and ADR-0023 § Adherence state it in the same words: The day's wake and bed come from one Core rule, `DayBoundaries.resolve` (spec slice LT2b): Health's boundary first (measured), then the dictated one confirmed most recently (stated), then a Sleep entry with clock times, for the wake the end of the first one that ends after local midnight, so a nap later in the day never moves it; with none of these, the day starts at the day window's start. A Sleep entry that ends with the day is no wake: the night's Sleep is split there. A bed comes from Health or dictation only, until P2-R2 (owner, 2026-12-21). A bed before 06:00 belongs to the day before; the writer stores the day, and readers take it as stored. The answer says when a stored row of the day does not read, since a stronger boundary may be missing (LT2b).
+- [ ] **The add-time window** (owner, 2026-12-20), its own PR: rows of an activity, a line, minutes or from–to, in Time; ⌘↩ confirms, ⌘Z undoes. LT4's window grows from it. What LT2b requires of it:
+  - on a refused or failed command it **keeps the list open and shows the refusal** (owner, 2026-12-21);
+  - it shows what `LogEntries` does not check: rows that overlap, an end after now, a line the workspace no longer has; a row across midnight becomes two entries of one command;
+  - its first version types no wake and no bed (owner, 2026-12-21);
+  - the Not mapped list in Time shows typed names too: today it is built from workbook labels only.
 - [ ] **LT3 — The model call** (risky: the assistant, network, a secret, outside data; ~265 × 1.49 ≈ 395 before the configurability of Q8, re-sized and likely split at its planning; the cut and the eval command may change then, the configurability may not).
   - `Capture`: the text as dictated, stored on the Mac before any network call, with its table and its acceptance line (from LT2b; owner, 2026-12-21; about 75 raw lines more).
   - The `AIProvider` port in Core (`docs/ARCHITECTURE.md:24`), provider-neutral: a request with a JSON-schema output, and a typed reply. Nothing in Core names a vendor.
@@ -266,6 +266,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
 - [ ] **P2-R2 — Adherence in Core** (plain; ~310 × 1.49 ≈ 462).
   - The day's template: version, variant order (away without an away variant, a version with a skipped variant: not judged), ladders applied.
   - LT2b's `DayBoundaries.resolve`, reused; the second-source mark, computed when read.
+  - The bed from a Sleep entry, when neither Health nor dictation gave one: its rule is decided at this slice's planning (from LT2b; owner, 2026-12-21).
   - Per block and day:
     - the states;
     - tolerances, with minutes claimed by one block only (question 32);

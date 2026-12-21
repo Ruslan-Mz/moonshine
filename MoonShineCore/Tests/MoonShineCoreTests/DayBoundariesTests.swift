@@ -124,6 +124,9 @@ import Testing
       entries: [try sleep(next, at(next, 0), at(next, 6))],
       boundaryProblems: [
         UnreadableRow(id: .generate(), day: next, problem: .unreadable(column: "c"))
+      ],
+      entryProblems: [
+        UnreadableRow(id: .generate(), day: next, problem: .unreadable(column: "c"))
       ])
     #expect(found.wake == .init(at: at(day, 8), source: .dayWindow))
     #expect(found.bed == nil)

@@ -40,7 +40,8 @@ public struct CommandUndo: Hashable, Sendable {
 }
 
 /// A command as the store runs it. The rows it inserts are its only effect, so the change and what
-/// undoes it both come from them and cannot disagree. The id is the idempotency key.
+/// undoes it both come from them and cannot disagree. The id is the idempotency key. Only a
+/// command's own type makes one (`LogEntries.run`), so no store is given rows its rules refuse.
 public struct CommandRun: Hashable, Sendable {
   public let id: CommandID
   public let kind: CommandKind
@@ -49,7 +50,7 @@ public struct CommandRun: Hashable, Sendable {
   public let entries: [Identified<TimeEntry>]
   public let boundaries: [Identified<DayBoundary>]
 
-  public init(
+  init(
     id: CommandID, kind: CommandKind, origin: CommandOrigin, autonomy: CommandAutonomy,
     entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>]
   ) {
@@ -110,7 +111,8 @@ public enum CommandOutcome: Hashable, Sendable {
   /// The same command is stored already: nothing was written.
   case alreadyDone
   case undone
-  /// Undone before: nothing was written. Storing the list again takes a new command.
+  /// Undone before, whatever values it is given now: nothing was written. Storing the list again
+  /// takes a new command id and new row ids: a removed row's id is never used again.
   case alreadyUndone
 }
 

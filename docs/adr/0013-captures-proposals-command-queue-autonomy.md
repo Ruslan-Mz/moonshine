@@ -97,7 +97,7 @@ The classes are fixed defaults now. A per-class setting in Settings comes later 
 - **`LogEntries` also stores what the owner types** in the add-time window, not only a dictated list; the class is `confirm` and the origin `owner`. The `Capture` record arrives with LT3, the first slice that has a network call for it to precede.
 - **A native command runs in one transaction** with its row of the activity log, so it is only ever seen `done` or `undone`. The other states come with the first queued command.
 - **A refused or failed native `confirm` command writes nothing, not even a row of the activity log.** The error goes to the window that sent it, which must keep the list open and show the refusal. The `needs attention` item and the log entry of a failed command (§ Answers) are for `auto` and queued commands, which nobody is watching.
-- **The id is the idempotency key, and the values are compared.** The same command again writes nothing; the same ids with other values are refused, never answered as done.
+- **The id is the idempotency key, and the values are compared.** The same command again writes nothing. While it is `done`, the same ids with other values are refused, never answered as done; once it is `undone` it answers so, whatever the values.
 - **The log holds ids, kinds and times.** The parameters of `LogEntries` are the rows it inserted, which an undo hides and keeps (ADR-0002).
 
 ### Where the assistant runs

@@ -7,6 +7,8 @@ public enum LogEntriesProblem: String, Error, Hashable, Sendable {
   case tooMany
   /// An entry neither typed nor dictated, or a boundary not dictated.
   case sourceNotAllowed
+  /// A boundary's day is not the one `DayBoundary.day(for:at:in:)` gives it.
+  case boundaryOnOtherDay
 }
 
 /// The list the owner confirmed, as one command (spec LT2b): its undo removes exactly these entries
@@ -30,13 +32,19 @@ public struct LogEntries: Hashable, Sendable {
     guard entries.allSatisfy({ [.manual, .dictation].contains($0.value.source) }),
       boundaries.allSatisfy({ $0.value.source == .dictation })
     else { throw .sourceNotAllowed }
+    guard
+      boundaries.map(\.value).allSatisfy({
+        $0.day == DayBoundary.day(for: $0.kind, at: $0.at, in: $0.timeZone)
+      })
+    else { throw .boundaryOnOtherDay }
     self.id = id
     self.entries = entries
     self.boundaries = boundaries
   }
 
-  /// Always the owner's: the assistant's needs the spans of the utterance (ADR-0013), with LT4.
-  var run: CommandRun {
+  /// What the store runs. Always the owner's: the assistant's needs the spans of the utterance
+  /// (ADR-0013), with LT4.
+  public var run: CommandRun {
     CommandRun(
       id: id, kind: .logEntries, origin: .owner, autonomy: .confirm, entries: entries,
       boundaries: boundaries)

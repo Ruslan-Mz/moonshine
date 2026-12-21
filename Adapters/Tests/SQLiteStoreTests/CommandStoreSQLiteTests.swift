@@ -20,9 +20,7 @@ import Testing
   }
 
   func command(_ entries: [Identified<TimeEntry>]) -> CommandRun {
-    CommandRun(
-      id: .generate(), kind: .logEntries, origin: .owner, autonomy: .confirm, entries: entries,
-      boundaries: [])
+    try! LogEntries(id: .generate(), entries: entries, boundaries: []).run
   }
 
   func execute(_ store: SQLiteStore, _ sql: String, _ arguments: StatementArguments = [])
