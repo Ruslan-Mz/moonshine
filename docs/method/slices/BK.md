@@ -23,6 +23,8 @@ First head, against `main`: 1007 net, 1.14 × the estimate and **over the ~722 p
 
 The `round-1` head, with round 1's author fixes, is 1022 net, 1.16 × the estimate: only regular leftovers go, `F_FULLFSYNC`, a view is not counted. The `round-1 decisions` head is 1081 net, 1.23 × the estimate: the UTC offset in a copy's name and the order by instant, a pass that holds one copy deletes none, copies and exports with mode 0600, the export's message. That is over ~1050 by review fixes, which the limit allows. Tests at this head: +1053 −3; the String Catalog +620.
 
+After #111 and #112 merged, `main` came in without a conflict, and one change followed from it: the export writes an entry's new `activity` name into `item`, +2 production lines, red first (1083 net against the new `main`); `backup.md` names aTimeLogger.
+
 At the first head:
 
 - Core: `Domain/StoreCopies.swift` +137 (names, the due rule, retention, the kinds), `Services/TimeEntryCSV.swift` +82 (moved from `Derived/`, which only the owner fills, after the first CI run);

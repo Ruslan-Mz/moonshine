@@ -95,6 +95,29 @@ import Testing
       ])
   }
 
+  /// The name an entry carries is in `item`, whatever its source: typed or dictated, or
+  /// aTimeLogger's activity, a trailing space included.
+  @Test func anActivitysNameIsTheItem() throws {
+    let typed = try TimeEntry.validated(
+      day: day, clock: nil, minutes: 20, subject: .unmapped, source: .manual,
+      activity: "Tune, restring")
+    let dictated = try TimeEntry.validated(
+      day: day, clock: nil, minutes: 5, subject: .lifeOps(.food), source: .dictation,
+      activity: "Soup")
+    let start = try #require(day.interval(in: Self.riga)).start.addingTimeInterval(8 * 3_600)
+    let key = SourceKey.atimelogger(
+      day: day, start: SourceKey.Start(hour: 8, minute: 0), activity: "Scales ")
+    let tracked = try TimeEntry.validated(
+      day: day, clock: ClockSpan(start: start, end: start + 600, timeZone: Self.riga), minutes: 10,
+      subject: .unmapped, source: .atimelogger, sourceKey: key)
+    #expect(
+      try rows([typed, dictated, tracked]) == [
+        "2031-02-03,,,,,20,unmapped,,,,,manual,,,\"Tune, restring\"",
+        "2031-02-03,,,,,5,lifeOps,food,,,,dictation,,,Soup",
+        "2031-02-03,08:00,08:10,Europe/Riga,+02:00,10,unmapped,,,,,atimelogger,,,Scales ",
+      ])
+  }
+
   @Test func anEndAtMidnightIsTwentyFour() throws {
     let end = try #require(day.interval(in: Self.riga)).end
     let entry = try clocked(day, end.addingTimeInterval(-1_800), minutes: 30)

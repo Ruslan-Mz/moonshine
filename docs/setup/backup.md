@@ -10,7 +10,7 @@ MoonShine keeps everything in one SQLite file, `~/Library/Application Support/Mo
 - **It is not encrypted, and it holds everything**: task and note titles, time entries and, once later versions store them, private memos and the text of commands that MoonShine itself deletes after 30 days. In a copy they stay.
 - Copies and exported CSV files can be read only by your account on this Mac. A cloud service may not keep that on its side or on another computer.
 - **A cloud folder uploads it to that service.** "Last copy" in Settings means the file is in the folder. MoonShine can't see whether the upload has finished: look at the file's cloud status in Finder.
-- A copy does not hold `mapping.yaml`, `excel-mapping.yaml` or the app's settings. Keep the two files yourself if you edited them.
+- A copy does not hold `mapping.yaml`, `excel-mapping.yaml`, `atimelogger-mapping.yaml` or the app's settings. Keep the three files yourself if you edited them.
 
 MoonShine refuses a folder inside an Obsidian vault, inside a git repository, inside its own data folder, or one it cannot check.
 
@@ -37,19 +37,20 @@ If Settings says that MoonShine's data may be damaged, no new copy is made and t
 
 File → **Export Time Entries…** writes the stored entries of the days you choose, one row each:
 
-| Column                     | Content                                                                                             |
-| -------------------------- | --------------------------------------------------------------------------------------------------- |
-| `day`                      | the day the entry belongs to                                                                        |
-| `start`, `end`             | clock times in the entry's own zone; `24:00` ends the day; empty for an entry without clock times   |
-| `time_zone`, `utc_offset`  | that zone, and its offset at the start                                                              |
-| `minutes`                  | whole minutes                                                                                       |
-| `kind`                     | `line`, `lifeOps` or `unmapped`                                                                     |
-| `subject`                  | the line's or the Life ops category's key; empty without a category; an id when the name is unknown |
-| `name`                     | the line's name, also after the line was removed                                                    |
-| `project`, `task`          | their titles, or ids when the names could not be read                                               |
-| `source`                   | `excel`, `dictation`, `timer`, `health`, …                                                          |
-| `section`, `group`, `item` | the workbook's own labels                                                                           |
+| Column                     | Content                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `day`                      | the day the entry belongs to                                                                                                   |
+| `start`, `end`             | clock times in the entry's own zone; `24:00` ends the day; empty for an entry without clock times                              |
+| `time_zone`, `utc_offset`  | that zone, and its offset at the start                                                                                         |
+| `minutes`                  | whole minutes                                                                                                                  |
+| `kind`                     | `line`, `lifeOps` or `unmapped`                                                                                                |
+| `subject`                  | the line's or the Life ops category's key; empty without a category; an id when the name is unknown                            |
+| `name`                     | the line's name, also after the line was removed                                                                               |
+| `project`, `task`          | their titles, or ids when the names could not be read                                                                          |
+| `source`                   | `excel`, `atimelogger`, `manual`, `dictation`, …                                                                               |
+| `section`, `group`, `item` | the workbook's own labels; for other sources `item` is the entry's name: aTimeLogger's activity, or what you typed or dictated |
 
-- **Do not sum the whole file.** Where two sources recorded the same day and line, for example the workbook and the timer, both are in the file, and a sum counts that time twice. Filter by `source` first; MoonShine itself counts one of them (ADR-0016).
+- **Do not sum the whole file.** Where two sources recorded the same day and line, for example the workbook and the timer, both are in the file, and a sum counts that time twice. Filter by `source` first: keep the workbook (`excel`) apart from the others, whose minutes add up. MoonShine itself counts one side (ADR-0016).
+- **Do not save it into the folder of aTimeLogger's exports.** MoonShine reads every `.csv` there, and one that is not aTimeLogger's holds the days already stored (`docs/discovery/atimelogger-contract.md`).
 - The file is UTF-8 with commas. If Excel puts everything into one column, open it through Data → From Text.
 - Names are written exactly as they are. Excel can read a name that starts with `=`, `+`, `-` or `@` as a formula.

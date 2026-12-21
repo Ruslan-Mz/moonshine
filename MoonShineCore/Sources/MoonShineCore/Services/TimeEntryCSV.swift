@@ -49,7 +49,9 @@ public enum TimeEntryCSV {
     return [entry.day.description] + clock(entry) + [String(entry.minutes)] + subject + [
       entry.project.map { names.projects[$0] ?? $0.description } ?? "",
       entry.task.map { names.tasks[$0] ?? $0.description } ?? "",
-      entry.source.rawValue, key?.section ?? "", key?.group ?? "", key?.item ?? "",
+      entry.source.rawValue, key?.section ?? "", key?.group ?? "",
+      // The entry's own name: an imported one's is in its key, a typed or dictated one's beside it.
+      key?.item ?? entry.activity ?? "",
     ]
   }
 
