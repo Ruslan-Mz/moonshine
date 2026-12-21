@@ -162,7 +162,7 @@ The owner's order, with the architect's two additions: P2-RV right after P2-R2, 
 
 **Naming:** in the repository, the routine slices are written P2-R1, P2-R2, P2-RV, P2-RC and P2-R3. The bare "R1" stays the Quarterly review (`docs/ROADMAP.md:11`; the vault contract's "read from R1").
 
-X2 → LT2a → X1a → X1b → X3 → X4 → X5 → LT1 → LT2b → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
+X2 → LT2a → X1a → X1b → X3 → X4 → X5 → AT → LT1 → LT2b → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28, and AT 2026-12-20; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
 
 X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, the first native capture, is the 13th (X4 is two PRs since 2026-12-05). Sizes are each plan's raw estimate × 1.49; a plan re-sizes and splits before coding with the factor `node scripts/method/slices.mjs` prints at its branch point (CLAUDE.md rule 2; P-ML, owner 2026-12-01: `docs/method/forecast.md`'s table is frozen). The limits are CLAUDE.md rule 2's: a risky slice splits only above ~1050 and stops at ~1100 while building (owner, 2026-12-05); a plain one ~800, stop at ~850.
 
@@ -326,6 +326,19 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, t
   - By the clock and In parallel from the timer, dictation and Health entries. At X5 only workbook entries are stored (LT4, TM1 and H2 come later). By the clock, In parallel, Not tracked and Intervals need clock times or day boundaries, which the workbook does not have: all four are absent, not zero, while no entry has clock times (owner, 2026-11-29, PR #80 round 1); X5's design round may revisit how the absence looks, not whether the numbers exist. The two-sources mark shows once native minutes exist. Both are tested with invented entries. An estimate is never shown (the ledger's display figure).
   - The two-sources mark, without choices.
   - Demo's invented workbook (owner, 2026-12-12): a time source in `MoonShineFixtures` with `design/demo-data.md`'s Week 40 minutes, Monday to Thursday, and one unmapped label, wired in `DemoEnvironment.swift`. A workbook has no clock times, so Demo shows no clock totals and no two-sources cell until TM1.
+
+**The day from aTimeLogger** (owner, 2026-12-20): from 2027-02-01, until the iPhone captures time (3b).
+
+- [ ] **AT — aTimeLogger's exports** (risky: parses outside data, stores; ~1570 raw × 0.82 ≈ 1287, two PRs). The contract: `docs/discovery/atimelogger-contract.md`; ADR-0016, amendment 2026-12-21.
+  - [x] **AT-a — The reader, the rules and the live check** (~920 × 0.82 ≈ 754). Stores nothing.
+    - [x] The source `atimelogger` and its key; the port `TimeLogSource`; the target `TimeLogAdapter`.
+    - [x] The export's records, the mapping file (`from`, `time_zone`, `activities`), and records into entries by day: the split at midnight, both clock changes, `clockShifted`, which export gives a day, the night pieces.
+    - [x] The live check, `moonshine-import timelog <folder> <YYYY-MM-DD>`, for the owner's own terminal only: counts, kinds and the typed day's minutes, on a copy of the app's store; no activity, line or file name.
+  - [ ] **AT-b — The store, the import and Settings** (~650 × 0.82 ≈ 533).
+    - [ ] The stored key, the change by day, the step after the workbook's; `from` moved later; only days with nothing stored are written while an export is not read.
+    - [ ] Settings → Data: the exports' folder, its reasons, and how many entries an import removed; the status bar.
+    - [ ] The inspectors of Time and the year review list aTimeLogger's activities, each side under its own total.
+    - [ ] `until` in `excel-mapping.yaml`: the workbook import's last day; stored `excel` rows after it go.
 
 **Timer, the rest**
 

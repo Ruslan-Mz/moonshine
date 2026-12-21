@@ -243,7 +243,8 @@ public enum WorkbookRows {
       case .clockNotWholeMinutes, .endNotAfterStart, .minutesDisagreeWithClock, .startNotOnDay,
         .crossesMidnight, .dayNotInZone, .clockOnWorkbookEntry, .workbookKeyMissing,
         .workbookKeyOnOtherSource, .sourceKeyDayDiffers, .unmappedSubjectForSource,
-        .uncategorisedLifeOpsForSource, .lifeOpsFromEstimate, .zoneWithoutIdentifier:
+        .uncategorisedLifeOpsForSource, .lifeOpsFromEstimate, .zoneWithoutIdentifier,
+        .timeLogWithoutClock, .timeLogKeyMissing, .timeLogKeyOnOtherSource:
         .entryRefused
       }
     }

@@ -10,6 +10,7 @@ public enum DayBoundaryProblem: String, Error, Hashable, Sendable {
   /// The day is neither the instant's day nor, for a bed, the day before.
   case dayFarFromInstant
   case workbookKeyOnBoundary
+  case timeLogKeyOnBoundary
 }
 
 /// A wake or a bed (ADR-0016 § Records, amendment 2026-11-01): the instant, the zone it was
@@ -60,6 +61,7 @@ public struct DayBoundary: Hashable, Sendable {
     let allowed = kind == .bed ? [own, before].compactMap { $0 } : [own]
     guard allowed.contains(day) else { throw .dayFarFromInstant }
     if sourceKey?.kind == .workbook { throw .workbookKeyOnBoundary }
+    if sourceKey?.kind == .atimelogger { throw .timeLogKeyOnBoundary }
     return DayBoundary(
       kind: kind, at: at, timeZone: zone, day: day, source: source, sourceKey: sourceKey)
   }

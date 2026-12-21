@@ -115,7 +115,49 @@ import Testing
       problem(minutes: 30, source: .dictation, sourceKey: key(day)) == .workbookKeyOnOtherSource)
   }
 
-  @Test func onlyTheWorkbookAndHealthAreUnmapped() {
+  @Test func anATimeLoggerEntryHasClockTimesAndItsOwnKey() {
+    let start = SourceKey.Start(hour: 9, minute: 0)
+    let mine = SourceKey.atimelogger(day: day, start: start, activity: "Scales")!
+    let (from, to) = (at(day, 9, 0), at(day, 9, 30))
+    #expect(problem(from: from, to: to, minutes: 30, source: .atimelogger, sourceKey: mine) == nil)
+    #expect(problem(minutes: 30, source: .atimelogger, sourceKey: mine) == .timeLogWithoutClock)
+    #expect(problem(from: from, to: to, minutes: 30, source: .atimelogger) == .timeLogKeyMissing)
+    #expect(
+      problem(from: from, to: to, minutes: 30, source: .atimelogger, sourceKey: key(day))
+        == .workbookKeyOnOtherSource)
+    for source in [TimeEntrySource.excel, .timer] {
+      #expect(problem(minutes: 30, source: source, sourceKey: mine) == .timeLogKeyOnOtherSource)
+    }
+    let other = LocalDay(year: 2026, month: 11, day: 21)!
+    #expect(
+      problem(
+        from: from, to: to, minutes: 30, source: .atimelogger,
+        sourceKey: SourceKey.atimelogger(day: other, start: start, activity: "Scales"))
+        == .sourceKeyDayDiffers)
+    #expect(
+      problem(
+        from: from, to: to, minutes: 30, subject: .unmapped, source: .atimelogger, sourceKey: mine)
+        == nil)
+    #expect(
+      problem(
+        from: from, to: to, minutes: 30, subject: .lifeOps(nil), source: .atimelogger,
+        sourceKey: mine) == .uncategorisedLifeOpsForSource)
+  }
+
+  @Test func anATimeLoggerKeyKeepsTheNameAsWritten() throws {
+    let start = SourceKey.Start(hour: 2, minute: 30)
+    let plain = SourceKey.atimelogger(day: day, start: start, activity: "Scales")
+    #expect(plain != SourceKey.atimelogger(day: day, start: start, activity: "Scales "))
+    let again = SourceKey.Start(hour: 2, minute: 30, repeated: true)
+    #expect(plain != SourceKey.atimelogger(day: day, start: again, activity: "Scales"))
+    #expect(SourceKey.atimelogger(day: day, start: start, activity: "") == nil)
+    let decomposed = try #require(
+      SourceKey.atimelogger(day: day, start: start, activity: "e\u{301}tude"))
+    #expect(Array(decomposed.item.unicodeScalars) == Array("\u{E9}tude".unicodeScalars))
+    #expect(decomposed.description == "atimelogger")
+  }
+
+  @Test func onlyImportedSourcesAreUnmapped() {
     #expect(problem(minutes: 30, subject: .unmapped, source: .excel, sourceKey: key(day)) == nil)
     #expect(problem(minutes: 30, subject: .unmapped, source: .health) == nil)
     for source in [TimeEntrySource.timer, .manual, .calendar, .dictation, .omnifocusEstimate] {
@@ -221,6 +263,7 @@ import Testing
   @Test func eachSourceHasItsEvidenceAndSide() {
     let table: [TimeEntrySource: (TimeEvidence, TimeSide)] = [
       .timer: (.measured, .native), .health: (.measured, .native),
+      .atimelogger: (.measured, .native),
       .manual: (.stated, .native), .calendar: (.stated, .native), .dictation: (.stated, .native),
       .excel: (.stated, .workbook), .omnifocusEstimate: (.derived, .derived),
     ]

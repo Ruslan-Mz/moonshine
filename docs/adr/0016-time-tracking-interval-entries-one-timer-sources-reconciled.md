@@ -181,6 +181,14 @@ Both stay. The unit of comparison is **(day, line)**.
 
 **Amendment (2026-11-29, owner; spec slice LT2a).** A day boundary also keeps the time zone it was captured in and a source key (Health's, from slice H), as the spec and `docs/ARCHITECTURE.md` list them. The store keeps the day as its writer set it: the instant's day, or for a bed the day before (past a day the zone skipped, the day before that one).
 
+**Amendment (2026-12-21, owner; spec slice AT, `docs/discovery/atimelogger-contract.md`).** The owner's tracker app, aTimeLogger, is imported from a cutover date on (2027-02-01), until the iPhone captures time itself (3b). That is option 5 below as a bridge, beside option 1, not instead of it. It replaces the owner's decision of 2026-11-29 not to import aTimeLogger for the days from the cutover on; its history before that stays out.
+
+- **The source `atimelogger`** is measured, like the timer, and on MoonShine's side in § Two sources. Its entries have clock times. An activity no mapping names is unmapped, as a workbook label is.
+- **A port of its own, `TimeLogSource`:** `TimeSource` carries the workbook's types.
+- **The cutover keeps the two imports apart.** aTimeLogger's mapping file names its first day (`from`), and the workbook's will name its last one (`until`, AT-b), so no day is imported from both.
+- **An exception to "a later change of mapping does not rewrite history" (§ Records, Subject).** A changed rule for an activity applies to every day still in the exports. Versions by date come before the first activity is pointed to another line.
+- **Native entries add up.** aTimeLogger, time typed into MoonShine and the timer are all on MoonShine's side, so one hour recorded in two of them counts twice. The owner uses one tool for an hour; the Timer slice (TM1) decides on a rule.
+
 ### Consequences
 
 - Good — exact hours with one action; the forecast gets actual against estimate per task and per line.
