@@ -53,7 +53,7 @@ A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`)
 ## Storing (AT-b)
 
 - A covered day without a problem ends as the export has it, except for the night pieces above. A day with a problem, or not covered, adds and replaces by key and loses nothing.
-- **While one of the newest 400 exports is not read, only days with nothing stored are written:** it may be the newest. Exports past the 400 are older than all of those and change nothing.
+- **While one of the newest 400 exports is not read, only days with nothing stored are written:** it may be the newest. Exports past the 400 are older than all of those and change nothing. An unread file of any age holds stored days; delete it or download it (owner, 2026-12-21, PR #112 round 1).
 - A day in no export keeps what is stored, so an entry moved to a day outside every export stays on its old day too.
 - `from` moved later removes the stored days before it, once every export is read.
 - Minutes add up with MoonShine's other own sources (ADR-0016, amendment 2026-12-21).

@@ -20,38 +20,43 @@ The ROADMAP gave phase 2 "3 weekends" until this spec; a phase's timebox is re-b
 
 Raw estimates by group, from the slice rows below:
 
-| Group                 | Slices              | Raw lines |
-| --------------------- | ------------------- | --------- |
-| Time capture          | X2, LT1–LT4         | 1,545     |
-| Timer and checkpoints | TM1, TM2, DC, TM3   | 1,330     |
-| Routine               | P2-R1, P2-R2, P2-RV | 1,149     |
-| Health                | H                   | 492       |
-| Workbook              | X1, X3, X4, X5      | 1,055     |
-| Timer, the rest       | TM4–TM6             | 1,250     |
-| Plans and forecast    | F1–F5               | 1,500     |
-| Charts                | P2-RC               | 300       |
-| Vault-backed          | P1, PL, Q           | 1,050     |
-| **Total**             |                     | **9,671** |
+| Group                 | Slices              | Raw lines  |
+| --------------------- | ------------------- | ---------- |
+| Time capture          | X2, LT1–LT4         | 1,545      |
+| Timer and checkpoints | TM1, TM2, DC, TM3   | 1,330      |
+| Routine               | P2-R1, P2-R2, P2-RV | 1,149      |
+| Health                | H                   | 492        |
+| Workbook              | X1, X3, X4, X5      | 1,055      |
+| Timer, the rest       | TM4–TM6             | 1,250      |
+| Plans and forecast    | F1–F5               | 1,500      |
+| Charts                | P2-RC               | 300        |
+| Vault-backed          | P1, PL, Q           | 1,050      |
+| **Total, 2026-11-01** |                     | **9,671**  |
+| aTimeLogger           | AT (2026-12-20)     | 1,570      |
+| **Total with AT**     |                     | **11,241** |
 
 Time reconcile (300) is a slice outside the phase, built right after it.
 
 | Scope                                        | Estimate (raw) | × 1.49 | Days at 250 | Ends (base, from 12-04) | Ends (slow from January) |
 | -------------------------------------------- | -------------- | ------ | ----------- | ----------------------- | ------------------------ |
-| Every phase-2 slice                          | 9,671          | 14,410 | 57.6 → 58   | 2027-01-31              | 2027-02-20               |
+| Every phase-2 slice, without AT              | 9,671          | 14,410 | 57.6 → 58   | 2027-01-31              | 2027-02-20               |
 | After cut candidates 1–2 (P2-RC, P1: 700)    | 8,971          | 13,367 | 53.5 → 54   | **2027-01-27**          | 2027-02-13               |
 | Then TR, outside the phase                   | 300            | 447    | 1.8 → 2     | + 2 days                | + 3 days                 |
 | After the cuts, with AP2 (owner, 2026-11-01) | 9,091          | 13,546 | 54.2 → 55   | 2027-01-28              | 2027-02-14               |
+| The same with AT (owner, 2026-12-21)         | 10,661         | 15,885 | 63.5 → 64   | 2027-02-06              | 2027-03-02               |
 
 Both columns count the same way: the end is the start + N days, so 12-04 + 54 days is 01-27. The slow column works like this: December's 28 days (12-04 to 12-31, ending on 01-01) carry 28 × 250 = 7,000 lines, and the rest goes at 150 a day from 01-01.
 
 - After the cuts: (13,367 − 7,000) / 150 = 42.4 → 43 days → 02-13.
 - Full scope: (14,410 − 7,000) / 150 = 49.4 → 50 days → 02-20.
 - After the cuts, with AP2: (13,546 − 7,000) / 150 = 43.6 → 44 days → 02-14.
+- The same with AT: (15,885 − 7,000) / 150 = 59.2 → 60 days → 03-02.
 
 **Timebox: until ~2027-01-27, with cut candidates 1–2 taken now** (owner, 2026-11-01; questions 1 and 2).
 
 - Revision 1 proposed ~01-15. The difference is real scope: the Health bridge, P2-R1, P2-R2 and P2-RV, and DC moving into the phase. F6, N1 and X6 come out. The four critic runs of revision 2 grew P2-R1, P2-R2 and H by about 220 raw lines.
 - **AP2 and LT3's configurability** (owner, 2026-11-01, § Decided) came after the arithmetic above: AP2 is about 120 raw lines, one day at the base pace; LT3's provider list, per-feature models and eval command are sized at LT3's planning. The timebox stays ~2027-01-27; the timebox review after X5 decides whether that day comes from the cut list.
+- **AT and the cutover** (owner, 2026-12-21, PR #112 round 1). AT adds about 1,570 raw lines, which puts the arithmetic past the timebox. The timebox stays ~2027-01-27. AT, the backup (BK), LT2b and the "add time" window are needed by the cutover on 2027-02-01, so a timebox review near the end of January chooses what to cut from the rest. BK and the "add time" window are not in the totals above.
 - The ROADMAP's "3 weekends" and the forecast's stage row "Phase 2 Plan, Timer (Mac) last · 11-17 to 12-22" were replaced with this spec's PR (`docs/method/forecast.md` § Stages).
 - **Timebox review** after X5 merges (the first usable slice, the 8th PR since X4's split of 2026-12-05; after LT4 until the reorder of 2026-11-28, owner), with the measured pace, as phase 1 had one after S4-1b. The reorder moves no date: the same slices with the same estimates.
 
@@ -436,6 +441,11 @@ Next if the timebox review needs more: 3. Q (300), then PL (350), to after the p
   - for two months the owner picks, each line's monthly total equals his workbook's own sum for the mapped labels, less the derived cells of that month's item rows (owner, 2026-11-29, PR #81 round 1; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29). Checked after X4 (owner, 2026-11-30, PR #85 round 1): X4's live check takes the two months as arguments the owner types, and prints for each its line totals by line key and the derived cells in its item rows, sums and counts besides the keys (the tty-only exception of X4a, § Rules this phase adds), so it names no month the owner did not type. X1b's grid line stays one count over all month sheets; when it is 0, the derived part of this check is void;
   - a second import changes nothing;
   - a month that fails keeps its entries.
+- **aTimeLogger** (AT-b's live check, the owner's; owner, 2026-12-21, PR #112 round 1):
+  - for one full day and one full week the owner picks, MoonShine's By the clock matches aTimeLogger's own total for the same range, within one minute per entry. Its total counts overlapping time once, so it is compared with By the clock, not with tracked minutes. What still differs equals the parts of night records outside the range;
+  - a second import changes nothing;
+  - an entry corrected in aTimeLogger is corrected after the next export and import;
+  - an entry deleted in aTimeLogger is gone after the next export and import.
 - **Plans and forecast:** ADR-0006 § Confirmation.
 - **Timer (Mac):** of ADR-0016 § Confirmation, the Core tests, the nudge tests, the check-mark tests and the timer-slice acceptance. The rest is tested later: the reconcile tests with Time reconcile (TR, right after the phase), the assistant tests in the Ask phase (phase 4), the calendar tests with the slice that builds `calendar` entries (reserved, § Non-goals). Also the acceptance lists of `design/screens/timer-mac.md` and `time.md`; one working week tracked and compared by the owner with his workbook.
 - **Day checkpoints:** ADR-0022 § Confirmation.
