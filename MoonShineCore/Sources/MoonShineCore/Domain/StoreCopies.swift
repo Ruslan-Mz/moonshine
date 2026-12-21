@@ -1,11 +1,18 @@
 import Foundation
 
-/// The name of one copy of the store (BK): `MoonShine-2031-02-03-091503.sqlite`, the wall clock
-/// when it was made. The folder of copies is the only record of them, so a name is read back
-/// strictly: anything else in the folder, a cloud service's conflict copy included, is not ours.
+/// The name of one copy of the store (BK): `MoonShine-2031-02-03-091503+0200.sqlite`, the wall
+/// clock when it was made and its offset from UTC, so the name is one instant in any zone. Copies
+/// are ordered by that instant, never by their names: after a flight west a later copy has an
+/// earlier clock (owner, PR #110 round 1). The folder of copies is the only record of them, so a
+/// name is read back strictly: anything else in the folder, a cloud service's conflict copy
+/// included, is not ours.
 public struct StoreCopyName: Hashable, Comparable, Sendable {
+  /// The day on the wall clock.
   public let day: LocalDay
   private let secondOfDay: Int
+  private let offsetMinutes: Int
+  /// When the copy was made, to the second.
+  public let instant: Date
 
   private static let prefix = "MoonShine-"
   private static let suffix = ".sqlite"
@@ -14,41 +21,52 @@ public struct StoreCopyName: Hashable, Comparable, Sendable {
     guard let day = LocalDay(containing: date, timeZone: timeZone) else { return nil }
     let parts = Calendar.iso8601(in: timeZone).dateComponents(
       [.hour, .minute, .second], from: date)
+    self.init(
+      day: day,
+      secondOfDay: (parts.hour ?? 0) * 3_600 + (parts.minute ?? 0) * 60 + (parts.second ?? 0),
+      offsetMinutes: timeZone.secondsFromGMT(for: date) / 60)
+  }
+
+  private init?(day: LocalDay, secondOfDay: Int, offsetMinutes: Int) {
+    guard let midnight = day.interval(in: .gmt)?.start else { return nil }
     self.day = day
-    secondOfDay = (parts.hour ?? 0) * 3_600 + (parts.minute ?? 0) * 60 + (parts.second ?? 0)
+    self.secondOfDay = secondOfDay
+    self.offsetMinutes = offsetMinutes
+    instant = midnight.addingTimeInterval(Double(secondOfDay - offsetMinutes * 60))
   }
 
   /// Nil unless `fileName` is, byte for byte, a name this type writes.
   public init?(fileName: String) {
     guard fileName.hasPrefix(Self.prefix), fileName.hasSuffix(Self.suffix) else { return nil }
-    let parts = fileName.dropFirst(Self.prefix.count).dropLast(Self.suffix.count)
-      .split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
-    guard parts.count == 4, let year = parts[0], let month = parts[1], let day = parts[2],
-      let time = parts[3], let local = LocalDay(year: year, month: month, day: day),
-      (0..<240_000).contains(time), time / 100 % 100 < 60, time % 100 < 60
+    // `2031-02-03-091503+0200`
+    let stamp = Array(fileName.utf8.dropFirst(Self.prefix.count).dropLast(Self.suffix.count))
+    guard stamp.count == 22 else { return nil }
+    func number(_ range: Range<Int>) -> Int? { Int(String(decoding: stamp[range], as: UTF8.self)) }
+    guard let year = number(0..<4), let month = number(5..<7), let day = number(8..<10),
+      let time = number(11..<17), let offset = number(18..<22),
+      let local = LocalDay(year: year, month: month, day: day),
+      (0..<240_000).contains(time), time / 100 % 100 < 60, time % 100 < 60,
+      (0...1_800).contains(offset), offset % 100 < 60
     else { return nil }
-    self.day = local
-    secondOfDay = time / 10_000 * 3_600 + time / 100 % 100 * 60 + time % 100
-    // `Int` also reads `+90503`, and a missing zero.
+    let minutes = offset / 100 * 60 + offset % 100
+    self.init(
+      day: local, secondOfDay: time / 10_000 * 3_600 + time / 100 % 100 * 60 + time % 100,
+      offsetMinutes: stamp[17] == UInt8(ascii: "-") ? -minutes : minutes)
+    // The separators, the sign, and what `Int` also reads, such as `+90503`.
     guard self.fileName.utf8.elementsEqual(fileName.utf8) else { return nil }
   }
 
   public var fileName: String {
     let time = String(
       format: "%02d%02d%02d", secondOfDay / 3_600, secondOfDay / 60 % 60, secondOfDay % 60)
-    return "\(Self.prefix)\(day)-\(time)\(Self.suffix)"
+    let offset = abs(offsetMinutes)
+    let zone = String(format: "%02d%02d", offset / 60, offset % 60)
+    return "\(Self.prefix)\(day)-\(time)\(offsetMinutes < 0 ? "-" : "+")\(zone)\(Self.suffix)"
   }
 
-  /// The instant the name stands for; nil when `timeZone` has no such day.
-  public func date(in timeZone: TimeZone) -> Date? {
-    Calendar.iso8601(in: timeZone).date(
-      from: DateComponents(
-        year: day.year, month: day.month, day: day.day, hour: secondOfDay / 3_600,
-        minute: secondOfDay / 60 % 60, second: secondOfDay % 60))
-  }
-
+  /// By the instant; two names of one instant, from two zones, by their text.
   public static func < (lhs: Self, rhs: Self) -> Bool {
-    (lhs.day, lhs.secondOfDay) < (rhs.day, rhs.secondOfDay)
+    (lhs.instant, lhs.fileName) < (rhs.instant, rhs.fileName)
   }
 }
 
@@ -59,33 +77,22 @@ public enum StoreCopies {
   public static let daysKept = 30
 
   /// The newest copy not dated after `now`.
-  public static func latest(_ names: [StoreCopyName], now: Date, timeZone: TimeZone)
-    -> StoreCopyName?
-  {
-    past(names, now: now, timeZone: timeZone).max()
+  public static func latest(_ names: [StoreCopyName], now: Date) -> StoreCopyName? {
+    names.filter { $0.instant <= now }.max()
   }
 
-  private static func past(_ names: [StoreCopyName], now: Date, timeZone: TimeZone)
-    -> [StoreCopyName]
-  {
-    guard let now = StoreCopyName(at: now, timeZone: timeZone) else { return [] }
-    return names.filter { $0 <= now }
-  }
-
-  public static func isDue(_ names: [StoreCopyName], now: Date, timeZone: TimeZone) -> Bool {
-    guard let latest = latest(names, now: now, timeZone: timeZone)?.date(in: timeZone) else {
-      return true
-    }
-    return now.timeIntervalSince(latest) >= interval
+  public static func isDue(_ names: [StoreCopyName], now: Date) -> Bool {
+    guard let latest = latest(names, now: now) else { return true }
+    return now.timeIntervalSince(latest.instant) >= interval
   }
 
   /// The copies past keeping: not of the 30 newest days that have one, and not the first of
-  /// their month. A copy dated after `now` neither counts nor goes.
-  public static func expired(_ names: [StoreCopyName], now: Date, timeZone: TimeZone)
-    -> [StoreCopyName]
-  {
-    let past = past(names, now: now, timeZone: timeZone)
-    let days = Set(Set(past.map(\.day)).sorted(by: >).prefix(daysKept))
+  /// their month. Days and months are the wall clock's; which is newer or first is the instants'.
+  /// A copy dated after `now` neither counts nor goes.
+  public static func expired(_ names: [StoreCopyName], now: Date) -> [StoreCopyName] {
+    let past = names.filter { $0.instant <= now }
+    let newest = Dictionary(grouping: past, by: \.day).compactMapValues { $0.max() }
+    let days = Set(newest.values.sorted(by: >).prefix(daysKept).map(\.day))
     let months = Dictionary(grouping: past, by: \.day.calendarMonth)
     let firsts = Set(months.values.compactMap { $0.min() })
     return past.filter { !days.contains($0.day) && !firsts.contains($0) }

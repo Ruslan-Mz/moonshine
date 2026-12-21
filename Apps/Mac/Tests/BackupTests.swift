@@ -21,7 +21,7 @@ final class FakeCopier: Sendable {
   let state = Mutex(State())
   /// Set: each copy waits for one signal (bounded, so a broken test ends).
   let gate: DispatchSemaphore?
-  static let name = StoreCopyName(fileName: "MoonShine-2031-02-03-091503.sqlite")!
+  static let name = StoreCopyName(fileName: "MoonShine-2031-02-03-091503+0200.sqlite")!
   static let done = StoreCopyReport(latest: name, copied: true)
 
   init(held: Bool = false) { gate = held ? DispatchSemaphore(value: 0) : nil }
@@ -267,14 +267,37 @@ final class FakeCopier: Sendable {
       message(.exported(4, unreadable: 2, named: false))
         == "4 entries exported. Names can't be read, so the file has ids. "
         + "2 stored entries can't be read and are not in the file.")
-    #expect(
-      message(.empty(unreadable: 1))
-        == "No entries in these dates. 1 stored entry can't be read and is not in the file.")
+    #expect(message(.empty(unreadable: 0)) == "No entries in these dates.")
     #expect(
       message(.refused(.insideVault)) == "This folder is inside an Obsidian vault — choose another")
     // Never the backup's "tries again in an hour".
     #expect(
       message(.refused(.unfinished)) == "The file couldn't be written — nothing was exported")
+  }
+
+  /// Only unreadable entries: no file, and no word of one (owner, PR #110 round 1).
+  @Test func onlyUnreadableEntriesSayThatNothingWasExported() throws {
+    let english = [1, 2, 5].map { TimeEntryExport.message(.empty(unreadable: $0)) }
+    #expect(
+      english == [
+        "1 stored entry in these dates can't be read — nothing was exported",
+        "2 stored entries in these dates can't be read — nothing was exported",
+        "5 stored entries in these dates can't be read — nothing was exported",
+      ])
+    let path = try #require(Bundle.main.path(forResource: "ru", ofType: "lproj"))
+    let ru = try #require(Bundle(path: path))
+    let key = "%lld stored entries in these dates can't be read — nothing was exported"
+    let russian = [1, 2, 5].map {
+      String(
+        format: ru.localizedString(forKey: key, value: nil, table: nil),
+        locale: Locale(identifier: "ru"), $0)
+    }
+    #expect(
+      russian == [
+        "1 сохранённая запись за эти даты не читается — ничего не экспортировано",
+        "2 сохранённые записи за эти даты не читаются — ничего не экспортировано",
+        "5 сохранённых записей за эти даты не читаются — ничего не экспортировано",
+      ])
   }
 
   @Test func theRangeStartsWithTheYearAndTakesDatesEitherWay() throws {

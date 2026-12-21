@@ -62,11 +62,16 @@ import Testing
     SQLiteStore.liveEntries(inCopyAt: folder.appending(path: name).path(percentEncoded: false))
   }
 
+  /// The name of January `day`'s copy, at 08:00.
+  func january(_ day: Int) -> String {
+    String(format: "MoonShine-2031-01-%02d-080000+0200.sqlite", day)
+  }
+
   /// An old copy of `store` as it is now, under another day's name.
   func place(_ name: String) throws {
     try copy(asked: true, after: 1)
     try files.moveItem(
-      at: folder.appending(path: "MoonShine-2031-03-04-120001.sqlite"),
+      at: folder.appending(path: "MoonShine-2031-03-04-120001+0200.sqlite"),
       to: folder.appending(path: name))
   }
 
@@ -82,9 +87,9 @@ import Testing
     try await log(3)
     let report = try copy()
     #expect(report.copied && report.note == nil)
-    #expect(report.latest?.fileName == "MoonShine-2031-03-04-120000.sqlite")
-    #expect(try names() == ["MoonShine-2031-03-04-120000.sqlite"])
-    #expect(live("MoonShine-2031-03-04-120000.sqlite") == 3)
+    #expect(report.latest?.fileName == "MoonShine-2031-03-04-120000+0200.sqlite")
+    #expect(try names() == ["MoonShine-2031-03-04-120000+0200.sqlite"])
+    #expect(live("MoonShine-2031-03-04-120000+0200.sqlite") == 3)
     // Read-only, and still one file: the copy is out of WAL mode.
     #expect(try names().count == 1)
     #expect(try names(dataFolder).allSatisfy { $0.hasPrefix(DataFolder.appStore) })
@@ -96,7 +101,7 @@ import Testing
     try copy()
     let restored = try folder("Restored")
     try files.copyItem(
-      at: folder.appending(path: "MoonShine-2031-03-04-120000.sqlite"),
+      at: folder.appending(path: "MoonShine-2031-03-04-120000+0200.sqlite"),
       to: restored.appending(path: DataFolder.appStore))
     let opened = try SQLiteStore(path: DataFolder.appStorePath(in: restored))
     let before = try await store.timeEntries(in: day...day).rows
@@ -121,14 +126,14 @@ import Testing
   @Test func nothingIsCopiedBeforeSixHoursUnlessAsked() throws {
     try copy()
     #expect(try !copy(after: 6 * 3_600 - 1).copied)
-    #expect(try copy(after: 60).latest?.fileName == "MoonShine-2031-03-04-120000.sqlite")
+    #expect(try copy(after: 60).latest?.fileName == "MoonShine-2031-03-04-120000+0200.sqlite")
     #expect(try copy(asked: true, after: 60).copied)
     #expect(try copy(after: 60 + 6 * 3_600).copied)
     #expect(try names().count == 3)
   }
 
   @Test func aCopyNeverOverwritesOne() throws {
-    let name = "MoonShine-2031-03-04-120000.sqlite"
+    let name = "MoonShine-2031-03-04-120000+0200.sqlite"
     try Data("kept".utf8).write(to: folder.appending(path: name))
     #expect(throws: StoreCopyProblem.unfinished) { try copy(asked: true) }
     #expect(try names() == [name])
@@ -137,19 +142,20 @@ import Testing
 
   @Test func whatAQuitLeftBehindIsRemoved() throws {
     let staging = try folder("Data/backup-staging")
-    try Data([1]).write(to: staging.appending(path: "MoonShine-2031-03-01-080000.sqlite"))
+    try Data([1]).write(to: staging.appending(path: "MoonShine-2031-03-01-080000+0200.sqlite"))
     try Data([1]).write(
-      to: folder.appending(path: ".MoonShine-2031-03-01-080000.sqlite.partial"))
+      to: folder.appending(path: ".MoonShine-2031-03-01-080000+0200.sqlite.partial"))
     try Data([1]).write(to: folder.appending(path: ".other.partial"))
     // Not files we made: a folder and a link with such a name (PR #110 round 1).
     let kept = [
-      ".MoonShine-2031-03-02-080000.sqlite.partial", ".MoonShine-2031-03-03-080000.sqlite.partial",
+      ".MoonShine-2031-03-02-080000+0200.sqlite.partial",
+      ".MoonShine-2031-03-03-080000+0200.sqlite.partial",
     ]
     try Data([1]).write(to: folder("Backups/\(kept[0])").appending(path: "inside.txt"))
     try files.createSymbolicLink(
       at: folder.appending(path: kept[1]), withDestinationURL: folder.appending(path: "x"))
     try copy()
-    #expect(try names() == kept + [".other.partial", "MoonShine-2031-03-04-120000.sqlite"])
+    #expect(try names() == kept + [".other.partial", "MoonShine-2031-03-04-120000+0200.sqlite"])
     #expect(try names(folder.appending(path: kept[0])) == ["inside.txt"])
     #expect(!files.fileExists(atPath: staging.path))
   }
@@ -157,7 +163,7 @@ import Testing
   /// A page overwritten on disk: the copy would carry the damage, and old copies must stay.
   @Test func aDamagedStoreGivesNoCopyAndDeletesNothing() async throws {
     try await log(400)
-    for day in 1...31 { try place(String(format: "MoonShine-2031-01-%02d-080000.sqlite", day)) }
+    for day in 1...31 { try place(january(day)) }
     let before = try names()
     let path = root.appending(path: "Damaged.sqlite").path
     try files.copyItem(atPath: folder.appending(path: before[0]).path, toPath: path)
@@ -175,11 +181,11 @@ import Testing
   }
 
   @Test func aFolderThatCannotBeWrittenKeepsWhatItHas() throws {
-    try place("MoonShine-2031-01-01-080000.sqlite")
+    try place("MoonShine-2031-01-01-080000+0200.sqlite")
     try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
     defer { try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
     #expect(throws: StoreCopyProblem.notAllowed) { try copy() }
-    #expect(try names() == ["MoonShine-2031-01-01-080000.sqlite"])
+    #expect(try names() == ["MoonShine-2031-01-01-080000+0200.sqlite"])
   }
 
   @Test func aFolderThatIsGoneIsMissing() {
@@ -193,25 +199,25 @@ import Testing
   /// 1–31 January and 4 March: 30 days stay, and 1 January as its month's first, so 2 January
   /// goes. Everything that is not a copy of ours stays.
   @Test func onlyOurOwnExpiredCopiesAreDeleted() throws {
-    for day in 1...31 { try place(String(format: "MoonShine-2031-01-%02d-080000.sqlite", day)) }
-    let others = ["MoonShine-2031-01-02-080000 2.sqlite", "notes.txt"]
+    for day in 1...31 { try place(january(day)) }
+    let others = ["MoonShine-2031-01-02-080000+0200 2.sqlite", "notes.txt"]
     for name in others { try Data([1]).write(to: folder.appending(path: name)) }
     // On the day that expires, and not its month's first copy: only what they are keeps them.
     try files.createSymbolicLink(
-      at: folder.appending(path: "MoonShine-2031-01-02-090000.sqlite"),
-      withDestinationURL: folder.appending(path: "MoonShine-2031-01-03-080000.sqlite"))
-    _ = try folder("Backups/MoonShine-2031-01-02-100000.sqlite")
+      at: folder.appending(path: "MoonShine-2031-01-02-090000+0200.sqlite"),
+      withDestinationURL: folder.appending(path: "MoonShine-2031-01-03-080000+0200.sqlite"))
+    _ = try folder("Backups/MoonShine-2031-01-02-100000+0200.sqlite")
     let before = Set(try names())
     let report = try copy()
     #expect(report.copied && report.note == nil)
-    #expect(before.subtracting(try names()) == ["MoonShine-2031-01-02-080000.sqlite"])
+    #expect(before.subtracting(try names()) == ["MoonShine-2031-01-02-080000+0200.sqlite"])
   }
 
   /// Entries lost: the copy is made, and nothing older goes, at this copy or the next one, whose
   /// newest earlier copy is itself a small one.
   @Test func farFewerEntriesHoldEveryDeletion() async throws {
     try await log(10)
-    for day in 1...31 { try place(String(format: "MoonShine-2031-01-%02d-080000.sqlite", day)) }
+    for day in 1...31 { try place(january(day)) }
     let emptied = try store.timeEntriesNow(day)
     try await store.apply(TimeChange(removedEntries: Array(emptied.prefix(6))), at: noon)
     let before = try names().count
@@ -229,7 +235,7 @@ import Testing
   /// one, so the guard per copy would let it go (PR #110 round 1).
   @Test func aDropAfterTheNewestCopyHoldsSmallExpiredCopiesToo() async throws {
     try await log(1)
-    for day in 1...30 { try place(String(format: "MoonShine-2031-01-%02d-080000.sqlite", day)) }
+    for day in 1...30 { try place(january(day)) }
     try await log(9)
     #expect(try copy(asked: true).note == nil)
     let entries = try store.timeEntriesNow(day)
@@ -238,25 +244,87 @@ import Testing
     let report = try copy(asked: true, after: 86_400)
     #expect(report.note == .fewerEntries)
     #expect(try Set(before).isSubset(of: names()))
-    #expect(try names().contains("MoonShine-2031-01-02-080000.sqlite"))
+    #expect(try names().contains("MoonShine-2031-01-02-080000+0200.sqlite"))
   }
 
   /// A file named like a copy whose `time_entry` is a view: a view can run without end, so it is
   /// not counted at all (PR #110 round 1). This one would count 1.
   @Test func aViewIsNotCountedAsTheEntries() throws {
-    let path = folder.appending(path: "MoonShine-2031-01-02-080000.sqlite").path
+    let path = folder.appending(path: "MoonShine-2031-01-02-080000+0200.sqlite").path
     let queue = try DatabaseQueue(path: path)
     try queue.write { try $0.execute(sql: "CREATE VIEW time_entry AS SELECT NULL AS removed_at") }
     try queue.close()
     #expect(SQLiteStore.liveEntries(inCopyAt: path) == nil)
   }
 
+  /// Two copies of one day expire together, one with ten entries and one with four: the first is
+  /// held, so neither goes and the note is true; once the store has grown back, both go
+  /// (owner, PR #110 round 1).
+  @Test func aPassThatHoldsOneOldCopyDeletesNone() async throws {
+    try await log(10)
+    try place("MoonShine-2031-01-02-080000+0200.sqlite")
+    let entries = try store.timeEntriesNow(day)
+    try await store.apply(TimeChange(removedEntries: Array(entries.prefix(6))), at: noon)
+    try place("MoonShine-2031-01-02-140000+0200.sqlite")
+    for day in [1] + Array(3...31) { try place(january(day)) }
+    let before = try Set(names())
+    #expect(try copy().note == .fewerEntries)
+    #expect(try before.isSubset(of: names()))
+    // It is said again with the next copy, while a copy is held.
+    #expect(try copy(asked: true, after: 60).note == .fewerEntries)
+    #expect(try before.isSubset(of: names()))
+    try await log(1)
+    #expect(try copy(asked: true, after: 120).note == nil)
+    #expect(
+      try before.subtracting(names()) == [
+        "MoonShine-2031-01-02-080000+0200.sqlite", "MoonShine-2031-01-02-140000+0200.sqlite",
+      ])
+  }
+
+  func mode(_ url: URL) throws -> Int? {
+    let mode = try files.attributesOfItem(atPath: url.path)[.posixPermissions]
+    return (mode as? NSNumber)?.intValue
+  }
+
+  /// Only the owner's account reads a copy or an export; the folder's own mode is not ours.
+  @Test func copiesAndExportsAreTheOwnersOnly() async throws {
+    try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+    let copied = try #require(try copy().latest)
+    #expect(try mode(folder.appending(path: copied.fileName)) == 0o600)
+    let file = folder.appending(path: "time.csv")
+    try copier.export("new", to: file, vault: nil)
+    #expect(try mode(file) == 0o600)
+    // Over a file others could read, and no trace of the writing.
+    try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+    try copier.export("newer", to: file, vault: nil)
+    #expect(try mode(file) == 0o600)
+    #expect(files.contents(atPath: file.path) == Data("newer".utf8))
+    #expect(try mode(folder) == 0o755)
+    #expect(try names() == [copied.fileName, "time.csv"])
+  }
+
+  @Test func anExportThatCannotBeWrittenLeavesNothing() throws {
+    try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+    defer { try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
+    #expect(throws: StoreCopyProblem.notAllowed) {
+      try copier.export("new", to: folder.appending(path: "time.csv"), vault: nil)
+    }
+    #expect(try names().isEmpty)
+    // A folder stands where the file should go: the rename fails after the writing.
+    try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+    _ = try folder("Backups/taken.csv")
+    #expect(throws: StoreCopyProblem.unfinished) {
+      try copier.export("new", to: folder.appending(path: "taken.csv"), vault: nil)
+    }
+    #expect(try names() == ["taken.csv"])
+  }
+
   @Test func anExpiredCopyThatDoesNotReadStaysAndIsSaid() throws {
-    for day in 1...31 { try place(String(format: "MoonShine-2031-01-%02d-080000.sqlite", day)) }
+    for day in 1...31 { try place(january(day)) }
     try Data("no database".utf8).write(
-      to: folder.appending(path: "MoonShine-2031-01-02-080000.sqlite"))
+      to: folder.appending(path: "MoonShine-2031-01-02-080000+0200.sqlite"))
     #expect(try copy().note == .oldCopyKept)
-    #expect(try names().contains("MoonShine-2031-01-02-080000.sqlite"))
+    #expect(try names().contains("MoonShine-2031-01-02-080000+0200.sqlite"))
   }
 
   // MARK: Where nothing may go

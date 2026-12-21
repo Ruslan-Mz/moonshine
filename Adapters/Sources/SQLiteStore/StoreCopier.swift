@@ -29,8 +29,8 @@ public struct StoreCopier: Sendable {
   {
     if let refusal = refusal(for: folder, vault: vault) { throw refusal }
     let names = try Self.inFolder { try Self.copies(in: folder) }
-    let latest = StoreCopies.latest(names, now: now, timeZone: timeZone)
-    guard asked || StoreCopies.isDue(names, now: now, timeZone: timeZone) else {
+    let latest = StoreCopies.latest(names, now: now)
+    guard asked || StoreCopies.isDue(names, now: now) else {
       return StoreCopyReport(latest: latest, copied: false)
     }
     guard let name = StoreCopyName(at: now, timeZone: timeZone) else { throw .unfinished }
@@ -45,32 +45,41 @@ public struct StoreCopier: Sendable {
     }
     let staged = staging.appending(path: name.fileName)
     let entries = try store.backup(toNewFile: staged.path(percentEncoded: false))
-    try Self.inFolder { try Self.place(staged, in: folder, as: name) }
-
-    // Under half the entries of the newest copy, or of the one about to go, means entries may
-    // have been lost: compared with the newest alone, the second small copy would let them go.
-    var note: StoreCopyReport.Note?
-    let earlier = latest.flatMap { Self.liveEntries(in: folder, $0) }
-    let shrank = earlier.map { StoreCopies.holdsDeletion(liveEntries: entries, earlier: $0) }
-    if shrank == true { note = .fewerEntries }
-    for old in StoreCopies.expired(names + [name], now: now, timeZone: timeZone)
-    where shrank != true {
-      guard let held = Self.liveEntries(in: folder, old) else {
-        note = note ?? .oldCopyKept
-        continue
-      }
-      if StoreCopies.holdsDeletion(liveEntries: entries, earlier: held) {
-        note = .fewerEntries
-        continue
-      }
-      let expired = folder.appending(path: old.fileName)
-      do { try FileManager.default.removeItem(at: expired) } catch { note = note ?? .oldCopyKept }
+    try Self.inFolder {
+      try Self.makePrivate(staged)
+      try Self.place(staged, in: folder, as: name)
     }
+    let expired = StoreCopies.expired(names + [name], now: now)
+    let note = Self.delete(expired, in: folder, latest: latest, liveEntries: entries)
     return StoreCopyReport(latest: name, copied: true, note: note)
   }
 
+  /// Under half the entries of the newest earlier copy, or of any copy about to go, means entries
+  /// may have been lost: then none goes (owner, PR #110 round 1). The newest alone would not do:
+  /// the second small copy is compared with the first one. Every copy is read before any goes.
+  private static func delete(
+    _ expired: [StoreCopyName], in folder: URL, latest: StoreCopyName?, liveEntries entries: Int
+  ) -> StoreCopyReport.Note? {
+    let counts = expired.map { ($0, liveEntries(in: folder, $0)) }
+    let earlier = counts.compactMap(\.1) + [latest.flatMap { liveEntries(in: folder, $0) } ?? 0]
+    guard !earlier.contains(where: { StoreCopies.holdsDeletion(liveEntries: entries, earlier: $0) })
+    else { return .fewerEntries }
+    var note: StoreCopyReport.Note?
+    for (name, count) in counts {
+      let old = folder.appending(path: name.fileName)
+      do {
+        guard count != nil else { throw StoreCopyProblem.unfinished }
+        try FileManager.default.removeItem(at: old)
+      } catch {
+        note = .oldCopyKept
+      }
+    }
+    return note
+  }
+
   /// The export's file, whole or not at all, never inside a vault, a checkout or the data folder;
-  /// a link is judged by the file it names.
+  /// a link is judged by the file it names. Readable by the owner's account only from its first
+  /// byte (owner, PR #110 round 1), so it is not `Data`'s atomic write, which others can read.
   public func export(_ text: String, to file: URL, vault: URL?) throws(StoreCopyProblem) {
     var folders = [file.deletingLastPathComponent()]
     if case .success(let target) = Self.resolved(file) {
@@ -80,7 +89,31 @@ public struct StoreCopier: Sendable {
       let path = try Self.resolved(folder).get()
       if let refusal = refusal(inside: path, vault: vault, inTrash: nil) { throw refusal }
     }
-    try Self.inFolder { try Data(text.utf8).write(to: file, options: .atomic) }
+    let partial = file.deletingLastPathComponent().appending(path: ".\(UUID().uuidString).partial")
+    try Self.inFolder { try Self.saveText(text, to: partial, then: file) }
+  }
+
+  private static func saveText(_ text: String, to partial: URL, then file: URL) throws {
+    let path = partial.path(percentEncoded: false)
+    let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+    guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+    do {
+      try handle.write(contentsOf: Data(text.utf8))
+      try handle.close()
+      guard rename(path, file.path(percentEncoded: false)) == 0 else {
+        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+      }
+    } catch {
+      unlink(path)
+      throw error
+    }
+  }
+
+  /// A copy keeps the staged file's mode; the chosen folder's own is never changed.
+  private static func makePrivate(_ staged: URL) throws {
+    let path = staged.path(percentEncoded: false)
+    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
   }
 
   // MARK: - The folder
@@ -205,12 +238,20 @@ extension StoreCopyProblem {
       self = problem
       return
     }
-    switch (error as? CocoaError)?.code {
-    case .fileNoSuchFile, .fileReadNoSuchFile: self = .folderMissing
-    case .fileReadNoPermission, .fileWriteNoPermission, .fileWriteVolumeReadOnly:
-      self = .notAllowed
-    case .fileWriteOutOfSpace: self = .noSpace
-    default: self = .unfinished
+    switch (error as? POSIXError)?.code {
+    case .ENOENT: self = .folderMissing
+    case .EACCES, .EPERM, .EROFS: self = .notAllowed
+    case .ENOSPC, .EDQUOT: self = .noSpace
+    default: self = Self.kind(error as? CocoaError)
+    }
+  }
+
+  private static func kind(_ error: CocoaError?) -> Self {
+    switch error?.code {
+    case .fileNoSuchFile, .fileReadNoSuchFile: .folderMissing
+    case .fileReadNoPermission, .fileWriteNoPermission, .fileWriteVolumeReadOnly: .notAllowed
+    case .fileWriteOutOfSpace: .noSpace
+    default: .unfinished
     }
   }
 }

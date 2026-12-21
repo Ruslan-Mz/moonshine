@@ -262,14 +262,19 @@ test("an allowed text passes in its own file only", () => {
     "try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)",
     "try FileManager.default.copyItem(at: staged, to: partial)",
     "try FileManager.default.moveItem(at: partial, to: folder.appending(path: name.fileName))",
-    "do { try FileManager.default.removeItem(at: expired) } catch { note = .oldCopyKept }",
-    "try Data(text.utf8).write(to: file, options: .atomic)",
+    "try FileManager.default.removeItem(at: old)",
+    "try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)",
+    "let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)",
+    "try handle.write(contentsOf: Data(text.utf8))",
+    "guard rename(path, file.path(percentEncoded: false)) == 0 else {",
+    "unlink(path)",
   ]) {
     passes(line, copier);
     for (const where of [store, adapter, app]) fails(line, where);
   }
   fails("try FileManager.default.removeItem(at: folder)", copier, "FileManager change");
   fails("try Data(text.utf8).write(to: vault, options: .atomic)", copier, "write call");
+  fails("let descriptor = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)", copier, "C file call");
   const observed = [
     "center: NotificationCenter = NSWorkspace.shared.notificationCenter,",
     "let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,",

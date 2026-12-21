@@ -51,9 +51,13 @@ enum TimeEntryExport {
       if !named {
         sentences.append(String(localized: "Names can't be read, so the file has ids."))
       }
-    case .empty(let unreadable):
+    case .empty(unreadable: 0):
       sentences.append(String(localized: "No entries in these dates."))
-      left = unreadable
+    case .empty(let unreadable):
+      sentences.append(
+        String(
+          localized:
+            "\(unreadable) stored entries in these dates can't be read — nothing was exported"))
     case .entriesUnreadable:
       sentences.append(String(localized: "Time entries can't be read — nothing was exported"))
     case .refused(let problem):

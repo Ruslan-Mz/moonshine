@@ -1693,6 +1693,58 @@
         }
       }
     },
+    "%lld stored entries in these dates can't be read — nothing was exported": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stored entry in these dates can't be read — nothing was exported"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stored entries in these dates can't be read — nothing was exported"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённая запись за эти даты не читается — ничего не экспортировано"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённые записи за эти даты не читаются — ничего не экспортировано"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённых записей за эти даты не читаются — ничего не экспортировано"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённой записи за эти даты не читаются — ничего не экспортировано"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld tasks": {
       "localizations": {
         "en": {

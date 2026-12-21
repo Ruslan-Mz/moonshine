@@ -4,10 +4,11 @@ MoonShine keeps everything in one SQLite file, `~/Library/Application Support/Mo
 
 ## What a copy is
 
-- One file, `MoonShine-2031-02-03-091503.sqlite`, named with the Mac's local time. A file with such a name is a complete copy that passed SQLite's own check.
+- One file, `MoonShine-2031-02-03-091503+0200.sqlite`, named with the Mac's local time and its offset from UTC. After a trip, the newest copy is the one made last, whatever order Finder shows the names in. A file with such a name is a complete copy that passed SQLite's own check.
 - A new one is made when the newest is older than 6 hours, looked at when MoonShine's live data opens and every hour while it runs, and whenever you choose File → **Back Up Now**. What you enter after the last copy is only on this Mac.
-- MoonShine keeps every copy of the 30 newest days that have one, and the first copy of each month for good. It deletes nothing when the new copy has under half the live time entries of the newest earlier copy, and it never deletes an old copy that has more than twice the new one's: entries may have been lost, and Settings says so. Only files with exactly such a name are ever deleted, and the hidden file of a copy that a quit cut short (`.MoonShine-….sqlite.partial`).
+- MoonShine keeps every copy of the 30 newest days that have one, and the first copy of each month for good. It deletes nothing when the new copy has under half the live time entries of the newest earlier copy, or of any old copy that would go: entries may have been lost. Settings says so after each new copy for as long as such a copy is held. If you removed the entries on purpose, delete the old copies in Finder. Only files with exactly such a name are ever deleted, and the hidden file of a copy that a quit cut short (`.MoonShine-….sqlite.partial`).
 - **It is not encrypted, and it holds everything**: task and note titles, time entries and, once later versions store them, private memos and the text of commands that MoonShine itself deletes after 30 days. In a copy they stay.
+- Copies and exported CSV files can be read only by your account on this Mac. A cloud service may not keep that on its side or on another computer.
 - **A cloud folder uploads it to that service.** "Last copy" in Settings means the file is in the folder. MoonShine can't see whether the upload has finished: look at the file's cloud status in Finder.
 - A copy does not hold `mapping.yaml`, `excel-mapping.yaml` or the app's settings. Keep the two files yourself if you edited them.
 

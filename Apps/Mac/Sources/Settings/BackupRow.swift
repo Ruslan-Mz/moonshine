@@ -114,14 +114,16 @@ struct BackupRow: View {
     }
   }
 
+  /// On this Mac's clock now, wherever the copy was made.
   private func last(_ copy: StoreCopyName) -> Text {
     let zone = TimeZone.current
     let now = Date()
-    guard copy.day == LocalDay(containing: now, timeZone: zone), let date = copy.date(in: zone)
-    else {
-      let day = TodayFormat.lastDay(copy.day, today: now, timeZone: zone, locale: locale)
+    let made = LocalDay(containing: copy.instant, timeZone: zone) ?? copy.day
+    guard made == LocalDay(containing: now, timeZone: zone) else {
+      let day = TodayFormat.lastDay(made, today: now, timeZone: zone, locale: locale)
       return Text("last copy \(day)")
     }
-    return Text("last copy today \(TodayFormat.time(date, timeZone: zone, locale: locale))")
+    let time = TodayFormat.time(copy.instant, timeZone: zone, locale: locale)
+    return Text("last copy today \(time)")
   }
 }
