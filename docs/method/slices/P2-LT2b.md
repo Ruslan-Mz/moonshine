@@ -29,10 +29,11 @@ MoonShine's first native write path (`docs/specs/phase-2-plan.md`, LT2b; ADR-001
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 586 | 613   | 27      |
-| round-1 | 609 | 637   | 28      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 586 | 613   | 27      |
+| round-1           | 609 | 637   | 28      |
+| round-1 decisions | 617 | 646   | 29      |
 
 First head, against `main`: 586 net, 1.06 × the raw estimate of 555.
 
@@ -42,6 +43,8 @@ First head, against `main`: 586 net, 1.06 × the raw estimate of 555.
 - Not counted: tests, documents. No String Catalog change.
 
 Round-1 head: 609 net, 1.10 × the estimate. `TimeEntry` +14 −1 (the printed forms, blank names), `CommandBus.swift` +8 (a boundary's day), `Command.swift` +2.
+
+Round-1 decisions head: 617 net, 1.11 × the estimate: the bidi rule in `TimeEntry.validated` and its comments.
 
 ## Review
 
@@ -57,16 +60,23 @@ Round 1, headless, on `992bac8`: 24 found, 19 after merging duplicates; 5 sent t
 - **Low, documents:** Log by text still called the first native capture; P2-R2 without the bed rule left to it; LT2 not ticked; `U-8` unexplained; `docs/ARCHITECTURE.md` on the Sleep source and on dictated activities. Fixed.
 - **Low, tests:** the 200-command limit, a problem of another day, `.excel`, and the same command run twice at once. Added.
 
+The owner's 4, all Low (`Claude outputs/next/pr111-round1.md`, 2026-12-21):
+
+- **A nap, or the first part of a split night, taken as the wake:** kept. The rule is settled with its first reader (P2-R2), from real nights.
+- **Bidi control characters in an activity's name:** refused for every source, the workbook's item label included. The architect checked the owner's workbook and export: they hold none.
+- **"Confirmed most recently" by the clock:** kept.
+- **The add-time window without an id or a size:** LT2c; its class and size are set at its planning.
+
 ## Method log
 
 | Column          | Value                                                            |
 | --------------- | ---------------------------------------------------------------- |
 | Date            | 2026-12-21                                                       |
 | Agent           | Claude Code (Opus 5.5); one subagent, `plan-critic`, on the plan |
-| Prompts         | 2: the start note, the decisions                                 |
-| Δ lines         | +613 −27 production (586 net); tests and documents beside them   |
-| Accepted as-is  | n/a (before review)                                              |
-| Review findings | n/a (before review)                                              |
+| Prompts         | 3: the start note, the plan's decisions, round 1's decisions     |
+| Δ lines         | +646 −29 production (617 net); tests and documents beside them   |
+| Accepted as-is  | partly                                                           |
+| Review findings | 1 Medium, 18 Low (§ Review); 4 decided by the owner              |
 | Owner time      | n/a                                                              |
 | Wall time       | n/a                                                              |
 | Tokens / cost   | plan-critic 353,571 tokens; session n/a                          |
@@ -76,6 +86,6 @@ Notes:
 
 - **The plan critic** ran once on revision 1: "needs the owner", five owner items and eight author findings, all eight taken into revision 2 before code. The two that would have lost data: the same ids with a corrected value answered "already done", and a damaged newest log row would have let ⌘Z undo the list before it.
 - **Red first**, on assertions against stubs: 59 issues in the 19 new Core tests, 72 in the 10 command contract tests. The six SQLite-only tests were written after the code and passed on their first run.
-- **Green:** Core 662 tests in 59 suites and 20 in 4; Adapters 559 tests; the app 407 (`xcbuild test`), whose test stores only forward the new methods.
+- **Green** at the first head: Core 662 tests in 59 suites and 20 in 4; Adapters 559 tests; after round 1's decisions Core 666 and 20, Adapters 562. The app 407 (`xcbuild test`), whose test stores only forward the new methods.
 - **One check caught a slip:** `scripts/check-vault-writes.mjs` read a bare `remove(` in the store as the C call; the line went back to `Self.remove(`, as it was on `main`.
 - **A process slip:** the first edits of six source files and the test stores went through a script in the session scratchpad, not the Edit tool (P-GQ); the rest used Edit and Write.

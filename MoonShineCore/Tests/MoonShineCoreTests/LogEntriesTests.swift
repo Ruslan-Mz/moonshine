@@ -160,6 +160,31 @@ import Testing
     }
   }
 
+  /// A bidi control could show a name in another order than it is stored (owner, PR #111 round 1).
+  /// A workbook entry's name is its key's item.
+  @Test(arguments: TimeEntrySource.allCases)
+  func noSourceTakesANameWithABidiControl(source: TimeEntrySource) throws {
+    let refused: [ClosedRange<UInt32>] = [
+      0x061C...0x061C, 0x200E...0x200F, 0x202A...0x202E, 0x2066...0x2069,
+    ]
+    for value in refused.joined() {
+      let name = "Scales \(try #require(Unicode.Scalar(value))) slow"
+      let key =
+        source == .excel
+        ? SourceKey.workbook(day: day, section: nil, group: "Group B", item: name) : nil
+      #expect(throws: TimeEntryProblem.activityInvalid, "\(value)") {
+        try TimeEntry.validated(
+          day: day, clock: nil, minutes: 30, subject: line, source: source, sourceKey: key,
+          activity: source == .excel ? nil : name)
+      }
+    }
+  }
+
+  /// Names written right to left need no control.
+  @Test func aNameInARightToLeftScriptIsKept() throws {
+    #expect(try entry(activity: "קריאה Scales").activity == "קריאה Scales")
+  }
+
   @Test func aNameHoldsTwoHundredScalars() {
     #expect(activityProblem(String(repeating: "a", count: 200)) == nil)
     #expect(activityProblem(String(repeating: "a", count: 201)) == .activityInvalid)

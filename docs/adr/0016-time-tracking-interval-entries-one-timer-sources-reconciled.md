@@ -184,7 +184,7 @@ Both stay. The unit of comparison is **(day, line)**.
 **Amendment (2026-12-21, owner; spec slice LT2b).** From 2027-02-01 the owner types his evening into MoonShine. This reverses the amendment of 2026-11-01 ("`manual` … not built in phase 2") for the add-time window only; `Fill…`, `LogTime` and `calendar` stay later.
 
 - **`manual`** is a stated, native source: what the owner types in that window, with clock times or minutes only.
-- **`activity`**: a typed or dictated entry may carry the activity's name in the owner's words, at most 200 Unicode scalars on one line. No other source has it: a workbook entry's label is in its source key.
+- **`activity`**: a typed or dictated entry may carry the activity's name in the owner's words, at most 200 Unicode scalars on one line. No other source has it: a workbook entry's label is in its source key. No source may name an activity with a bidi control character (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069), the workbook's item label included: the name could show in another order than it is stored (PR #111 round 1).
 - **An activity with no line** is stored as unmapped, and then its name is required. Like the other unmapped minutes it is never reconciled, so the same minutes in the workbook would count twice. Accepted until the cutover.
 - **Wake and bed:** a Sleep entry gives the wake only. A bed comes from Health or dictation until P2-R2. A Sleep entry that ends with the day is no wake: the night's Sleep is split there.
 

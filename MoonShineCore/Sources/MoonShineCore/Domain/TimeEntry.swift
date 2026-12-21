@@ -139,7 +139,8 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
   case unmappedSubjectForSource
   /// A typed or dictated entry with no line has no name either.
   case activityMissing
-  /// Nothing visible, over `TimeEntry.maxActivityScalars`, or a control character or line break.
+  /// Nothing visible, over `TimeEntry.maxActivityScalars`, or a control character or line break; for
+  /// every source, the workbook's item too, a bidi control.
   case activityInvalid
   /// The name is only for typed and dictated entries: a workbook entry's label is in its key.
   case activityOnOtherSource
@@ -218,6 +219,12 @@ public struct TimeEntry: Hashable, Sendable, CustomStringConvertible,
     case (.excel, nil): throw .workbookKeyMissing
     case (_, .workbook): throw .workbookKeyOnOtherSource
     case (_, nil): break
+    }
+    // For every source: a bidi control could show a name in another order than it is stored. A
+    // workbook entry's name is its key's item.
+    let names = [activity, sourceKey?.item].compactMap { $0 }
+    if names.contains(where: { $0.unicodeScalars.contains(where: \.properties.isBidiControl) }) {
+      throw .activityInvalid
     }
     var name: String?
     switch source {
