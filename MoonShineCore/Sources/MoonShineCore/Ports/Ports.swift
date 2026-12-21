@@ -50,6 +50,18 @@ public protocol Store: Sendable {
   /// `TimeChangeRefused` and writes nothing when any part is refused. Neither bumps nor checks
   /// the import's version.
   func apply(_ change: TimeChange, at now: Date) async throws
+
+  /// One command (ADR-0013): its time rows and its row of the activity log in one transaction.
+  /// An id already stored writes nothing: `alreadyDone` for the same rows with the same values,
+  /// `alreadyUndone` for a command undone since. Throws `CommandRefused` and writes nothing, no log
+  /// row either, when any part is refused.
+  func run(_ command: CommandRun, at now: Date) async throws -> CommandOutcome
+  /// Removes exactly the rows the command inserted and marks it undone, in one transaction.
+  /// Refused as a whole when one of them is no longer live.
+  func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome
+  /// The activity log, the last command run first (the order written, whatever the clock said);
+  /// `limit` is held to 1…200. A row that does not read keeps its place.
+  func commands(limit: Int) async throws -> [CommandLogItem]
 }
 
 // MARK: - Time rows (spec LT2a)

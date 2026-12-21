@@ -1253,12 +1253,15 @@ test("P-GX round 1: the link and .task patterns stay linear on a long run of spa
 // LoggedTime.swift, the latest logged day per line read through the hours ledger. X5 (owner,
 // 2026-12-12) adds TimeWeek.swift, the Time view's week over the same ledger. R1a (owner,
 // 2026-12-13, the plan's approval) adds PeriodReview.swift, the quarterly review over the store.
+// LT2b (owner, 2026-12-21, the plan's approval) adds DayBoundaries.swift, a day's wake and bed over
+// the stored rows; only the app and tests may call it.
 const derivedFolder = "MoonShineCore/Sources/MoonShineCore/Derived/";
 const derivedFiles = () => repoGit(["ls-files", "-z", "--", derivedFolder]).split("\0").filter(Boolean);
 test("P-GQ: Derived/ holds only the files the owner placed there", () => {
   assert.deepEqual(
     derivedFiles().map((path) => path.slice(derivedFolder.length)).sort(),
     [
+      "DayBoundaries.swift",
       "HoursLedger.swift",
       "LoggedTime.swift",
       "Overview.swift",

@@ -43,6 +43,23 @@ enum TimeRecords {
     return TimeRows(rows: rows, problems: problems)
   }
 
+  /// Whether every one of `rows` is live with the same value; throws the problem of one that does
+  /// not read.
+  static func holds<Value>(
+    _ rows: [Identified<Value>], _ db: Database, _ table: String,
+    value: (Columns) throws(TimeRowProblem) -> Value
+  ) throws -> Bool {
+    for row in rows {
+      let stored = try Row.fetchOne(
+        db, sql: "SELECT * FROM \(table) WHERE id = ? AND removed_at IS NULL",
+        arguments: [row.id.uuid])
+      guard let stored, try value(Columns(row: stored, table: table)) == row.value else {
+        return false
+      }
+    }
+    return true
+  }
+
   static func entry(_ columns: Columns) throws(TimeRowProblem) -> TimeEntry {
     let day = try columns.day()
     let start: Int64? = try columns.optional("start_at")
@@ -72,11 +89,12 @@ enum TimeRecords {
     let project: UUID? = try columns.optional("project_id")
     let task: UUID? = try columns.optional("task_id")
     let edited: Bool = try columns.required("edited")
+    let activity: String? = try columns.optional("activity")
     do {
       return try TimeEntry.validated(
         day: day, clock: clock, minutes: minutes, subject: subject,
         project: project.map(ProjectID.init), task: task.map(TaskItemID.init), source: source,
-        sourceKey: key, edited: edited)
+        sourceKey: key, edited: edited, activity: activity)
     } catch {
       throw .entry(error)
     }
@@ -222,6 +240,7 @@ struct TimeEntryRecord: Codable, PersistableRecord {
   var source: String
   var sourceKey: String?
   var edited: Bool
+  var activity: String?
   var recordedAt: Millis
   var removedAt: Millis?
   var attrs = Attrs()
@@ -249,6 +268,7 @@ struct TimeEntryRecord: Codable, PersistableRecord {
     source = value.source.rawValue
     sourceKey = value.sourceKey.map(TimeRecords.text)
     edited = value.edited
+    activity = value.activity
     self.recordedAt = recordedAt
   }
 }

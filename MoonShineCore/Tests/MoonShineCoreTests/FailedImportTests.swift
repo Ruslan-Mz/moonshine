@@ -55,6 +55,15 @@ import Testing
     func apply(_ change: TimeChange, at now: Date) async throws {
       try await inner.apply(change, at: now)
     }
+    func run(_ command: CommandRun, at now: Date) async throws -> CommandOutcome {
+      try await inner.run(command, at: now)
+    }
+    func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome {
+      try await inner.undo(id, at: now)
+    }
+    func commands(limit: Int) async throws -> [CommandLogItem] {
+      try await inner.commands(limit: limit)
+    }
   }
 
   func service(

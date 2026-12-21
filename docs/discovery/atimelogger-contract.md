@@ -38,7 +38,7 @@ A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`)
 ## From a record to entries
 
 - **The times.** To − From, as real elapsed time in the zone, agrees with Duration within one minute, since each is cut to whole minutes: the entry is From–To. A night over a clock change agrees too. If they disagree (a flight), or To does not exist in the zone, the entry is From + Duration and is counted as `clockShifted`; the day stays clean.
-- **Problems.** From falls in the hour the zone skips (`timeNotInZone`), or in the repeated hour with neither To nor Duration deciding (`ambiguousTime`); more than seven days (`tooLong`); a line the budget note lacks (`unknownLine`); two records with one key, neither imported (`duplicateKey`); any other refusal of an entry (`entryRefused`). A problem marks every day the record touches, the days between its ends included; when its start is no time, the duration says how far it may reach.
+- **Problems.** From falls in the hour the zone skips (`timeNotInZone`), or in the repeated hour with neither To nor Duration deciding (`ambiguousTime`); more than seven days (`tooLong`); a line the budget note lacks (`unknownLine`); two records with one key, neither imported (`duplicateKey`); any other refusal of an entry (`entryRefused`), such as an activity's name with a bidi control character (ADR-0016, amendment 2026-12-21, LT2b). A problem marks every day the record touches, the days between its ends included; when its start is no time, the duration says how far it may reach.
 - **Not problems, counted:** `running`, `underAMinute`, `ignored`, `clockShifted`.
 - **Midnight:** a record is split at the zone's midnights, one entry per day.
 - **Overlaps** are kept: Time's In parallel shows them.

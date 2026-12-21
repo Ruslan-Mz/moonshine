@@ -9,6 +9,8 @@ public actor InMemoryStore: Store {
   private var runs: [ImportRun] = []
   private var entries: [TimeRow<TimeEntry>] = []
   private var boundaries: [TimeRow<DayBoundary>] = []
+  /// The activity log, in the order written.
+  private var commands: [LoggedCommand] = []
 
   /// A time row in the order written, kept after its removal.
   private struct TimeRow<Value: Hashable & Sendable> {
@@ -60,10 +62,9 @@ public actor InMemoryStore: Store {
   }
 
   /// The same checks, in the same order, as `SQLiteStore.apply`; nothing changes on a refusal.
-  public func apply(_ change: TimeChange, at now: Date) throws {
+  public func apply(_ change: TimeChange, at now: Date) throws(TimeChangeRefused) {
     if let conflict = change.conflict { throw conflict }
-    // To the millisecond, as SQLite keeps every instant.
-    let now = Date(timeIntervalSince1970: (now.timeIntervalSince1970 * 1000).rounded() / 1000)
+    let now = Self.milliseconds(now)
     var entries = entries
     var boundaries = boundaries
     try Self.remove(change.removedEntries, from: &entries, at: now)
@@ -72,6 +73,67 @@ public actor InMemoryStore: Store {
     try Self.insert(change.insertedBoundaries, into: &boundaries, at: now, key: \.sourceKey)
     self.entries = entries
     self.boundaries = boundaries
+  }
+
+  /// The same checks, in the same order, as `SQLiteStore.run`.
+  public func run(_ command: CommandRun, at now: Date) throws -> CommandOutcome {
+    if let stored = commands.first(where: { $0.id == command.id }) {
+      guard stored.kind == command.kind, stored.undo == command.undo else {
+        throw CommandRefused.idTaken
+      }
+      guard stored.state == .done else { return .alreadyUndone }
+      guard Self.holds(command.entries, entries), Self.holds(command.boundaries, boundaries) else {
+        throw CommandRefused.contentDiffers
+      }
+      return .alreadyDone
+    }
+    try applyCommand(command.change, at: now)
+    commands.append(
+      LoggedCommand(
+        id: command.id, kind: command.kind, origin: command.origin, autonomy: command.autonomy,
+        undo: command.undo, recordedAt: Self.milliseconds(now), undoneAt: nil))
+    return .done
+  }
+
+  public func undo(_ id: CommandID, at now: Date) throws -> CommandOutcome {
+    guard let index = commands.firstIndex(where: { $0.id == id }) else {
+      throw CommandRefused.notFound
+    }
+    let stored = commands[index]
+    guard stored.state == .done else { return .alreadyUndone }
+    try applyCommand(stored.undo.change, at: now)
+    commands[index] = LoggedCommand(
+      id: id, kind: stored.kind, origin: stored.origin, autonomy: stored.autonomy,
+      undo: stored.undo, recordedAt: stored.recordedAt, undoneAt: Self.milliseconds(now))
+    return .undone
+  }
+
+  public func commands(limit: Int) -> [CommandLogItem] {
+    commands.suffix(min(max(limit, 1), 200)).reversed().map(CommandLogItem.read)
+  }
+
+  private func applyCommand(_ change: TimeChange, at now: Date) throws(CommandRefused) {
+    do throws(TimeChangeRefused) {
+      try apply(change, at: now)
+    } catch {
+      throw .change(error)
+    }
+  }
+
+  /// Every row is live with the same value.
+  private static func holds<Value>(
+    _ rows: [Identified<Value>], _ stored: [TimeRow<Value>]
+  ) -> Bool {
+    rows.allSatisfy { row in
+      stored.contains {
+        $0.removedAt == nil && $0.row.id == row.id && $0.row.value == row.value
+      }
+    }
+  }
+
+  /// To the millisecond, as SQLite keeps every instant.
+  private static func milliseconds(_ date: Date) -> Date {
+    Date(timeIntervalSince1970: (date.timeIntervalSince1970 * 1000).rounded() / 1000)
   }
 
   private static func live<Value>(

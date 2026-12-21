@@ -166,10 +166,11 @@ import Testing
     #expect(decomposed.description == "atimelogger")
   }
 
-  @Test func onlyImportedSourcesAreUnmapped() {
+  /// A typed or dictated one needs its activity's name (`LogEntriesTests`).
+  @Test func onlyImportedSourcesAreUnmappedWithoutAName() {
     #expect(problem(minutes: 30, subject: .unmapped, source: .excel, sourceKey: key(day)) == nil)
     #expect(problem(minutes: 30, subject: .unmapped, source: .health) == nil)
-    for source in [TimeEntrySource.timer, .manual, .calendar, .dictation, .omnifocusEstimate] {
+    for source in [TimeEntrySource.timer, .calendar, .omnifocusEstimate] {
       #expect(problem(minutes: 30, subject: .unmapped, source: source) == .unmappedSubjectForSource)
     }
   }
