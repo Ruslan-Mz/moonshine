@@ -19,7 +19,7 @@ The architect's brief of 2026-12-20; the plan's revision 2 and the owner's nine 
 
 First head, against `main`: 1007 net, 1.14 × the estimate and **over the ~722 planned**, under the limit of ~1050. The factor came from five slices that are mostly views; the plan named that risk.
 
-- Core: `Domain/StoreCopies.swift` +137 (names, the due rule, retention, the kinds), `Derived/TimeEntryCSV.swift` +82;
+- Core: `Domain/StoreCopies.swift` +137 (names, the due rule, retention, the kinds), `Services/TimeEntryCSV.swift` +82 (moved from `Derived/`, which only the owner fills, after the first CI run);
 - `SQLiteStore/StoreCopier.swift` +209, `SQLiteStore.swift` +46, `DataFolder.swift` +5;
 - App: `Live/StoreBackup.swift` +139, `Live/TimeEntryExport.swift` +130, `Settings/BackupRow.swift` +127, `Live/BackupFolder.swift` +55, `AppModel.swift` +29, `Live/VaultFolder.swift` +17 −8, `BackupCommands.swift` +15, `RootView.swift` +6 −2, `Settings/SettingsView.swift` +6 −3, `DemoEnvironment.swift` +4 −2, `Live/LiveEnvironment.swift` +2 −1, `MoonShineApp.swift` +1;
 - `scripts/check-vault-writes.mjs` +14 −1: the copier's eight calls join the allowlist.
