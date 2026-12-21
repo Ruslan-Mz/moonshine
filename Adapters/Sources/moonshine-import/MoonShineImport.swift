@@ -595,13 +595,20 @@ import TimeLogAdapter
           + " · notes: \(kinds(days.map(\.notes).reduce(into: [:]) { $0.merge($1, uniquingKeysWith: +) }))",
       ]
       guard let typed = read.days[day] else { return output + ["day: not in the exports"] }
-      let week = TimeWeek(days: [day], entries: typed.entries, lines: [])
-      let clock = week.clock.first ?? nil
+      let minutes = { (entries: [TimeEntry]) in entries.reduce(0) { $0 + $1.minutes } }
+      // By the clock: the union of the day's intervals, each overlap once.
+      var union = 0
+      var reached = Date.distantPast
+      for clock in typed.entries.compactMap(\.clock).sorted(by: { $0.start < $1.start }) {
+        let start = max(clock.start, reached)
+        if clock.end > start { union += Int(clock.end.timeIntervalSince(start) / 60) }
+        reached = max(reached, clock.end)
+      }
+      let tracked = minutes(typed.entries)
       output.append(
-        "day: entries \(typed.entries.count) · tracked \(week.trackedWeek ?? 0) min"
-          + " · by the clock \(clock?.byTheClock ?? 0) min"
-          + " · in parallel \(clock?.inParallel ?? 0) min"
-          + " · not mapped \(week.notMapped?.week ?? 0) min"
+        "day: entries \(typed.entries.count) · tracked \(tracked) min"
+          + " · by the clock \(union) min · in parallel \(tracked - union) min"
+          + " · not mapped \(minutes(typed.entries.filter { $0.subject == .unmapped })) min"
           + " · problems \(kinds(typed.problems))")
       return output
     }

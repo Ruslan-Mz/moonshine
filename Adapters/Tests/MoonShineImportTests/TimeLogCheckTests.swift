@@ -66,6 +66,24 @@ import TimeLogAdapter
       #expect(other.last == "day: not in the exports")
     }
 
+    /// Tram 08:00–08:40 with Scales 08:10–08:30 inside it, then Nap 08:40–09:00: 80 minutes, 60 by
+    /// the clock.
+    @Test func aDayWithAnOverlap() async throws {
+      let day = "мар. 6, 2031, 08"
+      let rows = [
+        "Nap,0:20,\"\(day):40 AM\",\"мар. 6, 2031, 09:00 AM\",,",
+        "Scales,0:20,\"\(day):10 AM\",\"\(day):30 AM\",,",
+        "Tram + walk,0:40,\"\(day):00 AM\",\"\(day):40 AM\",,",
+      ]
+      let header = "Activity type,Duration,From,To,Комментарий,Tags"
+      try Data(([header] + rows).joined(separator: "\n").utf8)
+        .write(to: exports.appending(path: "second.csv"))
+      let lines = try await run(LocalDay(year: 2031, month: 3, day: 6)!)
+      #expect(
+        lines.last == "day: entries 3 · tracked 80 min · by the clock 60 min · in parallel 20 min"
+          + " · not mapped 0 min · problems 0")
+    }
+
     /// Rule 5: no activity, line, note or file name, whatever went wrong.
     @Test func noNameIsPrinted() async throws {
       try Data("name,value\n".utf8).write(to: exports.appending(path: "Sketchbook.csv"))
