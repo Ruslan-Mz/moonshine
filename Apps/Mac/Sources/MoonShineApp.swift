@@ -13,6 +13,7 @@ struct MoonShineApp: App {
     }
     .defaultSize(width: 1440, height: 900)
     .commands {
+      BackupCommands(model: model)
       ViewCommands(model: model)
       CommandGroup(after: .toolbar) {
         Button("Refresh") { model.refresh() }

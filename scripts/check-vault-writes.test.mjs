@@ -12,6 +12,7 @@ const repository = dirname(dirname(fileURLToPath(import.meta.url)));
 const store = "Adapters/Sources/SQLiteStore/SQLiteStore.swift";
 const tool = "Adapters/Sources/moonshine-import/MoonShineImport.swift";
 const dataFolder = "Adapters/Sources/SQLiteStore/DataFolder.swift";
+const copier = "Adapters/Sources/SQLiteStore/StoreCopier.swift";
 const bridge = "Adapters/Sources/OmniFocusAdapter/OmniFocusBridge.swift";
 const adapter = "Adapters/Sources/ObsidianAdapter/A.swift";
 const app = "Apps/MoonShineMac/Sources/A.swift";
@@ -256,6 +257,19 @@ test("an allowed text passes in its own file only", () => {
   fails("try FileManager.default.removeItem(atPath: storePath + suffix)", store);
   fails("let process = Process()", "Adapters/Sources/ObsidianAdapter/ObsidianVault.swift");
   fails("FileHandle.standardError.write(data)", bridge);
+  // The store's copies and the export's file (BK), in the copier's file only.
+  for (const line of [
+    "try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)",
+    "try FileManager.default.copyItem(at: staged, to: partial)",
+    "try FileManager.default.moveItem(at: partial, to: folder.appending(path: name.fileName))",
+    "do { try FileManager.default.removeItem(at: expired) } catch { note = .oldCopyKept }",
+    "try Data(text.utf8).write(to: file, options: .atomic)",
+  ]) {
+    passes(line, copier);
+    for (const where of [store, adapter, app]) fails(line, where);
+  }
+  fails("try FileManager.default.removeItem(at: folder)", copier, "FileManager change");
+  fails("try Data(text.utf8).write(to: vault, options: .atomic)", copier, "write call");
   const observed = [
     "center: NotificationCenter = NSWorkspace.shared.notificationCenter,",
     "let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,",

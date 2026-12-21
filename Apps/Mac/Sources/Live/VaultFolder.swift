@@ -26,14 +26,23 @@ final class VaultFolder {
         try url.bookmarkData(
           options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
           includingResourceValuesForKeys: nil, relativeTo: nil)
-      },
-      resolve: { data in
-        var isStale = false
-        let url = try URL(
-          resolvingBookmarkData: data, options: resolveOptions, relativeTo: nil,
-          bookmarkDataIsStale: &isStale)
-        return (url, isStale)
-      })
+      }, resolve: resolveScoped)
+
+    /// As above, without the read-only option: the folder for the store's copies (BK).
+    static let writable = Bookmarks(
+      make: { url in
+        try url.bookmarkData(
+          options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+      }, resolve: resolveScoped)
+
+    private static let resolveScoped: @Sendable (Data) throws -> (url: URL, isStale: Bool) = {
+      data in
+      var isStale = false
+      let url = try URL(
+        resolvingBookmarkData: data, options: resolveOptions, relativeTo: nil,
+        bookmarkDataIsStale: &isStale)
+      return (url, isStale)
+    }
   }
 
   /// Why a picked folder was not kept; nothing is saved.

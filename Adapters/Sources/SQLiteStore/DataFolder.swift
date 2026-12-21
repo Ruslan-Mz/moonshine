@@ -37,6 +37,11 @@ public enum DataFolder {
     folder.appending(path: mapping)
   }
 
+  /// Where a copy of the store is made before it is placed (BK); gone when the copy is.
+  static func backupStaging(in folder: URL) -> URL {
+    folder.appending(path: "backup-staging", directoryHint: .isDirectory)
+  }
+
   public static func workbookMappingFile(in folder: URL) -> URL {
     folder.appending(path: workbookMapping)
   }

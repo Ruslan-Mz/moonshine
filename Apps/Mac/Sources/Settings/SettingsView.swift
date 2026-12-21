@@ -9,9 +9,10 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
   @Bindable var model: AppModel
   /// What the one file picker chooses: the vault (`Choose…`, and a switch to Live with no folder
-  /// chosen; S4-4d) or the hours workbook (X4b). One picker, so neither row's hides the other's.
+  /// chosen; S4-4d), the hours workbook (X4b) or the backup folder (BK). One picker, so no row's
+  /// hides another's.
   private enum Picking {
-    case vault, workbook
+    case vault, workbook, backup
   }
 
   @State private var picking = Picking.vault
@@ -100,6 +101,7 @@ struct SettingsView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         }
+        BackupRow(model: model) { pick(.backup) }
         VStack(alignment: .leading, spacing: 2) {
           Text(
             "Demo shows bundled sample data — nothing is read from OmniFocus or your vault."
@@ -116,12 +118,13 @@ struct SettingsView: View {
     .frame(width: 580)
     .fileImporter(
       isPresented: $isPicking,
-      allowedContentTypes: picking == .vault ? [.folder] : WorkbookFile.contentTypes
+      allowedContentTypes: picking == .workbook ? WorkbookFile.contentTypes : [.folder]
     ) { result in
       guard case .success(let url) = result else { return }
       switch picking {
       case .vault: model.chooseVault(url)
       case .workbook: model.chooseWorkbook(url)
+      case .backup: Task { await model.backup.choose(url) }
       }
     }
     .onChange(of: tagFocused) { _, focused in

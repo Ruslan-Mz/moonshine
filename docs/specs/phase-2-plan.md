@@ -115,7 +115,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
   - **a minimal iPhone capture before 3b: no** (owner, 2026-11-01; question 13);
   - HealthKit on the iPhone (3b planning decides it, open question 38; the bridge stays until then).
 - **The assistant** beyond Log by text's extraction: read tools, "what if", plan drafting, voice `auto` commands, MCP (phase 4). Day checkpoints L2 (phase 4) and L3 (phase 5); P2-R3, the assistant's routine ladders (phase 4); the evidence base's use (ADR-0024, phase 4).
-- **Writes:** any write to OmniFocus, the vault or a calendar (CLAUDE.md rule 6). Time entries, measurements, boundaries, routine versions, day marks, plans and captures are MoonShine-native and never written out.
+- **Writes:** any write to OmniFocus, the vault or a calendar (CLAUDE.md rule 6). Time entries, measurements, boundaries, routine versions, day marks, plans and captures are MoonShine-native and never written to them; they are written out only as a backup or an export the owner sets up (owner, 2026-12-21, slice BK; until then "never written out").
 - **Not built:**
   - an editor for the routine (ADR-0023: the vault note until the import);
   - editors for the mapping and alias files (hand-edited YAML in the data folder);
@@ -352,6 +352,15 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, t
   - the line lists of Log by text, the timer and the routine skip nested lines;
   - `floorOpen` skips nested lines and lines measured by entries.
 - [ ] **Q — Quotas** (risky; ~300 × 1.49 ≈ 447, two PRs; ADR-0020). With it, DC's `quotaTime` is offered.
+
+**Beside the order**
+
+- [ ] **BK — a backup of the store, and a CSV export of time entries** (risky: copies stored data, writes and deletes files outside the data folder; ~880 × 0.82 ≈ 722; owner, 2026-12-21). Needed before 2027-02-01, when the workbook becomes an archive and the store the only full record of the owner's time.
+  - [x] **Backup** (ADR-0002, amendment 2026-12-21; `design/screens/settings.md` § Data): a folder chosen in Settings; a copy every 6 hours while the app runs and on `Back Up Now`; the 30 newest days and each month's first copy kept, nothing deleted when time entries drop by more than half; a folder in a vault, a git checkout or the data folder, or one that cannot be checked, refused; a problem in the Settings row and the status bar. Live only.
+  - [x] **Restore** is a manual step in `docs/setup/backup.md`, tested on a temporary store.
+  - [x] **Export**: File → `Export Time Entries…`, a CSV of the entries of chosen days with 15 columns (`docs/setup/backup.md`); rows that cannot be read are counted in the message, never left out silently.
+  - [ ] **The owner's live check** (counts only): a copy appears in an iCloud Drive folder, which is not refused; reopening the app makes no second one within 6 hours; the copy opens with `sqlite3 -readonly` and counts the same live entries as an export of all entries; the size of a copy, as an order of magnitude.
+  - Follow-ups: CLAUDE.md rule 5 names the backup folder and exported files (the architect, before the cutover); iCloud's upload state in the row, if cheap.
 
 **Outside the phase**
 

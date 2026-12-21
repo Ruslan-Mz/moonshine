@@ -44,6 +44,8 @@ Phase 3b brings an iPad "planning studio" (and an iPhone capture app). OmniFocus
 
 **Amendment (2026-10-19, owner; ADR-0018).** The consent screen also names memo sections: the two sections of each memo note, the stored copy at most 2 KiB each, synced in encrypted fields as the command text of ADR-0015 is. A memo with `private: true` is never synced.
 
+**Amendment (2026-12-21, owner; slice BK, ADR-0002).** A backup folder is not sync. Choosing one is its own consent: the caption beside it says that a copy holds everything the store holds, is not encrypted, and goes to the cloud service if the folder is a cloud folder. A copy is an explicit exception to this ADR's encrypted fields and 30-day pruning, to ADR-0015's write rule 8 and to ADR-0018's private memos. Nothing of that kind is stored yet; each later slice that stores such text decides whether copies leave it out.
+
 Option 3 is revisited if real conflicts on plans appear in the conflict log.
 
 **Conflict rules for specific native records** (added 2026-10-03, owner decision on design draft-4):
