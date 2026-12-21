@@ -117,6 +117,10 @@ import Testing
     limits = TimeLogLimits()
     limits.maxFileBytes = 20
     #expect(try await snapshot(source(limits: limits)).unread == [.fileTooLarge: 2])
+    limits.maxFileBytes = -1
+    limits.maxExports = -1
+    let none = try await snapshot(source(limits: limits))
+    #expect(none.exports.isEmpty && none.olderNotRead == 2)
   }
 
   @Test func aFolderThatCannotBeListedIsSaidByKind() async throws {

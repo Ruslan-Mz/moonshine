@@ -64,6 +64,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
      - `timer` · `excel` · `dictation` (stated);
      - `manual` and `calendar` stay reserved source values, not built in phase 2 (owner, 2026-11-01; Non-goals);
      - **`health`** (measured; owner, 2026-11-01);
+     - **`atimelogger`** (measured; owner, 2026-12-20; slice AT);
      - `omnifocusEstimate` (derived, computed, never stored).
    - The ADR-0016 amendments land with this spec's PR.
    - ADR-0016's two-sources rule is in the hours ledger from X2. Within the tolerance the native entries stand; beyond it they count and the cell is marked; the two are never summed. The owner's choice comes with Time reconcile.
@@ -164,7 +165,7 @@ The owner's order, with the architect's two additions: P2-RV right after P2-R2, 
 
 X2 → LT2a → X1a → X1b → X3 → X4 → X5 → AT → LT1 → LT2b → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28, and AT 2026-12-20; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
 
-X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, the first native capture, is the 13th (X4 is two PRs since 2026-12-05). Sizes are each plan's raw estimate × 1.49; a plan re-sizes and splits before coding with the factor `node scripts/method/slices.mjs` prints at its branch point (CLAUDE.md rule 2; P-ML, owner 2026-12-01: `docs/method/forecast.md`'s table is frozen). The limits are CLAUDE.md rule 2's: a risky slice splits only above ~1050 and stops at ~1100 while building (owner, 2026-12-05); a plain one ~800, stop at ~850.
+X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, the first native capture, is the 15th (X4 is two PRs since 2026-12-05, and AT's two come before it since 2026-12-20). Sizes are each plan's raw estimate × 1.49; a plan re-sizes and splits before coding with the factor `node scripts/method/slices.mjs` prints at its branch point (CLAUDE.md rule 2; P-ML, owner 2026-12-01: `docs/method/forecast.md`'s table is frozen). The limits are CLAUDE.md rule 2's: a risky slice splits only above ~1050 and stops at ~1100 while building (owner, 2026-12-05); a plain one ~800, stop at ~850.
 
 **Time capture**
 
@@ -224,6 +225,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR; LT4, t
   - `TimerSession`; `StartTimer`, `PauseTimer`, `ResumeTimer` and `StopTimer` with undo.
   - Up to three running; `Keep running`; the check mark.
   - Bounds floored to the minute; `session` on `TimeEntry`.
+  - Decided at its planning: the rule for an hour recorded both here and in another of MoonShine's own sources, aTimeLogger first (ADR-0016, amendment 2026-12-21). Until then both count.
   - Demo's timer entries (from X5, owner 2026-12-12): invented timer entries in Demo, so its Time view shows By the clock, In parallel and Intervals, and the two-sources cell of `design/demo-data.md` § Draft-5 (🤖 Mon 28 Sep), with Demo's workbook cell raised from 340 to 360 min so the pair opens (PR #97 round 1).
 - [ ] **TM2 — Notification planner, `Notifier`, nudges, login item** (risky: permissions, a process at login; ~300). The planner in Core, as ADR-0017 § Notifications describes it; the Mac adapter on `UserNotifications`.
 - [ ] **DC — Day checkpoints, L1** (risky: notifications, timed evaluation, stored counters; ~300 × 1.49 ≈ 447, two PRs: the rules in Core, then delivery and settings). It follows ADR-0022:

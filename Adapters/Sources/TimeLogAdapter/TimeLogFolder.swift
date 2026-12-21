@@ -82,7 +82,8 @@ public struct TimeLogFolder: TimeLogSource {
       ($0.modified, $0.file.lastPathComponent) > ($1.modified, $1.file.lastPathComponent)
     }
     var exports: [[TimeLogRecord]] = []
-    for (file, _) in present.prefix(limits.maxExports) {
+    let most = max(0, limits.maxExports)
+    for (file, _) in present.prefix(most) {
       do {
         exports.append(try records(file))
       } catch {
@@ -92,13 +93,14 @@ public struct TimeLogFolder: TimeLogSource {
     return .read(
       mapping: mapping,
       snapshot: TimeLogSnapshot(
-        exports: exports, unread: unread, olderNotRead: max(0, present.count - limits.maxExports)))
+        exports: exports, unread: unread, olderNotRead: max(0, present.count - most)))
   }
 
   private func records(_ file: URL) throws(TimeLogUnread) -> [TimeLogRecord] {
     let data: Data
     do {
-      data = try BoundedFile.read(file, maxBytes: limits.maxFileBytes)
+      data = try BoundedFile.read(
+        file, maxBytes: min(max(1, limits.maxFileBytes), BoundedFile.maxLimit))
     } catch {
       switch error {
       case .fileMissing: throw .fileMissing

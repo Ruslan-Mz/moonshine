@@ -18,9 +18,9 @@
 Scales,00:31,"мар. 5, 2031, 08:03 AM","мар. 5, 2031, 08:35 AM",,
 ```
 
-- **Activity type:** the leaf name only; groups appear in the summary alone and are not used. Kept exactly as written, a trailing space included.
+- **Activity type:** the leaf name only; groups appear in the summary alone and are not used. Kept exactly as written, a trailing space included; at most 1,024 bytes, without a control character.
 - **Duration:** `H:MM`, the elapsed time.
-- **From, To:** month, day, year and a 12-hour clock, in whole minutes, without a zone. Month names: `янв.` `февр.` `мар.` `апр.` `мая` `июня` `июля` `авг.` `сент.` `окт.` `нояб.` `дек.`, or `Jan` … `Dec`. Some of the Russian names are Apple's and not seen in an export yet. An empty To is an activity still running.
+- **From, To:** month, day, year and a 12-hour clock, in whole minutes, without a zone. Month names: `янв.` `февр.` `марта` (or `мар.`) `апр.` `мая` `июня` `июля` `авг.` `сент.` `окт.` `нояб.` `дек.`, or `Jan` … `Dec`. They are Apple's short names; some of the Russian ones, March among them, have not been seen in an export yet. An empty To is an activity still running.
 - **Комментарий, Tags:** never kept.
 
 A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`), never naming a value.
@@ -31,14 +31,14 @@ A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`)
 
 - **`from`** (`YYYY-MM-DD`, required): the cutover. No day before it is imported.
 - **`time_zone`** (required): the IANA name of the zone the wall times are read in.
-- **`activities`**: up to 500 rules of `activity` and `to`. Names compare exactly, by Unicode canonical equivalence and without trimming, so quote a name that ends with a space. A name without a rule is Not mapped.
+- **`activities`**: up to 500 rules of `activity` and `to`. An `activity` is 1–120 characters, as a workbook label; a longer one refuses the file, so an activity with a longer name can only be Not mapped. Names compare exactly, by Unicode canonical equivalence and without trimming, so quote a name that ends with a space. A name without a rule is Not mapped.
 - **`to`**: a line id of the budget note, `lifeops/<category>` (one of the eight defaults), or `ignore`. `lifeops` alone is refused: an entry on MoonShine's side carries its category (ADR-0016 § Records).
 - There are no versions: a changed rule applies to every day still in the exports (ADR-0016, amendment 2026-12-21).
 
 ## From a record to entries
 
 - **The times.** To − From, as real elapsed time in the zone, agrees with Duration within one minute, since each is cut to whole minutes: the entry is From–To. A night over a clock change agrees too. If they disagree (a flight), or To does not exist in the zone, the entry is From + Duration and is counted as `clockShifted`; the day stays clean.
-- **Problems.** From falls in the hour the zone skips (`timeNotInZone`), or in the repeated hour with neither To nor Duration deciding (`ambiguousTime`); more than seven days (`tooLong`); a line the budget note lacks (`unknownLine`); two records with one key, neither imported (`duplicateKey`). A problem marks every day the record is known to touch.
+- **Problems.** From falls in the hour the zone skips (`timeNotInZone`), or in the repeated hour with neither To nor Duration deciding (`ambiguousTime`); more than seven days (`tooLong`); a line the budget note lacks (`unknownLine`); two records with one key, neither imported (`duplicateKey`); any other refusal of an entry (`entryRefused`). A problem marks every day the record touches, the days between its ends included; when its start is no time, the duration says how far it may reach.
 - **Not problems, counted:** `running`, `underAMinute`, `ignored`, `clockShifted`.
 - **Midnight:** a record is split at the zone's midnights, one entry per day.
 - **Overlaps** are kept: Time's In parallel shows them.
@@ -46,14 +46,14 @@ A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`)
 
 ## Which export gives a day
 
-- Every `.csv` directly in the folder is read, the newest 400 by modification time, 8 MiB and 100,000 records each. Hidden files are left out. A link or a folder with such a name is counted as not read. A file only in the cloud is never opened.
-- An export **covers** a day when it has a record that starts and ends on it. The newest one that covers a day gives the whole day.
+- Every `.csv` directly in the folder is read, the newest 400 by modification time, 8 MiB and 100,000 records each. Every one is read in full (about 0.15 s for a year), another reason to keep few. Hidden files are left out. A link or a folder with such a name is counted as not read. A file only in the cloud is never opened.
+- An export **covers** a day when it has a record that starts and ends on it, a refused or ignored one too. One under a minute does not count: it leaves no time, so an older export may still give the day. The newest one that covers a day gives the whole day.
 - **Night pieces.** On the first day of the export that gives it, a piece from 00:00 that it does not hold comes from another export; on its last day, the same for a piece up to 24:00. A day no export covers has night pieces only. A piece that overlaps an entry of the day is not used, and is counted.
 
 ## Storing (AT-b)
 
 - A covered day without a problem ends as the export has it, except for the night pieces above. A day with a problem, or not covered, adds and replaces by key and loses nothing.
-- **While one export in the folder is not read, only days with nothing stored are written:** it may be the newest.
+- **While one of the newest 400 exports is not read, only days with nothing stored are written:** it may be the newest. Exports past the 400 are older than all of those and change nothing.
 - A day in no export keeps what is stored, so an entry moved to a day outside every export stays on its old day too.
 - `from` moved later removes the stored days before it, once every export is read.
 - Minutes add up with MoonShine's other own sources (ADR-0016, amendment 2026-12-21).

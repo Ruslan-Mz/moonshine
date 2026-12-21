@@ -83,6 +83,16 @@ import Testing
     #expect(records[0].to == nil)
   }
 
+  @Test func tooManyRecordsOrFieldsAreRefused() throws {
+    let most = String(repeating: row(), count: TimeLogExport.maxRecords)
+    #expect(try read(most).count == TimeLogExport.maxRecords)
+    #expect(refusal(most + row()) == .tooManyRecords)
+    var fields = CSVRows(String(repeating: ",", count: CSVRows.maxFields - 1))
+    #expect(try fields.next()?.count == CSVRows.maxFields)
+    var over = CSVRows(String(repeating: ",", count: CSVRows.maxFields))
+    #expect(throws: CSVRows.Malformed.self) { try over.next() }
+  }
+
   @Test func aNameIsKeptAsWritten() throws {
     #expect(try read(row("Scales ")).map(\.activity) == ["Scales "])
   }
@@ -101,7 +111,7 @@ import Testing
 
   @Test func everyMonthInRussianAndEnglish() throws {
     let russian = [
-      "янв.", "февр.", "мар.", "апр.", "мая", "июня", "июля", "авг.", "сент.", "окт.", "нояб.",
+      "янв.", "февр.", "марта", "апр.", "мая", "июня", "июля", "авг.", "сент.", "окт.", "нояб.",
       "дек.",
     ]
     let english = [
@@ -113,6 +123,7 @@ import Testing
           try TimeLogExport.wall("\(name) 7, 2031, 09:00 AM") == wall(2031, index + 1, 7, 9, 0))
       }
     }
+    #expect(try TimeLogExport.wall("мар. 7, 2031, 09:00 AM") == wall(2031, 3, 7, 9, 0))
     #expect(refusal(row("Scales", "0:30", "Mär 4, 2031, 09:00 AM")) == .unknownMonth)
   }
 

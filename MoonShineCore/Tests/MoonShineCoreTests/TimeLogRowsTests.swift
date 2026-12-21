@@ -91,11 +91,12 @@ import Testing
       [
         record("Nap", before, "23:30", "06:45", 435, end: first),
         record("Scales", day(1, 10), "09:00", "09:30", 30),
+        record("Scales", day(1, 28), "09:00", "09:30", 30),
       ]
     ])
     #expect(Array(read.days.keys) == [first])
     #expect(words(read.days[first]) == ["Nap 00:00 405"])
-    #expect(read.beforeCutover == 1)
+    #expect(read.beforeCutover == 2)
   }
 
   @Test func parallelRecordsAreBothKept() {
@@ -138,11 +139,38 @@ import Testing
     #expect(read.days[d]?.entries.isEmpty == true)
   }
 
-  @Test func moreThanSevenDaysIsAProblemOnBothEnds() {
-    let read = read([[record("Tram", day(3, 4), "09:00", "10:00", 11_580, end: day(3, 12))]])
-    #expect(read.days[day(3, 4)]?.problems == [.tooLong: 1])
-    #expect(read.days[day(3, 12)]?.problems == [.tooLong: 1])
-    #expect(read.days.values.flatMap { $0.entries }.isEmpty)
+  @Test func moreThanSevenDaysIsAProblemOnEveryDayItTouches() {
+    let read = read([
+      [
+        record("Tram", day(3, 4), "09:00", "10:00", 11_580, end: day(3, 12)),
+        record("Scales", day(3, 6), "09:00", "09:30", 30),
+      ]
+    ])
+    #expect(read.days.count == 9)
+    #expect(read.days.values.filter { $0.problems == [.tooLong: 1] }.count == 9)
+    #expect(words(read.days[day(3, 6)]) == ["Scales 09:00 30"])
+  }
+
+  /// The end's wall time decides nothing, so the duration says how far the record may reach.
+  @Test func aStartThatIsNoTimeIsAProblemOnEveryDayItMayTouch() {
+    let read = read([[record("Nap", day(3, 30), "03:30", "09:00", 3_210, end: day(4, 1))]])
+    for touched in [day(3, 30), day(3, 31), day(4, 1)] {
+      #expect(read.days[touched]?.problems == [.timeNotInZone: 1])
+    }
+    #expect(read.days[day(4, 5)] == nil)
+  }
+
+  @Test func aNegativeDurationIsRefused() {
+    let read = read([[record("Nap", day(3, 4), "09:00", "09:30", -5)]])
+    #expect(read.days[day(3, 4)]?.problems == [.entryRefused: 1])
+  }
+
+  @Test func aTimerRunningSinceBeforeTheCutoverIsRunning() {
+    let running = TimeLogRecord(
+      activity: "Scales", duration: 0, from: wall(day(1, 1), "10:00"), to: nil)
+    let read = read([[running]])
+    #expect(read.beforeCutover == 0)
+    #expect(read.days[day(2, 1)]?.notes == [.running: 1])
   }
 
   // MARK: Wall times
@@ -152,6 +180,9 @@ import Testing
     let read = read([[record("Scales", d, "08:03", "08:35", 31)]])
     #expect(words(read.days[d]) == ["Scales 08:03 32"])
     #expect(read.days[d]?.notes.isEmpty == true)
+    let two = self.read([[record("Scales", d, "08:03", "08:36", 31)]])
+    #expect(words(two.days[d]) == ["Scales 08:03 31"])
+    #expect(two.days[d]?.notes == [.clockShifted: 1])
   }
 
   /// The wall clock shows 5:29, the duration 6:29: the clocks went back.
@@ -261,6 +292,58 @@ import Testing
     ])
     #expect(words(read.days[monday]) == ["Scales 06:00 210"])
     #expect(read.days[monday]?.nightPiecesNotUsed == 1)
+  }
+
+  /// The owner deleted the night's Nap; the older export still holds it. 5 March is inside the
+  /// newer export, so nothing of the older one comes back there.
+  @Test func aNightInsideTheNewExportIsNotTakenFromTheOldOne() {
+    let (first, middle, last) = (day(3, 4), day(3, 5), day(3, 6))
+    let read = read([
+      [first, middle, last].map { record("Scales", $0, "09:00", "09:30", 30) },
+      [record("Nap", first, "23:00", "06:00", 420, end: middle)],
+    ])
+    #expect(words(read.days[first]) == ["Scales 09:00 30"])
+    #expect(words(read.days[middle]) == ["Scales 09:00 30"])
+    #expect(read.days[middle]?.nightPiecesNotUsed == 0)
+  }
+
+  @Test func twoNightsWithOneKeyAreBothRefusedOnADayNothingCovers() {
+    let (sunday, monday) = (day(3, 9), day(3, 10))
+    let read = read([
+      [
+        record("Nap", sunday, "23:00", "06:45", 465, end: monday),
+        record("Nap", sunday, "23:00", "07:00", 480, end: monday),
+      ]
+    ])
+    for touched in [sunday, monday] {
+      #expect(read.days[touched]?.problems == [.duplicateKey: 2])
+      #expect(read.days[touched]?.entries.isEmpty == true)
+    }
+  }
+
+  /// The newer export's only record on the day has no time: the day is still its own.
+  @Test func aRefusedTimeStillGivesTheDay() {
+    let d = day(3, 30)
+    let read = read([
+      [record("Nap", d, "03:30", "05:00", 90)], [record("Scales", d, "09:00", "09:30", 30)],
+    ])
+    #expect(read.days[d]?.isCovered == true)
+    #expect(read.days[d]?.problems == [.timeNotInZone: 1])
+    #expect(read.days[d]?.entries.isEmpty == true)
+  }
+
+  /// Quadratic work here took minutes at the reader's caps. No time is asserted, only printed.
+  @Test func manyNightsOverOneMidnight() {
+    let (sunday, monday) = (day(3, 9), day(3, 10))
+    let nights = (0..<20_000).map {
+      record("Nap \($0)", sunday, "23:00", "01:00", 120, end: monday)
+    }
+    let clock = ContinuousClock()
+    var read = TimeLogImport(days: [:], beforeCutover: 0, isComplete: false)
+    let time = clock.measure { read = self.read([nights, nights]) }
+    print("20,000 nights in two exports: \(time)")
+    #expect(read.days[sunday]?.entries.count == 20_000)
+    #expect(read.days[sunday]?.nightPiecesNotUsed == 0)
   }
 
   @Test func aDayWithOnlyANightPieceIsNotCovered() {

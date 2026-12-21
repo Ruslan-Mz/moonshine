@@ -181,7 +181,7 @@ Both stay. The unit of comparison is **(day, line)**.
 
 **Amendment (2026-11-29, owner; spec slice LT2a).** A day boundary also keeps the time zone it was captured in and a source key (Health's, from slice H), as the spec and `docs/ARCHITECTURE.md` list them. The store keeps the day as its writer set it: the instant's day, or for a bed the day before (past a day the zone skipped, the day before that one).
 
-**Amendment (2026-12-21, owner; spec slice AT, `docs/discovery/atimelogger-contract.md`).** The owner's tracker app, aTimeLogger, is imported from a cutover date on (2027-02-01), until the iPhone captures time itself (3b). That is option 5 below as a bridge, beside option 1, not instead of it. It replaces the owner's decision of 2026-11-29 not to import aTimeLogger for the days from the cutover on; its history before that stays out.
+**Amendment (2026-12-21, owner; spec slice AT, `docs/discovery/atimelogger-contract.md`).** The owner's tracker app, aTimeLogger, is imported from a cutover date on (2027-02-01), until the iPhone captures time itself (3b). That is option 5 below as a bridge, beside option 1, not instead of it. The owner had decided earlier, outside this repository, not to import aTimeLogger at all; that still holds for its history before the cutover.
 
 - **The source `atimelogger`** is measured, like the timer, and on MoonShine's side in § Two sources. Its entries have clock times. An activity no mapping names is unmapped, as a workbook label is.
 - **A port of its own, `TimeLogSource`:** `TimeSource` carries the workbook's types.

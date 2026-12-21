@@ -80,15 +80,23 @@ public enum TimeLogRows {
         giver == nil || (piece.isMorning && result.keepsMorningPiece)
           || (piece.isEvening && result.keepsEveningPiece)
       }
+      // A morning piece begins with the day and an evening one ends with it, so the day's earliest
+      // start and latest end decide every overlap.
+      var known = Set(held.pieces.map(\.entry.sourceKey))
+      var earliest = result.entries.compactMap(\.clock?.start).min() ?? .distantFuture
+      var latest = result.entries.compactMap(\.clock?.end).max() ?? .distantPast
       var refused = Set<TimeEntry>()
       for piece in offered where piece.isMorning || piece.isEvening {
-        guard !held.pieces.contains(where: { $0.entry.sourceKey == piece.entry.sourceKey }),
-          !result.entries.contains(piece.entry)
-        else { continue }
-        if result.entries.contains(where: { overlap($0, piece.entry) }) {
+        guard let clock = piece.entry.clock, !known.contains(piece.entry.sourceKey) else {
+          continue
+        }
+        if piece.isMorning ? earliest < clock.end : latest > clock.start {
           refused.insert(piece.entry)
         } else {
           result.entries.append(piece.entry)
+          known.insert(piece.entry.sourceKey)
+          earliest = min(earliest, clock.start)
+          latest = max(latest, clock.end)
         }
       }
       result.nightPiecesNotUsed = refused.count
@@ -107,11 +115,6 @@ public enum TimeLogRows {
     let twice = pieces.count { keys[$0.entry.sourceKey, default: 0] > 1 }
     if twice > 0 { problems[.duplicateKey] = twice }
     return pieces.filter { keys[$0.entry.sourceKey] == 1 }.map(\.entry)
-  }
-
-  private static func overlap(_ first: TimeEntry, _ second: TimeEntry) -> Bool {
-    guard let first = first.clock, let second = second.clock else { return false }
-    return first.start < second.end && second.start < first.end
   }
 
   /// A record's part on one day.
@@ -137,6 +140,8 @@ public enum TimeLogRows {
     private(set) var first: LocalDay?
     private(set) var last: LocalDay?
     private(set) var beforeCutover = 0
+    /// Per problem, how many records' days begin on a day, less those that ended the day before.
+    private var touched: [TimeLogProblem: [LocalDay: Int]] = [:]
 
     init(_ records: [TimeLogRecord], mapping: TimeLogMapping, lines: [LineKey: LineID]) {
       first = records.map(\.from.day).min()
@@ -144,26 +149,34 @@ public enum TimeLogRows {
       // Far enough before the cutover that no record of the longest length reaches it.
       let reach = mapping.from.adding(days: -9) ?? mapping.from
       for record in records {
-        guard record.from.day >= reach || (record.to?.day ?? reach) >= mapping.from else {
+        guard let to = record.to else {
+          // It runs on into the cutover, whenever it began.
+          note(.running, max(record.from.day, mapping.from))
+          continue
+        }
+        guard record.from.day >= reach || to.day >= mapping.from else {
           beforeCutover += 1
           continue
         }
-        add(record, mapping: mapping, lines: lines)
+        add(record, to: to, mapping: mapping, lines: lines)
       }
+      markProblems()
     }
 
     private mutating func add(
-      _ record: TimeLogRecord, mapping: TimeLogMapping, lines: [LineKey: LineID]
+      _ record: TimeLogRecord, to: WallMinute, mapping: TimeLogMapping, lines: [LineKey: LineID]
     ) {
       let from = record.from.day
-      guard let to = record.to else {
-        note(.running, from)
+      guard record.duration >= 0 else {
+        problem(.entryRefused, from, from)
         return
       }
       let span: DateInterval
       switch TimeLogClock.span(record, to: to, in: mapping.timeZone) {
       case .failure(let problem):
-        problems(problem, [from, to.day])
+        // The end may be any wall time: the duration says how far the record can reach.
+        let furthest = from.adding(days: record.duration / 1440 + 2) ?? from
+        self.problem(problem, from, min(to.day, furthest))
         return
       case .success(let read):
         span = read.span
@@ -174,7 +187,8 @@ public enum TimeLogRows {
         return
       }
       guard span.duration <= Double(longest * 60) else {
-        problems(.tooLong, [from, to.day])
+        let last = LocalDay(containing: span.end.addingTimeInterval(-1), timeZone: mapping.timeZone)
+        problem(.tooLong, from, last ?? from)
         return
       }
       let parts = TimeLogClock.days(of: span, in: mapping.timeZone)
@@ -189,7 +203,7 @@ public enum TimeLogRows {
       case .lifeOps(let category): subject = .lifeOps(category)
       case .line(let key):
         guard let line = lines[key] else {
-          problems(.unknownLine, parts.map(\.day))
+          problem(.unknownLine, from, parts.last?.day ?? from)
           return
         }
         subject = .line(line)
@@ -205,7 +219,7 @@ public enum TimeLogRows {
               day: part.day, start: TimeLogClock.start(part.span.start, in: mapping.timeZone),
               activity: record.activity))
         else {
-          problems(.entryRefused, [part.day])
+          problem(.entryRefused, part.day, part.day)
           continue
         }
         days[part.day, default: ExportDay()].pieces.append(
@@ -217,10 +231,27 @@ public enum TimeLogRows {
       days[day, default: ExportDay()].notes[note, default: 0] += 1
     }
 
-    private mutating func problems(_ problem: TimeLogProblem, _ touched: [LocalDay]) {
-      if touched.allSatisfy({ $0 == touched[0] }) { covered.insert(touched[0]) }
-      for day in Set(touched) {
-        days[day, default: ExportDay()].problems[problem, default: 0] += 1
+    /// One record's problem on every day from `first` to `last`; one that ends on its first day
+    /// makes the export cover it.
+    private mutating func problem(_ problem: TimeLogProblem, _ first: LocalDay, _ last: LocalDay) {
+      if last <= first { covered.insert(first) }
+      touched[problem, default: [:]][first, default: 0] += 1
+      if let after = max(first, last).adding(days: 1) {
+        touched[problem, default: [:]][after, default: 0] -= 1
+      }
+    }
+
+    /// The problems by day, in one walk over the days, however many records share them.
+    private mutating func markProblems() {
+      for (problem, changes) in touched {
+        guard var day = changes.keys.min(), let end = changes.keys.max() else { continue }
+        var open = 0
+        while true {
+          open += changes[day] ?? 0
+          if open > 0 { days[day, default: ExportDay()].problems[problem] = open }
+          guard day < end, let next = day.adding(days: 1) else { break }
+          day = next
+        }
       }
     }
   }

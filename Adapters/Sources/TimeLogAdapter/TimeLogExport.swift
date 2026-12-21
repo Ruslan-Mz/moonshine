@@ -64,17 +64,18 @@ enum TimeLogExport {
     return wall
   }
 
-  /// Apple's abbreviations, Russian and English.
+  /// Apple's abbreviations, Russian and English. Its Russian March is `марта`; `мар.` is accepted
+  /// too, since no export with a March record has been seen.
   private static let months: [String: Int] = {
     let names = [
       [
-        "янв.", "февр.", "мар.", "апр.", "мая", "июня", "июля", "авг.", "сент.", "окт.", "нояб.",
+        "янв.", "февр.", "марта", "апр.", "мая", "июня", "июля", "авг.", "сент.", "окт.", "нояб.",
         "дек.",
       ],
       ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     ]
     return Dictionary(
-      names.flatMap { $0.enumerated().map { ($1, $0 + 1) } },
+      names.flatMap { $0.enumerated().map { ($1, $0 + 1) } } + [("мар.", 3)],
       uniquingKeysWith: { first, _ in first })
   }()
 

@@ -128,6 +128,15 @@ import Testing
     for source in [TimeEntrySource.excel, .timer] {
       #expect(problem(minutes: 30, source: source, sourceKey: mine) == .timeLogKeyOnOtherSource)
     }
+    for wrong in [
+      SourceKey.Start(hour: 9, minute: 1), SourceKey.Start(hour: 9, minute: 0, repeated: true),
+      SourceKey.Start(hour: 25, minute: -3),
+    ] {
+      let key = SourceKey.atimelogger(day: day, start: wrong, activity: "Scales")
+      #expect(
+        problem(from: from, to: to, minutes: 30, source: .atimelogger, sourceKey: key)
+          == .timeLogKeyStartDiffers)
+    }
     let other = LocalDay(year: 2026, month: 11, day: 21)!
     #expect(
       problem(

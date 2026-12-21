@@ -164,6 +164,8 @@ public enum TimeEntryProblem: String, Error, Hashable, Sendable {
   case timeLogWithoutClock
   case timeLogKeyMissing
   case timeLogKeyOnOtherSource
+  /// The key's start is not what the zone's clock shows at the entry's start.
+  case timeLogKeyStartDiffers
   /// `.unmapped` is only for the workbook, aTimeLogger and Health.
   case unmappedSubjectForSource
   /// Uncategorised Life ops is only for the workbook: an entry MoonShine captures carries its
@@ -227,8 +229,11 @@ public struct TimeEntry: Hashable, Sendable {
     case (.excel, nil): throw .workbookKeyMissing
     case (_, .workbook): throw .workbookKeyOnOtherSource
     case (.atimelogger, .atimelogger):
-      guard clock != nil else { throw .timeLogWithoutClock }
+      guard let clock else { throw .timeLogWithoutClock }
       guard sourceKey?.day == day else { throw .sourceKeyDayDiffers }
+      guard sourceKey?.start == TimeLogClock.start(clock.start, in: clock.timeZone) else {
+        throw .timeLogKeyStartDiffers
+      }
     case (.atimelogger, nil): throw .timeLogKeyMissing
     case (_, .atimelogger): throw .timeLogKeyOnOtherSource
     case (_, nil): break

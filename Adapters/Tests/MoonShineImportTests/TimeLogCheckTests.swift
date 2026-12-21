@@ -66,13 +66,13 @@ import TimeLogAdapter
       #expect(other.last == "day: not in the exports")
     }
 
-    /// Tram 08:00–08:40 with Scales 08:10–08:30 inside it, then Nap 08:40–09:00: 80 minutes, 60 by
-    /// the clock.
+    /// Tram 08:00–08:40 with Scales 08:10–08:20 inside it, then Nap 08:30–09:00 over its end: 80
+    /// minutes, 60 by the clock.
     @Test func aDayWithAnOverlap() async throws {
       let day = "мар. 6, 2031, 08"
       let rows = [
-        "Nap,0:20,\"\(day):40 AM\",\"мар. 6, 2031, 09:00 AM\",,",
-        "Scales,0:20,\"\(day):10 AM\",\"\(day):30 AM\",,",
+        "Nap,0:30,\"\(day):30 AM\",\"мар. 6, 2031, 09:00 AM\",,",
+        "Scales,0:10,\"\(day):10 AM\",\"\(day):20 AM\",,",
         "Tram + walk,0:40,\"\(day):00 AM\",\"\(day):40 AM\",,",
       ]
       let header = "Activity type,Duration,From,To,Комментарий,Tags"
