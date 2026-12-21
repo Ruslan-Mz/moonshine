@@ -11,6 +11,8 @@ let package = Package(
     .library(name: "CalendarAdapter", targets: ["CalendarAdapter"]),
     // The hours workbook (X4); the app links it with X4b.
     .library(name: "ExcelAdapter", targets: ["ExcelAdapter"]),
+    // aTimeLogger's exports (AT); the app links it with AT-b.
+    .library(name: "TimeLogAdapter", targets: ["TimeLogAdapter"]),
   ],
   dependencies: [
     .package(path: "../MoonShineCore"),
@@ -31,6 +33,11 @@ let package = Package(
         .product(name: "MoonShineCore", package: "MoonShineCore"),
         .product(name: "CoreXLSX", package: "CoreXLSX"),
         .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+      ]),
+    .target(
+      name: "TimeLogAdapter",
+      dependencies: [
+        "InputGuards", .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .target(
       name: "OmniFocusAdapter",
@@ -60,6 +67,7 @@ let package = Package(
       name: "moonshine-import",
       dependencies: [
         "OmniFocusAdapter", "ObsidianAdapter", "SQLiteStore", "ExcelAdapter",
+        "TimeLogAdapter",
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .testTarget(name: "InputGuardsTests", dependencies: ["InputGuards"]),
@@ -67,6 +75,12 @@ let package = Package(
       name: "ExcelAdapterTests",
       dependencies: [
         "ExcelAdapter", "InputGuards", .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+        .product(name: "MoonShineCore", package: "MoonShineCore"),
+      ]),
+    .testTarget(
+      name: "TimeLogAdapterTests",
+      dependencies: [
+        "TimeLogAdapter", "InputGuards", "ObsidianAdapter",
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .testTarget(
@@ -90,6 +104,7 @@ let package = Package(
       name: "MoonShineImportTests",
       dependencies: [
         "moonshine-import", "SQLiteStore", "OmniFocusAdapter", "ObsidianAdapter", "ExcelAdapter",
+        "TimeLogAdapter",
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .testTarget(

@@ -161,7 +161,7 @@ import Testing
   }
 
   /// A bidi control could show a name in another order than it is stored (owner, PR #111 round 1).
-  /// A workbook entry's name is its key's item.
+  /// The workbook's and aTimeLogger's names are their keys' item.
   @Test(arguments: TimeEntrySource.allCases)
   func noSourceTakesANameWithABidiControl(source: TimeEntrySource) throws {
     let refused: [ClosedRange<UInt32>] = [
@@ -169,13 +169,21 @@ import Testing
     ]
     for value in refused.joined() {
       let name = "Scales \(try #require(Unicode.Scalar(value))) slow"
-      let key =
-        source == .excel
-        ? SourceKey.workbook(day: day, section: nil, group: "Group B", item: name) : nil
+      let key: SourceKey? =
+        switch source {
+        case .excel: .workbook(day: day, section: nil, group: "Group B", item: name)
+        case .atimelogger:
+          .atimelogger(day: day, start: SourceKey.Start(hour: 7, minute: 10), activity: name)
+        default: nil
+        }
+      // 07:10 to 07:40 in Riga.
+      let clock =
+        source == .atimelogger
+        ? ClockSpan(start: wakeAt, end: wakeAt.addingTimeInterval(1_800), timeZone: Self.riga) : nil
       #expect(throws: TimeEntryProblem.activityInvalid, "\(value)") {
         try TimeEntry.validated(
-          day: day, clock: nil, minutes: 30, subject: line, source: source, sourceKey: key,
-          activity: source == .excel ? nil : name)
+          day: day, clock: clock, minutes: 30, subject: line, source: source, sourceKey: key,
+          activity: key == nil ? name : nil)
       }
     }
   }

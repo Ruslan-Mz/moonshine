@@ -87,6 +87,9 @@ import Testing
     let key = try #require(
       SourceKey.workbook(day: day, section: nil, group: "Sleep", item: "Wake"))
     #expect(problem(.wake, at: at(7, 15), sourceKey: key) == .workbookKeyOnBoundary)
+    let start = SourceKey.Start(hour: 7, minute: 15)
+    let timeLog = SourceKey.atimelogger(day: key.day, start: start, activity: "Nap")
+    #expect(problem(.wake, at: at(7, 15), sourceKey: timeLog) == .timeLogKeyOnBoundary)
   }
 
   @Test func aDayTheZoneSkippedHoldsNoBoundary() throws {

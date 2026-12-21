@@ -245,7 +245,9 @@ public enum WorkbookRows {
         .crossesMidnight, .dayNotInZone, .clockOnWorkbookEntry, .workbookKeyMissing,
         .workbookKeyOnOtherSource, .sourceKeyDayDiffers, .unmappedSubjectForSource,
         .activityMissing, .activityInvalid, .activityOnOtherSource,
-        .uncategorisedLifeOpsForSource, .lifeOpsFromEstimate, .zoneWithoutIdentifier:
+        .uncategorisedLifeOpsForSource, .lifeOpsFromEstimate, .zoneWithoutIdentifier,
+        .timeLogWithoutClock, .timeLogKeyMissing, .timeLogKeyOnOtherSource,
+        .timeLogKeyStartDiffers:
         .entryRefused
       }
     }
