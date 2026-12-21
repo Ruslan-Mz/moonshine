@@ -332,17 +332,18 @@ import Testing
     #expect(read.days[d]?.entries.isEmpty == true)
   }
 
-  /// Quadratic work here took minutes at the reader's caps. No time is asserted, only printed.
+  /// Quadratic work here took minutes at the reader's caps. No time is asserted, only printed, and
+  /// the count is small: 20,000 slowed the timing tests beside it on CI (PR #112).
   @Test func manyNightsOverOneMidnight() {
     let (sunday, monday) = (day(3, 9), day(3, 10))
-    let nights = (0..<20_000).map {
+    let nights = (0..<1_000).map {
       record("Nap \($0)", sunday, "23:00", "01:00", 120, end: monday)
     }
     let clock = ContinuousClock()
     var read = TimeLogImport(days: [:], beforeCutover: 0, isComplete: false)
     let time = clock.measure { read = self.read([nights, nights]) }
-    print("20,000 nights in two exports: \(time)")
-    #expect(read.days[sunday]?.entries.count == 20_000)
+    print("1,000 nights in two exports: \(time)")
+    #expect(read.days[sunday]?.entries.count == 1_000)
     #expect(read.days[sunday]?.nightPiecesNotUsed == 0)
   }
 
