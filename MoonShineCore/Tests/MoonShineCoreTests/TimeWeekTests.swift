@@ -314,6 +314,38 @@ import Testing
     #expect(week.tolerance == 10)
   }
 
+  /// Plan AT test 16: aTimeLogger's activities and a typed name are the native side's items,
+  /// and each side's items add up to its own total.
+  @Test func eachSidesItemsAddUpToItsOwnTotal() throws {
+    let day = try Self.day(9, 28)
+    func logged(_ activity: String, _ h: Int, _ minutes: Int) throws -> TimeEntry {
+      let start = W.date(2026, 9, 28, h, 0)
+      return try TimeEntry.validated(
+        day: day,
+        clock: ClockSpan(
+          start: start, end: start.addingTimeInterval(Double(minutes) * 60), timeZone: Self.zone),
+        minutes: minutes, subject: .unmapped, source: .atimelogger,
+        sourceKey: SourceKey.atimelogger(
+          day: day, start: TimeLogClock.start(start, in: Self.zone), activity: activity))
+    }
+    let typed = try TimeEntry.validated(
+      day: day, clock: nil, minutes: 15, subject: .unmapped, source: .manual, activity: "Lute")
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try logged("Bus", 8, 20), try logged("Bus", 18, 25), try logged("Dance", 20, 40), typed,
+        try workbook(.unmapped, 9, 28, 30, group: "Misc", item: "Errand"),
+      ], lines: [])
+    let detail = try #require(week.detail(.notMapped, day: day))
+    #expect(detail.nativeItems.map(\.name) == ["Bus", "Dance", "Lute"])
+    #expect(detail.nativeItems.map(\.minutes).reduce(0, +) == detail.native)
+    #expect(detail.groups.map(\.minutes).reduce(0, +) == detail.workbook)
+    #expect(detail.hasTimeLogItems)
+    // PR #113 round 1: a typed name alone is no aTimeLogger activity.
+    let typedOnly = TimeWeek(days: Self.week40(), entries: [typed], lines: [])
+    #expect(try #require(typedOnly.detail(.notMapped, day: day)).hasTimeLogItems == false)
+  }
+
   /// PR #97 round 1: the week's sums mix one-sided days with pairs, so no sentence for them.
   @Test func theWeeksDetailNeverCarriesTwoSources() throws {
     var world = W()

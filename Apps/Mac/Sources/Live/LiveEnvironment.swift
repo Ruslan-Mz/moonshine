@@ -11,8 +11,11 @@ extension AppEnvironment {
   /// anything is opened or started (CLAUDE.md rule 5), and when the folder, the store or the
   /// bridge script is missing. The meta tag groups come from `mapping.yaml` in the folder
   /// (`LiveMapping`). The hours workbook is the file `workbook` names, with the mapping file
-  /// `excel-mapping.yaml` in the same folder (X4b).
-  static func live(base: URL, vault: VaultFolder, workbook: WorkbookFile) -> AppEnvironment? {
+  /// `excel-mapping.yaml` in the same folder (X4b); aTimeLogger's exports are the folder `timeLog`
+  /// names, with `atimelogger-mapping.yaml` there too (AT).
+  static func live(
+    base: URL, vault: VaultFolder, workbook: WorkbookFile, timeLog: TimeLogExports
+  ) -> AppEnvironment? {
     guard !AppModel.isTestHost,
       let script = Bundle.main.url(forResource: "snapshot", withExtension: "js"),
       let folder = try? DataFolder.create(base: base),
@@ -30,6 +33,8 @@ extension AppEnvironment {
       workbookMapping: WorkbookMappingReader {
         WorkbookMappingFile.forImport(file: DataFolder.workbookMappingFile(in: folder))
       },
+      timeLog: BookmarkedTimeLog(
+        folder: timeLog, mappingFile: DataFolder.timeLogMappingFile(in: folder)),
       mapping: mapping.state,
       clock: .system, source: MacChangeSignals(), omniFocusReading: RunningOmniFocus.now,
       close: { try? store.close() },

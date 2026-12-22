@@ -35,6 +35,8 @@ final class SourceFeed {
   /// The import service's last workbook step (X4b), read after every committed import: the step
   /// runs only after a commit.
   private(set) var workbookStatus: WorkbookStatus?
+  /// The import service's last aTimeLogger step (AT), read with the workbook's.
+  private(set) var timeLogStatus: TimeLogStatus?
   /// Nil when it could not be built: Today is then unavailable.
   let environment: AppEnvironment?
   private var starting: Task<Void, Never>?
@@ -258,6 +260,7 @@ final class SourceFeed {
       // Before `reload()` moves `lastImport`: until then a newly chosen file reads "not read
       // yet", never the previous file's reason (PR #89 round 1).
       workbookStatus = await environment?.coordinator.service.workbookStatus
+      timeLogStatus = await environment?.coordinator.service.timeLogStatus
       await reload()
       await readApproval()
       isImporting = false

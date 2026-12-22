@@ -93,19 +93,21 @@ import TimeLogAdapter
           for line in try await workbookImport(source: source, months: months, dataFolder: folder) {
             print(line)
           }
-        case ("timelog", let exports?) where arguments.count == 3:
+        case ("timelog", let exports?) where (3...4).contains(arguments.count):
           // Checked before anything is read, as for `vault --paths`.
           if let refusal = timeLogRefusal(output: STDOUT_FILENO) {
             FileHandle.standardError.write(Data((refusal + "\n").utf8))
             exit(2)
           }
-          guard let day = typedDay(arguments[2]) else { usage() }
+          guard let first = typedDay(arguments[2]),
+            let last = arguments.count == 4 ? typedDay(arguments[3]) : first, first <= last
+          else { usage() }
           let folder = DataFolder.url(base: try applicationSupport())
           let source = TimeLogFolder(
             folder: URL(filePath: exports, directoryHint: .isDirectory),
             mappingFile: DataFolder.timeLogMappingFile(in: folder),
             readMapping: { TimeLogMappingFile.forImport(file: $0) })
-          for line in try await timeLog(source: source, day: day, dataFolder: folder) {
+          for line in try await timeLog(source: source, days: first...last, dataFolder: folder) {
             print(line)
           }
         default: usage()
@@ -123,7 +125,7 @@ import TimeLogAdapter
                              | vault [--paths] <folder> | timings | workbook-sheets <file>
                              | workbook <file> <mapping> <vault>
                              | workbook-import <file> <YYYY-MM> <YYYY-MM>
-                             | timelog <folder> <YYYY-MM-DD>
+                             | timelog <folder> <YYYY-MM-DD> [<YYYY-MM-DD>]
           vault <folder>  reads the vault and prints counts only; writes nothing (no store, no files)
           vault --paths <folder>  also prints each problem's kind, vault-relative path and line;
                           for the owner's own terminal only: never run by an agent, never pasted
@@ -139,9 +141,12 @@ import TimeLogAdapter
                           app's store, through excel-mapping.yaml in the data folder, and prints
                           the two months' totals by line key; the app's store is never written;
                           for the owner's own terminal only, like vault --paths
-          timelog <folder> <day>  reads aTimeLogger's exports through atimelogger-mapping.yaml in
-                          the data folder and prints counts, and the day's minutes; stores nothing;
-                          for the owner's own terminal only, like vault --paths
+          timelog <folder> <day> [<last day>]  reads aTimeLogger's exports through
+                          atimelogger-mapping.yaml in the data folder and prints counts and the
+                          first day's minutes, then imports them twice into a copy of the app's
+                          store and prints both imports' counts and the days' minutes read back;
+                          the app's store is never written; for the owner's own terminal only,
+                          like vault --paths
         """)
       exit(2)
     }
@@ -544,10 +549,13 @@ import TimeLogAdapter
       return LocalDay(year: year, month: month, day: day)
     }
 
-    /// AT-a's live check: the exports through the mapping file and the budget note's lines, which
-    /// come from a copy of the app's store, removed at the end and on any error. Stores nothing.
-    static func timeLog(source: any TimeLogSource, day: LocalDay, dataFolder: URL) async throws
-      -> [String]
+    /// AT's live check: the exports through the mapping file and the budget note's lines, which
+    /// come from a copy of the app's store, removed at the end and on any error. AT-b imports them
+    /// twice into that copy (spec AT's acceptance: a second import changes nothing) and reads the
+    /// days back from it, so By the clock can be compared with aTimeLogger's own total. The app's
+    /// store is never written.
+    static func timeLog(source: any TimeLogSource, days: ClosedRange<LocalDay>, dataFolder: URL)
+      async throws -> [String]
     {
       let app = DataFolder.appStorePath(in: dataFolder)
       guard FileManager.default.fileExists(atPath: app) else { throw NoAppStore() }
@@ -558,12 +566,59 @@ import TimeLogAdapter
       let copy = try SQLiteStore(path: path)
       defer { try? copy.close() }
       let lines = WorkbookStoreChange.lines(try await copy.workspace().lines)
+      var output: [String]
       switch await source.read() {
       case .unavailable(let kind): return ["exports: not read (\(kind.rawValue))"]
       case .read(let mapping, let snapshot):
         let read = TimeLogRows.read(snapshot, mapping: mapping, lines: lines)
-        return timeLogLines(read, snapshot: snapshot, day: day)
+        output = timeLogLines(read, snapshot: snapshot, day: days.lowerBound)
       }
+      let first = await TimeLogStep.run(
+        source, store: copy, lines: lines, recorded: nil, now: { Date() })
+      let between = try await copy.changeCount()
+      let second = await TimeLogStep.run(
+        source, store: copy, lines: lines, recorded: nil, now: { Date() })
+      let after = try await copy.changeCount()
+      output.append("import 1: \(timeLogStatusLine(first?.status))")
+      output.append(
+        "import 2: \(timeLogStatusLine(second?.status)) · changes written \(after - between)")
+      let stored = try await copy.timeEntries(in: days).rows.map(\.value)
+      output.append(storedLine(stored.filter { $0.source == .atimelogger }))
+      return output
+    }
+
+    /// Kinds and counts only.
+    static func timeLogStatusLine(_ status: TimeLogStatus?) -> String {
+      switch status {
+      case nil: "nothing read"
+      case .unavailable(let kind): "not read (\(kind.rawValue))"
+      case .notStored: "not stored"
+      case .stored(let counts):
+        "inserted \(counts.inserted) · replaced \(counts.replaced) · removed \(counts.removed)"
+          + " · unchanged \(counts.unchanged) · days left alone \(counts.leftAlone)"
+          + " · days kept while an export is not read \(counts.keptWhileNotRead)"
+          + " · night pieces not used \(counts.nightPiecesNotUsed)"
+          + " · days with problems \(counts.problemDays) · with a line not in the note"
+          + " \(counts.unknownLineDays)"
+      }
+    }
+
+    /// The stored aTimeLogger entries of `days`, read back from the copy: tracked, by the clock
+    /// (each day's intervals, an overlap once) and in parallel, in minutes.
+    static func storedLine(_ entries: [TimeEntry]) -> String {
+      var union = 0
+      for (_, day) in Dictionary(grouping: entries, by: \.day) {
+        var reached = Date.distantPast
+        for clock in day.compactMap(\.clock).sorted(by: { $0.start < $1.start }) {
+          let start = max(clock.start, reached)
+          if clock.end > start { union += Int(clock.end.timeIntervalSince(start) / 60) }
+          reached = max(reached, clock.end)
+        }
+      }
+      let tracked = entries.reduce(0) { $0 + $1.minutes }
+      return "stored: entries \(entries.count)"
+        + " · tracked \(tracked) min · by the clock \(union) min"
+        + " · in parallel \(tracked - union) min"
     }
 
     /// Counts, kinds and the typed day's minutes only: never an activity, a line or a file name.
@@ -644,7 +699,9 @@ import TimeLogAdapter
       case .notRead(let kind): return "not read (\(kind.rawValue))"
       case .noMappingVersion: return "no mapping version"
       case .read(let rows):
-        let derived = "derived cells in item rows \(rows.derivedCellsInItemRows)"
+        let derived =
+          "derived cells in item rows \(rows.derivedCellsInItemRows)"
+          + " · after the workbook's end \(rows.afterEnd)"
         let problems = rows.problems.values.reduce(0, +)
         return problems == 0
           ? "clean · \(derived)" : "not clean · problems \(problems) · \(derived)"

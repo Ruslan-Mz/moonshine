@@ -1,0 +1,185 @@
+import MoonShineCore
+import SwiftUI
+
+/// Why aTimeLogger's days are not as the exports have them (AT): the status bar's short reason,
+/// and with its next step the Settings row's sentence (`design/copy.md` § Live source). Nil for a
+/// stored step with nothing to say, and for `notChosen`, which the status bar never says.
+enum TimeLogReason: Hashable {
+  case folderMissing, permissionDenied, unreadable
+  case mappingMissing, mappingInvalid
+  case notStored
+  /// Stored, but the folder held no export.
+  case noExport
+  /// An export was not read, so no stored day changed (plan A2).
+  case someNotRead
+  /// Days kept as they were: a stored entry of theirs does not read.
+  case leftAlone
+  /// Records that could not be imported, their line aside.
+  case problemDays
+  /// An activity's line is not in the budget note.
+  case unknownLine
+
+  init?(_ status: TimeLogStatus) {
+    switch status {
+    case .unavailable(.notChosen): return nil
+    case .unavailable(.mappingMissing): self = .mappingMissing
+    case .unavailable(.mappingInvalid): self = .mappingInvalid
+    case .unavailable(.folderMissing): self = .folderMissing
+    case .unavailable(.permissionDenied): self = .permissionDenied
+    case .unavailable(.folderUnreadable): self = .unreadable
+    case .notStored: self = .notStored
+    case .stored(let counts):
+      if counts.exports == 0 && counts.notRead == 0 {
+        self = .noExport
+      } else if counts.notRead > 0 {
+        self = .someNotRead
+      } else if counts.leftAlone > 0 {
+        self = .leftAlone
+      } else if counts.unknownLineDays > 0 {
+        self = .unknownLine
+      } else if counts.problemDays > 0 {
+        self = .problemDays
+      } else {
+        return nil
+      }
+    }
+  }
+}
+
+/// The aTimeLogger exports row of the Data group (AT): the folder's name only, never its path.
+enum TimeLogLine: Equatable {
+  case notReadInDemo
+  case notChosen
+  /// Chosen after the shown import started, or no step has run since.
+  case notReadYet
+  /// Read; `removed` entries went with the last read of the exports (D3), shown until the next
+  /// read: an import that finds them unchanged does not read them (owner, PR #113 round 1).
+  case folder(String, removed: Int)
+  case reason(TimeLogReason)
+
+  @MainActor init(_ model: AppModel) {
+    self.init(
+      source: model.source, chosen: model.timeLogExports.chosen, status: model.timeLogStatus,
+      lastImport: model.lastImport)
+  }
+
+  init(
+    source: AppModel.Source, chosen: StoredBookmark?, status: TimeLogStatus?,
+    lastImport: ImportRun?
+  ) {
+    guard source == .live else {
+      self = .notReadInDemo
+      return
+    }
+    guard let chosen else {
+      self = .notChosen
+      return
+    }
+    // As the workbook's row: a step inside an import that started before the choice read the
+    // folder chosen before, or none.
+    let readSince = lastImport.map { $0.startedAt >= chosen.savedAt } ?? false
+    guard readSince, let status, status != .unavailable(.notChosen) else {
+      self = .notReadYet
+      return
+    }
+    if let reason = TimeLogReason(status) {
+      self = .reason(reason)
+    } else if case .stored(let counts) = status {
+      self = .folder(chosen.name, removed: counts.removed)
+    } else {
+      self = .folder(chosen.name, removed: 0)
+    }
+  }
+}
+
+/// aTimeLogger's sentences (`design/copy.md` § Live source). None says "failed".
+enum TimeLogWords {
+  static func short(_ reason: TimeLogReason) -> Text {
+    switch reason {
+    case .folderMissing: Text("aTimeLogger folder not found")
+    case .permissionDenied: Text("aTimeLogger folder not allowed")
+    case .unreadable: Text("aTimeLogger folder can't be read")
+    case .mappingMissing: Text("aTimeLogger mapping file not found")
+    case .mappingInvalid: Text("aTimeLogger mapping file can't be read")
+    case .notStored: Text("aTimeLogger hours not saved")
+    case .noExport: Text("No aTimeLogger export in the folder")
+    case .someNotRead: Text("Some aTimeLogger exports not read")
+    case .leftAlone: Text("Some aTimeLogger days kept as they were")
+    case .problemDays: Text("Some aTimeLogger entries not imported")
+    case .unknownLine: Text("An aTimeLogger activity's line is not in the budget note")
+    }
+  }
+
+  static func withNextStep(_ reason: TimeLogReason) -> Text {
+    switch reason {
+    case .folderMissing: Text("aTimeLogger folder not found — choose it again")
+    case .unreadable: Text("aTimeLogger folder can't be read — choose it again")
+    case .permissionDenied:
+      Text(
+        "aTimeLogger folder not allowed — allow MoonShine in System Settings → Privacy & Security → Files and Folders"
+      )
+    case .mappingMissing:
+      Text(
+        "aTimeLogger mapping file not found — add atimelogger-mapping.yaml to the data folder")
+    case .mappingInvalid:
+      Text("aTimeLogger mapping file can't be read — fix atimelogger-mapping.yaml")
+    case .notStored:
+      Text(
+        "aTimeLogger hours not saved — ⌘R tries again; if it repeats, a stored entry may be damaged"
+      )
+    case .noExport:
+      Text("No aTimeLogger export in the folder — export all time and every activity into it")
+    case .someNotRead:
+      Text(
+        "Some aTimeLogger exports not read, so stored days are kept — download them in Finder or delete them"
+      )
+    case .leftAlone:
+      Text("Some aTimeLogger days kept as they were — one of their stored entries can't be read")
+    case .problemDays:
+      Text(
+        "Some aTimeLogger entries not imported — check their times in aTimeLogger, then export again"
+      )
+    case .unknownLine:
+      Text(
+        "An aTimeLogger activity's line is not in the budget note — fix atimelogger-mapping.yaml or the note"
+      )
+    }
+  }
+}
+
+struct TimeLogRow: View {
+  let model: AppModel
+  let choose: () -> Void
+
+  var body: some View {
+    LabeledContent("aTimeLogger exports") {
+      HStack(spacing: 8) {
+        line(TimeLogLine(model))
+        Button("Choose…", action: choose)
+          .disabled(model.source != .live)
+      }
+    }
+    if model.timeLogRefused {
+      Text("Couldn't keep this folder — choose it again")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+    if case .folder(_, let removed) = TimeLogLine(model), removed > 0 {
+      Text("Entries removed by the last read of the exports: \(removed)")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+  }
+
+  private func line(_ line: TimeLogLine) -> some View {
+    Group {
+      switch line {
+      case .notReadInDemo: Text("not read in Demo mode")
+      case .notChosen: Text("Not chosen")
+      case .notReadYet: Text("Not read yet")
+      case .folder(let name, _): Label(name, systemImage: "folder")
+      case .reason(let reason): TimeLogWords.withNextStep(reason)
+      }
+    }
+  }
+}

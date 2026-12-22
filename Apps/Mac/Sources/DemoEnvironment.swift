@@ -64,24 +64,26 @@ struct AppEnvironment {
       workbookMapping: WorkbookMappingReader {
         DemoWorkbook.mapping.map { .success($0) } ?? .failure(.mappingInvalid)
       },
+      timeLog: nil,
       mapping: .demo(groups: DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
       source: source)
   }
 
-  /// `importer`, `vaultTimeZone`, `workbook`, `workbookMapping` and `mapping` have no default:
-  /// every environment names its meta tag groups, the zone its vault is first read in, and its
-  /// hours workbook and mapping file (Demo's are invented, X5; X4b, U-4).
+  /// `importer`, `vaultTimeZone`, `workbook`, `workbookMapping`, `timeLog` and `mapping` have no
+  /// default: every environment names its meta tag groups, the zone its vault is first read in,
+  /// its hours workbook and mapping file (Demo's are invented, X5; X4b, U-4), and its aTimeLogger
+  /// exports (Demo has none; AT).
   static func make(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store, importer: Importer,
     vaultTimeZone: @escaping @Sendable () -> TimeZone, workbook: (any TimeSource)?,
-    workbookMapping: WorkbookMappingReader?,
+    workbookMapping: WorkbookMappingReader?, timeLog: (any TimeLogSource)?,
     mapping: MappingState, clock: ImportClock, source: any ChangeSignalSource,
     omniFocusReading: (@Sendable () -> OmniFocusState)? = nil,
     close: (@Sendable () -> Void)? = nil, copying: StoreCopying? = nil
   ) -> AppEnvironment {
     let service = ImportService(
       tasks: tasks, notes: notes, store: store, importer: importer,
-      vaultTimeZone: vaultTimeZone, workbook: workbook, clock: clock)
+      vaultTimeZone: vaultTimeZone, workbook: workbook, timeLog: timeLog, clock: clock)
     return AppEnvironment(
       store: store,
       coordinator: RefreshCoordinator(

@@ -161,7 +161,9 @@ enum LiveNote: Hashable {
   case vault(VaultReason)
   /// After the vault's note: why the workbook's hours are not as the file has them (X4b).
   case workbook(WorkbookReason)
-  /// After the workbook's: the last read of the stored time entries did not succeed, so a line
+  /// After the workbook's: why aTimeLogger's days are not as the exports have them (AT).
+  case timeLog(TimeLogReason)
+  /// After aTimeLogger's: the last read of the stored time entries did not succeed, so a line
   /// may read quiet though it has logged time (U-3; owner, 2026-12-07).
   case loggedTimeUnreadable
   /// Last: a copy of the store was due and not made; Settings says why (BK).
@@ -181,14 +183,15 @@ enum LiveNote: Hashable {
     return notes(
       source: model.source, workspace: workspace, vault: VaultLine(model),
       omniFocusNote: model.omniFocusNote, mapping: model.mapping, workbook: WorkbookLine(model),
-      loggedTimeUnreadable: model.loggedTimeUnreadable, backup: BackupLine(model))
+      timeLog: TimeLogLine(model), loggedTimeUnreadable: model.loggedTimeUnreadable,
+      backup: BackupLine(model))
   }
 
   /// `workspace` is the one shown, nil while none is.
   static func notes(
     source: AppModel.Source, workspace: Workspace?, vault: VaultLine,
     omniFocusNote: SourceFeed.OmniFocusNote?, mapping: MappingState?, workbook: WorkbookLine,
-    loggedTimeUnreadable: Bool, backup: BackupLine
+    timeLog: TimeLogLine = .notChosen, loggedTimeUnreadable: Bool, backup: BackupLine
   ) -> [LiveNote] {
     guard source == .live else { return [] }
     var notes: [LiveNote] = []
@@ -200,6 +203,7 @@ enum LiveNote: Hashable {
     if VaultLine.vaultNotRead(workspace) { notes.append(.vault(VaultReason(vault))) }
     // The Settings row's reason, shorter; never for a workbook not chosen or not read yet (X4b).
     if case .reason(let reason) = workbook { notes.append(.workbook(reason)) }
+    if case .reason(let reason) = timeLog { notes.append(.timeLog(reason)) }
     if loggedTimeUnreadable { notes.append(.loggedTimeUnreadable) }
     if case .problem = backup { notes.append(.backupUnfinished) }
     return notes
@@ -304,6 +308,7 @@ struct StatusBar: View {
         case .vault(.tooLarge): Text("Vault too large to read")
         case .vault(.notReadYet): Text("Vault not read yet")
         case .workbook(let reason): WorkbookWords.short(reason)
+        case .timeLog(let reason): TimeLogWords.short(reason)
         case .loggedTimeUnreadable: Text("Logged hours can't be read — quiet lines may be off")
         case .backupUnfinished: Text("Backup didn't finish — see Settings")
         }

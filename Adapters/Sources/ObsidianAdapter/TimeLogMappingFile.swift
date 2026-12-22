@@ -29,7 +29,7 @@ public enum TimeLogMappingFile {
       throw .invalid(error.kind, key: .root)
     }
     let fields = try mapping(root, allowed: ["from", "time_zone", "activities"], key: .root)
-    guard let from = fields["from"]?.scalar.flatMap(day) else {
+    guard let from = fields["from"]?.scalar.flatMap(WorkbookMappingFile.day) else {
       throw .invalid(.invalidValue, key: .from)
     }
     guard let name = fields["time_zone"]?.scalar, TimeZone.knownTimeZoneIdentifiers.contains(name),
@@ -78,14 +78,6 @@ public enum TimeLogMappingFile {
     guard case .mapping(let entries) = node.value, entries.allSatisfy({ allowed.contains($0.key) })
     else { throw .invalid(.invalidValue, key: key) }
     return Dictionary(entries.map { ($0.key, $0.node) }, uniquingKeysWith: { first, _ in first })
-  }
-
-  /// Exactly `YYYY-MM-DD`, the year in 2000…2099.
-  private static func day(_ text: String) -> LocalDay? {
-    guard let written = WrittenDate.parse(text, calendar: Calendar.iso8601(in: .gmt)),
-      written.shape == .day, (2000...2099).contains(written.year)
-    else { return nil }
-    return LocalDay(containing: written.start, timeZone: .gmt)
   }
 }
 
