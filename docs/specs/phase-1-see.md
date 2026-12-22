@@ -298,7 +298,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   - **"Copying…"** is held for at least 1 s, with Back Up Now disabled for the hold.
   - **⌃⌘1 / ⌃⌘2** open the review in that mode from any screen. From Settings they first bring the main window forward. This replaces "enabled only on the review" of 2026-12-14.
   - **"Reading…"** replaces "Not read yet" for the vault and the workbook while the import the choice asked for runs, and for OmniFocus during the first import.
-  - The aTimeLogger row is not checked: it is not on `main` yet (#113).
+  - The aTimeLogger exports row, added by #113 after this slice started, joins the grid under the same rules (PR #116 round 1).
   - `design/screens/settings.md`, `design/screens/year-review.md`, `design/copy.md`.
   - [ ] **The owner's live check after the merge**, at 1100 × 700, in EN and RU:
     1. ⌃⌘2 from Today, Week, Lines and Time opens the year review, and ⌃⌘1 the quarter review.

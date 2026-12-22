@@ -13,9 +13,27 @@ import Testing
 
   static func line(
     _ status: TimeLogStatus?, source: AppModel.Source = .live,
-    chosen: StoredBookmark? = bookmark, run: ImportRun? = later
+    chosen: StoredBookmark? = bookmark, run: ImportRun? = later, importStartedAt: Date? = nil
   ) -> TimeLogLine {
-    TimeLogLine(source: source, chosen: chosen, status: status, lastImport: run)
+    TimeLogLine(
+      source: source, chosen: chosen, status: status, lastImport: run,
+      importStartedAt: importStartedAt)
+  }
+
+  /// As the workbook's row (U-8, after #113): Reading… while the import the choice asked for
+  /// runs, "Not read yet" while one that started before it runs or none does.
+  @Test func theFolderIsReadingOnlyInAnImportAfterTheChoice() {
+    let before = WorkbookFileTests.run(startedAt: Self.chosenAt.addingTimeInterval(-60))
+    let after = Self.chosenAt.addingTimeInterval(1)
+    #expect(Self.line(nil, run: before, importStartedAt: after) == .reading)
+    #expect(
+      Self.line(nil, run: before, importStartedAt: Self.chosenAt.addingTimeInterval(-1))
+        == .notReadYet)
+    #expect(Self.line(nil, run: before) == .notReadYet)
+    #expect(
+      Self.line(.stored(Self.counts { _ in }), importStartedAt: after)
+        == .folder("Exports", removed: 0))
+    #expect(Self.line(nil, source: .demo, importStartedAt: after) == .notReadInDemo)
   }
 
   static func counts(_ change: (inout TimeLogStoreCounts) -> Void) -> TimeLogStoreCounts {

@@ -111,12 +111,17 @@ struct SettingsView: View {
               .disabled(model.source != .live)
           }
           GridRow {
+            Text("aTimeLogger exports")
+            state { TimeLogState(model: model) }
+            Button("Choose…") { pick(.timeLog) }
+              .disabled(model.source != .live)
+          }
+          GridRow {
             Text("Backup folder")
             state { BackupState(model: model) }
             BackupButtons(model: model) { pick(.backup) }
           }
         }
-        TimeLogRow(model: model) { pick(.timeLog) }
         BackupCaption()
         VStack(alignment: .leading, spacing: 2) {
           Text(
