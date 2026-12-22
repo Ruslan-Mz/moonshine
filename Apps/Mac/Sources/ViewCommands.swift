@@ -7,6 +7,7 @@ struct ViewCommands: Commands {
   @FocusedValue(\.weekStepper) private var weekStepper
   @FocusedValue(\.quarterStepper) private var quarterStepper
   @FocusedValue(\.yearStepper) private var yearStepper
+  @Environment(\.openWindow) private var openWindow
 
   var body: some Commands {
     CommandGroup(before: .sidebar) {
@@ -39,9 +40,11 @@ struct ViewCommands: Commands {
       // The review in its first or second mode, from any screen, Settings included, which
       // brings the main window forward (owner, 2026-12-22, U-8; replaces "on the review only",
       // owner, 2026-12-14, PR #102 round 1). ⌘7 keeps the mode last shown.
-      Button("Quarter") { model.reviewModeRequest = .quarter }
+      // Where a view has modes (Time's Day | Week, TM5), the pair will switch that view's instead
+      // (owner, 2026-12-22, PR #116 round 1); until then it opens the review from Time too.
+      Button("Quarter") { showReview(.quarter) }
         .keyboardShortcut("1", modifiers: [.control, .command])
-      Button("Year") { model.reviewModeRequest = .year }
+      Button("Year") { showReview(.year) }
         .keyboardShortcut("2", modifiers: [.control, .command])
       Divider()
       // Week's steps (owner, 2026-11-28, as Month and Time step), or the review's quarters or
@@ -73,6 +76,13 @@ struct ViewCommands: Commands {
         .disabled(weekStepper?.isCurrent ?? true)
       Divider()
     }
+  }
+
+  /// The review in `mode`, in the main window `RootView.reviewTarget()` names, or in a new one
+  /// when none is open, so a request never waits for a later window (PR #116 round 1).
+  private func showReview(_ mode: ReviewMode) {
+    model.reviewModeRequest = mode
+    if RootView.reviewTarget() == nil { openWindow(id: RootView.windowID) }
   }
 
   private func step(by delta: Int) {

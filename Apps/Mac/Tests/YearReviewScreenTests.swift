@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MoonShineCore
 import SwiftUI
@@ -538,5 +539,18 @@ import Testing
     model.reviewModeRequest = .quarter
     #expect(RootView.applyReviewRequest(model, to: &mode))
     #expect(mode == .quarter && model.reviewModeRequest == nil)
+  }
+
+  /// With no main window open, a closed one included, there is no target, so the command opens
+  /// a window instead of leaving the request for a later one (owner, 2026-12-22, PR #116 round
+  /// 1). Which open window wins is the owner's live check: windows on screen are not a test's.
+  @Test func withNoMainWindowOpenThereIsNoTarget() {
+    #expect(RootView.reviewTarget(among: [], ordered: []) == nil)
+    let closed = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled],
+      backing: .buffered, defer: true)
+    closed.isReleasedWhenClosed = false
+    #expect(!closed.isVisible)
+    #expect(RootView.reviewTarget(among: [closed], ordered: [closed]) == nil)
   }
 }

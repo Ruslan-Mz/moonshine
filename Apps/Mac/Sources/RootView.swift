@@ -29,6 +29,25 @@ struct RootView: View {
 
   /// The sidebar's ideal width.
   static let sidebarWidth: CGFloat = 200
+  /// The main window group's id, which `openWindow` names.
+  static let windowID = "main"
+
+  /// The open main window a ⌃⌘1 / ⌃⌘2 request goes to: the key one, else the frontmost, else a
+  /// minimised one. Nil when none is open: then the command opens one (owner, 2026-12-22, PR
+  /// #116 round 1), whose view takes the request, so a request never waits (U-8).
+  @MainActor static func reviewTarget(among windows: [NSWindow], ordered: [NSWindow])
+    -> NSWindow?
+  {
+    let open = windows.filter { $0.isVisible || $0.isMiniaturized }
+    return open.first(where: \.isKeyWindow)
+      ?? ordered.first(where: { candidate in open.contains { $0 === candidate } })
+      ?? open.first
+  }
+
+  /// The target among this run's main windows.
+  @MainActor static func reviewTarget() -> NSWindow? {
+    reviewTarget(among: mainWindows.allObjects, ordered: NSApp.orderedWindows)
+  }
 
   /// A pending ⌃⌘1 / ⌃⌘2 (U-8): the review in that mode, the request cleared. False when none.
   @MainActor static func applyReviewRequest(_ model: AppModel, to mode: inout ReviewMode) -> Bool {
@@ -80,18 +99,17 @@ struct RootView: View {
     .onChange(of: window) { takeReviewRequest() }
   }
 
-  /// The main windows open now, so a request goes to one of them only.
+  /// The main windows of this run, so a request goes to one of them only.
   @MainActor private static let mainWindows = NSHashTable<NSWindow>.weakObjects()
 
-  /// The key main window takes a pending ⌃⌘1 / ⌃⌘2; with none key (Settings is), the frontmost
-  /// main window does and comes forward. Every other window leaves it alone.
+  /// The target window takes a pending ⌃⌘1 / ⌃⌘2 and comes forward; every other leaves it alone.
+  /// With none open yet, the window the command just opened takes it as soon as it has one.
   private func takeReviewRequest() {
     guard let window, model.reviewModeRequest != nil else { return }
-    let windows = Self.mainWindows.allObjects
-    let target =
-      windows.first(where: \.isKeyWindow)
-      ?? NSApp.orderedWindows.first(where: { candidate in windows.contains { $0 === candidate } })
-    guard target === window, Self.applyReviewRequest(model, to: &reviewMode) else { return }
+    guard (Self.reviewTarget() ?? window) === window,
+      Self.applyReviewRequest(model, to: &reviewMode)
+    else { return }
+    if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
   }
 

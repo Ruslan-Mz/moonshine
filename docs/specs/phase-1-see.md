@@ -303,7 +303,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   - [ ] **The owner's live check after the merge**, at 1100 × 700, in EN and RU:
     1. ⌃⌘2 from Today, Week, Lines and Time opens the year review, and ⌃⌘1 the quarter review.
     2. On the review, ⌃⌘1 and ⌃⌘2 switch modes.
-    3. From Settings, ⌃⌘2 brings the main window forward on the year review.
+    3. From Settings, ⌃⌘2 brings the main window forward on the year review. Close the main window (⌘W), press ⌃⌘1 in Settings: a main window opens on the quarter review. With two main windows, ⌃⌘1 changes the key one only.
     4. Data's buttons sit in one column, and no state is cut off with `…`: it wraps.
     5. Choose a backup folder inside the vault: the sentence shows in the row, under the folder in use, and the status bar says nothing.
     6. Back Up Now twice: `Copying…` shows, and the button stays off during it.
