@@ -120,6 +120,9 @@ public struct WorkbookMapping: Equatable, Sendable {
 
   public let markers: WorkbookMarkers
   public let versions: [WorkbookMappingVersion]
+  /// The last day the import reads (owner, 2026-12-21; spec AT): later days are counted, not
+  /// imported, and their stored entries go. Nil: no end.
+  public let until: LocalDay?
   /// The markers in match form.
   let matched: Matched
   /// Each version's own rules over the ones it inherits, by match form.
@@ -155,7 +158,7 @@ public struct WorkbookMapping: Equatable, Sendable {
   }
 
   public static func validated(
-    markers: WorkbookMarkers, versions: [WorkbookMappingVersion]
+    markers: WorkbookMarkers, versions: [WorkbookMappingVersion], until: LocalDay? = nil
   ) throws(WorkbookMappingProblem) -> WorkbookMapping {
     let matched = try match(markers)
     guard !versions.isEmpty else { throw .noVersions }
@@ -187,7 +190,8 @@ public struct WorkbookMapping: Equatable, Sendable {
         items: current.items.merging(items) { $1 })
       tables.append(current)
     }
-    return WorkbookMapping(markers: markers, versions: versions, matched: matched, tables: tables)
+    return WorkbookMapping(
+      markers: markers, versions: versions, until: until, matched: matched, tables: tables)
   }
 
   private static func match(_ markers: WorkbookMarkers) throws(WorkbookMappingProblem) -> Matched {

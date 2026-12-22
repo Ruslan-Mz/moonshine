@@ -44,8 +44,8 @@ public struct TimeWeek: Sendable {
     }
   }
 
-  /// A workbook item's label and minutes.
-  /// A workbook label or a typed name: printed as its type only (PR #115 round 1).
+  /// A workbook item's label and minutes, or a native item's name: printed as its type only
+  /// (PR #115 round 1).
   public struct Item: Hashable, Sendable, Redacted {
     public let name: String
     public let minutes: Int
@@ -64,18 +64,22 @@ public struct TimeWeek: Sendable {
     public let minutes: Int
   }
 
-  /// A selected cell, or a row's week: both sides' totals and the workbook's items. Native
-  /// entries' projects and tasks wait for LT4, when native entries first exist.
+  /// A selected cell, or a row's week: both sides' totals and each side's items. A native item
+  /// is an aTimeLogger activity or a typed or dictated name (spec AT); native entries' projects
+  /// and tasks wait for LT4.
   public struct Detail: Hashable, Sendable {
     public let native: Int?
     public let workbook: Int?
     public let twoSources: Bool
+    /// The native side's named items, most minutes first.
+    public let nativeItems: [Item]
+    /// One of them is an aTimeLogger activity, which `atimelogger-mapping.yaml` can map; a typed
+    /// or dictated name gets its line elsewhere (owner, PR #113 round 1).
+    public let hasTimeLogItems: Bool
+    /// The workbook's items.
     public let groups: [ItemGroup]
     /// The items come from more than one section, so the view names them.
     public let manySections: Bool
-    /// The names typed or dictated on MoonShine's side, summed by name, most minutes first (spec
-    /// LT2c: the Not mapped list shows typed names too).
-    public let typed: [Item]
 
     /// The two sides' difference, when both have minutes.
     public var difference: Int? { native.flatMap { native in workbook.map { abs(native - $0) } } }
@@ -199,7 +203,15 @@ public struct TimeWeek: Sendable {
       (day == nil || entry.day == day) && matches(entry.subject, kind)
     }
     guard !chosen.isEmpty else { return nil }
-    let native = Self.sum(chosen.filter { $0.source.side == .native }.map { Optional($0.minutes) })
+    let nativeEntries = chosen.filter { $0.source.side == .native }
+    let native = Self.sum(nativeEntries.map { Optional($0.minutes) })
+    var named: [String: Int] = [:]
+    for entry in nativeEntries {
+      guard let name = entry.sourceKey?.item ?? entry.activity else { continue }
+      named[name] = Self.add(named[name], entry.minutes)
+    }
+    let nativeItems = named.map { Item(name: $0.key, minutes: $0.value) }
+      .sorted { ($1.minutes, $0.name) < ($0.minutes, $1.name) }
     let workbook = chosen.filter { $0.source.side == .workbook }
     // Every row's mark comes from the ledger's cells, Life ops and removed lines included.
     let twoSources =
@@ -211,8 +223,9 @@ public struct TimeWeek: Sendable {
     let groups = Self.groups(workbook)
     return Detail(
       native: native, workbook: Self.sum(workbook.map { Optional($0.minutes) }),
-      twoSources: twoSources, groups: groups,
-      manySections: Set(groups.map(\.section)).count > 1, typed: Self.typedNames(chosen))
+      twoSources: twoSources, nativeItems: nativeItems,
+      hasTimeLogItems: nativeEntries.contains { $0.source == .atimelogger }, groups: groups,
+      manySections: Set(groups.map(\.section)).count > 1)
   }
 
   private func matches(_ subject: TimeSubject, _ kind: Row.Kind) -> Bool {
@@ -223,17 +236,6 @@ public struct TimeWeek: Sendable {
     case (.notMapped, .unmapped): true
     default: false
     }
-  }
-
-  /// Native entries' typed or dictated names, summed; most minutes first, then by name.
-  private static func typedNames(_ entries: [TimeEntry]) -> [Item] {
-    var sums: [String: Int] = [:]
-    for entry in entries where entry.source.side == .native {
-      guard let name = entry.activity else { continue }
-      sums[name] = add(sums[name], entry.minutes)
-    }
-    return sums.map { Item(name: $0.key, minutes: $0.value) }
-      .sorted { ($1.minutes, $0.name) < ($0.minutes, $1.name) }
   }
 
   /// Items summed per (section, group, item) label, grouped by (section, group); groups and

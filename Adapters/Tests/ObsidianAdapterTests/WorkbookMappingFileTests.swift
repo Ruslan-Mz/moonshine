@@ -54,6 +54,26 @@ private let markers = """
     #expect(mapping.markers.sections == ["🌳 CRAFT", "🏠 HOME"])
   }
 
+  /// The optional last day (spec AT): absent is none; a day reads; anything else is invalid at
+  /// `until`.
+  @Test func untilIsAnOptionalDay() throws {
+    let versions = """
+      versions:
+        - from: 2031-01
+          groups: []
+
+      """
+    try write(markers + versions)
+    #expect(try read().until == nil)
+    try write(markers + versions + "until: 2031-01-31\n")
+    #expect(try read().until == LocalDay(year: 2031, month: 1, day: 31))
+    for wrong in ["2031-01", "2031-02-30", "31.01.2031", "1999-12-31", "[2031-01-31]"] {
+      #expect(
+        try refusal(markers + versions + "until: \(wrong)\n")
+          == .invalid(.invalidValue, key: .until))
+    }
+  }
+
   @Test func aFileReadsItsMarkersVersionsAndRules() throws {
     try write(
       markers + """

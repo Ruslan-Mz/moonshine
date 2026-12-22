@@ -56,6 +56,9 @@ targets:
       # Live reads the hours workbook, read-only (X4b).
       - package: Adapters
         product: ExcelAdapter
+      # Live reads aTimeLogger's exports, read-only (AT).
+      - package: Adapters
+        product: TimeLogAdapter
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.moonshine.mac

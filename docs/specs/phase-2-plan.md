@@ -140,7 +140,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 - **Failed is not empty, for time, health and the routine:**
   - a source that cannot be read (the workbook, the Health folder, the routine note) keeps everything stored from it;
   - a month sheet or a Health day that cannot be read, or that is absent from a read, keeps its rows;
-  - a read with a skipped row removes nothing of that month or day;
+  - a read with a skipped row removes nothing of that month or day, except the workbook's stored entries after its `until`, which any read of their month removes unless the month is left alone (owner, 2026-12-21, AT);
   - only a clean read removes what it no longer has;
   - a mapping or alias file that cannot be read leaves its import unavailable (an absent alias file is an empty mapping: § Precedence below);
   - a row the read recognises and ignores on purpose (the workbook's context and indicator rows, X3) is not a skipped row; nor is a derived formula cell of an item row, which X1b skips on purpose and counts as `derivedCells` (owner, 2026-11-29; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29);
@@ -220,7 +220,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
   - its first version types no wake and no bed (owner, 2026-12-21);
   - the Not mapped list in Time shows typed names too: today it is built from workbook labels only.
   - Planned (2026-12-22; plan `Claude outputs/next/lt2c-plan.md` revision 2, decisions `lt2c-decisions.md`) as two risky PRs at the factor 1.11: ~700 raw and ~885 raw.
-    - [x] **LT2c-1 — The rules** (Core only): `TypedTime` (the Time field), `AddTimeDraft` (rows, ids, the default day, every refusal, facts and the command), `ActivityLines` (an activity's line, completion), `AddTimeDay` (the day's strip and tail), `AddTimeOutcome` (every answer of `run` and `undo`), and typed names in `TimeWeek.Detail`.
+    - [x] **LT2c-1 — The rules** (Core only): `TypedTime` (the Time field), `AddTimeDraft` (rows, ids, the default day, every refusal, facts and the command), `ActivityLines` (an activity's line, completion), `AddTimeDay` (the day's strip and tail), `AddTimeOutcome` (every answer of `run` and `undo`). Typed names in Time's detail came with AT-b's native items (`TimeWeek.Detail.nativeItems`, PR #113), so LT2c-1's own list went at the merge.
     - [ ] **LT2c-2 — The window**: the wiring (the bus, the mapping reader, the draft in memory, the re-read and its guard against an older one), the sheet, ⌘L, the strings, and ADR-0011's second writer.
   - Decided at planning (owner, 2026-12-22):
     - a typed activity that aTimeLogger's mapping ignores is stored as Not mapped under its name, with a fact; the Line field can still choose a line;
@@ -362,16 +362,17 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
 
 **The day from aTimeLogger** (owner, 2026-12-20): from 2027-02-01, until the iPhone captures time (3b).
 
-- [ ] **AT — aTimeLogger's exports** (risky: parses outside data, stores; ~1570 raw × 0.82 ≈ 1287, two PRs). The contract: `docs/discovery/atimelogger-contract.md`; ADR-0016, amendment 2026-12-21.
+- [x] **AT — aTimeLogger's exports** (risky: parses outside data, stores; ~1570 raw × 0.82 ≈ 1287, two PRs). The contract: `docs/discovery/atimelogger-contract.md`; ADR-0016, amendment 2026-12-21.
   - [x] **AT-a — The reader, the rules and the live check** (~920 × 0.82 ≈ 754). Stores nothing.
     - [x] The source `atimelogger` and its key; the port `TimeLogSource`; the target `TimeLogAdapter`.
     - [x] The export's records, the mapping file (`from`, `time_zone`, `activities`), and records into entries by day: the split at midnight, both clock changes, `clockShifted`, which export gives a day, the night pieces.
     - [x] The live check, `moonshine-import timelog <folder> <YYYY-MM-DD>`, for the owner's own terminal only: counts, kinds and the typed day's minutes, on a copy of the app's store; no activity, line or file name.
-  - [ ] **AT-b — The store, the import and Settings** (~650 × 0.82 ≈ 533).
-    - [ ] The stored key, the change by day, the step after the workbook's; `from` moved later; only days with nothing stored are written while an export is not read.
-    - [ ] Settings → Data: the exports' folder, its reasons, and how many entries an import removed; the status bar.
-    - [ ] The inspectors of Time and the year review list aTimeLogger's activities, each side under its own total.
-    - [ ] `until` in `excel-mapping.yaml`: the workbook import's last day; stored `excel` rows after it go.
+  - [x] **AT-b — The store, the import and Settings** (~650 × 0.82 ≈ 533; re-sized at its branch point, 747 × 1.11 ≈ 829).
+    - [x] The stored key, the change by day, the step after the workbook's; `from` moved later; only days with nothing stored are written while an export is not read.
+    - [x] Settings → Data: the exports' folder, its reasons, and how many entries an import removed; the status bar.
+    - [x] The inspectors of Time and the year review list aTimeLogger's activities, each side under its own total.
+    - [x] `until` in `excel-mapping.yaml`: the workbook import's last day; stored `excel` rows after it go.
+    - [x] The live check, `moonshine-import timelog <folder> <YYYY-MM-DD> [<YYYY-MM-DD>]`, imports twice into the copy and reads the days back, for the acceptance below.
 
 **Timer, the rest**
 

@@ -1929,6 +1929,22 @@
         }
       }
     },
+    "Add these activities to atimelogger-mapping.yaml to count them on a line.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add these activities to atimelogger-mapping.yaml to count them on a line."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте эти занятия в atimelogger-mapping.yaml, чтобы они считались на линии."
+          }
+        }
+      }
+    },
     "Add these labels to excel-mapping.yaml to count them on a line.": {
       "localizations": {
         "en": {
@@ -1989,6 +2005,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Все записи"
+          }
+        }
+      }
+    },
+    "An aTimeLogger activity's line is not in the budget note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An aTimeLogger activity's line is not in the budget note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Линии одного из занятий aTimeLogger нет в заметке бюджета"
+          }
+        }
+      }
+    },
+    "An aTimeLogger activity's line is not in the budget note — fix atimelogger-mapping.yaml or the note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An aTimeLogger activity's line is not in the budget note — fix atimelogger-mapping.yaml or the note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Линии одного из занятий aTimeLogger нет в заметке бюджета — исправьте atimelogger-mapping.yaml или заметку"
           }
         }
       }
@@ -2861,6 +2909,22 @@
         }
       }
     },
+    "Entries removed by the last read of the exports: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entries removed by the last read of the exports: %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записей удалено при последнем чтении экспортов: %lld"
+          }
+        }
+      }
+    },
     "Errands": {
       "localizations": {
         "en": {
@@ -3677,6 +3741,22 @@
         }
       }
     },
+    "MoonShine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine"
+          }
+        }
+      }
+    },
     "MoonShine asks macOS for read-only access. Nothing is created or edited. The app works fully without it.": {
       "localizations": {
         "en": {
@@ -4129,6 +4209,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Заметки года %@ пока нет"
+          }
+        }
+      }
+    },
+    "No aTimeLogger export in the folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No aTimeLogger export in the folder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В папке нет экспорта aTimeLogger"
+          }
+        }
+      }
+    },
+    "No aTimeLogger export in the folder — export all time and every activity into it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No aTimeLogger export in the folder — export all time and every activity into it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В папке нет экспорта aTimeLogger — экспортируйте в неё всё время и все занятия"
           }
         }
       }
@@ -5641,6 +5753,102 @@
         }
       }
     },
+    "Some aTimeLogger days kept as they were": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some aTimeLogger days kept as they were"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые дни aTimeLogger оставлены как были"
+          }
+        }
+      }
+    },
+    "Some aTimeLogger days kept as they were — one of their stored entries can't be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some aTimeLogger days kept as they were — one of their stored entries can't be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые дни aTimeLogger оставлены как были — одна из их сохранённых записей не читается"
+          }
+        }
+      }
+    },
+    "Some aTimeLogger entries not imported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some aTimeLogger entries not imported"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые записи aTimeLogger не импортированы"
+          }
+        }
+      }
+    },
+    "Some aTimeLogger entries not imported — check their times in aTimeLogger, then export again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some aTimeLogger entries not imported — check their times in aTimeLogger, then export again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые записи aTimeLogger не импортированы — проверьте их время в aTimeLogger и экспортируйте снова"
+          }
+        }
+      }
+    },
+    "Some aTimeLogger exports not read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some aTimeLogger exports not read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые экспорты aTimeLogger не прочитаны"
+          }
+        }
+      }
+    },
+    "Some aTimeLogger exports not read, so stored days are kept — download them in Finder or delete them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some aTimeLogger exports not read, so stored days are kept — download them in Finder or delete them"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые экспорты aTimeLogger не прочитаны, поэтому сохранённые дни не меняются — загрузите их в Finder или удалите"
+          }
+        }
+      }
+    },
     "Some workbook months kept as they were": {
       "localizations": {
         "en": {
@@ -6705,6 +6913,22 @@
         }
       }
     },
+    "Workbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица"
+          }
+        }
+      }
+    },
     "Workbook can't be read": {
       "localizations": {
         "en": {
@@ -6957,6 +7181,214 @@
           "stringUnit": {
             "state": "translated",
             "value": "Год"
+          }
+        }
+      }
+    },
+    "aTimeLogger exports": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger exports"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт aTimeLogger"
+          }
+        }
+      }
+    },
+    "aTimeLogger folder can't be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger folder can't be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка aTimeLogger не читается"
+          }
+        }
+      }
+    },
+    "aTimeLogger folder can't be read — choose it again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger folder can't be read — choose it again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка aTimeLogger не читается — выберите её снова"
+          }
+        }
+      }
+    },
+    "aTimeLogger folder not allowed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger folder not allowed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет доступа к папке aTimeLogger"
+          }
+        }
+      }
+    },
+    "aTimeLogger folder not allowed — allow MoonShine in System Settings → Privacy & Security → Files and Folders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger folder not allowed — allow MoonShine in System Settings → Privacy & Security → Files and Folders"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет доступа к папке aTimeLogger — разрешите MoonShine в Системных настройках → Конфиденциальность и безопасность → Файлы и папки"
+          }
+        }
+      }
+    },
+    "aTimeLogger folder not found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger folder not found"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка aTimeLogger не найдена"
+          }
+        }
+      }
+    },
+    "aTimeLogger folder not found — choose it again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger folder not found — choose it again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка aTimeLogger не найдена — выберите её снова"
+          }
+        }
+      }
+    },
+    "aTimeLogger hours not saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger hours not saved"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы из aTimeLogger не сохранены"
+          }
+        }
+      }
+    },
+    "aTimeLogger hours not saved — ⌘R tries again; if it repeats, a stored entry may be damaged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger hours not saved — ⌘R tries again; if it repeats, a stored entry may be damaged"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы из aTimeLogger не сохранены — ⌘R попробует снова; если повторится, возможно, повреждена сохранённая запись"
+          }
+        }
+      }
+    },
+    "aTimeLogger mapping file can't be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger mapping file can't be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл соответствий aTimeLogger не читается"
+          }
+        }
+      }
+    },
+    "aTimeLogger mapping file can't be read — fix atimelogger-mapping.yaml": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger mapping file can't be read — fix atimelogger-mapping.yaml"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл соответствий aTimeLogger не читается — исправьте atimelogger-mapping.yaml"
+          }
+        }
+      }
+    },
+    "aTimeLogger mapping file not found": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger mapping file not found"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл соответствий aTimeLogger не найден"
+          }
+        }
+      }
+    },
+    "aTimeLogger mapping file not found — add atimelogger-mapping.yaml to the data folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger mapping file not found — add atimelogger-mapping.yaml to the data folder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл соответствий aTimeLogger не найден — добавьте atimelogger-mapping.yaml в папку данных"
           }
         }
       }

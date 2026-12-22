@@ -32,12 +32,19 @@ public enum WorkbookMappingFile {
     } catch {
       throw .invalid(error.kind, key: .root)
     }
-    let fields = try mapping(root, allowed: ["markers", "versions"], key: .root)
+    let fields = try mapping(root, allowed: ["markers", "versions", "until"], key: .root)
     guard let markers = fields["markers"] else { throw .invalid(.invalidValue, key: .markers) }
     guard let versions = fields["versions"] else { throw .invalid(.invalidValue, key: .versions) }
+    // Optional: the workbook's last day (spec AT, owner 2026-12-21).
+    var until: LocalDay?
+    if let node = fields["until"] {
+      guard let read = node.scalar.flatMap(day) else { throw .invalid(.invalidValue, key: .until) }
+      until = read
+    }
     let read = (markers: try self.markers(markers), versions: try self.versions(versions))
     do {
-      return try WorkbookMapping.validated(markers: read.markers, versions: read.versions)
+      return try WorkbookMapping.validated(
+        markers: read.markers, versions: read.versions, until: until)
     } catch {
       throw .refused(error)
     }
@@ -171,13 +178,21 @@ public enum WorkbookMappingFile {
     guard (2000...2099).contains(year) else { return nil }
     return CalendarMonth(year: year, month: value(5..<7))
   }
+
+  /// Exactly `YYYY-MM-DD`, the year in 2000…2099; aTimeLogger's mapping file reads its `from` so.
+  static func day(_ text: String) -> LocalDay? {
+    guard let written = WrittenDate.parse(text, calendar: Calendar.iso8601(in: .gmt)),
+      written.shape == .day, (2000...2099).contains(written.year)
+    else { return nil }
+    return LocalDay(containing: written.start, timeZone: .gmt)
+  }
 }
 
 /// Why the mapping file cannot be used: a kind and a fixed key, never a value or a label from
 /// the file.
 public enum WorkbookMappingFileError: Error, Equatable, Sendable {
   public enum Key: String, Sendable {
-    case root, markers, versions, from, rule, to
+    case root, markers, versions, from, rule, to, until
   }
 
   case missing

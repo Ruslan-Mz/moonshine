@@ -16,7 +16,7 @@ The first of LT2c's two PRs (`docs/specs/phase-2-plan.md`, LT2c; plan `Claude ou
 - **`ActivityLines`**: aTimeLogger's rule for the name, else the line stored most recently for it, else Not mapped; an `ignore` rule is Not mapped with a fact; the mapping file absent, invalid or read; completion, the phone app's names first.
 - **`AddTimeDay`**: the day's entries with clock times on two lanes, the gaps, the tail, the entries without clock times counted, and whether the day read.
 - **`AddTimeOutcome`**: every answer of `CommandBus.run` and `undo` as one result each.
-- **`TimeWeek.Detail.typed`**: the typed names on MoonShine's side (spec: the Not mapped list shows typed names too); LT2c-2 shows them.
+- **`TimeWeek.Detail.typed`**: the typed names on MoonShine's side (spec: the Not mapped list shows typed names too). Dropped when `main` came in: AT-b's `nativeItems` (PR #113) already lists them, so only `Item`'s redaction stays, and the test checks `nativeItems`.
 - **`Redacted`**: every new type that holds a name or a time prints its type's name only.
 - **Documents**: the design commit `cd9788f` first, then the architect's answers and the plan's decisions in `design/screens/add-time.md` and `design/copy.md` (draft-2; `copy.md`'s section after BK's, the cherry-pick's one conflict), `design/README.md`'s row, the spec's LT2c entry.
 
