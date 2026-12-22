@@ -1,0 +1,145 @@
+import Foundation
+
+/// aTimeLogger's mapping file as the app last read it: a file that is there and does not read is
+/// not the same as no file (LT2c plan, critic finding 5).
+public enum TimeLogMappingState: Sendable {
+  case absent
+  case invalid
+  case read(TimeLogMapping)
+}
+
+/// The line an activity's name gives, and the names to complete (`design/screens/add-time.md`
+/// § Fields; brief LT2c, Decided): aTimeLogger's rule for the same name, else the line of the
+/// typed entry with that name stored most recently, else Not mapped.
+public struct ActivityLines: Sendable, Redacted {
+  /// Where a name's line came from.
+  public enum Origin: Hashable, Sendable {
+    case phone, typed, none
+  }
+
+  /// What the row says about its line, beside it.
+  public enum Fact: Hashable, Sendable {
+    /// The phone app's mapping ignores the name: stored as Not mapped (owner, 2026-12-22).
+    case ignored
+    /// The phone app's rule names a line the workspace does not have.
+    case lineMissing
+  }
+
+  public struct Resolution: Hashable, Sendable, Redacted {
+    public let subject: TimeSubject
+    public let origin: Origin
+    public let fact: Fact?
+  }
+
+  public struct Completion: Hashable, Sendable, Redacted {
+    /// As the phone app's rule or the stored entry writes it.
+    public let name: String
+    public let subject: TimeSubject
+    public let fromPhone: Bool
+  }
+
+  public static let maxCompletions = 8
+
+  private let mapping: TimeLogMapping?
+  public let mappingUnreadable: Bool
+  private let lines: [LineKey: LineID]
+  private let phoneNames: [String]
+  /// Trimmed NFC name → the subject of its newest typed entry, newest first.
+  private let typedNames: [String]
+  private let typedLines: [String: TimeSubject]
+
+  /// `typed` is the stored rows of any source: only typed (`manual`) ones with a name count.
+  /// `phone` is the stored aTimeLogger entries, whose names are their keys' items.
+  public init(
+    mapping: TimeLogMappingState, lines: [Line], typed: [StoredRow<TimeEntry>],
+    phone: [TimeEntry]
+  ) {
+    switch mapping {
+    case .read(let read):
+      self.mapping = read
+      mappingUnreadable = false
+    case .absent:
+      self.mapping = nil
+      mappingUnreadable = false
+    case .invalid:
+      self.mapping = nil
+      mappingUnreadable = true
+    }
+    self.lines = Dictionary(lines.map { ($0.key, $0.id) }, uniquingKeysWith: { first, _ in first })
+    let known = Set(lines.map(\.id))
+    // aTimeLogger's names: the rules' first, then those only the stored entries hold.
+    var phoneNames = self.mapping?.names ?? []
+    var seen = Set(phoneNames)
+    for name in phone.compactMap(\.sourceKey).filter({ $0.kind == .atimelogger }).map(\.item)
+      .sorted() where seen.insert(name).inserted
+    {
+      phoneNames.append(name)
+    }
+    self.phoneNames = phoneNames
+    // Typed names by when they were stored, newest first; the later in the read on a tie.
+    let newest = typed.enumerated()
+      .filter { $0.element.value.source == .manual && $0.element.value.activity != nil }
+      .sorted { ($1.element.recordedAt, $1.offset) < ($0.element.recordedAt, $0.offset) }
+      .map(\.element.value)
+    var typedNames: [String] = []
+    var typedLines: [String: TimeSubject] = [:]
+    for entry in newest {
+      guard let name = entry.activity, typedLines[name] == nil else { continue }
+      if case .line(let id) = entry.subject, !known.contains(id) { continue }
+      typedLines[name] = entry.subject
+      if !seen.contains(name) { typedNames.append(name) }
+    }
+    self.typedNames = typedNames
+    self.typedLines = typedLines
+  }
+
+  /// The line of a name as typed. The phone app's rule is matched as written, then trimmed, by
+  /// Swift's `==` as the import matches it; the history by the stored form, trimmed and in NFC.
+  public func line(for name: String) -> Resolution {
+    let stored = name.trimmingCharacters(in: .whitespacesAndNewlines)
+      .precomposedStringWithCanonicalMapping
+    var fact: Fact?
+    if let mapping, let target = mapping.target(for: name) ?? mapping.target(for: stored) {
+      switch target {
+      case .ignore: return Resolution(subject: .unmapped, origin: .phone, fact: .ignored)
+      case .lifeOps(let category):
+        return Resolution(subject: .lifeOps(category), origin: .phone, fact: nil)
+      case .line(let key):
+        if let id = lines[key] { return Resolution(subject: .line(id), origin: .phone, fact: nil) }
+        fact = .lineMissing
+      }
+    }
+    if let subject = typedLines[stored] {
+      return Resolution(subject: subject, origin: .typed, fact: fact)
+    }
+    return Resolution(subject: .unmapped, origin: .none, fact: fact)
+  }
+
+  /// The phone app's names first, then typed ones, most recent first; in each, names that start
+  /// with the text before names with a word that does. Case and diacritics are ignored here only:
+  /// accepting a completion writes its exact name, so the line lookup then finds it.
+  public func completions(for text: String, limit: Int = maxCompletions) -> [Completion] {
+    let query = Self.folded(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    guard !query.isEmpty else { return [] }
+    func matches(_ names: [String]) -> [String] {
+      let folded = names.map { ($0, Self.folded($0)) }
+      let starts = folded.filter { $0.1.hasPrefix(query) }
+      let words = folded.filter { name in
+        !name.1.hasPrefix(query)
+          && name.1.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).dropFirst()
+            .contains { $0.hasPrefix(query) }
+      }
+      return (starts + words).map(\.0)
+    }
+    let phone = matches(phoneNames).map { (name: $0, fromPhone: true) }
+    let typed = matches(typedNames).map { (name: $0, fromPhone: false) }
+    return (phone + typed).prefix(max(0, limit)).map {
+      Completion(name: $0.name, subject: line(for: $0.name).subject, fromPhone: $0.fromPhone)
+    }
+  }
+
+  private static func folded(_ text: String) -> String {
+    text.folding(
+      options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+  }
+}

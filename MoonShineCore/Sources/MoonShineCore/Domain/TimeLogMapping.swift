@@ -46,4 +46,7 @@ public struct TimeLogMapping: Equatable, Sendable {
 
   /// Nil when no rule names the activity: its time is Not mapped.
   public func target(for activity: String) -> WorkbookTarget? { targets[activity] }
+
+  /// The rules' activity names, sorted: the add-time window completes them (LT2c).
+  public var names: [String] { targets.keys.sorted() }
 }

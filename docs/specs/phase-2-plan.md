@@ -219,6 +219,15 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
   - it shows what `LogEntries` does not check: rows that overlap, an end after now, a line the workspace no longer has; a row across midnight becomes two entries of one command;
   - its first version types no wake and no bed (owner, 2026-12-21);
   - the Not mapped list in Time shows typed names too: today it is built from workbook labels only.
+  - Planned (2026-12-22; plan `Claude outputs/next/lt2c-plan.md` revision 2, decisions `lt2c-decisions.md`) as two risky PRs at the factor 1.11: ~700 raw and ~885 raw.
+    - [ ] **LT2c-1 — The rules** (Core only): `TypedTime` (the Time field), `AddTimeDraft` (rows, ids, the default day, every refusal, facts and the command), `ActivityLines` (an activity's line, completion), `AddTimeDay` (the day's strip and tail), `AddTimeOutcome` (every answer of `run` and `undo`), and typed names in `TimeWeek.Detail`.
+    - [ ] **LT2c-2 — The window**: the wiring (the bus, the mapping reader, the draft in memory, the re-read and its guard against an older one), the sheet, ⌘L, the strings, and ADR-0011's second writer.
+  - Decided at planning (owner, 2026-12-22):
+    - a typed activity that aTimeLogger's mapping ignores is stored as Not mapped under its name, with a fact; the Line field can still choose a line;
+    - a range whose end is before its start crosses midnight only when the end is at or before 04:00; otherwise it is refused;
+    - after an earlier ⌘↩ that stored although it reported a failure, ⌘↩ is refused while that list is stored, and the footer offers "Undo the earlier list"; then the list is stored under new ids;
+    - typed clock times are read in the workspace's zone; "the line last chosen" is the one stored most recently, whatever its day;
+    - no Redo; the 3-s highlight of changed cells comes later.
 - [ ] **LT3 — The model call** (risky: the assistant, network, a secret, outside data; ~265 × 1.49 ≈ 395 before the configurability of Q8, re-sized and likely split at its planning; the cut and the eval command may change then, the configurability may not).
   - `Capture`: the text as dictated, stored on the Mac before any network call, with its table and its acceptance line (from LT2b; owner, 2026-12-21; about 75 raw lines more).
   - The `AIProvider` port in Core (`docs/ARCHITECTURE.md:24`), provider-neutral: a request with a JSON-schema output, and a typed reply. Nothing in Core names a vendor.

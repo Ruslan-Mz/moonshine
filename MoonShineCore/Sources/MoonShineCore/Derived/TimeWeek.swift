@@ -72,6 +72,9 @@ public struct TimeWeek: Sendable {
     public let groups: [ItemGroup]
     /// The items come from more than one section, so the view names them.
     public let manySections: Bool
+    /// The names typed or dictated on MoonShine's side, summed by name, most minutes first (spec
+    /// LT2c: the Not mapped list shows typed names too).
+    public let typed: [Item]
 
     /// The two sides' difference, when both have minutes.
     public var difference: Int? { native.flatMap { native in workbook.map { abs(native - $0) } } }
@@ -208,7 +211,7 @@ public struct TimeWeek: Sendable {
     return Detail(
       native: native, workbook: Self.sum(workbook.map { Optional($0.minutes) }),
       twoSources: twoSources, groups: groups,
-      manySections: Set(groups.map(\.section)).count > 1)
+      manySections: Set(groups.map(\.section)).count > 1, typed: Self.typedNames(chosen))
   }
 
   private func matches(_ subject: TimeSubject, _ kind: Row.Kind) -> Bool {
@@ -219,6 +222,17 @@ public struct TimeWeek: Sendable {
     case (.notMapped, .unmapped): true
     default: false
     }
+  }
+
+  /// Native entries' typed or dictated names, summed; most minutes first, then by name.
+  private static func typedNames(_ entries: [TimeEntry]) -> [Item] {
+    var sums: [String: Int] = [:]
+    for entry in entries where entry.source.side == .native {
+      guard let name = entry.activity else { continue }
+      sums[name] = add(sums[name], entry.minutes)
+    }
+    return sums.map { Item(name: $0.key, minutes: $0.value) }
+      .sorted { ($1.minutes, $0.name) < ($0.minutes, $1.name) }
   }
 
   /// Items summed per (section, group, item) label, grouped by (section, group); groups and
