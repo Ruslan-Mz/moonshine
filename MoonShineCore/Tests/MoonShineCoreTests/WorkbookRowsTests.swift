@@ -469,4 +469,24 @@ import Testing
     let month = WorkbookMonth(month: Self.june, read: .success([]))
     #expect(read([month, month]) == .notRead(.workbookInvalid))
   }
+
+  /// Plan test 15 (spec AT, owner 2026-12-21): after `until` nothing is imported, and the cells
+  /// are counted, not problems.
+  @Test func nothingAfterTheWorkbooksLastDayIsImported() throws {
+    let mapping = try WorkbookMapping.validated(
+      markers: Self.markers, versions: Self.mapping.versions,
+      until: LocalDay(year: 2031, month: 6, day: 15))
+    let month = WorkbookMonth(
+      month: Self.june,
+      read: .success([
+        row(1, "🎻 Music"),
+        row(2, "  Etudes", [15: .minutes(30), 16: .minutes(20), 20: .otherValue, 21: .text]),
+      ]))
+    let imported = WorkbookRows.read(.read([month]), mapping: mapping, lines: ids)
+    guard case .read(let months, _) = imported, case .read(let rows) = months[0].outcome
+    else { throw Unexpected() }
+    #expect(rows.entries.map(\.day) == [LocalDay(year: 2031, month: 6, day: 15)!])
+    #expect(rows.afterEnd == 2)
+    #expect(rows.problems.isEmpty)
+  }
 }

@@ -353,16 +353,17 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
 
 **The day from aTimeLogger** (owner, 2026-12-20): from 2027-02-01, until the iPhone captures time (3b).
 
-- [ ] **AT — aTimeLogger's exports** (risky: parses outside data, stores; ~1570 raw × 0.82 ≈ 1287, two PRs). The contract: `docs/discovery/atimelogger-contract.md`; ADR-0016, amendment 2026-12-21.
+- [x] **AT — aTimeLogger's exports** (risky: parses outside data, stores; ~1570 raw × 0.82 ≈ 1287, two PRs). The contract: `docs/discovery/atimelogger-contract.md`; ADR-0016, amendment 2026-12-21.
   - [x] **AT-a — The reader, the rules and the live check** (~920 × 0.82 ≈ 754). Stores nothing.
     - [x] The source `atimelogger` and its key; the port `TimeLogSource`; the target `TimeLogAdapter`.
     - [x] The export's records, the mapping file (`from`, `time_zone`, `activities`), and records into entries by day: the split at midnight, both clock changes, `clockShifted`, which export gives a day, the night pieces.
     - [x] The live check, `moonshine-import timelog <folder> <YYYY-MM-DD>`, for the owner's own terminal only: counts, kinds and the typed day's minutes, on a copy of the app's store; no activity, line or file name.
-  - [ ] **AT-b — The store, the import and Settings** (~650 × 0.82 ≈ 533).
-    - [ ] The stored key, the change by day, the step after the workbook's; `from` moved later; only days with nothing stored are written while an export is not read.
-    - [ ] Settings → Data: the exports' folder, its reasons, and how many entries an import removed; the status bar.
-    - [ ] The inspectors of Time and the year review list aTimeLogger's activities, each side under its own total.
-    - [ ] `until` in `excel-mapping.yaml`: the workbook import's last day; stored `excel` rows after it go.
+  - [x] **AT-b — The store, the import and Settings** (~650 × 0.82 ≈ 533; re-sized at its branch point, 747 × 1.11 ≈ 829).
+    - [x] The stored key, the change by day, the step after the workbook's; `from` moved later; only days with nothing stored are written while an export is not read.
+    - [x] Settings → Data: the exports' folder, its reasons, and how many entries an import removed; the status bar.
+    - [x] The inspectors of Time and the year review list aTimeLogger's activities, each side under its own total.
+    - [x] `until` in `excel-mapping.yaml`: the workbook import's last day; stored `excel` rows after it go.
+    - [x] The live check, `moonshine-import timelog <folder> <YYYY-MM-DD> [<YYYY-MM-DD>]`, imports twice into the copy and reads the days back, for the acceptance below.
 
 **Timer, the rest**
 

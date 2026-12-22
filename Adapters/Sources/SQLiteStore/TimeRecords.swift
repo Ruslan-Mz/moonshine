@@ -189,15 +189,20 @@ enum TimeRecords {
     return local
   }
 
-  /// A key as one canonical text: `["workbook","2031-03-04",section,group,item]`. Labels are
-  /// trimmed and in NFC from `SourceKey.workbook`, so keys Swift calls equal are byte-equal here,
-  /// as the unique index compares them.
+  /// A key as one canonical text: `["workbook","2031-03-04",section,group,item]`, and
+  /// aTimeLogger's `["atimelogger","2031-03-04",null,null,activity,"09:05"]`, its start `+` for
+  /// the hour's second pass (spec AT). Labels are in NFC from `SourceKey`, so keys Swift calls
+  /// equal are byte-equal here, as the unique index compares them.
   static func text(_ key: SourceKey) -> String {
     let encoder = JSONEncoder()
     encoder.outputFormatting = .withoutEscapingSlashes
-    let parts: [String?] = [
+    var parts: [String?] = [
       key.kind.rawValue, key.day.description, key.section, key.group, key.item,
     ]
+    if let start = key.start {
+      parts.append(
+        String(format: "%02d:%02d", start.hour, start.minute) + (start.repeated ? "+" : ""))
+    }
     // An array of strings and nulls always encodes; an empty text would read back as no key.
     return (try? encoder.encode(parts)).map { String(decoding: $0, as: UTF8.self) } ?? ""
   }
@@ -206,12 +211,31 @@ enum TimeRecords {
   /// calls a decomposed text equal to its composed form, and the unique index does not.
   static func sourceKey(_ text: String) -> SourceKey? {
     guard let parts = try? JSONDecoder().decode([String?].self, from: Data(text.utf8)),
-      parts.count == 5, parts[0] == SourceKey.Kind.workbook.rawValue,
-      let day = parts[1].flatMap(day), let item = parts[4],
-      let key = SourceKey.workbook(day: day, section: parts[2], group: parts[3], item: item),
-      Self.text(key).utf8.elementsEqual(text.utf8)
+      parts.count >= 5, let day = parts[1].flatMap(day), let item = parts[4]
     else { return nil }
+    let key: SourceKey?
+    switch (parts[0], parts.count) {
+    case (SourceKey.Kind.workbook.rawValue, 5):
+      key = SourceKey.workbook(day: day, section: parts[2], group: parts[3], item: item)
+    case (SourceKey.Kind.atimelogger.rawValue, 6):
+      key = parts[5].flatMap(start).flatMap {
+        SourceKey.atimelogger(day: day, start: $0, activity: item)
+      }
+    default: key = nil
+    }
+    guard let key, Self.text(key).utf8.elementsEqual(text.utf8) else { return nil }
     return key
+  }
+
+  /// `HH:MM`, `+` after it for the repeated hour; the canonical check refuses any other spelling.
+  private static func start(_ text: String) -> SourceKey.Start? {
+    let repeated = text.hasSuffix("+")
+    let clock = text.split(separator: ":", omittingEmptySubsequences: false)
+    guard clock.count == 2, let hour = Int(clock[0]),
+      let minute = Int(repeated ? clock[1].dropLast() : clock[1]),
+      (0...23).contains(hour), (0...59).contains(minute)
+    else { return nil }
+    return SourceKey.Start(hour: hour, minute: minute, repeated: repeated)
   }
 }
 

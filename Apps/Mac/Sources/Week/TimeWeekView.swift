@@ -397,9 +397,17 @@ private struct TimeInspector: View {
     } else if let unmapped = screen.table.detail(.notMapped, day: nil) {
       Text("Not mapped").font(.headline)
       TimeItemsList(detail: unmapped)
-      Text("Add these labels to excel-mapping.yaml to count them on a line.")
-        .font(.caption)
-        .foregroundStyle(.secondary)
+      Group {
+        // The hint names the mapping file the items come from (AT).
+        if !unmapped.groups.isEmpty {
+          Text("Add these labels to excel-mapping.yaml to count them on a line.")
+        }
+        if !unmapped.nativeItems.isEmpty {
+          Text("Add these activities to atimelogger-mapping.yaml to count them on a line.")
+        }
+      }
+      .font(.caption)
+      .foregroundStyle(.secondary)
     } else {
       Text("Select a cell to see its entries.").foregroundStyle(.secondary)
     }
@@ -417,13 +425,33 @@ private struct TimeInspector: View {
   }
 }
 
-/// A detail's workbook items by group, most minutes first: Time's inspector and the year
-/// review's (`year-review.md` § Inspector, "same component").
+/// A detail's items, most minutes first: MoonShine's side (aTimeLogger's activities, typed
+/// names), then the workbook's by group; each side under its name when both have items (AT).
+/// Time's inspector and the year review's (`year-review.md` § Inspector, "same component").
 struct TimeItemsList: View {
   let detail: TimeWeek.Detail
 
+  private var bothSides: Bool { !detail.nativeItems.isEmpty && !detail.groups.isEmpty }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
+      if !detail.nativeItems.isEmpty {
+        VStack(alignment: .leading, spacing: 2) {
+          if bothSides {
+            Text("MoonShine").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+          }
+          ForEach(detail.nativeItems, id: \.self) { item in
+            HStack {
+              Text(verbatim: item.name).lineLimit(1).truncationMode(.tail)
+              Spacer()
+              Text(verbatim: TimeWeekScreen.cell(item.minutes)).monospacedDigit()
+            }
+          }
+        }
+      }
+      if bothSides {
+        Text("Workbook").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+      }
       ForEach(detail.groups, id: \.self) { group in
         VStack(alignment: .leading, spacing: 2) {
           if let title = TimeWeekScreen.groupTitle(group, manySections: detail.manySections) {

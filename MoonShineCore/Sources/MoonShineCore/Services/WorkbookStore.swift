@@ -68,7 +68,8 @@ public enum WorkbookStep {
       if let days = WorkbookStoreChange.days(of: imported) {
         stored = try await store.timeEntries(in: days)
       }
-      let (change, counts) = WorkbookStoreChange.change(imported, stored: stored)
+      let (change, counts) = WorkbookStoreChange.change(
+        imported, stored: stored, until: mapping.until)
       if !change.isEmpty { try await store.apply(change, at: now()) }
       return WorkbookStepResult(status: .stored(counts), key: key, imported: imported)
     } catch {
@@ -105,9 +106,10 @@ public enum WorkbookStoreChange {
   /// has a day leaves its month alone: its source is unknown, so nothing may remove it, and an
   /// insert of its key would make the whole change refused. One without a day names no month and
   /// leaves nothing alone (owner, 2026-12-05).
-  public static func change(_ imported: WorkbookImport, stored: TimeRows<TimeEntry>) -> (
-    change: TimeChange, counts: WorkbookStoreCounts
-  ) {
+  /// `until` is the mapping's: a read month's stored rows after it go, clean or not.
+  public static func change(
+    _ imported: WorkbookImport, stored: TimeRows<TimeEntry>, until: LocalDay? = nil
+  ) -> (change: TimeChange, counts: WorkbookStoreCounts) {
     var change = TimeChange()
     var counts = WorkbookStoreCounts()
     let blocked = Set(stored.problems.compactMap { $0.day?.calendarMonth })
@@ -119,7 +121,12 @@ public enum WorkbookStoreChange {
       var kept: [SourceKey: StoredRow<TimeEntry>] = [:]
       for row in stored.rows
       where row.value.source == .excel && row.value.day.calendarMonth == month {
-        if let key = row.value.sourceKey { kept[key] = row }
+        if let until, row.value.day > until {
+          change.removedEntries.append(row.id)
+          counts.removed += 1
+        } else if let key = row.value.sourceKey {
+          kept[key] = row
+        }
       }
       for entry in rows.entries {
         guard let key = entry.sourceKey else { continue }
