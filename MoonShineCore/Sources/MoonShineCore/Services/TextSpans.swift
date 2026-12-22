@@ -106,9 +106,30 @@ public enum TextSpans {
       }
     }
 
+    /// No boundary inside a word, nor inside a time or a date (`21:05`, `22.12`), which the
+    /// readers take as one number: `до 21` is not the owner's words in `до 21:05` (PR #117
+    /// round 1).
     private func boundary(_ index: Int) -> Bool {
       guard index > 0, index < characters.count else { return true }
-      return !(Self.isWord(characters[index - 1]) && Self.isWord(characters[index]))
+      let (before, after) = (characters[index - 1], characters[index])
+      if Self.isWord(before), Self.isWord(after) { return false }
+      if Self.isDigit(before), Self.joins(after), index + 1 < characters.count,
+        Self.isDigit(characters[index + 1])
+      {
+        return false
+      }
+      if Self.joins(before), Self.isDigit(after), index >= 2, Self.isDigit(characters[index - 2]) {
+        return false
+      }
+      return true
+    }
+
+    private static func isDigit(_ character: Character) -> Bool {
+      character.isASCII && character.isNumber
+    }
+
+    private static func joins(_ character: Character) -> Bool {
+      character == ":" || character == "."
     }
 
     private static func isWord(_ character: Character) -> Bool {

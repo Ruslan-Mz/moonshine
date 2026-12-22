@@ -104,6 +104,15 @@ import Testing
         #"{"kind":"activity","name":"a","candidates":["\#(String(repeating: "k", count: 65))"]}"#),
       .spanInvalid
     ),
+    // PR #117 round 1: the rule holds for every span, not only the name.
+    (item(#"{"kind":"activity","name":"a","then":""}"#), .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","part":"a\u202eb"}"#), .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","start":{"span":""}}"#), .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","end":{"span":"a\nb"}}"#), .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","duration":{"span":" "}}"#), .spanInvalid),
+    (item(#"{"kind":"wake","at":{"span":""}}"#), .spanInvalid),
+    (#"{"items":[{"kind":"wake"}],"day":{"span":"a\u2066b"}}"#, .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","candidates":"core"}"#), .wrongType),
   ]
 
   @Test(arguments: refusals)
@@ -116,6 +125,55 @@ import Testing
     #expect(Self.decode(#"{"items":[\#(items)]}"#) == .failure(.tooManyItems))
     let enough = Array(repeating: #"{"kind":"wake"}"#, count: 200).joined(separator: ",")
     #expect(try Self.decode(#"{"items":[\#(enough)]}"#).get().items.count == 200)
+  }
+
+  /// PR #117 round 1: each limit is reached as well as passed.
+  @Test func theLimitsThemselvesRead() throws {
+    let key = String(repeating: "k", count: 64)
+    let item = Self.item(
+      #"{"kind":"activity","name":"a","candidates":["a","b","\#(key)"],"#
+        + #""duration":{"span":"24 часа","value":1440}}"#)
+    let decoded = try Self.decode(item).get()
+    #expect(
+      decoded.items == [
+        .activity(
+          ExtractedActivity(
+            name: "a", duration: Spoken(span: "24 часа", model: .value(1440)),
+            candidates: ["a", "b", key]))
+      ])
+  }
+
+  /// PR #117 round 1: a number `Int` cannot hold, or not a whole one, is that row's problem.
+  @Test(arguments: ["100000000000000000000", "30.5", "-5"])
+  func aNumberThatIsNoLengthStaysWithItsRow(_ value: String) throws {
+    let item = Self.item(
+      #"{"kind":"activity","name":"a","duration":{"span":"долго","value":\#(value)}}"#)
+    let decoded = try Self.decode(item).get()
+    #expect(
+      decoded.items == [
+        .activity(ExtractedActivity(name: "a", duration: Spoken(span: "долго", model: .outOfRange)))
+      ])
+  }
+
+  /// PR #117 round 1: a sign is no digit.
+  @Test func aDayWithASignIsOutOfRange() throws {
+    let json = #"{"items":[{"kind":"wake"}],"day":{"span":"вчера","value":"2027-+2-+3"}}"#
+    #expect(try Self.decode(json).get().day == Spoken(span: "вчера", model: .outOfRange))
+  }
+
+  @Test func aReplyOverItsBytesIsRefusedUnread() {
+    let padding = String(repeating: " ", count: TextExtraction.maxReplyBytes)
+    #expect(Self.decode(Self.item(#"{"kind":"wake"}"#) + padding) == .failure(.tooLarge))
+  }
+
+  /// `TextSpans` takes an item's own words first.
+  @Test func anItemsSpansStartWithItsOwnWords() {
+    let activity = ExtractedActivity(
+      name: "n", then: "t", part: "p", start: Spoken(span: "s"), end: Spoken(span: "e"),
+      duration: Spoken(span: "d"))
+    #expect(ExtractedItem.activity(activity).spans == ["n", "t", "p", "s", "e", "d"])
+    #expect(ExtractedItem.wake(Spoken(span: "w")).spans == ["w"])
+    #expect(ExtractedItem.bed(nil).spans == [nil])
   }
 
   @Test func aSpanOfTwoHundredScalarsReads() throws {
@@ -170,9 +228,34 @@ import Testing
       ])
   }
 
+  /// PR #117 round 1: Anthropic's structured outputs refuse array bounds beyond `minItems` 0 or 1,
+  /// and string and number bounds; `decode` enforces them instead.
+  @Test func theSchemaHoldsOnlyKeywordsTheModelTakes() throws {
+    let schema = try JSONSerialization.jsonObject(with: Data(TextExtraction.schema.utf8))
+    let refused: Set<String> = [
+      "maxItems", "minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum",
+      "exclusiveMaximum", "multipleOf", "pattern",
+    ]
+    var found: [String] = []
+    func walk(_ value: Any) {
+      if let object = value as? [String: Any] {
+        found += object.keys.filter(refused.contains)
+        if let minItems = object["minItems"] as? Int, minItems > 1 { found.append("minItems") }
+        object.values.forEach(walk)
+      } else if let array = value as? [Any] {
+        array.forEach(walk)
+      }
+    }
+    walk(schema)
+    #expect(found.isEmpty)
+  }
+
   @Test func anExtractionPrintsItsTypeOnly() {
     let extraction = TextExtraction(items: [.activity(ExtractedActivity(name: "SECRETWORD"))])
     #expect(String(describing: extraction) == "TextExtraction")
     #expect(!String(reflecting: extraction.items).contains("SECRETWORD"))
+    // PR #117 round 1: the model's value prints its type only.
+    #expect(String(describing: ModelValue.value(47)) == "ModelValue<Int>")
+    #expect(!String(reflecting: Spoken(span: "x", model: .value(47)).model).contains("47"))
   }
 }

@@ -84,4 +84,26 @@ import Testing
     let spring = Self.at(28, 1, 50, month: 3, zone: Self.berlin)
     #expect(WallTime.nearest([Self.t(2, 30)], to: spring, in: Self.berlin) == nil)
   }
+
+  /// PR #117 round 1: forward, a skipped time is not the same time a day later.
+  @Test func aSkippedTimeForwardIsNone() {
+    let spring = Self.at(28, 1, 50, month: 3, zone: Self.berlin)
+    #expect(
+      WallTime.nearest([Self.t(2, 30)], to: spring, forwardOnly: true, in: Self.berlin) == nil)
+    #expect(
+      WallTime.nearest([Self.t(3, 30)], to: spring, forwardOnly: true, in: Self.berlin)
+        == Self.at(28, 3, 30, month: 3, zone: Self.berlin))
+  }
+
+  /// PR #117 round 1: in the second pass of a repeated hour, the next time is in the same pass.
+  @Test func aRepeatedHourKeepsItsPass() {
+    let winter = TimeZone(secondsFromGMT: 3_600)!
+    let end = Self.at(31, 2, 50, month: 10, zone: winter)
+    #expect(
+      WallTime.nearest([Self.t(2, 55)], to: end, in: Self.berlin)
+        == Self.at(31, 2, 55, month: 10, zone: winter))
+    #expect(
+      WallTime.nearest([Self.t(2, 55)], to: end, forwardOnly: true, in: Self.berlin)
+        == Self.at(31, 2, 55, month: 10, zone: winter))
+  }
 }

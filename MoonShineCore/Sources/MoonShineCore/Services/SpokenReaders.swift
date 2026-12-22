@@ -108,7 +108,9 @@ public enum SpokenReaders {
       pieces.count == 1 || pieces[1].count == 2,
       let said = Int(pieces[0]), let minute = pieces.count == 2 ? Int(pieces[1]) : 0
     else { return nil }
-    let next = tokens.dropFirst(index + 1).first?.text
+    // «в 9 часов вечера», "at 9 o'clock pm": an hour word may stand before the marker (PR #117
+    // round 1).
+    let next = tokens.dropFirst(index + 1).first { !hourWords.contains($0.text) }?.text
     let marker = next.flatMap { markers[$0] }
     let before = tokens[..<index].last?.text
     guard pieces.count == 2 || marker != nil || before.map(prepositions.contains) == true else {
@@ -132,9 +134,12 @@ public enum SpokenReaders {
     while let word = words.first {
       words.removeFirst()
       if let unit = units[word] {
-        // `час` alone is one hour.
-        total += (pending ?? (unit == 60 ? 1 : 0)) * unit
-        guard pending != nil || unit == 60 else { return nil }
+        // `час` with no number is one hour, said first and in the singular only: «часа два» is
+        // "about two hours", not 62 minutes (PR #117 round 1).
+        guard pending != nil || (["час", "hour"].contains(word) && lastUnit == nil) else {
+          return nil
+        }
+        total += (pending ?? 1) * unit
         pending = nil
         lastUnit = unit
       } else if let value = number(word) {
@@ -242,6 +247,7 @@ public enum SpokenReaders {
   private static let markers: [String: Marker] = [
     "am": .am, "утра": .am, "pm": .pm, "вечера": .pm, "дня": .afternoon, "ночи": .night,
   ]
+  private static let hourWords: Set<String> = ["час", "часа", "часов", "ч", "o", "clock"]
   private static let prepositions: Set<String> = [
     "в", "во", "с", "со", "до", "к", "около", "at", "from", "to", "until", "till", "by", "since",
   ]
@@ -268,6 +274,8 @@ public enum SpokenReaders {
     "утром": .morning, "morning": .morning, "днем": .afternoon, "afternoon": .afternoon,
     "вечером": .evening, "evening": .evening, "tonight": .evening, "ночью": .night,
     "night": .night,
+    // The markers' own words, as a part span may give them (PR #117 round 1).
+    "утра": .morning, "дня": .afternoon, "вечера": .evening, "ночи": .night,
   ]
   private static let relative: [String: Int] = [
     "сегодня": 0, "today": 0, "вчера": -1, "yesterday": -1, "позавчера": -2,

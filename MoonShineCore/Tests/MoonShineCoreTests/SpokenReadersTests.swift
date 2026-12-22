@@ -17,6 +17,10 @@ import Testing
     ("at 12 am", 0, 0, false), ("в 2 ночи", 2, 0, false), ("в 11 ночи", 23, 0, false),
     ("в 3 дня", 15, 0, false), ("from 0:10", 0, 10, false), ("until 10:15", 10, 15, true),
     ("в 12", 12, 0, true), ("woke at 6:05 a.m.", 6, 5, false), ("лёг в 22:00", 22, 0, false),
+    // PR #117 round 1: an hour word between the number and the marker.
+    ("в 9 часов вечера", 21, 0, false), ("с 7 часов утра", 7, 0, false),
+    ("в 9 ч вечера", 21, 0, false), ("9 часов вечера", 21, 0, false),
+    ("at 9 o'clock pm", 21, 0, false), ("в 9 часов", 9, 0, true),
   ])
   func aClockReads(_ span: String, _ h: Int, _ m: Int, _ twelveHour: Bool) {
     #expect(SpokenReaders.clock(span) == SpokenClock(Self.t(h, m), twelveHour: twelveHour))
@@ -53,13 +57,19 @@ import Testing
     ("четверть часа", 15), ("half an hour", 30), ("an hour", 60), ("an hour and a half", 90),
     ("a quarter of an hour", 15), ("двадцать минут", 20), ("двадцать пять минут", 25),
     ("five minutes", 5), ("twenty five minutes", 25), ("одну минуту", 1), ("на 40 минут", 40),
-    ("for 45 minutes", 45), ("два часа", 120), ("1 minute", 1),
+    ("for 45 minutes", 45), ("два часа", 120), ("1 minute", 1), ("час двадцать", 80),
+    ("hour", 60),
   ])
   func aLengthReads(_ span: String, _ minutes: Int) {
     #expect(SpokenReaders.minutes(span) == minutes)
   }
 
-  @Test(arguments: ["минут двадцать с хвостиком", "0 минут", "25 часов", "", "много", "20:40"])
+  /// PR #117 round 1: «часа два» is "about two hours", not 62 minutes; a trailing number counts
+  /// only after hours.
+  @Test(arguments: [
+    "минут двадцать с хвостиком", "0 минут", "25 часов", "", "много", "20:40", "часа два",
+    "часов пять", "20", "8 минут 5", "час час",
+  ])
   func aLengthOutsideTheTableIsNotRead(_ span: String) {
     #expect(SpokenReaders.minutes(span) == nil)
   }
@@ -67,6 +77,7 @@ import Testing
   @Test(arguments: [
     ("вечером", DayPart.evening), ("утром", .morning), ("in the evening", .evening),
     ("днём", .afternoon), ("at night", .night), ("ночью", .night), ("this morning", .morning),
+    ("вечера", .evening), ("утра", .morning),
   ])
   func aPartOfTheDayReads(_ span: String, _ part: DayPart) {
     #expect(SpokenReaders.part(span) == part)

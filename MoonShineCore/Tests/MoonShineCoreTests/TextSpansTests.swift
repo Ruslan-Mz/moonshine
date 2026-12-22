@@ -70,6 +70,42 @@ import Testing
     #expect(Self.start(located[1].spans[5]) > Self.start(located[1].spans[0]))
   }
 
+  /// PR #117 round 1: a name said twice is the second item's at its second occurrence.
+  @Test func aRepeatedNameMovesOn() {
+    let text = "читал 10 минут, потом снова читал 20 минут"
+    let items: [[String?]] = [
+      ["читал", nil, nil, nil, nil, "10 минут"],
+      ["читал", "потом", nil, nil, nil, "20 минут"],
+    ]
+    let located = TextSpans.locate(items, in: text)
+    #expect(located.allSatisfy { !$0.outOfOrder })
+    #expect(Self.start(located[1].spans[0]) > Self.start(located[1].spans[1]))
+  }
+
+  /// PR #117 round 1: an item's other spans start at the previous item's earliest, even when an
+  /// earlier occurrence is nearer.
+  @Test func anItemsOtherSpansDoNotReachBack() {
+    let text = "читал 10 минут, писал, гулял очень долго 10 минут"
+    let items: [[String?]] = [
+      ["читал", nil, nil, nil, nil, "10 минут"],
+      ["писал"],
+      ["гулял", nil, nil, nil, nil, "10 минут"],
+    ]
+    let located = TextSpans.locate(items, in: text)
+    #expect(located.allSatisfy { !$0.outOfOrder })
+    #expect(Self.start(located[2].spans[5]) > Self.start(located[2].spans[0]))
+  }
+
+  /// PR #117 round 1: an item in order whose other span is only before the previous item.
+  @Test func anItemsOtherSpanBeforeThePreviousItemIsOutOfOrder() {
+    let text = "гулял 5 минут, писал, читал"
+    let items: [[String?]] = [["писал"], ["читал", nil, nil, nil, nil, "5 минут"]]
+    let located = TextSpans.locate(items, in: text)
+    #expect(!located[0].outOfOrder)
+    #expect(located[1].outOfOrder)
+    #expect(Self.words(located[1].spans[5], in: text) == "5 минут")
+  }
+
   @Test func anItemSaidBeforeThePreviousOneIsOutOfOrder() {
     let text = "читал 20 минут, потом писал 10 минут"
     let items: [[String?]] = [
@@ -91,6 +127,8 @@ import Testing
   /// A7: a span inside a word or a number is not the owner's words.
   @Test(arguments: [
     ("читал 25 минут", "5 минут"), ("до 21:25", "1:25"), ("перечитал книгу", "читал"),
+    // PR #117 round 1: a span cut off inside a time or a date.
+    ("работал до 21:05", "до 21"), ("вчера, 22.12, читал", "22"), ("до 21.05 читал", "05 читал"),
   ])
   func aSpanInsideAWordIsNotFound(_ text: String, _ span: String) {
     #expect(TextSpans.locate([[span]], in: text)[0].spans[0] == .notInText)

@@ -80,7 +80,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 3. **Log by text** (owner, 2026-11-01), the first model-backed feature (and the first native capture until 2026-12-21: the add-time window comes before it).
    - The owner dictates (macOS dictation) or pastes a sentence about what he did.
    - The model only extracts, as literal spans: activities; start, duration or end; "then" links.
-   - Code computes the times from the anchor and the local date, maps activities through the owner's alias file, and checks overlaps and gaps.
+   - Code computes the times from the anchor and the local date, maps activities through the owner's alias file (which file holds his spoken names is decided at LT3) and the lines of the names he stored before, and checks overlaps and gaps.
    - The owner confirms a list with inline edits: one `confirm` command (ADR-0013) with undo, source `dictation`.
    - **Provider and model are configurable** (owner, 2026-11-01; ADR-0005, amendment 2026-11-01): other users will want other models. The `AIProvider` port is provider-neutral, Settings → Assistant keeps a model per feature, and LT3 ships the Claude adapter, AP2 an OpenAI-compatible one (§ Decided, Q8).
 4. **The `CommandBus` and the activity log with undo** for native writes (ADR-0013), from LT2b. The ROADMAP's first native slice was My take until this spec, then Log by text; since 2026-12-21 it is LT2b with the add-time window. My take is cut from phase 2.
@@ -147,9 +147,9 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
   - a routine block without tracking evidence is "no data", never "no time".
 - **The model never supplies a time or a target on its own.**
   - Every value it returns is a span of the text, checked by code.
-  - A value only the model could read is shown as such (question 19).
+  - A value only the model could read is shown as such (question 19); a day only the model could read blocks (owner, 2026-12-22; LT1).
   - Times on the clock are computed by code.
-  - A subject comes from the alias file or a line or category name. Only when none matches is the model's proposal used, and it is shown as a proposal (ADR-0013 § Conditions for `auto`, applied to a `confirm` command).
+  - A subject comes from the alias file, then the line of the newest stored entry with that name, marked as from history (owner, 2026-12-22; LT1), then a line or category name. Only when none matches is the model's proposal used, and it is shown as a proposal (ADR-0013 § Conditions for `auto`, applied to a `confirm` command); LT1 says when one proposal is stored with its mark and when several block.
   - **What guards the data is the owner's confirmation** (owner, 2026-11-01). Every value is a checked span, shown beside its span highlighted in the owner's text; spans out of order against their activities are flagged (`spansOutOfOrder`); nothing is stored without the owner's confirmation. A weaker model costs more corrections, whatever the provider. LT1's checks do not prove that a value belongs to its activity: swapped minutes between two activities pass the span check, and the confirmation is the guard.
 - **Provider-neutral Core** (owner, 2026-11-01): nothing in Core names an AI vendor or a model id; the network API is allowed only in the AI adapter target. LT3 builds both CI checks (LT3, the last bullet).
 - **The endpoint rule** (owner, 2026-11-04; review round 1), for every AI provider (LT3, AP2):
@@ -172,7 +172,7 @@ The owner's order, with the architect's two additions: P2-RV right after P2-R2, 
 
 **The cutover** (owner, 2026-12-20): from 2027-02-01 the owner types his evening into MoonShine; the day comes from aTimeLogger's exports (AT), and the workbook becomes an archive. So AT and LT2b come before LT1, and the add-time window (LT2c) right after LT2b (owner, 2026-12-21; was: … X5 → LT1 → LT2b → LT3 …). LT1 starts beside LT2c, in the main checkout while LT2c's later PRs are built in another (owner, 2026-12-22): from 2027-01-01 the day comes from aTimeLogger, and the owner writes the stretch without his phone, the evening and the next morning, as one text.
 
-X2 → LT2a → X1a → X1b → X3 → X4 → X5 → AT → LT2b → LT2c (the add-time window) → LT1 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28, AT 2026-12-20, LT2b and LT2c 2026-12-21; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
+X2 → LT2a → X1a → X1b → X3 → X4 → X5 → AT → LT2b → LT2c (the add-time window), with LT1 beside it from 2026-12-22 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28, AT 2026-12-20, LT2b and LT2c 2026-12-21; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
 
 X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is two PRs since 2026-12-05); LT2c, the first native capture since 2026-12-21, is the 12th (AT is two PRs; was: LT4, the 13th). Sizes are each plan's raw estimate × 1.49; a plan re-sizes and splits before coding with the factor `node scripts/method/slices.mjs` prints at its branch point (CLAUDE.md rule 2; P-ML, owner 2026-12-01: `docs/method/forecast.md`'s table is frozen). The limits are CLAUDE.md rule 2's: a risky slice splits only above ~1050 and stops at ~1100 while building (owner, 2026-12-05); a plain one ~800, stop at ~850.
 
@@ -573,7 +573,7 @@ All decided on 2026-11-01 as proposed, except as § Decided says.
 16. **The Life ops reconcile unit** — proposed: (day, category); uncategorised workbook minutes form their own unit.
 17. **`session` and `step` on `TimeEntry`** — proposed: added with TM1 and F2, by an ADR-0016 amendment.
 18. **Derived time from action groups** — proposed: a group's estimate counts only when no descendant has one.
-19. **Values only the model reads** — proposed: a fixed word table in code; any other model-read value is shown as such.
+19. **Values only the model reads** — proposed: a fixed word table in code; any other model-read value is shown as such. Amended at LT1's planning (owner, 2026-12-22): a day the table cannot read blocks, so an old pasted note never lands on yesterday.
 20. **Code and model disagree on a value** — proposed: blocking; the owner picks.
 21. **The workbook contract** — proposed: amend it in X1b (reader limits; layout checked against the sheet's month). Its row kinds were amended with this spec's PR (owner, 2026-11-04; X3). Settled by X1b: `docs/discovery/excel-contract.md` § Reader limits.
 22. **Starting before the spec and the gate** — proposed: no; this spec merges first, and the gate holds. X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) was in review, and the second checkout was free. Phase 2 slices run beside the week of use.
