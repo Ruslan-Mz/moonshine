@@ -58,7 +58,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 - **Time**, one of:
   - minutes: `40`, `1:20`, `1h20`, `90m` → no clock times (never parallel, ADR-0016);
   - from–to: `21:40–22:20`, `21:40-22:20`, `2140 2220`;
-  - **chained** (in the LT2c plan, 2026-12-22): an empty Time field shows a ghost start, `22:14–`: the end of the nearest row above that has clock times, else the end of the day's last stored entry (21:34). A minutes-only row does not move it. Then:
+  - **chained** (in the LT2c plan, 2026-12-22): an empty Time field shows a ghost start, `22:14–`: the latest end among the day's stored entries with clock times and the rows above whose time reads, so a row typed out of order (a back-filled `19:30–20:00` after `22:14`) never pulls it back (owner, PR #115 round 1). A minutes-only row does not move it, nor do the next morning's stored entries. After a row past midnight the chain goes on into the next morning, up to 04:00: after `-00:20`, `+30` is `00:20–00:50`, stored on the next day, with the fact `after midnight · on Thu`. A plain `00:20–00:50` typed without the chain is the chosen day's own early morning. Then:
     - `→` accepts the ghost and the owner types the end: `→ 22:14`;
     - `-22:14` = from the ghost start to 22:14;
     - `+40` = from the ghost start, 40 minutes → `21:34–22:14`.

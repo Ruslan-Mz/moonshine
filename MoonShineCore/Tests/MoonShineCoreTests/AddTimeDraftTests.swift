@@ -360,6 +360,69 @@ import Testing
     #expect(checked.rows[0].span == nil)
   }
 
+  // MARK: The owner's decisions (PR #115 round 1)
+
+  /// The artboards' evening: a back-filled 19:30–20:00 after 22:14 does not pull the chain back.
+  @Test func theGhostIsTheLatestEndSoFar() throws {
+    let (_, checked) = try check([
+      ("Core practice", .chosen(.line(world.core.id)), "21:34–22:14"),
+      ("Woodwork", .fromActivity, "25"),
+      ("Paper reading", .chosen(.line(world.ai.id)), "19:30–20:00"),
+      ("Dishes", .chosen(.lifeOps(.house)), "15"),
+      ("Italian", .chosen(.line(world.italian.id)), "+25"),
+    ])
+    let after = A.clock(22, 14)
+    #expect(checked.rows.map(\.ghost) == [A.clock(21, 34), after, after, after, after])
+    #expect(checked.rows[4].span == A.span(22, 14, 22, 39))
+    #expect(checked.rows[4].facts == [.chained(from: A.clock(22, 14), stored: false)])
+    #expect(checked.command?.entries.count == 5)
+  }
+
+  /// The chain runs on into the next morning, and its rows are stored on that day.
+  @Test func theChainGoesOnAfterMidnight() throws {
+    let before = try #require(A.day.previous)
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    func evening(_ last: String) throws -> AddTimeCheck {
+      try check(
+        [("Reading", ai, "21:00-23:40"), ("Reading", ai, "-00:20"), ("Violin", ai, last)],
+        now: A.at(2, 0), day: before, stored: []
+      ).1
+    }
+    for last in ["+30", "-00:50"] {
+      let checked = try evening(last)
+      let row = checked.rows[2]
+      #expect(row.refusal == nil, "\(last)")
+      #expect(row.ghost == A.clock(0, 20))
+      #expect(row.span == A.span(0, 20, 0, 50))
+      #expect(row.facts == [.chained(from: A.clock(0, 20), stored: false), .onTheNextDay])
+      #expect(checked.command?.entries.last?.value.day == A.day)
+      #expect(checked.command?.entries.last?.value.minutes == 30)
+    }
+    // Past 04:00 the chain stops.
+    let late = try evening("+4h")
+    #expect(late.rows[2].refusal == .endsAfterNextMorning)
+    #expect(try evening("-04:30").rows[2].refusal == .endsAfterNextMorning)
+  }
+
+  /// A plain range after midnight is the chosen day's early morning, never the chain.
+  @Test func aPlainRangeAfterMidnightIsTheDaysMorning() throws {
+    let before = try #require(A.day.previous)
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let (_, checked) = try check(
+      [("Reading", ai, "23:40-00:20"), ("Reading", ai, "00:20-00:50")], now: A.at(2, 0),
+      day: before, stored: [])
+    #expect(checked.rows[1].facts == [])
+    #expect(checked.rows[1].span == A.span(0, 20, 0, 50, day: before))
+  }
+
+  /// Sleep is typed as minutes: eight hours or more is no clock span, never refused.
+  @Test func aLongMinutesRowIsAccepted() throws {
+    let sleep = LineChoice.chosen(.lifeOps(.sleep))
+    let (_, checked) = try check([("Sleep", sleep, "8h"), ("Nap", sleep, "7:45")])
+    #expect(checked.rows.allSatisfy { $0.refusal == nil })
+    #expect(checked.command?.entries.map(\.value.minutes) == [480, 465])
+  }
+
   // MARK: Round 1's other fixes (PR #115)
 
   @Test func aRefusedRowIsStillDrawnAndStillOverlaps() throws {

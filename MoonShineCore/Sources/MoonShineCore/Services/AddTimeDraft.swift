@@ -76,6 +76,8 @@ public enum AddTimeFact: Hashable, Sendable, Redacted {
   case mappingLineMissing
   case overlap(AddTimeOverlap)
   case splitsAtMidnight(before: Int, after: Int)
+  /// A chained row after midnight: stored on the next day (owner, PR #115 round 1).
+  case onTheNextDay
 }
 
 /// What the window reads besides the draft.
@@ -209,24 +211,23 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     let stored = context.stored.day == day ? context.stored : nil
     // The ghost is an instant, never a clock time read back: an hour the clock repeats would make
     // that ambiguous (PR #115 round 1).
-    let storedEnd = stored?.lastEnd.flatMap {
-      LocalDay(containing: $0, timeZone: context.zone) == day ? $0 : nil
-    }
-    var chainEnd: Date?
+    // The latest end among the day's stored entries and the rows above whose time reads, so a row
+    // typed out of order never pulls the chain back; it runs on into the next morning, up to
+    // 04:00. A minutes row does not move it, nor do the next morning's stored entries (owner, PR
+    // #115 round 1).
+    var ghost = stored?.lastEnd
+    var ghostStored = ghost != nil
     var checked: [Checked] = []
     for row in rows {
-      // The end of the nearest row above with clock times, else of the last stored entry.
-      let ghost = chainEnd ?? storedEnd
       let item =
         row.isEmpty
         ? Checked(row: row, ghost: ghost.flatMap { ClockTime(of: $0, in: context.zone) })
         : check(
-          row, ghost: ghost, ghostStored: chainEnd == nil, context: context, known: known,
-          now: now)
+          row, ghost: ghost, ghostStored: ghostStored, context: context, known: known, now: now)
       checked.append(item)
-      // A minutes row, or one ending past midnight, does not move the chain.
-      if let end = item.span?.end, LocalDay(containing: end, timeZone: context.zone) == day {
-        chainEnd = end
+      if let end = item.span?.end, end > ghost ?? .distantPast {
+        ghost = end
+        ghostStored = false
       }
     }
     let overlaps = Self.overlaps(
@@ -347,13 +348,18 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
           item.entries.append(
             Identified(entry, id: index == 0 ? row.entryID : row.nextDayEntryID))
         }
-        if let ghostClock, isChained(time, ghost: ghostClock) {
+        // A plain range from the ghost's clock time is the chain only on the chosen day: after
+        // midnight, `00:20–00:50` is that day's early morning.
+        let ghostOnDay = ghost.map { LocalDay(containing: $0, timeZone: context.zone) == day }
+        if let ghostClock, isChained(time, ghost: ghostClock, sameDay: ghostOnDay ?? false) {
           facts.append(.chained(from: ghostClock, stored: ghostStored))
         }
         if parts.count == 2 {
           facts.append(
             .splitsAtMidnight(
               before: Int(parts[0].span.duration / 60), after: Int(parts[1].span.duration / 60)))
+        } else if parts.first.map({ $0.day != day }) ?? false {
+          facts.append(.onTheNextDay)
         }
       }
     } catch {
@@ -364,10 +370,10 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
   }
 
   /// `-22:14`, `+40`, or a range typed from the ghost's own time.
-  private func isChained(_ time: TypedTime, ghost: ClockTime) -> Bool {
+  private func isChained(_ time: TypedTime, ghost: ClockTime, sameDay: Bool) -> Bool {
     switch time {
     case .after: true
-    case .range(let from, _, let chained): chained || from == ghost
+    case .range(let from, _, let chained): chained || (sameDay && from == ghost)
     case .empty, .minutes: false
     }
   }
