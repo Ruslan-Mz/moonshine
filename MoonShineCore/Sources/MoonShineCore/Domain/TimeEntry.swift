@@ -291,6 +291,13 @@ public struct TimeEntry: Hashable, Sendable, CustomStringConvertible,
       source: source, sourceKey: sourceKey, edited: edited, activity: name)
   }
 
+  /// Whether `validated` would store this typed or dictated name: the add-time window offers no
+  /// completion it would refuse (LT2c, PR #115 round 1).
+  static func storesActivity(_ text: String) -> Bool {
+    !text.unicodeScalars.contains(where: \.properties.isBidiControl)
+      && (try? activityName(text)) != nil
+  }
+
   /// Trimmed and in NFC. Counted in Unicode scalars, so both stores agree on the limit. Format
   /// characters are allowed (a joined emoji holds U+200D), but not alone.
   private static func activityName(_ text: String) throws(TimeEntryProblem) -> String {

@@ -410,6 +410,37 @@ import Testing
     #expect(week.detail(.line(violin), day: try Self.day(9, 28)) == nil)
   }
 
+  /// Spec LT2c: the Not mapped list shows typed names too, summed by name, beside the workbook's.
+  @Test func typedNamesAreListedOnMoonShinesSide() throws {
+    let world = W()
+    func typed(_ name: String, _ d: Int, _ minutes: Int) throws -> TimeEntry {
+      try TimeEntry.validated(
+        day: try Self.day(9, d), clock: nil, minutes: minutes, subject: .unmapped,
+        source: .manual, activity: name)
+    }
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try typed("Woodwork", 28, 25), try typed("Woodwork", 28, 20), try typed("Dishes", 28, 45),
+        try typed("Woodwork", 29, 10), try typed("Archive", 28, 5),
+        try workbook(.unmapped, 9, 28, 30, group: "Other", item: "Errand"),
+      ], lines: world.workspace.lines)
+    let day = try #require(week.detail(.notMapped, day: try Self.day(9, 28)))
+    let items: [TimeWeek.Item] = [
+      .init(name: "Woodwork", minutes: 45), .init(name: "Dishes", minutes: 45),
+      .init(name: "Archive", minutes: 5),
+    ]
+    // AT-b's native items (PR #113) hold the typed names: LT2c-1's own list went at the merge.
+    #expect(day.nativeItems.sorted { $0.name < $1.name } == items.sorted { $0.name < $1.name })
+    // Most minutes first, then by name.
+    #expect(day.nativeItems.map(\.name) == ["Dishes", "Woodwork", "Archive"])
+    #expect(!day.hasTimeLogItems)
+    #expect(day.native == 95)
+    #expect(day.groups.first?.items.map(\.name) == ["Errand"])
+    let whole = try #require(week.detail(.notMapped, day: nil))
+    #expect(whole.nativeItems.first == .init(name: "Woodwork", minutes: 55))
+  }
+
   // MARK: LoggedTime
 
   @Test func loggedTimeKeepsItsEntriesButEstimates() throws {
