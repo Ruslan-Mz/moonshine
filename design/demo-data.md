@@ -328,3 +328,17 @@ No hours in Q4 (Oct–Dec) for three lines with a budget: 🇮🇹 Italian (quie
 - **`Год_2027`**: 🎻 Spring recital performed · 🤖 Eval toolkit v2 (`a27-eval-v2`, listed twice) · 🔬 Practice-drift paper submitted · 🇮🇹 Italian B1 exam; one artifact names line `guitar`, not in the budget note. **`Квартал_2027-Q1`** has a `serves: a27-recital` that names no year artifact. These three problems are the artboards'; Demo's notes leave them out (O5, above). **Demo's own (R1-Yc):** `fixtures/vault/00_Strategy/Years/Artifacts_2027.md`, four artifacts, all `planned`: 🎻 Spring recital performed (`a27-recital`, priority) · 🤖 Eval toolkit v2 (`a27-eval-v2`, priority) · 🔬 Practice-drift paper submitted (`a27-drift-paper`) · 🇮🇹 Italian B1 exam (`a27-italian-b1`); and `Q1_2027_focus.md`, three `planned` steps, each with `serves` into it: Recital dress rehearsal 🎻 · Eval toolkit v2 — design 🤖 · Drift paper — submission draft 🔬. Budget note: 7 active lines, `active_lines: {min: 3, max: 5}`.
 - The inspector sample: 🤖 AI/ML · November = Eval toolkit 104:30 + Paper reading 30:00 = 134:30; RU board: September = 99:45 + 30:00 = 129:45.
 - Known mismatch with the draft-2 quarter demo, settled for Demo on 2026-12-13 (Q9: Demo's Q3 note joins both, § Draft-2 additions above; the artboards keep draft-2's names until the next design round): the Q3 review artboard lists Q3 artifacts (Allemande, Linear algebra ch. 1–2, Eval harness prototype …) that are not the year view's quarter steps.
+
+## Add time (draft-1)
+
+Invented for `AddTime*`: the evening of **Wed 3 Feb 2027, 22:40**, week 5 (Mon 1 – Sun 7 Feb).
+
+**Stored, imported from the phone at 21:40** (15 entries, clock times): 00:00–06:40 Sleep · 06:40–07:05 Hygiene · 07:05–08:35 🧘 Core practice · 08:35–09:00 Food · 09:00–09:40 Transport · 09:05–09:35 📐 Math (in parallel with Transport) · 09:40–13:00 🤖 AI/ML · 13:00–13:40 Food · 13:40–15:30 🤖 AI/ML · 15:30–17:10 🔬 Research · 17:10–17:50 Transport · 17:50–18:40 💪 Calisthenics · 18:40–19:20 Cooking · 19:20–19:45 Food · no entry 19:45–20:10 · 20:10–21:34 🎻 Violin. Tracked 21 h 39 min · by the clock 21 h 9 min · in parallel 30 min.
+
+**Typed rows:** Core practice `21:34–22:14` → 🧘 (40 min, chained) · Woodwork `25` → Not mapped · Paper reading `19:30–20:00` → 🤖 AI/ML (overlaps Food 19:20–19:45 by 15 min) · Dishes `15` → House (Life ops) · Italian podcast `25` → 🇮🇹 Italian (no time in the refused state). Together 2 h 15 min, 2 with clock times.
+
+**Wed 3 after Confirm:** 🧘 2:10 · 💪 0:50 · 🎻 1:24 · 🇮🇹 0:25 · 📐 0:30 · 🤖 5:40 · 🔬 1:40 · Sleep 6:40 · Food 1:30 · Cooking 0:40 · Hygiene 0:25 · House 0:15 · Transport 1:20 · Not mapped 0:25 · Tracked 23:54 · by the clock 22:04 · in parallel 0:45 · intervals 17.
+
+**Mon 1 and Tue 2** (phone and typed): Mon 🧘 2:05 · 💪 0:45 · 🎻 1:10 · 📐 0:40 · 🤖 5:10 · 🔬 1:30 · 👨‍👩‍👧 0:40 · Sleep 7:00 · Food 1:25 · Cooking 0:35 · Hygiene 0:25 · House 0:20 · Transport 1:00 · Inbox 0:15; Tracked 23:00 · by the clock 21:50 · in parallel 0:25 · intervals 22. Tue 🧘 1:50 · 💪 0:50 · 🎻 1:10 · 🇮🇹 0:30 · 📐 0:35 · 🤖 5:00 · 🔬 1:40 · 👨‍👩‍👧 1:10 · Sleep 6:40 · Food 1:30 · Cooking 0:40 · Hygiene 0:25 · Transport 1:25 · Inbox 0:20 · Not mapped 0:20; Tracked 24:05 · by the clock 22:50 · in parallel 0:15 · intervals 24. By the clock = Tracked − minutes-only entries − in parallel (Mon 45 min, Tue 1 h without clock times).
+
+**Week so far:** before Confirm Tracked 68 h 44 min · by the clock 65 h 49 min · in parallel 1 h 10 min; after, 70 h 59 min · 66 h 44 min · 1 h 25 min.
