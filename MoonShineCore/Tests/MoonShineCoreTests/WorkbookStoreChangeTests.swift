@@ -189,4 +189,27 @@ import Testing
     #expect(WorkbookStoreChange.days(of: read([(Self.june, .noMappingVersion)])) == nil)
     #expect(WorkbookStoreChange.days(of: .notRead(.fileMissing)) == nil)
   }
+
+  /// Plan test 15: a stored row after `until` goes with the next read of its month, clean or not.
+  @Test func aStoredRowAfterTheWorkbooksLastDayGoesFromAnyReadMonth() throws {
+    let (kept, late) = (try entry(Self.june, 10, 30), try entry(Self.june, 20, 40))
+    // PR #113 round 1: the last day itself is the workbook's.
+    let last = try entry(Self.june, 15, 25, item: "Etudes")
+    let (stored, ids) = stored([kept, late, last])
+    let until = LocalDay(year: 2031, month: 6, day: 15)!
+    let (change, counts) = WorkbookStoreChange.change(
+      read([(Self.june, .read(rows([kept, last], problems: [.otherValue: 1])))]), stored: stored,
+      until: until)
+    #expect(change.removedEntries == [ids[1]])
+    #expect(change.insertedEntries.isEmpty)
+    #expect(counts.removed == 1 && counts.unchanged == 2)
+  }
+
+  @Test func aMonthNotReadKeepsItsRowsAfterTheWorkbooksLastDay() throws {
+    let (stored, _) = stored([try entry(Self.july, 20, 40)])
+    let (change, _) = WorkbookStoreChange.change(
+      read([(Self.june, .read(rows([])))]), stored: stored,
+      until: LocalDay(year: 2031, month: 6, day: 15)!)
+    #expect(change.isEmpty)
+  }
 }

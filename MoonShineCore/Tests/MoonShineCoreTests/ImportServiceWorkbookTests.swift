@@ -128,6 +128,32 @@ import Testing
     #expect(await service.workbookStatus == nil)
   }
 
+  /// PR #113 round 1: the step passes the mapping's `until`, so a month with a problem loses its
+  /// stored rows after it too.
+  @Test func theStepRemovesRowsAfterUntilFromAMonthNotClean() async throws {
+    let source = FakeWorkbook(
+      stamps: Self.stamps, input: .read(mapping: Self.mapping, snapshot: Self.snapshot()))
+    let store = InMemoryStore()
+    let service = service(source, store: store)
+    await service.importWorkbook(lines: Self.lines)
+    #expect(try await juneEntries(store).count == 2)
+    let ending = try WorkbookMapping.validated(
+      markers: Self.mapping.markers, versions: Self.mapping.versions,
+      until: LocalDay(year: 2031, month: 6, day: 1))
+    let notClean = WorkbookSnapshot.read([
+      WorkbookMonth(
+        month: Self.june,
+        read: .success([
+          WorkbookRow(number: 1, label: "🎻 Music", days: [1: .minutes(5)]),
+          WorkbookRow(number: 2, label: "  Scales", days: [1: .minutes(30), 2: .minutes(20)]),
+        ]))
+    ])
+    await source.set(stamps: WorkbookStamps(workbook: Self.stamp(3), mapping: Self.stamp(4)))
+    await source.set(input: .read(mapping: ending, snapshot: notClean))
+    await service.importWorkbook(lines: Self.lines)
+    #expect(try await juneEntries(store).map(\.day.description) == ["2031-06-01"])
+  }
+
   @Test func itReadsAgainWhenTheLinesChange() async throws {
     let source = FakeWorkbook(
       stamps: Self.stamps, input: .read(mapping: Self.mapping, snapshot: Self.snapshot()))

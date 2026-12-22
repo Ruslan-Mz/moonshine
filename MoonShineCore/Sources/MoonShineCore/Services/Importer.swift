@@ -301,11 +301,19 @@ public actor ImportService {
   /// What the last stored read saw: both stamps and the lines; memory only, so the first import
   /// after a launch reads the workbook.
   private var workbookKey: WorkbookKey?
+  /// aTimeLogger's exports (spec AT); nil where there are none (Demo, and every test that does
+  /// not name them). Live's environment names them, with no default (`AppEnvironment.make`).
+  public let timeLog: (any TimeLogSource)?
+  /// The last aTimeLogger step's outcome; memory only. Nil before the first, and with none.
+  public private(set) var timeLogStatus: TimeLogStatus?
+  /// What the last stored read saw, as `workbookKey`; memory only.
+  private var timeLogKey: TimeLogKey?
 
   public init(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store,
     importer: Importer, vaultTimeZone: @escaping @Sendable () -> TimeZone,
-    workbook: (any TimeSource)?, clock: ImportClock = .system
+    workbook: (any TimeSource)?, timeLog: (any TimeLogSource)? = nil,
+    clock: ImportClock = .system
   ) {
     self.tasks = tasks
     self.notes = notes
@@ -313,7 +321,20 @@ public actor ImportService {
     self.importer = importer
     self.vaultTimeZone = vaultTimeZone
     self.workbook = workbook
+    self.timeLog = timeLog
     self.clock = clock
+  }
+
+  /// The aTimeLogger step (spec AT), after the workbook's, by the same rules: the stamps before
+  /// the read, the key recorded only once the store took the change and forgotten by a step that
+  /// did not store, and it never throws.
+  public func importTimeLog(lines: [LineKey: LineID]) async {
+    guard let timeLog,
+      let step = await TimeLogStep.run(
+        timeLog, store: store, lines: lines, recorded: timeLogKey, now: clock.wall)
+    else { return }
+    timeLogStatus = step.status
+    timeLogKey = step.key
   }
 
   /// The workbook step (spec X4), after a task import committed; its own method (owner,
@@ -414,7 +435,9 @@ public actor ImportService {
       } else if !vault.lines.isComplete, !approved.isEmpty, approvedLineRemovals == approved {
         approvalKeptByIncompleteRead = true
       }
-      await importWorkbook(lines: WorkbookStoreChange.lines(workspace.lines))
+      let lines = WorkbookStoreChange.lines(workspace.lines)
+      await importWorkbook(lines: lines)
+      await importTimeLog(lines: lines)
       return workspace
     } catch {
       // A record that cannot be written is dropped: the import's own error wins.

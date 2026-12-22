@@ -98,6 +98,39 @@ import Testing
     #expect(try await store.timeEntries(in: tuesday...tuesday).rows.count == 1)
   }
 
+  /// aTimeLogger's key (spec AT): its start is part of the text, `+` on the repeated hour, and it
+  /// reads back as the same key; a start in any other spelling does not read.
+  @Test func anATimeLoggerKeyReadsBackWithItsStart() async throws {
+    let store = try SQLiteStore()
+    let start = Date(timeIntervalSince1970: 1_929_999_600)
+    let day = LocalDay(containing: start, timeZone: Self.tokyo)!
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = Self.tokyo
+    let parts = calendar.dateComponents([.hour, .minute], from: start)
+    let wall = SourceKey.Start(hour: parts.hour!, minute: parts.minute!)
+    let entry = try TimeEntry.validated(
+      day: day, clock: ClockSpan(start: start, end: start + 1800, timeZone: Self.tokyo),
+      minutes: 30, subject: .unmapped, source: .atimelogger,
+      sourceKey: SourceKey.atimelogger(day: day, start: wall, activity: "Bus "))
+    try await store.apply(TimeChange(insertedEntries: [Identified(entry)]), at: now)
+    let rows = try await store.timeEntries(in: day...day)
+    #expect(rows.problems.isEmpty)
+    #expect(rows.rows.map(\.value) == [entry])
+    let text = TimeRecords.text(try #require(entry.sourceKey))
+    #expect(text.hasSuffix(String(format: #","Bus ","%02d:%02d"]"#, wall.hour, wall.minute)))
+    let repeated = SourceKey.atimelogger(
+      day: day, start: SourceKey.Start(hour: 2, minute: 30, repeated: true), activity: "Bus")!
+    #expect(TimeRecords.sourceKey(TimeRecords.text(repeated)) == repeated)
+    #expect(TimeRecords.text(repeated).hasSuffix(#""02:30+"]"#))
+    for wrong in ["2:30", "02:30:00", "24:00", "02:60", "02:30-", "+02:30"] {
+      let spelled = TimeRecords.text(repeated).replacingOccurrences(of: "02:30+", with: wrong)
+      #expect(TimeRecords.sourceKey(spelled) == nil)
+    }
+    let workbookShaped = TimeRecords.text(repeated).replacingOccurrences(
+      of: #"["atimelogger""#, with: #"["workbook""#)
+    #expect(TimeRecords.sourceKey(workbookShaped) == nil)
+  }
+
   /// The key is stored as composed text, whatever form the labels came in.
   @Test func aKeyFromDecomposedLabelsIsStoredComposed() async throws {
     let store = try SQLiteStore()
