@@ -164,8 +164,10 @@ public enum WorkbookRows {
         case .target(.lifeOps(let category)): subject = .lifeOps(category)
         case .target(.line(let key)):
           guard let id = lines[key] else {
-            // A row whose every value is after the workbook's last day imports nothing.
-            if month.until == nil || month.valuesUpToEnd(row) > 0 { month.problem(.unknownLine) }
+            // A row with values, every one after the workbook's last day, imports nothing; any
+            // other row, one with no value at all included, is a problem (PR #113 round 2).
+            let values = row.days.values.count(where: Self.isValue)
+            if values == 0 || month.valuesUpToEnd(row) > 0 { month.problem(.unknownLine) }
             continue
           }
           subject = .line(id)

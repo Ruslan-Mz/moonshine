@@ -20,6 +20,7 @@ The factor at the branch point, as `node scripts/method/slices.mjs` prints it, i
 | first             | 707 | 776   | 69      |
 | round-1           | 735 | 807   | 72      |
 | round-1 decisions | 754 | 830   | 76      |
+| round-2           | 756 | 832   | 76      |
 
 First head, against `main`: 707 net, 0.95 × the raw estimate.
 
@@ -41,9 +42,10 @@ The `round-1 decisions` head has the owner's three fixes: 754 net, 1.01 × the e
 
 ## Review
 
-| Round | Mode | High | Medium | Low | Owner |
-| ----- | ---- | ---- | ------ | --- | ----- |
-| 1     | deep | 1    | 8      | 9   | 4     |
+| Round | Mode     | High | Medium | Low | Owner |
+| ----- | -------- | ---- | ------ | --- | ----- |
+| 1     | deep     | 1    | 8      | 9   | 4     |
+| 2     | standard | 0    | 2      | 3   | 0     |
 
 Round 1 (PR #113, head `0fa6e66`): 18 findings after merging 26; ten High and Medium findings were verified, and all ten were confirmed (one lowered to Low). That is 2.5 confirmed per 100 production lines at the first head (18 / 707).
 
@@ -54,6 +56,13 @@ Round 1 (PR #113, head `0fa6e66`): 18 findings after merging 26; ten High and Me
   - the `atimelogger-mapping.yaml` hint shows only with an aTimeLogger activity in the list.
 
   `hasTimeLogItems` went red first on an assertion.
+
+Round 2 (head `4e46a8b`, standard): no High and no owner finding, so no round 3. Six findings after merging nine; three Mediums were verified, two confirmed and one refuted. Both confirmed Mediums came from round 1's `until` fix:
+
+- a regression: with any `until`, a line-less item row holding no value no longer raised `unknownLine`, so its month could read clean and lose stored entries;
+- an untested boundary: no value on or before `until` in a header, an unlabelled row or a line-less item.
+
+Both are fixed after the round (`WorkbookRows.swift` +4 −2, 756 net). One new test went red first, and the reviewer's break of the boundary fails it. The three Lows were wording: `copy.md`, the spec's `until` exception and the PR description.
 
 - Two Mediums were contract gaps, both now red-first fixed:
   - `from`'s clear-out removed entries from a day whose stored row did not read;

@@ -140,7 +140,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 - **Failed is not empty, for time, health and the routine:**
   - a source that cannot be read (the workbook, the Health folder, the routine note) keeps everything stored from it;
   - a month sheet or a Health day that cannot be read, or that is absent from a read, keeps its rows;
-  - a read with a skipped row removes nothing of that month or day, except the workbook's stored entries after its `until`, which any read of their month removes (owner, 2026-12-21, AT);
+  - a read with a skipped row removes nothing of that month or day, except the workbook's stored entries after its `until`, which any read of their month removes unless the month is left alone (owner, 2026-12-21, AT);
   - only a clean read removes what it no longer has;
   - a mapping or alias file that cannot be read leaves its import unavailable (an absent alias file is an empty mapping: § Precedence below);
   - a row the read recognises and ignores on purpose (the workbook's context and indicator rows, X3) is not a skipped row; nor is a derived formula cell of an item row, which X1b skips on purpose and counts as `derivedCells` (owner, 2026-11-29; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29);
