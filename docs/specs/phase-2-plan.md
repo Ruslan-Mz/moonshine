@@ -170,7 +170,7 @@ The owner's order, with the architect's two additions: P2-RV right after P2-R2, 
 
 **Naming:** in the repository, the routine slices are written P2-R1, P2-R2, P2-RV, P2-RC and P2-R3. The bare "R1" stays the Quarterly review (`docs/ROADMAP.md:11`; the vault contract's "read from R1").
 
-**The cutover** (owner, 2026-12-20): from 2027-02-01 the owner types his evening into MoonShine; the day comes from aTimeLogger's exports (AT), and the workbook becomes an archive. So AT and LT2b come before LT1, and the add-time window (LT2c) right after LT2b (owner, 2026-12-21; was: … X5 → LT1 → LT2b → LT3 …).
+**The cutover** (owner, 2026-12-20): from 2027-02-01 the owner types his evening into MoonShine; the day comes from aTimeLogger's exports (AT), and the workbook becomes an archive. So AT and LT2b come before LT1, and the add-time window (LT2c) right after LT2b (owner, 2026-12-21; was: … X5 → LT1 → LT2b → LT3 …). LT1 starts beside LT2c, in the main checkout while LT2c's later PRs are built in another (owner, 2026-12-22): from 2027-01-01 the day comes from aTimeLogger, and the owner writes the stretch without his phone, the evening and the next morning, as one text.
 
 X2 → LT2a → X1a → X1b → X3 → X4 → X5 → AT → LT2b → LT2c (the add-time window) → LT1 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28, AT 2026-12-20, LT2b and LT2c 2026-12-21; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
 
@@ -188,9 +188,20 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
   - The hours ledger per unit and day with ADR-0016's source rule; the Life ops unit is per category (question 16).
   - Derived entries from completed tasks, an action group counting only when no descendant carries an estimate (question 18). A Life ops task gives no derived time (owner, 2026-11-29, PR #80 round 1): Life ops has no budget, and calibration is per line.
   - The workbook's port moves to X3.
-- [ ] **LT1 — Log by text: the reading, in Core** (risky: the assistant; ~315, two PRs). No model, no store, no UI.
-  - [ ] **LT1a — The extraction, spans, readers and wall time** (~177 × 1.49 ≈ 264).
-  - [ ] **LT1b — The chain, subjects and checks** (~138 × 1.49 ≈ 206).
+- [ ] **LT1 — Log by text: the reading, in Core** (risky: the assistant; ~315 in this spec, two PRs, re-sized at planning to ~455 + ~535 raw × 1.11). No model, no store, no UI.
+  - [x] **LT1a — The extraction, spans, readers and wall time** (~177 × 1.49 ≈ 264 in this spec; planned at ~455 × 1.11 ≈ 505).
+    - The model's reply as data: items (activity, wake, bed) and a day, each value a span with the model's reading beside it. Only its shape refuses the whole reply; a value out of range blocks its own row. No refusal carries a word of it.
+    - Every span located in the owner's text on word boundaries, an item's spans as a set; offsets count the text as given.
+    - Code's readers (a fixed table, RU and EN): clock times, with the half of an hour 1–12 from a marker, a part of the day, the chain or the day, never from the model; lengths; parts of the day; days, as words (`вчера`) or written dates (`22 декабря`, `22.12`, `2026-12-22`, `December 22`); weekday names are not read, and a day code cannot read blocks.
+    - Wall time: the instant nearest the chain's end, inclusive, forward only across a wake.
+  - [ ] **LT1b — The chain, subjects and checks** (~138 × 1.49 ≈ 206 in this spec; planned at ~535 × 1.11 ≈ 594).
+  - Decided at planning (owner, 2026-12-22; plan `Claude outputs/next/lt1-plan.md` revision 2):
+    - **One text spans two days.** The evening's rows are on day D, the morning's after the wake on D+1. D is the day of the text's first clock time: a day the text names, read by code; else the latest day on which that time is not after now; else the add-time window's default day; the owner's choice in the window replaces it. Every row shows its day.
+    - **A derived Sleep row**, computed by code, never by the model: from the last evening end, or a bed the text says, to the wake, at most 14 hours; split at midnight. Longer, or with no evening end, there is no row and the gap is shown. The owner confirms or deletes it.
+    - **A bed only when the text says it** («лёг», "went to bed"); none is derived. The Sleep row keeps its clock times, so P2-R2 can take a bed from it.
+    - **Minutes without «потом»** chain after a clock time in the same stretch, marked as chained.
+    - **Subjects:** the name lookup is LT1b's input, with its read state; which file holds the owner's spoken names is decided at LT3. Then the newest stored entry's line for the name, typed or dictated, marked as from history (the add-time window's completions stay typed-only); then a line's or category's own name; then the model's candidates, one to three: one is stored on ⌘↩ with a visible mark, two or three block until the owner picks one or Not mapped. A candidate never overrides the lookup, history or a name. Otherwise Not mapped, kept by name.
+    - A value the owner corrects before the first confirmation is marked in the list; `TimeEntry.edited` is not set, since it marks a change to something stored.
 - [x] **LT2 — Native time storage, the command bus and `LogEntries`** (risky: storage and a command; ~380 in this spec, two PRs; LT2a alone was planned at ~485 × 1.48 ≈ 718). It brings the `time_entry` table, split out of X4.
   - [x] **LT2a — `time_entry` and `day_boundary` in the store** (~170 × 1.49 ≈ 253 in this spec; planned at ~485 × 1.48 ≈ 718, with the counted-problem read, the canonical key, the refusals and #80's three round-2 Lows).
     - [x] A numbered migration after phase 1's (`v4`): `time_entry` (core columns, an indexed `source_key`, `attrs`; the `changes` log of ADR-0002) and `day_boundary` (wake or bed, instant, its time zone, the stored day, source, `source_key`). Both keep `recorded_at` (the change's time, which `DayBoundaries.resolve` needs for "confirmed most recently") and `seq` (the order written).
@@ -524,6 +535,7 @@ The 36 questions below are accepted as proposed, with these exceptions:
 37. **A session kind on time entries** (retrieval, reading, struggle; owner, 2026-11-01). Two of the owner's principles need it (ADR-0024 § The data-rule catalogue: `retrieval_share`, `hard_block_reading_share`). Should the timer and the dictation capture it? It could be a field on `TimeEntry`, a tag, or left out. Decided at TM1's planning, and left out of X2. Dictation does not capture it in phase 2, so LT1a's extraction schema stays as planned (owner, 2026-11-01).
 38. **HealthKit in 3b** (owner, 2026-11-01). In 3b the iPhone app reads HealthKit, and its records sync to the Mac. That makes Health the first source imported on a device other than the Mac, against ADR-0010's "the Mac is the only importer". An open item for 3b's planning, with an ADR-0010 amendment then; the Health bridge stays until it is decided.
 39. **`output_config.format` for the Haiku model** (review round 1, 2026-11-04). The default model ids match Anthropic's current model list; whether the cheaper one takes the JSON-schema output field is checked when the assistant's provider slices are planned (LT3, AP2). If it does not, its default changes.
+40. **The owner's activity names for the model** (owner, 2026-12-22; LT1's planning). Q7 sends the line and category keys and names only. Should Log by text also send the activity names the owner uses (the aTimeLogger mapping's, the typed ones), so the model's candidates match his words? Decided at LT3's planning, with the file that holds the spoken names (LT1, § Slices).
 
 ## The questions of revision 2, with their proposals
 
@@ -565,7 +577,7 @@ All decided on 2026-11-01 as proposed, except as § Decided says.
 20. **Code and model disagree on a value** — proposed: blocking; the owner picks.
 21. **The workbook contract** — proposed: amend it in X1b (reader limits; layout checked against the sheet's month). Its row kinds were amended with this spec's PR (owner, 2026-11-04; X3). Settled by X1b: `docs/discovery/excel-contract.md` § Reader limits.
 22. **Starting before the spec and the gate** — proposed: no; this spec merges first, and the gate holds. X2 started on 2026-11-29, before the ~2026-12-04 gate (owner): phase 1's last PR (P-GX, #78) was in review, and the second checkout was free. Phase 2 slices run beside the week of use.
-23. **A dictation after midnight about the evening, without "yesterday"** — proposed: today's date, blocked by `endsAfterNow`.
+23. **A dictation after midnight about the evening, without "yesterday"** — proposed: today's date, blocked by `endsAfterNow`. Amended at LT1's planning (owner, 2026-12-22): the text's day is the latest day on which its first clock time is not after now, so at 00:30 a text that starts `с 22:00` is about the evening before; a day the text names wins, and the owner can change it (§ Slices, LT1).
 24. **P2-RV** — proposed: the routine views right after P2-R2, so the routine is visible early; P2-RC (charts) as cut candidate 1.
 25. **The routine note's frontmatter cap** — proposed: §3's 64 KiB. §6's 8 KiB is for kinds whose bodies are private; a routine's content is its frontmatter.
 26. **"Away" days** — proposed:
