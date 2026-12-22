@@ -33,7 +33,7 @@ The first of LT2c's two PRs (`docs/specs/phase-2-plan.md`, LT2c; plan `Claude ou
 First head, against `main`: 880 net, 1.26 × the raw estimate of 700, over the factored ~777 and under the risky limit (~1050).
 
 - `Services/AddTimeDraft.swift` 395 (planned 240): the row check, the overlap pass and the exhaustive mappings of `TimeEntryProblem` and `LogEntriesProblem` took more than planned.
-- `Services/TypedTime.swift` 175 (planned 110), `Services/ActivityLines.swift` 145 (115), `Derived/AddTimeDay.swift` 92 (140), `Services/AddTimeOutcome.swift` 43 (45), `Derived/TimeWeek.swift` +15 −1 (25), `Domain/Redacted.swift` 13 and `Domain/TimeLogMapping.swift` +3 (redaction 25).
+- `Services/TypedTime.swift` 175 (planned 110), `Services/ActivityLines.swift` 145 (115), `Services/AddTimeDay.swift` 92 (140), `Services/AddTimeOutcome.swift` 43 (45), `Derived/TimeWeek.swift` +15 −1 (25), `Domain/Redacted.swift` 13 and `Domain/TimeLogMapping.swift` +3 (redaction 25).
 - Not counted: tests (five new files and their support file, 73 test functions, and one in `TimeWeekTests.swift`), documents. No String Catalog change.
 
 ## Method log
@@ -56,4 +56,5 @@ Notes:
 - **The plan critic** ran once on revision 1: "needs the owner", three owner items and ten author findings, all ten taken into revision 2 before code. The two that would have cost the owner time or data: a draft that kept the clock of its first opening, so an evening row typed later was refused as in the future; and a stale re-read after an import that could hide a stored list until the next import, which LT2c-2 guards.
 - **Red first**, on assertions against stubs: 45 failing tests across the six suites; the run then stopped on an index into a stub's empty list. Green on the first full implementation, after one compile fix (typed throws through `map`).
 - **Green** at the first head: Core 791 tests in 67 suites and 20 in 4; Adapters 614; the app builds (`xcbuild build`). Lint, the Core import check and the vault-write check clean.
+- **CI caught a placement:** the plan put `AddTimeDay` in `Core/Derived/`, which holds only the pure derivations the owner placed there and which no risky Core file may name (`scripts/plain-rules.test.mjs`, P-GQ). `AddTimeDraft` reads it, so it moved to `Services/` before review; the line counts are unchanged.
 - **The design commit's cherry-pick** met BK's new `copy.md` section at the file's end; both sections kept, BK's first.
