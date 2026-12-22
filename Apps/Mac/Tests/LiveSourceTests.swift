@@ -893,22 +893,31 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
         outcome: .committed(
           ImportCounts(lines: 0, notes: 0, artifacts: 0, projects: 0, tasks: 1, tags: 0)))
     }
-    #expect(OmniFocusLine(source: .demo, lastImport: run(nil), note: .notRunning) == .notReadInDemo)
-    #expect(OmniFocusLine(source: .live, lastImport: run(nil), note: nil) == .lastImport(nil))
+    let line = {
+      (source: AppModel.Source, run: ImportRun?, note: SourceFeed.OmniFocusNote?, off: Bool) in
+      OmniFocusLine(source: source, lastImport: run, note: note, importing: false, unavailable: off)
+    }
+    #expect(line(.demo, run(nil), .notRunning, false) == .notReadInDemo)
+    #expect(line(.live, run(nil), nil, false) == .lastImport(nil))
     let timed = run(.milliseconds(4_000))
-    #expect(OmniFocusLine(source: .live, lastImport: timed, note: nil) == .lastImport(.seconds(4)))
-    #expect(OmniFocusLine(source: .live, lastImport: nil, note: nil) == .notReadYet)
-    #expect(
-      OmniFocusLine(source: .live, lastImport: run(nil), note: .failure(.timedOut))
-        == .note(.failure(.timedOut)))
+    #expect(line(.live, timed, nil, false) == .lastImport(.seconds(4)))
+    #expect(line(.live, nil, nil, false) == .notReadYet)
+    #expect(line(.live, run(nil), .failure(.timedOut), false) == .note(.failure(.timedOut)))
     // Where Today says `Live data could not be opened.`, Settings says it too.
+    #expect(line(.live, nil, nil, true) == .unavailable)
+    #expect(line(.live, run(nil), .notRunning, true) == .unavailable)
+    #expect(line(.demo, nil, nil, true) == .notReadInDemo)
+  }
+
+  /// The first import, while it runs, is reading OmniFocus; after it, its time (U-8).
+  @Test func theFirstImportIsReadingOmniFocus() {
+    let line = { (run: ImportRun?, importing: Bool) in
+      OmniFocusLine(source: .live, lastImport: run, note: nil, importing: importing)
+    }
+    #expect(line(nil, true) == .reading)
+    #expect(line(nil, false) == .notReadYet)
     #expect(
-      OmniFocusLine(source: .live, lastImport: nil, note: nil, unavailable: true) == .unavailable)
-    #expect(
-      OmniFocusLine(source: .live, lastImport: run(nil), note: .notRunning, unavailable: true)
-        == .unavailable)
-    #expect(
-      OmniFocusLine(source: .demo, lastImport: nil, note: nil, unavailable: true) == .notReadInDemo)
+      OmniFocusLine(source: .demo, lastImport: nil, note: nil, importing: true) == .notReadInDemo)
   }
 
   /// The groups read from the file reach the importer; a missing file means none; an invalid
@@ -1017,7 +1026,8 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     #expect(
       OmniFocusLine(
         source: model.source, lastImport: model.lastImport, note: model.omniFocusNote,
-        unavailable: TodayPlaceholder(model) == .liveUnavailable) == .unavailable)
+        importing: model.isImporting, unavailable: TodayPlaceholder(model) == .liveUnavailable)
+        == .unavailable)
   }
 
   // MARK: S4-4c-3, a recorded failure

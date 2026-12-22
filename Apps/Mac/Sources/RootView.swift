@@ -1,3 +1,4 @@
+import AppKit
 import MoonShineCore
 import SwiftUI
 
@@ -20,9 +21,23 @@ extension EnvironmentValues {
 
 struct RootView: View {
   @Bindable var model: AppModel
+  /// The review's mode, remembered per window (`design/screens/year-review.md`); here, not in
+  /// the review, so ⌃⌘1 / ⌃⌘2 set it from any screen (U-8).
+  @SceneStorage("review.mode") private var reviewMode = ReviewMode.quarter
+  /// This window, brought forward when ⌃⌘1 / ⌃⌘2 come from Settings.
+  @State private var window: NSWindow?
 
   /// The sidebar's ideal width.
   static let sidebarWidth: CGFloat = 200
+
+  /// A pending ⌃⌘1 / ⌃⌘2 (U-8): the review in that mode, the request cleared. False when none.
+  @MainActor static func applyReviewRequest(_ model: AppModel, to mode: inout ReviewMode) -> Bool {
+    guard let request = model.reviewModeRequest else { return false }
+    mode = request
+    model.selection = .quarterReview
+    model.reviewModeRequest = nil
+    return true
+  }
 
   var body: some View {
     NavigationSplitView {
@@ -54,6 +69,12 @@ struct RootView: View {
         .help(Text("Settings (⌘,)"))
       }
     }
+    .background(WindowReader { window = $0 })
+    // Every open main window sees the request; the first applies and clears it. With no main
+    // window open it waits for the next one.
+    .onChange(of: model.reviewModeRequest, initial: true) {
+      if Self.applyReviewRequest(model, to: &reviewMode) { window?.makeKeyAndOrderFront(nil) }
+    }
   }
 
   @ViewBuilder private var content: some View {
@@ -66,7 +87,8 @@ struct RootView: View {
         case .lines: LinesDetail(overview: overview, workbook: model.lineWorkbook)
         case .time: TimeWeekView(overview: overview, unreadable: model.loggedTimeUnreadable)
         case .quarterReview:
-          QuarterReviewView(overview: overview, unreadable: model.loggedTimeUnreadable)
+          QuarterReviewView(
+            overview: overview, unreadable: model.loggedTimeUnreadable, mode: $reviewMode)
         case .today, nil: TodayDetail(model: model, overview: overview)
         }
       }
@@ -95,6 +117,28 @@ struct RootView: View {
           note.map(OmniFocusWords.text) ?? Text("Press ⌘R to read OmniFocus")
         }
       }
+    }
+  }
+}
+
+/// Hands back the window its view is in, once it is in one.
+private struct WindowReader: NSViewRepresentable {
+  let found: (NSWindow?) -> Void
+
+  func makeNSView(context: Context) -> Reporter {
+    let view = Reporter()
+    view.found = found
+    return view
+  }
+
+  func updateNSView(_ view: Reporter, context: Context) {}
+
+  final class Reporter: NSView {
+    var found: ((NSWindow?) -> Void)?
+
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      found?(window)
     }
   }
 }
@@ -225,7 +269,7 @@ extension LiveNote.VaultReason {
     case .notChosen: self = .notChosen
     case .unreadable: self = .unreadable
     case .tooLarge: self = .tooLarge
-    case .notReadYet, .notReadInDemo, .folder: self = .notReadYet
+    case .notReadYet, .reading, .notReadInDemo, .folder: self = .notReadYet
     }
   }
 }

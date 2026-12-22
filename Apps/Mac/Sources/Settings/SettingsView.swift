@@ -59,49 +59,64 @@ struct SettingsView: View {
           Text("Live").tag(AppModel.Source.live)
         }
         .pickerStyle(.segmented)
-        LabeledContent("Obsidian vault") {
-          HStack(spacing: 8) {
-            line(VaultLine(model))
+        // One grid, so every row's buttons share one trailing column and each state shows in
+        // full, wrapping; a refusal sits in its row, under the state it leaves as it was (U-8).
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 10) {
+          GridRow {
+            Text("Obsidian vault")
+            state {
+              line(VaultLine(model))
+              if let refusal = model.vaultRefusal {
+                Group {
+                  switch VaultRefusalLine(refusal: refusal, chosen: model.vaultFolder.chosen) {
+                  case .notAVault:
+                    Text(
+                      "This folder is not an Obsidian vault — choose the folder that holds .obsidian"
+                    )
+                  case .keptPrevious(let name):
+                    Text("Couldn't keep the new folder — the vault is still \(name)")
+                  case .notKept: Text("Couldn't keep this folder — choose it again")
+                  }
+                }
+                .foregroundStyle(.primary)
+              }
+            }
             Button("Choose…") { pick(.vault) }
               .disabled(model.source != .live)
+              .gridColumnAlignment(.trailing)
           }
-        }
-        if let refusal = model.vaultRefusal {
-          Group {
-            switch VaultRefusalLine(refusal: refusal, chosen: model.vaultFolder.chosen) {
-            case .notAVault:
-              Text(
-                "This folder is not an Obsidian vault — choose the folder that holds .obsidian")
-            case .keptPrevious(let name):
-              Text("Couldn't keep the new folder — the vault is still \(name)")
-            case .notKept: Text("Couldn't keep this folder — choose it again")
+          GridRow {
+            Text("OmniFocus")
+            state {
+              line(
+                OmniFocusLine(
+                  source: model.source, lastImport: model.lastImport, note: model.omniFocusNote,
+                  importing: model.isImporting,
+                  unavailable: TodayPlaceholder(model) == .liveUnavailable))
             }
           }
-          .font(.caption)
-          .foregroundStyle(.secondary)
-        }
-        LabeledContent("OmniFocus") {
-          line(
-            OmniFocusLine(
-              source: model.source, lastImport: model.lastImport, note: model.omniFocusNote,
-              unavailable: TodayPlaceholder(model) == .liveUnavailable))
-        }
-        LabeledContent("Tag groups") {
-          line(TagGroupsLine(model))
-        }
-        LabeledContent("Hours workbook") {
-          HStack(spacing: 8) {
-            line(WorkbookLine(model))
+          GridRow {
+            Text("Tag groups")
+            state { line(TagGroupsLine(model)) }
+          }
+          GridRow {
+            Text("Hours workbook")
+            state {
+              line(WorkbookLine(model))
+              if model.workbookRefused {
+                Text("Couldn't keep this file — choose it again").foregroundStyle(.primary)
+              }
+            }
             Button("Choose…") { pick(.workbook) }
               .disabled(model.source != .live)
           }
+          GridRow {
+            Text("Backup folder")
+            state { BackupState(model: model) }
+            BackupButtons(model: model) { pick(.backup) }
+          }
         }
-        if model.workbookRefused {
-          Text("Couldn't keep this file — choose it again")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        BackupRow(model: model) { pick(.backup) }
+        BackupCaption()
         VStack(alignment: .leading, spacing: 2) {
           Text(
             "Demo shows bundled sample data — nothing is read from OmniFocus or your vault."
@@ -227,12 +242,22 @@ struct SettingsView: View {
     commitMilestone()
   }
 
+  /// A Data row's state cell: the remaining width, wrapping rather than cut off, in the quiet
+  /// style a labelled row's value had; a problem sets its own primary style.
+  private func state(@ViewBuilder _ content: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: 2, content: content)
+      .foregroundStyle(.secondary)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
   private func line(_ line: VaultLine) -> some View {
     Group {
       switch line {
       case .notReadInDemo: Text("not read in Demo mode")
       case .notChosen: Text("Not chosen")
       case .notReadYet: Text("Not read yet")
+      case .reading: Text("Reading…")
       case .unreadable: Text("Can't be read — choose it again")
       case .tooLarge(let limit): Text("More than \(limit) notes — not read")
       case .folder(let name): Label(name, systemImage: "folder")
@@ -246,6 +271,7 @@ struct SettingsView: View {
       case .notReadInDemo: Text("not read in Demo mode")
       case .notChosen: Text("Not chosen")
       case .notReadYet: Text("Not read yet")
+      case .reading: Text("Reading…")
       case .file(let name): Label(name, systemImage: "tablecells")
       case .reason(let reason): WorkbookWords.withNextStep(reason)
       }
@@ -259,6 +285,7 @@ struct SettingsView: View {
       Text("last full import \(Double(duration / .milliseconds(1)) / 1_000, specifier: "%.1f") s")
     case .lastImport(nil): Text("last full import")
     case .notReadYet: Text("not read yet")
+    case .reading: Text("Reading…")
     case .unavailable: Text("Live data could not be opened.")
     case .note(let note): OmniFocusWords.text(note)
     }
@@ -287,6 +314,8 @@ enum VaultLine: Equatable {
   case notChosen
   /// Chosen after the shown import started, or that import had none chosen.
   case notReadYet
+  /// Not read yet, and the running import started after the choice: it reads this one (U-8).
+  case reading
   case unreadable
   case tooLarge(Int)
   case folder(String)
@@ -296,12 +325,12 @@ enum VaultLine: Equatable {
     if case .loaded(let overview) = model.state { workspace = overview.workspace }
     self.init(
       source: model.source, chosen: model.vaultFolder.chosen, workspace: workspace,
-      lastImport: model.lastImport)
+      lastImport: model.lastImport, importStartedAt: model.importStartedAt)
   }
 
   init(
     source: AppModel.Source, chosen: StoredBookmark?, workspace: Workspace?,
-    lastImport: ImportRun?
+    lastImport: ImportRun?, importStartedAt: Date?
   ) {
     guard source == .live else {
       self = .notReadInDemo
@@ -314,7 +343,7 @@ enum VaultLine: Equatable {
     let kinds = Self.vaultWideKinds(workspace)
     let readBefore = lastImport.map { $0.startedAt >= chosen.savedAt } ?? false
     if workspace == nil || !readBefore || kinds.contains(.vaultNotChosen) {
-      self = .notReadYet
+      self = Self.readsIt(chosen, importStartedAt) ? .reading : .notReadYet
     } else if kinds.contains(.vaultUnreadable) {
       self = .unreadable
     } else if kinds.contains(.vaultTooLarge) {
@@ -322,6 +351,13 @@ enum VaultLine: Equatable {
     } else {
       self = .folder(chosen.name)
     }
+  }
+
+  /// A running import started at or after the choice, so it reads the chosen source. One that
+  /// started before reads the source chosen before: the row stays "Not read yet" until the
+  /// import the choice asked for starts (U-8).
+  static func readsIt(_ chosen: StoredBookmark, _ importStartedAt: Date?) -> Bool {
+    importStartedAt.map { $0 >= chosen.savedAt } ?? false
   }
 
   /// The shown workspace's vault was not read: none shown, or not chosen, unreadable or too
@@ -376,18 +412,20 @@ enum WorkbookLine: Equatable {
   case notChosen
   /// Chosen after the shown import started, or no workbook step has run since.
   case notReadYet
+  /// Not read yet, and the running import started after the choice: it reads this file (U-8).
+  case reading
   case file(String)
   case reason(WorkbookReason)
 
   @MainActor init(_ model: AppModel) {
     self.init(
       source: model.source, chosen: model.workbookFile.chosen, status: model.workbookStatus,
-      lastImport: model.lastImport)
+      lastImport: model.lastImport, importStartedAt: model.importStartedAt)
   }
 
   init(
     source: AppModel.Source, chosen: StoredBookmark?, status: WorkbookStatus?,
-    lastImport: ImportRun?
+    lastImport: ImportRun?, importStartedAt: Date?
   ) {
     guard source == .live else {
       self = .notReadInDemo
@@ -401,7 +439,7 @@ enum WorkbookLine: Equatable {
     // file chosen before, or none.
     let readSince = lastImport.map { $0.startedAt >= chosen.savedAt } ?? false
     guard readSince, let status, status != .unavailable(.notChosen) else {
-      self = .notReadYet
+      self = VaultLine.readsIt(chosen, importStartedAt) ? .reading : .notReadYet
       return
     }
     self = WorkbookReason(status).map { .reason($0) } ?? .file(chosen.name)
@@ -482,13 +520,15 @@ enum OmniFocusLine: Equatable {
   /// Nil when the duration could not be measured: no number, never 0.
   case lastImport(Duration?)
   case notReadYet
+  /// No import yet, and the first one is running: every import reads OmniFocus (U-8).
+  case reading
   /// Where Today says `Live data could not be opened.`: never "not read yet".
   case unavailable
   case note(SourceFeed.OmniFocusNote)
 
   init(
     source: AppModel.Source, lastImport: ImportRun?, note: SourceFeed.OmniFocusNote?,
-    unavailable: Bool = false
+    importing: Bool, unavailable: Bool = false
   ) {
     if source == .demo {
       self = .notReadInDemo
@@ -499,7 +539,7 @@ enum OmniFocusLine: Equatable {
     } else if let lastImport {
       self = .lastImport(lastImport.duration)
     } else {
-      self = .notReadYet
+      self = importing ? .reading : .notReadYet
     }
   }
 }

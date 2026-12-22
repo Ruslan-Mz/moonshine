@@ -5253,6 +5253,22 @@
         }
       }
     },
+    "Reading…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читается…"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "en": {

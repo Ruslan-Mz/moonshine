@@ -69,6 +69,4 @@ extension FocusedValues {
   @Entry var quarterStepper: QuarterStepper?
   /// Set by the review in Year mode only (R1-Y).
   @Entry var yearStepper: YearStepper?
-  /// Set by the review in either mode, so ⌃⌘1 / ⌃⌘2 switch it there only (PR #102 round 1).
-  @Entry var reviewMode: Binding<ReviewMode>?
 }

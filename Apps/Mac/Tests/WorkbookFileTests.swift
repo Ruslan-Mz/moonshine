@@ -309,9 +309,11 @@ private struct FixedWorkbook: TimeSource {
 
   static func line(
     _ status: WorkbookStatus?, source: AppModel.Source = .live,
-    chosen: StoredBookmark? = bookmark, run: ImportRun? = later
+    chosen: StoredBookmark? = bookmark, run: ImportRun? = later, importStartedAt: Date? = nil
   ) -> WorkbookLine {
-    WorkbookLine(source: source, chosen: chosen, status: status, lastImport: run)
+    WorkbookLine(
+      source: source, chosen: chosen, status: status, lastImport: run,
+      importStartedAt: importStartedAt)
   }
 
   @Test func theRowStates() {
@@ -332,6 +334,22 @@ private struct FixedWorkbook: TimeSource {
     let started = Self.run(startedAt: Self.chosenAt.addingTimeInterval(-1))
     #expect(Self.line(.notStored, run: started) == .notReadYet)
     #expect(Self.line(.notStored, run: nil) == .notReadYet)
+  }
+
+  /// The original U-8: Reading… while the import the choice asked for runs, "Not read yet" while
+  /// one that started before it runs or none does, then the result.
+  @Test func theWorkbookIsReadingOnlyInAnImportAfterTheChoice() {
+    let before = Self.run(startedAt: Self.chosenAt.addingTimeInterval(-60))
+    let after = Self.chosenAt.addingTimeInterval(1)
+    #expect(Self.line(nil, run: before, importStartedAt: after) == .reading)
+    #expect(Self.line(nil, run: nil, importStartedAt: after) == .reading)
+    #expect(
+      Self.line(nil, run: before, importStartedAt: Self.chosenAt.addingTimeInterval(-1))
+        == .notReadYet)
+    #expect(Self.line(nil, run: before) == .notReadYet)
+    #expect(
+      Self.line(.stored(WorkbookStoreCounts()), importStartedAt: after) == .file("Hours.xlsx"))
+    #expect(Self.line(nil, source: .demo, importStartedAt: after) == .notReadInDemo)
   }
 
   @Test func eachStatusHasItsReason() {

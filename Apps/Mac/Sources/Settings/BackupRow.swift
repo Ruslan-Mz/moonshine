@@ -53,36 +53,51 @@ enum BackupWords {
   }
 }
 
-struct BackupRow: View {
+/// The Backup folder row's buttons, in the Data grid's trailing column (U-8).
+struct BackupButtons: View {
   let model: AppModel
   let choose: () -> Void
-  @Environment(\.locale) private var locale
 
   var body: some View {
-    LabeledContent("Backup folder") {
-      HStack(spacing: 8) {
-        line
-        Button("Choose…", action: choose)
-          .disabled(model.source != .live || model.backup.copying == nil)
-        Button("Back Up Now") { model.backup.look(asked: true) }
-          .disabled(!model.canBackUp)
-      }
+    HStack(spacing: 8) {
+      Button("Choose…", action: choose)
+        .disabled(model.source != .live || model.backup.copying == nil)
+      Button("Back Up Now") { model.backup.look(asked: true) }
+        .disabled(!model.canBackUp)
     }
-    if let refusal = model.backup.refusal {
-      Group {
-        switch refusal {
-        case .problem(let problem): Text(BackupWords.sentence(problem))
-        case .notKept: Text("Couldn't keep this folder — choose it again")
-        }
-      }
-      .font(.caption)
-      .foregroundStyle(.secondary)
-    }
+  }
+}
+
+/// What a copy holds, under the Data grid.
+struct BackupCaption: View {
+  var body: some View {
     Text(
       "A copy holds everything MoonShine stores, task and note titles and private or expiring text included, and is not encrypted. A cloud folder uploads it to that service. MoonShine can't see whether the upload has finished."
     )
     .font(.caption)
     .foregroundStyle(.secondary)
+  }
+}
+
+/// The Backup folder row's state cell (U-8): the state in full, then a refused folder's sentence
+/// in the row's problem style. The folder in use stays named above it.
+struct BackupState: View {
+  let model: AppModel
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      line
+      if let refusal = model.backup.refusal {
+        Group {
+          switch refusal {
+          case .problem(let problem): Text(BackupWords.sentence(problem))
+          case .notKept: Text("Couldn't keep this folder — choose it again")
+          }
+        }
+        .foregroundStyle(.primary)
+      }
+    }
   }
 
   @ViewBuilder private var line: some View {
@@ -93,7 +108,7 @@ struct BackupRow: View {
     case .copying(let folder): named(folder, Text("Copying…"))
     case .noCopyYet(let folder): named(folder, Text("No copy yet"))
     case .last(let folder, let copy, let note):
-      VStack(alignment: .trailing, spacing: 2) {
+      VStack(alignment: .leading, spacing: 2) {
         named(folder, last(copy))
         switch note {
         case .fewerEntries:
@@ -103,7 +118,7 @@ struct BackupRow: View {
         case nil: EmptyView()
         }
       }
-    case .problem(let problem): Text(BackupWords.sentence(problem))
+    case .problem(let problem): Text(BackupWords.sentence(problem)).foregroundStyle(.primary)
     }
   }
 

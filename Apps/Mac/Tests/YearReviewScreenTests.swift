@@ -521,3 +521,22 @@ import Testing
     #expect(old.linesCaption == "this year's hours were not read")
   }
 }
+
+/// ⌃⌘1 / ⌃⌘2 from any screen (U-8): the request opens the review in its mode and is cleared;
+/// with none pending, nothing changes.
+@MainActor @Suite struct ReviewShortcutTests {
+  @Test func aRequestOpensTheReviewInItsModeOnce() {
+    let model = AppModel()
+    model.selection = .lines
+    var mode = ReviewMode.quarter
+    #expect(!RootView.applyReviewRequest(model, to: &mode))
+    #expect(model.selection == .lines && mode == .quarter)
+    model.reviewModeRequest = .year
+    #expect(RootView.applyReviewRequest(model, to: &mode))
+    #expect(model.selection == .quarterReview && mode == .year)
+    #expect(model.reviewModeRequest == nil)
+    model.reviewModeRequest = .quarter
+    #expect(RootView.applyReviewRequest(model, to: &mode))
+    #expect(mode == .quarter && model.reviewModeRequest == nil)
+  }
+}

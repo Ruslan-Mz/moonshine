@@ -23,7 +23,7 @@ Every name and number on the artboards is invented (the Demo's lines from `demo-
 
 ## Mode and period
 
-- Toolbar: a segmented switch `Quarter | Year` (the same control on the quarterly review; View menu `Quarter` ⌃⌘1 and `Year` ⌃⌘2, enabled only on the review, the pair Time's modes take when Day or Routine arrives; ⌘7 keeps the mode last shown; owner, 2026-12-14, PR #102 round 1), then a stepper `‹ 2026 ›`. ⌘← / ⌘→ step years in Year mode (quarters in Quarter mode). The mode is view state, remembered per window.
+- Toolbar: a segmented switch `Quarter | Year` (the same control on the quarterly review; View menu `Quarter` ⌃⌘1 and `Year` ⌃⌘2, the pair Time's modes take when Day or Routine arrives; ⌘7 keeps the mode last shown; owner, 2026-12-14, PR #102 round 1. They open the review in that mode from any screen, and from Settings bring the main window forward first; on the review they switch modes. This replaces "enabled only on the review" of 2026-12-14: owner, 2026-12-22, U-8), then a stepper `‹ 2026 ›`. ⌘← / ⌘→ step years in Year mode (quarters in Quarter mode). The mode is view state, remembered per window.
 - Default year: the **current year in December, the previous year in January**; February–November → the current year.
 - Title `2026 review`; subtitle `2026 · 53 ISO weeks · read-only — decisions go into the year note`. The week count is computed (2026 has 53 ISO weeks: Mon 28 Dec 2026 is W53; 2027 has 52). Button `Open Год_2027` (the next year note; absent → the button is not shown).
 

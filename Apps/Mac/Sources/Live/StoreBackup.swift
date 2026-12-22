@@ -44,6 +44,9 @@ final class StoreBackup {
   private(set) var refusal: Refusal?
   private let vault: VaultFolder
   private let pause: Duration
+  /// How long a copy shows as running at least, so `Copying…` is seen and `Back Up Now` stays
+  /// off (owner, 2026-12-22, U-8): a copy within the same minute changes no shown time.
+  private let held: Duration
   private var running: Task<Void, Never>?
 
   enum Refusal: Equatable {
@@ -51,10 +54,14 @@ final class StoreBackup {
     case notKept
   }
 
-  init(folder: BackupFolder, vault: VaultFolder, pause: Duration = .seconds(3_600)) {
+  init(
+    folder: BackupFolder, vault: VaultFolder, pause: Duration = .seconds(3_600),
+    held: Duration = .seconds(1)
+  ) {
     self.folder = folder
     self.vault = vault
     self.pause = pause
+    self.held = held
   }
 
   /// Once, with Live's open store.
@@ -115,12 +122,15 @@ final class StoreBackup {
     case .unreadable: result = .failure(.folderMissing)
     case .folder(let url):
       isCopying = true
+      let shownUntil = ContinuousClock.now.advanced(by: held)
       let vault = await vaultURL()
       result = await Self.offMain {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         return Result { () throws(StoreCopyProblem) in try copying.copy(url, vault, asked) }
       }
+      // A cancelled sleep ends the hold early; the copy has already finished.
+      try? await Task.sleep(until: shownUntil, clock: .continuous)
       isCopying = false
     }
     // Another folder was chosen meanwhile: this says nothing about it.

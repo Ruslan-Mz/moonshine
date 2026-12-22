@@ -11,7 +11,8 @@ struct QuarterReviewView: View {
   var unreadable = false
   @State private var shown: ReviewPeriod?
   @State private var shownYear: Int?
-  @SceneStorage("review.mode") private var mode = ReviewMode.quarter
+  /// Remembered per window by `RootView`, which ⌃⌘1 / ⌃⌘2 reach from any screen (U-8).
+  @Binding var mode: ReviewMode
   /// Shown by default; ⌃⌘I hides it (`InspectorCommands`), as Time's (R1b).
   @SceneStorage("quarterReview.inspectorShown") private var inspectorShown = true
   @Environment(\.locale) private var locale
@@ -25,7 +26,6 @@ struct QuarterReviewView: View {
       case .quarter: quarter
       }
     }
-    .focusedSceneValue(\.reviewMode, $mode)
   }
 
   @ViewBuilder private var quarter: some View {

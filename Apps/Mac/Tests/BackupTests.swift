@@ -52,13 +52,15 @@ final class FakeCopier: Sendable {
 @MainActor @Suite struct BackupTests {
   let settings = CountingSettings("live")
 
-  func model(_ copier: FakeCopier?, pause: Duration = .seconds(3_600)) -> AppModel {
+  func model(
+    _ copier: FakeCopier?, pause: Duration = .seconds(3_600), held: Duration = .zero
+  ) -> AppModel {
     let vault = VaultFolder(settings: settings)
     let fake = VaultFolderTests.FakeBookmarks()
     let folder = BackupFolder(settings: settings, bookmarks: fake.bookmarks)
     let model = AppModel(
       isTestHost: false, settings: settings, vaultFolder: vault,
-      backup: StoreBackup(folder: folder, vault: vault, pause: pause)
+      backup: StoreBackup(folder: folder, vault: vault, pause: pause, held: held)
     ) { _ in nil }
     if let copier { model.backup.start(copier.copying) }
     return model
@@ -106,6 +108,38 @@ final class FakeCopier: Sendable {
     await model.backup.choose(url("Other"))
     #expect(model.backup.refusal == nil)
     #expect(copier.folders == ["Copies", "Other"])
+  }
+
+  /// A refused folder leaves the row on the folder in use, and is no status-bar note: nothing
+  /// failed (U-8, plan-critic author 1).
+  @Test func aRefusalKeepsTheRowAndSaysNothingInTheStatusBar() async {
+    let copier = FakeCopier()
+    let model = model(copier)
+    await model.backup.choose(url("Copies"))
+    copier.state.withLock { $0.refusal = .insideVault }
+    await model.backup.choose(url("Notes"))
+    #expect(model.backup.refusal == .problem(.insideVault))
+    #expect(BackupLine(model) == .last("Copies", FakeCopier.name, nil))
+    #expect(!LiveNote.notes(model).contains(.backupUnfinished))
+  }
+
+  /// A copy shows as running for the hold at least, with `Back Up Now` off throughout (owner,
+  /// 2026-12-22, U-8). Only a lower bound: a shared runner may take longer.
+  @Test func aCopyIsShownForTheHoldAtLeast() async {
+    let copier = FakeCopier()
+    let model = model(copier, held: .milliseconds(300))
+    await model.backup.choose(url("Copies"))
+    let started = ContinuousClock.now
+    let look = model.backup.look(asked: true)
+    await waitFor { model.backup.isCopying }
+    #expect(BackupLine(model) == .copying("Copies"))
+    #expect(!model.canBackUp)
+    await look?.value
+    let took = ContinuousClock.now - started
+    print("held copy took \(took)")
+    #expect(took >= .milliseconds(300))
+    #expect(BackupLine(model) == .last("Copies", FakeCopier.name, nil))
+    #expect(model.canBackUp)
   }
 
   /// A folder chosen during a copy gets its own right after, and the old copy's result is not
@@ -184,7 +218,7 @@ final class FakeCopier: Sendable {
     let store = try SQLiteStore(path: data.appending(path: "MoonShine.sqlite").path)
     defer { try? store.close() }
     let vault = VaultFolder(settings: settings)
-    let backup = StoreBackup(folder: BackupFolder(settings: settings), vault: vault)
+    let backup = StoreBackup(folder: BackupFolder(settings: settings), vault: vault, held: .zero)
     backup.start(.live(StoreCopier(store: store, dataFolder: data)))
     await backup.choose(copies)
     let made = try files.contentsOfDirectory(atPath: copies.path)
