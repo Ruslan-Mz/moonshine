@@ -34,6 +34,10 @@ MoonShine only reads OmniFocus, the vault, the calendars and the workbook; writi
 | ![Week in Demo mode](docs/assets/week.png)                                  | ![Lines in Demo mode](docs/assets/lines.png)                             |
 | **Week**: each day's tasks, with every line's rhythm and progress on top    | **Lines**: every line's state, budget, last eight weeks and next actions |
 
+![The year review in Demo mode](docs/assets/review.png)
+
+**Review**, Year mode: each year artifact with the quarter steps that serve it, and every line's hours by month beside its budget.
+
 ## Architecture
 
 Ports and adapters: the domain and the UI never know which tool the data came from ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [ADR-0001](docs/adr/0001-own-domain-model-with-ports-and-adapters.md)).
