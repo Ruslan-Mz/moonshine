@@ -264,6 +264,50 @@ import Testing
     #expect(counts.removed == 1)
   }
 
+  /// PR #113 round 1: the clear-out leaves other sources' history alone, and a day before `from`
+  /// with a stored row that does not read is left as stored and counted.
+  @Test func fromMovedLaterKeepsOtherSourcesAndDaysThatDoNotRead() throws {
+    let (january, earlier, march) = (Self.day(1, 20), Self.day(1, 10), Self.day(3, 4))
+    let trial = read(
+      [
+        [
+          record("Scales", january, "09:00", "09:30", 30),
+          record("Scales", earlier, "09:00", "09:30", 30),
+        ]
+      ],
+      mapping: Self.mapping(from: Self.day(1, 1)))
+    let workbook = try TimeEntry.validated(
+      day: january, clock: nil, minutes: 40, subject: .line(Self.violin), source: .excel,
+      sourceKey: SourceKey.workbook(day: january, section: nil, group: "Music", item: "Scales"))
+    let broken = UnreadableRow<TimeEntry>(
+      id: .generate(), day: earlier, problem: .unreadable(column: "time_entry.source"))
+    let before = rows(
+      entries(trial, january) + entries(trial, earlier) + [workbook], unreadable: [broken])
+    let imported = read([[record("Scales", march, "09:00", "09:30", 30)]])
+    let (change, counts) = change(imported, stored: rows([]), before: before)
+    #expect(change.removedEntries == [before.rows[0].id])
+    #expect(counts.removed == 1 && counts.leftAlone == 1)
+  }
+
+  // MARK: The evening piece
+
+  /// PR #113 round 1: the export that gives Sunday ends before its night, so the stored
+  /// 23:00–24:00 piece stays; one that an entry overlaps goes, and is counted.
+  @Test func aStoredEveningPieceStaysWhenTheExportEndsBeforeIt() {
+    let (sunday, monday) = (Self.day(3, 9), Self.day(3, 10))
+    let night = read([[record("Nap", sunday, "23:00", "06:45", 465, end: monday)]])
+    let stored = rows(entries(night, sunday))
+    let earlier = read([[record("Scales", sunday, "09:00", "09:30", 30)]])
+    let (kept, keptCounts) = change(earlier, stored: stored)
+    #expect(
+      words(after(stored, kept)) == ["Nap 23:00 60", "Scales 09:00 30"])
+    #expect(keptCounts.removed == 0)
+    let overlapping = read([[record("Scales", sunday, "23:30", "23:50", 20)]])
+    let (gone, goneCounts) = change(overlapping, stored: stored)
+    #expect(words(after(stored, gone)) == ["Scales 23:30 20"])
+    #expect(goneCounts.removed == 1 && goneCounts.nightPiecesNotUsed == 1)
+  }
+
   @Test func fromMovedLaterRemovesNothingWhileAnExportIsNotRead() {
     let january = Self.day(1, 20)
     let trial = read(

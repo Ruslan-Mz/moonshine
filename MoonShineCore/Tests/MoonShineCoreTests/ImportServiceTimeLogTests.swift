@@ -120,6 +120,28 @@ import Testing
     var counts = TimeLogStoreCounts()
     counts.notRead = 1
     #expect(await service.timeLogStatus == .stored(counts))
+    // PR #113 round 1: once every export is read, the same `from` clears the days before it.
+    await source.set(stamps: Self.stamps(3))
+    await source.set(
+      input: .read(
+        mapping: Self.mapping(from: Self.day(2, 1)), snapshot: TimeLogSnapshot(exports: [export])))
+    await service.importTimeLog(lines: Self.lines)
+    #expect(try await stored(store).isEmpty)
+  }
+
+  /// PR #113 round 1: a day before `from` with a row that does not read keeps the cutover not
+  /// cleared, so a later import looks at it again.
+  @Test func aDayLeftAloneBeforeFromIsLookedAtAgain() async throws {
+    let input = TimeLogInput.read(
+      mapping: Self.mapping(from: Self.day(2, 1)),
+      snapshot: TimeLogSnapshot(exports: [[Self.scales(Self.day(3, 4))]]))
+    let store = HeldBeforeStore()
+    let source = FakeTimeLog(stamps: Self.stamps(1), input: input)
+    let service = service(source, store: store)
+    await service.importTimeLog(lines: Self.lines)
+    await source.set(stamps: Self.stamps(2))
+    await service.importTimeLog(lines: Self.lines)
+    #expect(await store.readsBefore == 2)
   }
 
   @Test func anUnavailableFolderForgetsTheKeySoTheSameExportIsReadAgain() async throws {
@@ -139,26 +161,106 @@ import Testing
     #expect(await source.reads == 3)
   }
 
-  @Test func theStepRunsAfterTheTaskImport() async throws {
+  /// PR #113 round 1: the step gets the budget note's lines from the import, and runs after the
+  /// workbook's.
+  @Test func theStepRunsAfterTheWorkbookWithTheImportsLines() async throws {
     let store = InMemoryStore()
+    let order = Order()
     let source = FakeTimeLog(
       stamps: Self.stamps(1),
       input: .read(
         mapping: Self.mapping(from: Self.day(2, 1)),
-        snapshot: TimeLogSnapshot(exports: [[Self.scales(Self.day(3, 4))]])))
-    try await service(source, store: store).run(ImportRequest(trigger: .manual))
-    #expect(await source.reads == 1)
+        snapshot: TimeLogSnapshot(exports: [[Self.scales(Self.day(3, 4))]])),
+      onRead: { await order.add("timeLog") })
+    let workbook = FakeWorkbook(
+      stamps: ImportServiceWorkbookTests.stamps,
+      input: .read(
+        mapping: ImportServiceWorkbookTests.mapping,
+        snapshot: ImportServiceWorkbookTests.snapshot()),
+      onRead: { await order.add("workbook") })
+    let service = ImportService(
+      tasks: GatedTaskProvider(open: true), notes: DemoVault(), store: store,
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      workbook: workbook, timeLog: source, clock: .frozen(at: Self.now))
+    let workspace = try await service.run(ImportRequest(trigger: .manual))
+    let violin = try #require(workspace.lines.first { $0.key == "violin" })
+    let entries = try await stored(store).filter { $0.source == .atimelogger }
+    #expect(entries.map(\.subject) == [.line(violin.id)])
+    #expect(await order.names == ["workbook", "timeLog"])
+    guard case .stored(let counts) = await service.timeLogStatus else {
+      Issue.record("not stored")
+      return
+    }
+    #expect(counts.unknownLineDays == 0)
+  }
+}
+
+actor Order {
+  private(set) var names: [String] = []
+  func add(_ name: String) { names.append(name) }
+}
+
+/// The in-memory store, except that every read of days before 2031-02-01 also holds a row that
+/// does not read, on 2031-01-15; it counts those reads.
+actor HeldBeforeStore: Store {
+  let base = InMemoryStore()
+  private(set) var readsBefore = 0
+  static let cutover = LocalDay(year: 2031, month: 2, day: 1)!
+
+  func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
+    let rows = try await base.timeEntries(in: days)
+    guard days.upperBound < Self.cutover else { return rows }
+    readsBefore += 1
+    let broken = UnreadableRow<TimeEntry>(
+      id: .generate(), day: LocalDay(year: 2031, month: 1, day: 15),
+      problem: .unreadable(column: "time_entry.source"))
+    return TimeRows(rows: rows.rows, problems: rows.problems + [broken])
+  }
+
+  func identityMap() async throws -> VersionedIdentityMap { try await base.identityMap() }
+  func commit(
+    _ workspace: Workspace, identities: IdentityMap, expectedVersion: Int, at now: Date,
+    run: PendingImportRun?
+  ) async throws {
+    try await base.commit(
+      workspace, identities: identities, expectedVersion: expectedVersion, at: now, run: run)
+  }
+  func recordFailure(_ run: PendingImportRun, _ kind: ImportFailure) async throws {
+    try await base.recordFailure(run, kind)
+  }
+  func lastCommittedImport() async throws -> ImportRun? { try await base.lastCommittedImport() }
+  func lastImportAttempt() async throws -> ImportRun? { try await base.lastImportAttempt() }
+  func workspace() async throws -> Workspace { try await base.workspace() }
+  func stored() async throws -> StoredWorkspace { try await base.stored() }
+  func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
+    try await base.dayBoundaries(in: days)
+  }
+  func apply(_ change: TimeChange, at now: Date) async throws {
+    try await base.apply(change, at: now)
+  }
+  func run(_ command: CommandRun, at now: Date) async throws -> CommandOutcome {
+    try await base.run(command, at: now)
+  }
+  func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome {
+    try await base.undo(id, at: now)
+  }
+  func commands(limit: Int) async throws -> [CommandLogItem] {
+    try await base.commands(limit: limit)
   }
 }
 
 actor FakeTimeLog: TimeLogSource {
   private var currentStamps: TimeLogStamps?
   private var input: TimeLogInput
+  private let onRead: (@Sendable () async -> Void)?
   private(set) var reads = 0
 
-  init(stamps: TimeLogStamps?, input: TimeLogInput) {
+  init(
+    stamps: TimeLogStamps?, input: TimeLogInput, onRead: (@Sendable () async -> Void)? = nil
+  ) {
     currentStamps = stamps
     self.input = input
+    self.onRead = onRead
   }
 
   func set(stamps: TimeLogStamps?) { currentStamps = stamps }
@@ -166,8 +268,9 @@ actor FakeTimeLog: TimeLogSource {
 
   func stamps() -> TimeLogStamps? { currentStamps }
 
-  func read() -> TimeLogInput {
+  func read() async -> TimeLogInput {
     reads += 1
+    if let onRead { await onRead() }
     return input
   }
 }

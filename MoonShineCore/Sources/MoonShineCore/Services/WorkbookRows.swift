@@ -135,7 +135,7 @@ public enum WorkbookRows {
         inIndicators = true
         month.ignored[.indicator, default: 0] += 1
       } else if label.isEmpty {
-        if row.days.values.contains(where: Self.isValue) {
+        if month.valuesUpToEnd(row) > 0 {
           month.problem(.unlabelledCells)
         } else {
           month.ignored[.unlabelled, default: 0] += 1
@@ -164,7 +164,8 @@ public enum WorkbookRows {
         case .target(.lifeOps(let category)): subject = .lifeOps(category)
         case .target(.line(let key)):
           guard let id = lines[key] else {
-            month.problem(.unknownLine)
+            // A row whose every value is after the workbook's last day imports nothing.
+            if month.until == nil || month.valuesUpToEnd(row) > 0 { month.problem(.unknownLine) }
             continue
           }
           subject = .line(id)
@@ -179,7 +180,7 @@ public enum WorkbookRows {
           group = row.label
           month.groupHeaders += 1
         }
-        for cell in row.days.values where Self.isValue(cell) { month.problem(.headerValue) }
+        for _ in 0..<month.valuesUpToEnd(row) { month.problem(.headerValue) }
       }
     }
     return .read(month.finished())
@@ -212,6 +213,22 @@ public enum WorkbookRows {
     }
 
     mutating func problem(_ kind: WorkbookRowProblem) { problems[kind, default: 0] += 1 }
+
+    /// The row's value cells (`isValue`) on or before the workbook's last day; those after it
+    /// are counted in `afterEnd` (PR #113 round 1). A day the month lacks counts as before it.
+    mutating func valuesUpToEnd(_ row: WorkbookRow) -> Int {
+      var count = 0
+      for (day, cell) in row.days where WorkbookRows.isValue(cell) {
+        if let until, let local = LocalDay(year: month.year, month: month.month, day: day),
+          local > until
+        {
+          afterEnd += 1
+        } else {
+          count += 1
+        }
+      }
+      return count
+    }
 
     /// The row's cells by day. A zero, a text cell and no cell give nothing and collide with
     /// nothing.

@@ -193,14 +193,16 @@ import Testing
   /// Plan test 15: a stored row after `until` goes with the next read of its month, clean or not.
   @Test func aStoredRowAfterTheWorkbooksLastDayGoesFromAnyReadMonth() throws {
     let (kept, late) = (try entry(Self.june, 10, 30), try entry(Self.june, 20, 40))
-    let (stored, ids) = stored([kept, late])
+    // PR #113 round 1: the last day itself is the workbook's.
+    let last = try entry(Self.june, 15, 25, item: "Etudes")
+    let (stored, ids) = stored([kept, late, last])
     let until = LocalDay(year: 2031, month: 6, day: 15)!
     let (change, counts) = WorkbookStoreChange.change(
-      read([(Self.june, .read(rows([kept], problems: [.otherValue: 1])))]), stored: stored,
+      read([(Self.june, .read(rows([kept, last], problems: [.otherValue: 1])))]), stored: stored,
       until: until)
     #expect(change.removedEntries == [ids[1]])
     #expect(change.insertedEntries.isEmpty)
-    #expect(counts.removed == 1 && counts.unchanged == 1)
+    #expect(counts.removed == 1 && counts.unchanged == 2)
   }
 
   @Test func aMonthNotReadKeepsItsRowsAfterTheWorkbooksLastDay() throws {

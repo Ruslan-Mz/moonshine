@@ -88,10 +88,15 @@ public enum TimeLogStep {
       counts.exports = snapshot.exports.count
       counts.notRead = snapshot.unread.values.reduce(0, +)
       if !change.isEmpty { try await store.apply(change, at: now()) }
-      let key = stamps.map {
-        TimeLogKey(
-          stamps: $0, lines: lines, clearedBefore: imported.isComplete ? mapping.from : nil)
+      // Cleared only by a read of the days before the cutover (a complete one) that left none of
+      // them alone; a read that did not look before it keeps what the record says.
+      let cleared: LocalDay?
+      if let before {
+        cleared = before.problems.contains { $0.day != nil } ? nil : mapping.from
+      } else {
+        cleared = recorded?.clearedBefore
       }
+      let key = stamps.map { TimeLogKey(stamps: $0, lines: lines, clearedBefore: cleared) }
       return TimeLogStepResult(status: .stored(counts), key: key, imported: imported)
     } catch {
       return TimeLogStepResult(status: .notStored, key: nil, imported: imported)
@@ -168,7 +173,13 @@ public enum TimeLogStoreChange {
       }
     }
     if imported.isComplete, let before {
-      for row in before.rows where row.value.source == .atimelogger && row.value.day < from {
+      // A day before the cutover with a row that does not read stays as stored, as above.
+      let held = Set(before.problems.compactMap(\.day))
+      counts.leftAlone += held.count
+      for row in before.rows
+      where row.value.source == .atimelogger && row.value.day < from
+        && !held.contains(row.value.day)
+      {
         change.removedEntries.append(row.id)
         counts.removed += 1
       }

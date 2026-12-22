@@ -70,6 +70,23 @@ import Testing
     }
   }
 
+  /// PR #113 round 1: with several reasons at once, the first in `design/copy.md`'s order wins.
+  @Test func theFirstReasonThatAppliesWins() {
+    var counts = Self.counts {
+      $0.notRead = 1
+      $0.leftAlone = 1
+      $0.unknownLineDays = 1
+      $0.problemDays = 1
+    }
+    #expect(TimeLogReason(.stored(counts)) == .someNotRead)
+    counts.notRead = 0
+    #expect(TimeLogReason(.stored(counts)) == .leftAlone)
+    counts.leftAlone = 0
+    #expect(TimeLogReason(.stored(counts)) == .unknownLine)
+    counts.unknownLineDays = 0
+    #expect(TimeLogReason(.stored(counts)) == .problemDays)
+  }
+
   /// The status bar says the row's reason after the workbook's, and nothing for a clean read.
   @Test func theStatusBarSaysTheReasonAfterTheWorkbooks() {
     let notes = LiveNote.notes(

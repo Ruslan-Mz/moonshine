@@ -489,4 +489,27 @@ import Testing
     #expect(rows.afterEnd == 2)
     #expect(rows.problems.isEmpty)
   }
+
+  /// PR #113 round 1: after `until`, a header's or an unlabelled row's value is no problem
+  /// either, nor is an item whose line is gone when all its values are after it.
+  @Test func noRowAfterTheWorkbooksLastDayMakesTheMonthNotClean() throws {
+    let mapping = try WorkbookMapping.validated(
+      markers: Self.markers, versions: Self.mapping.versions,
+      until: LocalDay(year: 2031, month: 6, day: 15))
+    let month = WorkbookMonth(
+      month: Self.june,
+      read: .success([
+        row(1, "🎻 Music", [20: .minutes(5)]),
+        row(2, "  Etudes", [3: .minutes(10)]),
+        row(3, nil, [25: .minutes(10)]),
+        row(4, "👻 Haunt", [:]),
+        row(5, "  Wail", [16: .minutes(15)]),
+      ]))
+    let imported = WorkbookRows.read(.read([month]), mapping: mapping, lines: ids)
+    guard case .read(let months, _) = imported, case .read(let rows) = months[0].outcome
+    else { throw Unexpected() }
+    #expect(rows.problems.isEmpty)
+    #expect(rows.afterEnd == 3)
+    #expect(rows.entries.count == 1)
+  }
 }
