@@ -308,6 +308,18 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     5. Choose a backup folder inside the vault: the sentence shows in the row, under the folder in use, and the status bar says nothing.
     6. Back Up Now twice: `Copying…` shows, and the button stays off during it.
     7. Choose the workbook again: the row says `Reading…`, then the file's name.
+- [x] **U-9 — hours say where they come from** (risky by path: `Domain/`, `SourceFeed.swift`, `AppModel.swift`, `DemoEnvironment.swift`, `Live/`; and it reads the data folder's `atimelogger-mapping.yaml`; ~270 × 1.11 ≈ 300; the actual is in its slice file). From 2027 aTimeLogger writes hours and the workbook stops at `until` (P2-ATb), so two texts that named only the workbook would be wrong. The owner's answers, 2026-12-22 (`Claude outputs/next/u9-decisions.md`):
+  1. **Words**: as `design/copy.md` § Line detail and § Year review now have them. The RU row label is «Активность», and `copy.md`'s Week inspector hint now says «активности», as its own rule says. Typed and dictated entries share one name: `typed entries` / «ручных записей» in the caption, and `Typed entries` / «Введено вручную» on Line detail. `MoonShine` names the timer, Health and calendar.
+  2. **Each source's dates** are one secondary line per section, from the two mapping files, in the app's locale: `last day 31 Dec 2026` whenever the workbook has `until`, and `from 1 Jan 2027` while aTimeLogger's `from` is later than the first day of the month shown.
+  3. **The year inspector's month cell** keeps `MoonShine` for the native side (`design/screens/year-review.md`, U-9).
+  4. **The year caption names counted sources only**: those whose minutes the shown figures hold, by the ledger's rule. A year with data days and no entry of its own reads `no hours yet`.
+  5. **One risky PR**, reviewed `deep`; the owner merges.
+  - The quarter review: its texts never named the workbook; its design notes now name the ledger, and question (e) is still asked for 2027's quarters (`design/screens/year-review.md`, Avg / week · Q<n>).
+  - Line detail's Sources (`design/screens/line-detail.md` § Inspector): an aTimeLogger section beside the workbook's, on Live only, with the activities mapped to the line in the file's order, this month's own minutes and days, and why it lists nothing; a Typed entries section only with minutes this month.
+  - [ ] **The owner's live check after the merge**, in EN and RU:
+    1. Now (December): Line detail of a line mapped in both files shows the workbook section with `last day 31 Dec 2026` and the aTimeLogger section with its activities and `from 1 Jan 2027`.
+    2. In January, after an import: the aTimeLogger section's month has minutes, and its `from` line is gone; the year review of 2027 reads `hours from aTimeLogger · January so far, to …`.
+    3. Before January's first import, 2027's caption reads `no hours yet`.
 
 ## Acceptance
 

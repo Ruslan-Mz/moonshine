@@ -20,6 +20,14 @@ struct LineSourcesCard: View {
       section(Text(verbatim: "OmniFocus")) { omniFocus }
       Divider()
       section(Text("Hours workbook")) { workbook }
+      if let rules = sources.timeLog {
+        Divider()
+        section(Text(verbatim: "aTimeLogger")) { timeLog(rules) }
+      }
+      if let typed = sources.typedMonth {
+        Divider()
+        section(Text("Typed entries")) { thisMonth(typed).font(.callout) }
+      }
     }
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -152,14 +160,50 @@ struct LineSourcesCard: View {
           }
         }
       }
-      if let month = sources.month {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-          Text("This month").foregroundStyle(.secondary)
-          Text(verbatim: LineDetailFormat.logged(month, locale: locale)).monospacedDigit()
-        }
+      if let month = sources.month { thisMonth(month) }
+      if let until = sources.workbookUntil {
+        Text(verbatim: LineDetailFormat.lastDay(until, locale: locale)).foregroundStyle(.secondary)
       }
       if sources.workbookNotChosen {
         Text("Workbook not chosen").foregroundStyle(.secondary)
+      }
+    }
+    .font(.callout)
+  }
+
+  private func thisMonth(_ month: LoggedTotal) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 10) {
+      Text("This month").foregroundStyle(.secondary)
+      Text(verbatim: LineDetailFormat.logged(month, locale: locale)).monospacedDigit()
+    }
+  }
+
+  // MARK: aTimeLogger (U-9)
+
+  @ViewBuilder private func timeLog(_ rules: LineDetailScreen.Sources.TimeLogRules) -> some View {
+    Group {
+      switch rules {
+      case .notBound:
+        Text("not bound · set in atimelogger-mapping.yaml in the data folder")
+          .foregroundStyle(.secondary)
+      case .unavailable(let reason):
+        TimeLogWords.withNextStep(reason).foregroundStyle(.secondary)
+      case .activities(let activities):
+        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
+          ForEach(Array(activities.enumerated()), id: \.offset) { _, activity in
+            GridRow(alignment: .firstTextBaseline) {
+              Text("Activity").foregroundStyle(.secondary)
+              Text(verbatim: activity).lineLimit(2)
+            }
+          }
+        }
+      }
+      if let month = sources.timeLogMonth { thisMonth(month) }
+      if let from = sources.timeLogFrom {
+        Text(verbatim: LineDetailFormat.cutover(from, locale: locale)).foregroundStyle(.secondary)
+      }
+      if sources.timeLogNotChosen {
+        Text("aTimeLogger folder not chosen").foregroundStyle(.secondary)
       }
     }
     .font(.callout)

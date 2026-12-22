@@ -39,8 +39,9 @@ public struct LoggedTime: Sendable {
   public let entries: [TimeEntry]
   /// Each line's days with minutes above 0, oldest first.
   private let days: [LineID: [LoggedDay]]
-  /// Each line's workbook minutes per day, as stored, whatever the ledger shows (PR #92 round 1).
-  private let workbook: [LineID: [LocalDay: Int]]
+  /// Each source's minutes per line and day, as stored, whatever the ledger shows (PR #92 round 1;
+  /// every source from U-9).
+  private let stored: [TimeEntrySource: [LineID: [LocalDay: Int]]]
 
   /// Through the hours ledger, so a day's minutes are its shown figure: native over the
   /// workbook (ADR-0016 § Two sources), never an estimate. The workbook's own minutes are kept
@@ -57,14 +58,15 @@ public struct LoggedTime: Sendable {
       days[line, default: []].append(LoggedDay(day: unit.day, minutes: minutes, side: side))
     }
     self.days = days.mapValues { $0.sorted { $0.day < $1.day } }
-    var workbook: [LineID: [LocalDay: Int]] = [:]
-    for entry in entries where entry.source.side == .workbook {
+    var stored: [TimeEntrySource: [LineID: [LocalDay: Int]]] = [:]
+    for entry in entries {
       guard case .line(let line) = entry.subject else { continue }
-      let (sum, overflow) = workbook[line, default: [:]][entry.day, default: 0]
-        .addingReportingOverflow(entry.minutes)
-      workbook[line, default: [:]][entry.day] = overflow ? .max : sum
+      let (sum, overflow) = stored[entry.source, default: [:]][line, default: [:]][
+        entry.day, default: 0
+      ].addingReportingOverflow(entry.minutes)
+      stored[entry.source, default: [:]][line, default: [:]][entry.day] = overflow ? .max : sum
     }
-    self.workbook = workbook
+    self.stored = stored
   }
 
   /// The line's latest logged day on or before `day`; nil when it has none.
@@ -82,7 +84,22 @@ public struct LoggedTime: Sendable {
   /// ledger counts on a day another source also holds: what the source holds, to check
   /// against the sheet (owner, PR #92 round 1). The sum saturates.
   public func workbookTotal(_ line: LineID, in range: ClosedRange<LocalDay>) -> LoggedTotal {
-    Self.sum((workbook[line] ?? [:]).filter { range.contains($0.key) && $0.value > 0 }.map(\.value))
+    sourceTotal(line, [.excel], in: range)
+  }
+
+  /// The stored minutes and days of `sources` for the line in `range`, whatever the ledger counts
+  /// (U-9): aTimeLogger's or the typed entries' own row on Line detail. The sum saturates.
+  public func sourceTotal(
+    _ line: LineID, _ sources: Set<TimeEntrySource>, in range: ClosedRange<LocalDay>
+  ) -> LoggedTotal {
+    var days: [LocalDay: Int] = [:]
+    for source in sources {
+      for (day, minutes) in stored[source]?[line] ?? [:] where range.contains(day) {
+        let (sum, overflow) = days[day, default: 0].addingReportingOverflow(minutes)
+        days[day] = overflow ? .max : sum
+      }
+    }
+    return Self.sum(days.values.filter { $0 > 0 })
   }
 
   private static func sum(_ minutes: [Int]) -> LoggedTotal {

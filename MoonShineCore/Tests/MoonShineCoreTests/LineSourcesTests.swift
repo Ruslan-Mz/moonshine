@@ -130,6 +130,81 @@ import Testing
     #expect(detail.hours.last == LoggedTotal(minutes: 30, days: 1))
   }
 
+  // MARK: This month, aTimeLogger and typed entries (U-9)
+
+  /// An aTimeLogger entry at 09:00 of the day; the activity's name is invented.
+  func logged(_ line: Line, _ y: Int, _ m: Int, _ d: Int, minutes: Int) throws -> TimeEntry {
+    let day = try Self.day(y, m, d)
+    let start = W.date(y, m, d, 9, 0)
+    return try TimeEntry.validated(
+      day: day,
+      clock: ClockSpan(
+        start: start, end: start.addingTimeInterval(Double(minutes) * 60), timeZone: W.timeZone),
+      minutes: minutes, subject: .line(line.id), source: .atimelogger,
+      sourceKey: SourceKey.atimelogger(
+        day: day, start: TimeLogClock.start(start, in: W.timeZone), activity: "Activity A"))
+  }
+
+  func typed(
+    _ line: Line, _ y: Int, _ m: Int, _ d: Int, minutes: Int, source: TimeEntrySource = .manual
+  ) throws -> TimeEntry {
+    try TimeEntry.validated(
+      day: Self.day(y, m, d), clock: nil, minutes: minutes, subject: .line(line.id),
+      source: source, activity: "Activity B")
+  }
+
+  @Test func aSourcesTotalCountsOnlyThoseSourcesStoredMinutes() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let italian = world.line("italian")
+    let logged = LoggedTime(entries: [
+      try entry(violin, 2026, 9, 28, minutes: 40),
+      try logged(violin, 2026, 9, 28, minutes: 30),
+      try logged(violin, 2026, 9, 29, minutes: 20),
+      try typed(violin, 2026, 9, 29, minutes: 15),
+      try typed(violin, 2026, 9, 30, minutes: 10, source: .dictation),
+      try logged(italian, 2026, 9, 29, minutes: 50),
+      try logged(violin, 2026, 10, 1, minutes: 45),
+    ])
+    let days = try Self.day(2026, 9, 28)...Self.day(2026, 9, 30)
+    #expect(
+      logged.sourceTotal(violin.id, [.atimelogger], in: days) == LoggedTotal(minutes: 50, days: 2))
+    #expect(
+      logged.sourceTotal(violin.id, TimeEntrySource.typed, in: days)
+        == LoggedTotal(minutes: 25, days: 2))
+    let workbook = logged.workbookTotal(violin.id, in: days)
+    #expect(logged.sourceTotal(violin.id, [.excel], in: days) == workbook)
+    #expect(logged.sourceTotal(violin.id, [.timer], in: days) == .zero)
+  }
+
+  @Test func theMonthsOfATimeLoggerAndTypedEntriesRunFromTheFirstThroughToday() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let detail = try detail(
+      violin, world,
+      [
+        try logged(violin, 2026, 8, 31, minutes: 90),
+        try logged(violin, 2026, 9, 1, minutes: 40),
+        try logged(violin, 2026, 9, 30, minutes: 20),
+        try typed(violin, 2026, 9, 2, minutes: 15),
+        try typed(violin, 2026, 9, 3, minutes: 5, source: .dictation),
+        try typed(violin, 2026, 10, 1, minutes: 60),
+        try entry(violin, 2026, 9, 30, minutes: 25),
+      ])
+    #expect(detail.monthTimeLog == LoggedTotal(minutes: 60, days: 2))
+    #expect(detail.monthTyped == LoggedTotal(minutes: 20, days: 2))
+    // The workbook's row counts its own day, the ledger's native figure notwithstanding.
+    #expect(detail.monthHours == LoggedTotal(minutes: 25, days: 1))
+  }
+
+  @Test func aMonthWithNoEntryOfTheSourceIsZero() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let detail = try detail(violin, world, [try entry(violin, 2026, 9, 30, minutes: 25)])
+    #expect(detail.monthTimeLog == .zero)
+    #expect(detail.monthTyped == .zero)
+  }
+
   // MARK: Budget note
 
   @Test func theBudgetNoteIsTheNoteTheWorkspaceNames() throws {
@@ -205,6 +280,29 @@ import Testing
     let binding = try detail(violin, world).binding
     #expect(binding.map(\.kind) == [.folder, .project, .tag])
     #expect(binding.allSatisfy { $0.claimedBy == "cello" })
+  }
+}
+
+/// `TimeLogMapping.activities(for:)` (U-9): what the line's aTimeLogger section lists. The
+/// activities' names are invented.
+@Suite struct TimeLogActivitiesTests {
+  @Test func theLinesActivitiesComeInTheFilesOrder() throws {
+    let from = try #require(LocalDay(year: 2031, month: 1, day: 1))
+    let mapping = try TimeLogMapping.validated(
+      from: from, timeZone: TestWorld.timeZone,
+      rules: [
+        TimeLogRule(activity: "Activity D", target: .line("violin")),
+        TimeLogRule(activity: "Activity B", target: .line("violin")),
+        TimeLogRule(activity: "Activity E", target: .line("cello")),
+        TimeLogRule(activity: "Activity A", target: .lifeOps("sleep")),
+        TimeLogRule(activity: "Activity C", target: .line("violin")),
+        TimeLogRule(activity: "Activity F", target: .ignore),
+        TimeLogRule(activity: "Activity G", target: .line("violin")),
+      ])
+    #expect(
+      mapping.activities(for: "violin") == ["Activity D", "Activity B", "Activity C", "Activity G"])
+    #expect(mapping.activities(for: "cello") == ["Activity E"])
+    #expect(mapping.activities(for: "italian").isEmpty)
   }
 }
 

@@ -475,6 +475,25 @@ public struct PeriodHours: Sendable {
     return start <= end ? start.days(to: end) + 1 : 0
   }
 
+  /// The sources whose minutes the shown figures hold on the days of `range` (U-9; owner,
+  /// 2026-12-22, decision 4): a source counts on a ledger unit only when its side is the one
+  /// shown there, so the workbook is not named on a day the native side holds.
+  public func sources(in range: ClosedRange<LocalDay>) -> Set<TimeEntrySource> {
+    let ledger = HoursLedger(entries: entries)
+    var found = Set<TimeEntrySource>()
+    for entry in entries where entry.minutes > 0 && range.contains(entry.day) {
+      let side = entry.source.side
+      // Not mapped minutes are never reconciled: each side is its own unit.
+      let unit = HoursLedger.Unit(
+        day: entry.day, subject: entry.subject, side: entry.subject == .unmapped ? side : nil)
+      guard let cell = ledger.cells[unit], cell.shown != nil, cell.countedSide == side else {
+        continue
+      }
+      found.insert(entry.source)
+    }
+    return found
+  }
+
   /// `minutes` a week over `days`: minutes × 7 ÷ days, to the nearest minute; nil without
   /// minutes or days. Saturates at `Int.max`.
   public static func perWeek(_ minutes: Int?, days: Int) -> Int? {
