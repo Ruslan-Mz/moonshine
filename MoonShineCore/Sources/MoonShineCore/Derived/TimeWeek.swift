@@ -72,6 +72,9 @@ public struct TimeWeek: Sendable {
     public let twoSources: Bool
     /// The native side's named items, most minutes first.
     public let nativeItems: [Item]
+    /// One of them is an aTimeLogger activity, which `atimelogger-mapping.yaml` can map; a typed
+    /// or dictated name gets its line elsewhere (owner, PR #113 round 1).
+    public let hasTimeLogItems: Bool
     /// The workbook's items.
     public let groups: [ItemGroup]
     /// The items come from more than one section, so the view names them.
@@ -219,7 +222,8 @@ public struct TimeWeek: Sendable {
     let groups = Self.groups(workbook)
     return Detail(
       native: native, workbook: Self.sum(workbook.map { Optional($0.minutes) }),
-      twoSources: twoSources, nativeItems: nativeItems, groups: groups,
+      twoSources: twoSources, nativeItems: nativeItems,
+      hasTimeLogItems: nativeEntries.contains { $0.source == .atimelogger }, groups: groups,
       manySections: Set(groups.map(\.section)).count > 1)
   }
 

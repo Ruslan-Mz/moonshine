@@ -52,7 +52,8 @@ enum TimeLogLine: Equatable {
   case notChosen
   /// Chosen after the shown import started, or no step has run since.
   case notReadYet
-  /// Read; `removed` entries went with the last import (D3).
+  /// Read; `removed` entries went with the last read of the exports (D3), shown until the next
+  /// read: an import that finds them unchanged does not read them (owner, PR #113 round 1).
   case folder(String, removed: Int)
   case reason(TimeLogReason)
 
@@ -164,7 +165,7 @@ struct TimeLogRow: View {
         .foregroundStyle(.secondary)
     }
     if case .folder(_, let removed) = TimeLogLine(model), removed > 0 {
-      Text("Entries removed by the last import: \(removed)")
+      Text("Entries removed by the last read of the exports: \(removed)")
         .font(.caption)
         .foregroundStyle(.secondary)
     }

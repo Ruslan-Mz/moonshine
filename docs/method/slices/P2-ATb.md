@@ -15,10 +15,11 @@ The factor at the branch point, as `node scripts/method/slices.mjs` prints it, i
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 707 | 776   | 69      |
-| round-1 | 735 | 807   | 72      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 707 | 776   | 69      |
+| round-1           | 735 | 807   | 72      |
+| round-1 decisions | 754 | 830   | 76      |
 
 First head, against `main`: 707 net, 0.95 × the raw estimate.
 
@@ -36,6 +37,8 @@ First head, against `main`: 707 net, 0.95 × the raw estimate.
 
 The `round-1` head, with round 1's author fixes, is 735 net, 0.98 × the estimate: `TimeLogStore.swift` +15 −4 (a day before `from` with a row that does not read is left alone, and the cutover is then not recorded as cleared) and `WorkbookRows.swift` +20 −3 (`until` for header, unlabelled and line-less item rows).
 
+The `round-1 decisions` head has the owner's three fixes: 754 net, 1.01 × the estimate. They touch `Week/TimeWeekView.swift` +26 −11 and `Week/YearReviewView.swift` +2 −3 (each side's total above its items, and the hint), `Derived/TimeWeek.swift` +5 −1 (`hasTimeLogItems`), and `Settings/TimeLogRow.swift` +3 −2 (the caption). The String Catalog changes one key.
+
 ## Review
 
 | Round | Mode | High | Medium | Low | Owner |
@@ -44,7 +47,14 @@ The `round-1` head, with round 1's author fixes, is 735 net, 0.98 × the estimat
 
 Round 1 (PR #113, head `0fa6e66`): 18 findings after merging 26; ten High and Medium findings were verified, and all ten were confirmed (one lowered to Low). That is 2.5 confirmed per 100 production lines at the first head (18 / 707).
 
-- The High is rule 4: `until` and the native items were written before their tests. It is the owner's.
+- The High is rule 4: `until` and the native items were written before their tests. **Exception, owner, 2026-12-22 (`Claude outputs/next/pr113-round1.md`): keep.** The tests exist, and each was proven by a deliberate break that failed it; reverting the code to replay the order adds nothing. The rule stands for the next slice.
+- The owner's three other decisions, fixed:
+  - the removed count reads "the last read of the exports" and stays until the next read (fix b);
+  - each side's total sits directly above its own items in both inspectors;
+  - the `atimelogger-mapping.yaml` hint shows only with an aTimeLogger activity in the list.
+
+  `hasTimeLogItems` went red first on an assertion.
+
 - Two Mediums were contract gaps, both now red-first fixed:
   - `from`'s clear-out removed entries from a day whose stored row did not read;
   - `until` still counted header and unlabelled cells after it as problems.

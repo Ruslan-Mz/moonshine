@@ -2909,18 +2909,18 @@
         }
       }
     },
-    "Entries removed by the last import: %lld": {
+    "Entries removed by the last read of the exports: %lld": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entries removed by the last import: %lld"
+            "value": "Entries removed by the last read of the exports: %lld"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записей удалено последним импортом: %lld"
+            "value": "Записей удалено при последнем чтении экспортов: %lld"
           }
         }
       }

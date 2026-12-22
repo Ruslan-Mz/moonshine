@@ -45,8 +45,10 @@ import Testing
     #expect(Self.line(nil) == .notReadYet)
     #expect(Self.line(.notStored, run: nil) == .notReadYet)
     #expect(Self.line(.stored(Self.counts { _ in })) == .folder("Exports", removed: 0))
-    // D3: the removed count stays on the row after an import that removed entries.
+    // D3: the removed count stays on the row after a read that removed entries, and the next
+    // read's count replaces it (owner, PR #113 round 1: fix b).
     #expect(Self.line(.stored(Self.counts { $0.removed = 3 })) == .folder("Exports", removed: 3))
+    #expect(Self.line(.stored(Self.counts { $0.removed = 0 })) == .folder("Exports", removed: 0))
   }
 
   @Test func eachStatusHasItsReason() {

@@ -82,6 +82,33 @@ import Testing
     #expect(await service.timeLogStatus == .stored(counts))
   }
 
+  /// PR #113 round 1 (owner, fix b): the removed count is the last read's. An import that finds
+  /// the exports unchanged does not read them and keeps it; the next read replaces it.
+  @Test func theRemovedCountLastsUntilTheNextRead() async throws {
+    let mapping = Self.mapping(from: Self.day(2, 1))
+    let moved = TimeLogRecord(
+      activity: "Scales", duration: 20, from: WallMinute(day: Self.day(3, 4), hour: 10, minute: 0)!,
+      to: WallMinute(day: Self.day(3, 4), hour: 10, minute: 20)!)
+    let two = [Self.scales(Self.day(3, 4)), moved]
+    let source = FakeTimeLog(
+      stamps: Self.stamps(1),
+      input: .read(mapping: mapping, snapshot: TimeLogSnapshot(exports: [[two[0]]])))
+    let service = service(source, store: InMemoryStore())
+    await service.importTimeLog(lines: Self.lines)
+    await source.set(stamps: Self.stamps(2))
+    await source.set(input: .read(mapping: mapping, snapshot: TimeLogSnapshot(exports: [[two[1]]])))
+    await service.importTimeLog(lines: Self.lines)
+    func removed() async -> Int? {
+      if case .stored(let counts) = await service.timeLogStatus { counts.removed } else { nil }
+    }
+    #expect(await removed() == 1)
+    await service.importTimeLog(lines: Self.lines)
+    #expect(await removed() == 1)
+    await source.set(stamps: Self.stamps(3))
+    await service.importTimeLog(lines: Self.lines)
+    #expect(await removed() == 0)
+  }
+
   /// Plan test 13 through the step: a trial in January, then `from` moved to February.
   @Test func fromMovedLaterClearsTheDaysBeforeIt() async throws {
     let export = [Self.scales(Self.day(1, 20)), Self.scales(Self.day(3, 4))]

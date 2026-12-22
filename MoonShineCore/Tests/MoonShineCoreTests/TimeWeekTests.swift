@@ -340,6 +340,10 @@ import Testing
     #expect(detail.nativeItems.map(\.name) == ["Bus", "Dance", "Lute"])
     #expect(detail.nativeItems.map(\.minutes).reduce(0, +) == detail.native)
     #expect(detail.groups.map(\.minutes).reduce(0, +) == detail.workbook)
+    #expect(detail.hasTimeLogItems)
+    // PR #113 round 1: a typed name alone is no aTimeLogger activity.
+    let typedOnly = TimeWeek(days: Self.week40(), entries: [typed], lines: [])
+    #expect(try #require(typedOnly.detail(.notMapped, day: day)).hasTimeLogItems == false)
   }
 
   /// PR #97 round 1: the week's sums mix one-sided days with pairs, so no sentence for them.

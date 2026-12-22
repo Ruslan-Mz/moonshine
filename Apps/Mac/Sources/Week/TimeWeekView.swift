@@ -402,7 +402,8 @@ private struct TimeInspector: View {
         if !unmapped.groups.isEmpty {
           Text("Add these labels to excel-mapping.yaml to count them on a line.")
         }
-        if !unmapped.nativeItems.isEmpty {
+        // Only aTimeLogger's activities: a typed or dictated name gets its line elsewhere (LT2c).
+        if unmapped.hasTimeLogItems {
           Text("Add these activities to atimelogger-mapping.yaml to count them on a line.")
         }
       }
@@ -414,32 +415,36 @@ private struct TimeInspector: View {
   }
 
   @ViewBuilder private func cell(_ detail: TimeWeek.Detail) -> some View {
-    ForEach(TimeWeekScreen.sources(detail, locale), id: \.self) { Text(verbatim: $0) }
+    TimeItemsList(detail: detail, totals: TimeWeekScreen.sources(detail, locale))
     if let sentence = TimeWeekScreen.twoSources(detail, tolerance: screen.table.tolerance, locale) {
       VStack(alignment: .leading, spacing: 4) {
         Label("Two sources", systemImage: "square.on.square").font(.subheadline.weight(.medium))
         Text(verbatim: sentence).font(.callout).fixedSize(horizontal: false, vertical: true)
       }
     }
-    TimeItemsList(detail: detail)
   }
 }
 
 /// A detail's items, most minutes first: MoonShine's side (aTimeLogger's activities, typed
-/// names), then the workbook's by group; each side under its name when both have items (AT).
-/// Time's inspector and the year review's (`year-review.md` § Inspector, "same component").
+/// names), then the workbook's by group. With `totals` (the inspector's lines, MoonShine's first),
+/// each side's total sits directly above its own items (owner, PR #113 round 1); without them,
+/// each side's items sit under its name when both have items. Time's inspector and the year
+/// review's (`year-review.md` § Inspector, "same component").
 struct TimeItemsList: View {
   let detail: TimeWeek.Detail
+  var totals: [String]? = nil
+  /// The year review shows its totals in the secondary colour.
+  var secondaryTotals = false
 
   private var bothSides: Bool { !detail.nativeItems.isEmpty && !detail.groups.isEmpty }
+  private var hasNative: Bool { (detail.native ?? 0) > 0 }
+  private var hasWorkbook: Bool { (detail.workbook ?? 0) > 0 }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      if !detail.nativeItems.isEmpty {
+      if hasNative || !detail.nativeItems.isEmpty {
         VStack(alignment: .leading, spacing: 2) {
-          if bothSides {
-            Text("MoonShine").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-          }
+          header(total: hasNative ? totals?.first : nil, side: "MoonShine")
           ForEach(detail.nativeItems, id: \.self) { item in
             HStack {
               Text(verbatim: item.name).lineLimit(1).truncationMode(.tail)
@@ -449,8 +454,8 @@ struct TimeItemsList: View {
           }
         }
       }
-      if bothSides {
-        Text("Workbook").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+      if hasWorkbook || !detail.groups.isEmpty {
+        header(total: hasWorkbook ? totals?.last : nil, side: "Workbook")
       }
       ForEach(detail.groups, id: \.self) { group in
         VStack(alignment: .leading, spacing: 2) {
@@ -466,6 +471,16 @@ struct TimeItemsList: View {
           }
         }
       }
+    }
+  }
+
+  /// A side's total line when the inspector gives one; otherwise its name, only when both sides
+  /// have items.
+  @ViewBuilder private func header(total: String?, side: LocalizedStringKey) -> some View {
+    if let total {
+      Text(verbatim: total).foregroundStyle(secondaryTotals ? .secondary : .primary)
+    } else if totals == nil && bothSides {
+      Text(side).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
     }
   }
 }

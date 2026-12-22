@@ -59,5 +59,5 @@ A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`)
 - A day with a stored entry that does not read, of any source, is left as stored and counted.
 - `from` moved later removes the stored days before it, once every export is read. The store is read by day, so the import reads the days before `from` only when `from` differs from the one it last cleared before: at its first import after a launch, and after the mapping file moves `from`.
 - The key is stored as `["atimelogger", day, null, null, activity, "HH:MM"]`, with `+` after the start for the hour that comes twice (AT-b).
-- Settings → Data names the folder, the first reason by the order of `design/copy.md` § Live source, and how many entries the last import removed (owner, 2026-12-21, D3).
+- Settings → Data names the folder, the first reason by the order of `design/copy.md` § Live source, and how many entries the last read of the exports removed, until the next read (owner, 2026-12-21, D3; PR #113 round 1).
 - Minutes add up with MoonShine's other own sources (ADR-0016, amendment 2026-12-21).
