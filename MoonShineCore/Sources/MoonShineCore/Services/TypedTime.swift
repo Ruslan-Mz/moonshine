@@ -11,6 +11,13 @@ public struct ClockTime: Hashable, Comparable, Sendable, Redacted {
     self.minute = minute
   }
 
+  /// What the zone's clock shows at `instant`.
+  public init?(of instant: Date, in zone: TimeZone) {
+    let parts = Calendar.iso8601(in: zone).dateComponents([.hour, .minute], from: instant)
+    guard let hour = parts.hour, let minute = parts.minute else { return nil }
+    self.init(hour: hour, minute: minute)
+  }
+
   /// Minutes since the day's 00:00.
   public var minuteOfDay: Int { hour * 60 + minute }
 
@@ -25,8 +32,11 @@ public enum TypedTime: Hashable, Sendable, Redacted {
   case empty
   case minutes(Int)
   /// An end before the start is on the next day, at 04:00 at the latest. `chained` when the start
-  /// is the ghost start (`-22:14`, `+40`).
+  /// is the ghost start (`-22:14`).
   case range(start: ClockTime, end: ClockTime, chained: Bool)
+  /// `+40`: this many minutes from the ghost start, counted in elapsed time, so a clock change
+  /// between them does not change the row's length (PR #115 round 1). The draft resolves the end.
+  case after(minutes: Int)
 
   /// Why the field does not read: a kind and the clock times typed, never the text.
   public enum Refusal: Error, Hashable, Sendable {
@@ -49,8 +59,11 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     guard let first = text.first else { return .success(.empty) }
     let rest = String(text.dropFirst()).trimmingCharacters(in: .whitespaces)
     if first == "+" {
-      guard let ghost, let minutes = duration(rest) else { return .failure(.unreadable) }
-      return chain(from: ghost, minutes: minutes)
+      guard ghost != nil, let minutes = duration(rest) else { return .failure(.unreadable) }
+      guard minutes > 0 else { return .failure(.zero) }
+      // A whole day from the ghost is no evening's row; it would read as 0 minutes on the clock.
+      guard minutes < 24 * 60 else { return .failure(.overADay) }
+      return .success(.after(minutes: minutes))
     }
     if dashes.contains(first) {
       guard let ghost, let end = clock(rest) else { return .failure(.unreadable) }
@@ -80,17 +93,6 @@ public enum TypedTime: Hashable, Sendable, Redacted {
       return .failure(.endBeforeStart(start: start, end: end))
     }
     return .success(.range(start: start, end: end, chained: chained))
-  }
-
-  /// `+40` from the ghost; an end past the next day's 04:00 is refused as the clock reads it.
-  private static func chain(from start: ClockTime, minutes: Int) -> Result<TypedTime, Refusal> {
-    guard minutes > 0 else { return .failure(.zero) }
-    guard minutes <= 24 * 60 else { return .failure(.overADay) }
-    let end = (start.minuteOfDay + minutes) % (24 * 60)
-    guard let clock = ClockTime(hour: end / 60, minute: end % 60) else {
-      return .failure(.unreadable)
-    }
-    return range(start, clock, chained: true)
   }
 
   /// `21:40`, `21.40`, `9:05`, `2140`, `905`.
@@ -157,7 +159,7 @@ public enum TypedTime: Hashable, Sendable, Redacted {
   public var minutes: Int? {
     switch self {
     case .empty: nil
-    case .minutes(let minutes): minutes
+    case .minutes(let minutes), .after(let minutes): minutes
     case .range(let start, let end, _):
       end > start
         ? end.minuteOfDay - start.minuteOfDay : 24 * 60 - start.minuteOfDay + end.minuteOfDay

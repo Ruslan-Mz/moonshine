@@ -86,9 +86,17 @@ import Testing
     #expect(lines.line(for: "Woodwork").subject == .unmapped)
   }
 
-  @Test func aLineTheWorkspaceNoLongerHasIsNotTaken() throws {
-    let gone = stored(try A.typed(.line(LineID.generate()), name: "Woodwork"), at: 0)
-    #expect(lines(typed: [gone]).line(for: "Woodwork").subject == .unmapped)
+  /// PR #115 round 1: the newest choice stands even when its line is gone, so the draft refuses it
+  /// as an unknown line, never takes an older choice instead.
+  @Test func theNewestLineStandsEvenWhenTheWorkspaceNoLongerHasIt() throws {
+    let goneID = LineID.generate()
+    let rows = [
+      stored(try A.typed(.lifeOps(.house), name: "Woodwork"), at: 0),
+      stored(try A.typed(.line(goneID), name: "Woodwork"), at: 10),
+    ]
+    #expect(
+      lines(typed: rows).line(for: "Woodwork")
+        == ActivityLines.Resolution(subject: .line(goneID), origin: .typed, fact: nil))
   }
 
   @Test func anUnknownNameIsNotMapped() throws {
@@ -151,6 +159,15 @@ import Testing
     #expect(completions.map(\.fromPhone) == [true])
   }
 
+  /// PR #115 round 1: a name a typed entry would refuse is never offered.
+  @Test func aNameThatCannotBeStoredIsNotCompleted() throws {
+    let mapping = try world.mapping([
+      TimeLogRule(activity: "Ital\u{202E}ian", target: .line("italian")),
+      TimeLogRule(activity: "Italian", target: .line("italian")),
+    ])
+    #expect(lines(.read(mapping)).completions(for: "ita").map(\.name) == ["Italian"])
+  }
+
   @Test func completionsAreLimited() throws {
     let typed = try (0..<12).map {
       stored(try A.typed(.line(world.ai.id), name: "Talk \($0)"), at: Double($0))
@@ -163,9 +180,11 @@ import Testing
   @Test func printedFormsHoldNoName() throws {
     let typed = [stored(try A.typed(.line(world.ai.id), name: "Secret-woodwork"), at: 0)]
     let lines = lines(typed: typed)
+    let mapping = TimeLogMappingState.read(
+      try world.mapping([TimeLogRule(activity: "Secret-rule", target: .ignore)]))
     let values: [Any] = [
       lines, lines.line(for: "Secret-woodwork"),
-      try #require(lines.completions(for: "secret").first),
+      try #require(lines.completions(for: "secret").first), mapping,
     ]
     for value in values {
       var dumped = ""

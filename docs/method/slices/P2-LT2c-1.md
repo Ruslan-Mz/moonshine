@@ -26,15 +26,29 @@ The first of LT2c's two PRs (`docs/specs/phase-2-plan.md`, LT2c; plan `Claude ou
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 880 | 881   | 1       |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 880 | 881   | 1       |
+| round-1 | 987 | 989   | 2       |
 
 First head, against `main`: 880 net, 1.26 × the raw estimate of 700, over the factored ~777 and under the risky limit (~1050).
 
 - `Services/AddTimeDraft.swift` 395 (planned 240): the row check, the overlap pass and the exhaustive mappings of `TimeEntryProblem` and `LogEntriesProblem` took more than planned.
 - `Services/TypedTime.swift` 175 (planned 110), `Services/ActivityLines.swift` 145 (115), `Services/AddTimeDay.swift` 92 (140), `Services/AddTimeOutcome.swift` 43 (45), `Derived/TimeWeek.swift` +15 −1 (25), `Domain/Redacted.swift` 13 and `Domain/TimeLogMapping.swift` +3 (redaction 25).
 - Not counted: tests (five new files and their support file, 73 test functions, and one in `TimeWeekTests.swift`), documents. No String Catalog change.
+
+The `round-1` head, with round 1's author fixes, is 987 net, 1.41 × the estimate: `AddTimeDraft.swift` +77 (the ghost as an instant, `+N` in elapsed minutes, every end bounded by the next day's 04:00, the time resolved before other refusals, a read of another day ignored, a future day), `AddTimeDay.swift` +19 (the next morning's entries, its zone), `TimeEntry.swift` +7 (one name rule for completion), `TimeWeek.swift` +2 −1 and `TypedTime.swift` +2. Review fixes may take a PR past the limit without a split (CLAUDE.md, Pull requests).
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 7      | 13  | 2     |
+
+Round 1, headless, on `8895809`: 29 found, 20 after merging duplicates; 11 sent to verification, all confirmed, 4 of them lowered to Low. 2.3 confirmed per 100 production lines at the first head (20 / 880).
+
+- The two that mattered most: `+40` added minutes on the wall clock, so on a night the clock goes back it stored 100 minutes; and the chain's start was a clock time read back, which in the repeated hour started an hour early. Both fixed by holding the ghost as an instant.
+- The owner's two: where the chain starts after a row typed out of order, and after a row across midnight.
 
 ## Method log
 

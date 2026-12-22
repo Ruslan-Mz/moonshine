@@ -31,21 +31,40 @@ public struct AddTimeDay: Hashable, Sendable, Redacted {
   public static let tailLength = 3
 
   public let day: LocalDay
+  /// The workspace's: the day's clock is read in it.
+  public let zone: TimeZone
   public let readState: ReadState
   /// By start, then the longer first.
   public let blocks: [Block]
   /// Between the first block's start and the last one's end, where no block runs.
   public let gaps: [DateInterval]
+  /// The next day's entries with clock times that start before its 04:00: the part of a typed row
+  /// after midnight is checked against them (PR #115 round 1). Not drawn.
+  public let nextMorning: [Block]
   /// Every entry of the day, with or without clock times.
   public let entryCount: Int
   public let untimedCount: Int
   public let untimedMinutes: Int
 
-  /// `entries` may hold other days and estimates: only the day's given entries count.
-  public init(day: LocalDay, entries: [TimeEntry], readState: ReadState) {
+  /// `entries` may hold other days and estimates: only the day's given entries count, and the
+  /// next morning's for overlaps.
+  public init(day: LocalDay, zone: TimeZone, entries: [TimeEntry], readState: ReadState) {
     self.day = day
+    self.zone = zone
     self.readState = readState
-    let own = entries.filter { $0.day == day && $0.source.side != .derived }
+    let given = entries.filter { $0.source.side != .derived }
+    let morningEnds = day.adding(days: 1).flatMap {
+      WallMinute(day: $0, hour: TypedTime.latestNextDayEnd / 60, minute: 0)
+    }.flatMap { TimeLogClock.instants($0, in: zone).first }
+    nextMorning = given.compactMap { entry in
+      guard entry.day == day.adding(days: 1), let clock = entry.clock, let morningEnds,
+        clock.start < morningEnds
+      else { return nil }
+      return Block(
+        span: DateInterval(start: clock.start, end: clock.end), subject: entry.subject,
+        fromPhone: entry.source == .atimelogger, lane: 1)
+    }
+    let own = given.filter { $0.day == day }
     entryCount = own.count
     let untimed = own.filter { $0.clock == nil }
     untimedCount = untimed.count
@@ -74,12 +93,12 @@ public struct AddTimeDay: Hashable, Sendable, Redacted {
   /// Where tracking stopped: the latest end of a block.
   public var lastEnd: Date? { blocks.map(\.span.end).max() }
 
-  /// The last block's end on the day's clock, the ghost start of the first row; nil when there
-  /// is no block or it ends at the next day's 00:00.
-  public func lastEndClock(in zone: TimeZone) -> ClockTime? {
+  /// The last block's end on the day's clock, as the ghost start shows it; nil when there is no
+  /// block or it ends at the next day's 00:00. A chained row starts at `lastEnd` itself, never at
+  /// this clock time read back, which an hour the clock repeats would make ambiguous.
+  public var lastEndClock: ClockTime? {
     guard let end = lastEnd, LocalDay(containing: end, timeZone: zone) == day else { return nil }
-    let parts = Calendar.iso8601(in: zone).dateComponents([.hour, .minute], from: end)
-    return parts.hour.flatMap { hour in parts.minute.flatMap { ClockTime(hour: hour, minute: $0) } }
+    return ClockTime(of: end, in: zone)
   }
 
   /// The last items of lane 1, with the gaps among them.

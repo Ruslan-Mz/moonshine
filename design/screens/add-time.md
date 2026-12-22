@@ -21,7 +21,7 @@ related: ["[[time]]"]
 
 The evening log. The day arrives from the phone timer app (an import, one entry per timed activity, with clock times, overlaps included). After about 21:30 the owner types the rest: 3–6 short items with durations he knows, sometimes with clock times, sometimes for yesterday after midnight. This window replaces the spreadsheet he types them into today, so it must be faster than the spreadsheet: keyboard only, no dialogs, no comment fields.
 
-Every name and number on the artboards is invented (`demo-data.md` § Add time): the evening of **Wed 3 Feb 2027 at 22:40**, week 5.
+Every name and number on the artboards is invented (`demo-data.md` § Add time): the evening of **Wed 3 Feb 2027 at 22:40**, week 5. The artboards are draft-1: where they differ from this note (the overlap's words, the 3-s highlight on Time, which comes later), this note wins.
 
 ## Opening
 
@@ -63,6 +63,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
     - `-22:14` = from the ghost start to 22:14;
     - `+40` = from the ghost start, 40 minutes → `21:34–22:14`.
       So a chain of from–to rows costs the end time or the minutes per row, nothing else.
+    - The ghost is the moment the entry above ended, not the clock time read back, and `+40` counts 40 elapsed minutes from it, so a daylight-saving change between them changes neither (PR #115 round 1). A chained end after 04:00 the next morning is refused (`past the morning`, below).
   - a range across midnight (`23:40–00:20`) is split at midnight (ADR-0016): one row, the fact `splits at midnight · 20 min on Wed, 20 min on Thu`, stored as two entries of one confirmation. An end before the start crosses midnight only when the end is at or before 04:00; otherwise the row is refused, `end before start` (owner, 2026-12-22).
   - Clock times are read in the workspace's time zone, the one Time's days are read in, never the Mac's current zone (owner, 2026-12-22). A time the clock skips (a daylight-saving change) is unreadable; a time it shows twice takes the first.
 
@@ -108,9 +109,10 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 | no activity      | `This row has time but no activity.`                                                                       | `В этой строке есть время, но нет занятия.`                                                                         |
 | unknown line     | `No line or Life ops category is called “guitar”. Choose one, or leave Not mapped.`                        | `Нет линии или категории быта «guitar». Выберите или оставьте «Без сопоставления».`                                 |
 | name not stored  | `This name can’t be stored: it has a line break or a hidden control character, or is over 200 characters.` | `Это название нельзя сохранить: в нём перенос строки или скрытый управляющий символ, или оно длиннее 200 символов.` |
-| too many rows    | `More than 200 rows — store them as two lists.` (footer)                                                   | `Больше 200 строк — сохраните их двумя списками.`                                                                   |
+| too many entries | `More than 200 entries — store them as two lists.` (footer; a row across midnight is two entries)          | `Больше 200 записей — сохраните их двумя списками.`                                                                 |
+| past the morning | `This row ends after 04:00 the next morning.` (a chained end, `+8h` at 22:00)                              | `Эта строка заканчивается позже 04:00 следующего утра.`                                                             |
 
-`unknown line` also covers a line chosen earlier that the budget note no longer lists. The last two rows are the LT2c plan's (2026-12-22), the RU a draft the owner confirms in the PR.
+`unknown line` also covers a line chosen earlier that the budget note no longer lists: the newest choice for a name stands, never an older one (PR #115 round 1). A row refused for any reason whose time reads is still drawn on the strip and still checked for overlaps; the after-midnight part of a row is checked against the next morning's entries up to 04:00. On a day after today every row is `in the future`. The last two rows are the LT2c plan's (2026-12-22), the RU a draft the owner confirms in the PR.
 
 An empty row (no activity text and no time text; a chosen line alone does not count) is ignored, not refused. A list with only empty rows stores nothing and says nothing.
 
@@ -129,7 +131,7 @@ Facts only. No scores, streaks, "missed", "forgot", "only". A gap is `no entry �
 
 ## SwiftUI
 
-- `.sheet` on the Time window, `.presentationSizing(.fixed)` 720 × ~600; `@FocusState` over (row, field); Confirm `.keyboardShortcut(.return, modifiers: .command)`; Cancel `.keyboardShortcut(.cancelAction)`.
+- `.sheet` on the Time window, `.presentationSizing(.form)` with `.frame(width: 720, height: 600)` (`PresentationSizing` has no `.fixed`; PR #115 round 1); `@FocusState` over (row, field); Confirm `.keyboardShortcut(.return, modifiers: .command)`; Cancel `.keyboardShortcut(.cancelAction)`.
 - Rows: `Grid` with fixed column widths; each field a plain `TextField` with `.onKeyPress` for →, ↑↓, ⌘⌫; the completion list an overlay anchored to the field (`anchorPreference`), opening upward when there is no room below (the RU artboard).
 - The strip: a `Canvas` (or shapes in a `ZStack`) over the day's minutes; `TimelineView(.everyMinute)` for the now rule.
 - Parsing and validation live in Core (one function from the typed text and the ghost start to minutes or a range, or a refusal), so Log by text can fill the same rows later.

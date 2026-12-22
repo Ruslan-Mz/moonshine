@@ -52,11 +52,16 @@ import Testing
     let to2214 = TypedTime.range(start: Self.ghost, end: Self.t(22, 14), chained: true)
     #expect(Self.parse("-22:14", ghost: Self.ghost) == .success(to2214))
     #expect(Self.parse("–22:14", ghost: Self.ghost) == .success(to2214))
-    #expect(Self.parse("+40", ghost: Self.ghost) == .success(to2214))
-    #expect(Self.parse("+ 40", ghost: Self.ghost) == .success(to2214))
-    #expect(
-      Self.parse("+1h", ghost: Self.ghost)
-        == .success(.range(start: Self.ghost, end: Self.t(22, 34), chained: true)))
+  }
+
+  /// PR #115 round 1: `+40` is elapsed minutes from the ghost, which the draft resolves from its
+  /// instant, so a clock change between them does not change the length.
+  @Test func plusIsMinutesAfterTheGhost() {
+    #expect(Self.parse("+40", ghost: Self.ghost) == .success(.after(minutes: 40)))
+    #expect(Self.parse("+ 40", ghost: Self.ghost) == .success(.after(minutes: 40)))
+    #expect(Self.parse("+1h", ghost: Self.ghost) == .success(.after(minutes: 60)))
+    #expect(Self.parse("+8h", ghost: Self.t(22, 0)) == .success(.after(minutes: 480)))
+    #expect(TypedTime.after(minutes: 40).minutes == 40)
   }
 
   @Test func aChainWithoutAGhostDoesNotRead() {
@@ -81,12 +86,6 @@ import Testing
     #expect(
       Self.parse("22:30-21:40")
         == .failure(.endBeforeStart(start: Self.t(22, 30), end: Self.t(21, 40))))
-    #expect(
-      Self.parse("+30", ghost: Self.t(23, 50))
-        == .success(.range(start: Self.t(23, 50), end: Self.t(0, 20), chained: true)))
-    #expect(
-      Self.parse("+8h", ghost: Self.t(22, 0))
-        == .failure(.endBeforeStart(start: Self.t(22, 0), end: Self.t(6, 0))))
   }
 
   @Test func nothingTypedIsEmpty() {
@@ -123,6 +122,10 @@ import Testing
     #expect(Self.parse("1441") == .failure(.overADay))
     #expect(Self.parse("25h") == .failure(.overADay))
     #expect(Self.parse("+1441", ghost: Self.ghost) == .failure(.overADay))
+    // PR #115 round 1: a whole day from the ghost read as 0 minutes on the clock.
+    #expect(Self.parse("+1440", ghost: Self.ghost) == .failure(.overADay))
+    #expect(Self.parse("+24h", ghost: Self.ghost) == .failure(.overADay))
+    #expect(Self.parse("+1439", ghost: Self.ghost) == .success(.after(minutes: 1439)))
   }
 
   @Test func printedFormsHoldNoTime() {

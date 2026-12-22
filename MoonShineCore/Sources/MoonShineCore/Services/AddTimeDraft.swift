@@ -40,13 +40,16 @@ public struct AddTimeRow: Hashable, Sendable, Redacted {
 
 /// Why a row is not stored (`design/screens/add-time.md` § Confirm, undo, refusals): a kind and
 /// clock times, never the text.
-public enum AddTimeRefusal: Hashable, Sendable, Redacted {
+public enum AddTimeRefusal: Error, Hashable, Sendable, Redacted {
   case noTime
   case zero
   case unreadable
   case endBeforeStart(start: ClockTime, end: ClockTime)
+  /// An end after now, or any row on a day after today.
   case inTheFuture
   case overADay
+  /// A chained end past the next day's 04:00 (`+8h` at 22:00; PR #115 round 1).
+  case endsAfterNextMorning
   case noActivity
   /// No line or category by that name, or a line the workspace no longer lists.
   case unknownLine
@@ -122,8 +125,9 @@ public struct AddTimeCheck: Sendable, Redacted {
   public let listProblem: ListProblem?
 
   public var refusedCount: Int { rows.count { $0.refusal != nil } }
-  /// Rows with text, the minutes of those that read, and how many have clock times.
-  public var rowCount: Int { rows.count { !$0.isEmpty } }
+  /// Rows whose time reads, their minutes, and how many have clock times: a row still being typed
+  /// with no time is not counted yet (the Typing artboard's `4 rows`; PR #115 round 1).
+  public var rowCount: Int { rows.count { !$0.isEmpty && $0.minutes != nil } }
   public var minutes: Int { rows.compactMap(\.minutes).reduce(0, +) }
   public var withClockTimes: Int { rows.count { $0.span != nil } }
 }
@@ -201,23 +205,32 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
   /// way it or `LogEntries` refuses has its own outcome: nothing is dropped (critic finding 4).
   public func check(_ context: AddTimeContext, now: Date) -> AddTimeCheck {
     let known = Set(context.lines.map(\.id))
-    let storedEnd = context.stored.lastEndClock(in: context.zone)
-    var chainEnd: ClockTime?
+    // A read of another day is no read of this one: no ghost and no overlaps (PR #115 round 1).
+    let stored = context.stored.day == day ? context.stored : nil
+    // The ghost is an instant, never a clock time read back: an hour the clock repeats would make
+    // that ambiguous (PR #115 round 1).
+    let storedEnd = stored?.lastEnd.flatMap {
+      LocalDay(containing: $0, timeZone: context.zone) == day ? $0 : nil
+    }
+    var chainEnd: Date?
     var checked: [Checked] = []
     for row in rows {
       // The end of the nearest row above with clock times, else of the last stored entry.
       let ghost = chainEnd ?? storedEnd
-      let parsed = TypedTime.parse(row.time, ghost: ghost)
-      checked.append(
+      let item =
         row.isEmpty
-          ? Checked(row: row, ghost: ghost)
-          : check(
-            row, parsed, ghost: ghost, ghostStored: chainEnd == nil, context: context,
-            known: known, now: now))
-      // A minutes row, or one past midnight, does not move the chain.
-      if case .success(.range(let start, let end, _)) = parsed, end > start { chainEnd = end }
+        ? Checked(row: row, ghost: ghost.flatMap { ClockTime(of: $0, in: context.zone) })
+        : check(
+          row, ghost: ghost, ghostStored: chainEnd == nil, context: context, known: known,
+          now: now)
+      checked.append(item)
+      // A minutes row, or one ending past midnight, does not move the chain.
+      if let end = item.span?.end, LocalDay(containing: end, timeZone: context.zone) == day {
+        chainEnd = end
+      }
     }
-    let overlaps = Self.overlaps(checked, stored: context.stored.blocks)
+    let overlaps = Self.overlaps(
+      checked, stored: (stored?.blocks ?? []) + (stored?.nextMorning ?? []))
     let result = zip(checked, overlaps).map { item, overlap in
       AddTimeCheck.Row(
         id: item.row.id, isEmpty: item.row.isEmpty, refusal: item.refusal,
@@ -254,10 +267,12 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
   }
 
   private func check(
-    _ row: AddTimeRow, _ parsed: Result<TypedTime, TypedTime.Refusal>, ghost: ClockTime?,
-    ghostStored: Bool, context: AddTimeContext, known: Set<LineID>, now: Date
+    _ row: AddTimeRow, ghost: Date?, ghostStored: Bool, context: AddTimeContext,
+    known: Set<LineID>, now: Date
   ) -> Checked {
-    var item = Checked(row: row, ghost: ghost)
+    let ghostClock = ghost.flatMap { ClockTime(of: $0, in: context.zone) }
+    let parsed = TypedTime.parse(row.time, ghost: ghostClock)
+    var item = Checked(row: row, ghost: ghostClock)
     item.minutes = try? parsed.get().minutes
     var facts: [AddTimeFact] = []
     let named = !row.activity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -280,37 +295,49 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
       refused.refusal = refusal
       return refused
     }
-    guard named else { return refused(.noActivity) }
-    let time: TypedTime
+    // The time first: a row refused for another reason is still drawn and still overlaps
+    // (PR #115 round 1).
+    var timeRefusal: AddTimeRefusal?
+    var time: TypedTime = .empty
     switch parsed {
-    case .failure(.incomplete): return refused(.noTime)
-    case .failure(.zero): return refused(.zero)
-    case .failure(.unreadable): return refused(.unreadable)
+    case .failure(.incomplete), .success(.empty): timeRefusal = .noTime
+    case .failure(.zero): timeRefusal = .zero
+    case .failure(.unreadable): timeRefusal = .unreadable
     case .failure(.endBeforeStart(let start, let end)):
-      return refused(.endBeforeStart(start: start, end: end))
-    case .failure(.overADay): return refused(.overADay)
-    case .success(.empty): return refused(.noTime)
+      timeRefusal = .endBeforeStart(start: start, end: end)
+    case .failure(.overADay): timeRefusal = .overADay
     case .success(let typed): time = typed
     }
+    if timeRefusal == nil {
+      switch span(of: time, ghost: ghost, in: context.zone) {
+      case .failure(let refusal): timeRefusal = refusal
+      case .success(let span?):
+        item.span = span
+        item.minutes = Int(span.duration / 60)
+      case .success(nil): break
+      }
+    }
+    guard named else { return refused(.noActivity) }
+    if let timeRefusal { return refused(timeRefusal) }
     guard let subject = item.subject else { return refused(.unknownLine) }
     if case .line(let id) = subject, !known.contains(id) { return refused(.unknownLine) }
+    let today = LocalDay(containing: now, timeZone: context.zone)
+    if let span = item.span {
+      guard span.end <= now else { return refused(.inTheFuture) }
+    } else if let today, day > today {
+      return refused(.inTheFuture)
+    }
     do throws(TimeEntryProblem) {
-      switch time {
-      case .empty: return refused(.noTime)
-      case .minutes(let minutes):
+      if case .minutes(let minutes) = time {
         item.entries = [
           Identified(
             try TimeEntry.validated(
               day: day, clock: nil, minutes: minutes, subject: subject, source: .manual,
               activity: row.activity), id: row.entryID)
         ]
-      case .range(let from, let to, let chained):
-        guard let start = instant(from, on: day, in: context.zone),
-          let endDay = to > from ? day : day.adding(days: 1),
-          let end = instant(to, on: endDay, in: context.zone), end > start
-        else { return refused(.unreadable) }
-        guard end <= now else { return refused(.inTheFuture) }
-        let parts = TimeLogClock.days(of: DateInterval(start: start, end: end), in: context.zone)
+      }
+      if let span = item.span {
+        let parts = TimeLogClock.days(of: span, in: context.zone)
         for (index, part) in parts.enumerated() {
           let entry = try TimeEntry.validated(
             day: part.day,
@@ -320,10 +347,8 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
           item.entries.append(
             Identified(entry, id: index == 0 ? row.entryID : row.nextDayEntryID))
         }
-        item.span = DateInterval(start: start, end: end)
-        item.minutes = Int(end.timeIntervalSince(start) / 60)
-        if let ghost, chained || from == ghost {
-          facts.append(.chained(from: ghost, stored: ghostStored))
+        if let ghostClock, isChained(time, ghost: ghostClock) {
+          facts.append(.chained(from: ghostClock, stored: ghostStored))
         }
         if parts.count == 2 {
           facts.append(
@@ -338,10 +363,62 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     return item
   }
 
-  /// The first instant the zone's clock shows `time` on `day`: none in an hour the clock skips.
-  private func instant(_ time: ClockTime, on day: LocalDay, in zone: TimeZone) -> Date? {
-    WallMinute(day: day, hour: time.hour, minute: time.minute)
-      .flatMap { TimeLogClock.instants($0, in: zone).first }
+  /// `-22:14`, `+40`, or a range typed from the ghost's own time.
+  private func isChained(_ time: TypedTime, ghost: ClockTime) -> Bool {
+    switch time {
+    case .after: true
+    case .range(let from, _, let chained): chained || from == ghost
+    case .empty, .minutes: false
+    }
+  }
+
+  /// A time's instants: nil for minutes. A chained row starts at the ghost's own instant, and `+N`
+  /// ends N elapsed minutes later; every end is at the next day's 04:00 at the latest.
+  private func span(of time: TypedTime, ghost: Date?, in zone: TimeZone)
+    -> Result<DateInterval?, AddTimeRefusal>
+  {
+    guard
+      let nextDay = day.adding(days: 1),
+      let limit = instant(
+        ClockTime(hour: TypedTime.latestNextDayEnd / 60, minute: 0), on: nextDay, in: zone)
+    else { return .failure(.unreadable) }
+    let start: Date
+    let end: Date
+    switch time {
+    case .empty, .minutes: return .success(nil)
+    case .after(let minutes):
+      guard let ghost else { return .failure(.unreadable) }
+      start = ghost
+      end = ghost.addingTimeInterval(Double(minutes) * 60)
+    case .range(let from, let to, let chained):
+      if chained {
+        guard let ghost else { return .failure(.unreadable) }
+        start = ghost
+      } else {
+        guard let first = instant(from, on: day, in: zone) else { return .failure(.unreadable) }
+        start = first
+      }
+      let startDay = LocalDay(containing: start, timeZone: zone) ?? day
+      guard let endDay = to > from ? startDay : startDay.adding(days: 1),
+        let after = instant(to, on: endDay, in: zone, after: start)
+      else { return .failure(.unreadable) }
+      end = after
+    }
+    guard end <= limit else { return .failure(.endsAfterNextMorning) }
+    return .success(DateInterval(start: start, end: end))
+  }
+
+  /// The first instant the zone's clock shows `time` on `day`, after `after` when given: none in an
+  /// hour the clock skips.
+  private func instant(
+    _ time: ClockTime?, on day: LocalDay, in zone: TimeZone, after: Date? = nil
+  ) -> Date? {
+    guard let time, let wall = WallMinute(day: day, hour: time.hour, minute: time.minute) else {
+      return nil
+    }
+    return TimeLogClock.instants(wall, in: zone).first { instant in
+      after.map { instant > $0 } ?? true
+    }
   }
 
   /// Each row's largest overlap with a stored block or another typed row.

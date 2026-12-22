@@ -99,7 +99,7 @@ struct AddTimeWorld {
       activities: ActivityLines(
         mapping: mapping, lines: lines, typed: typed,
         phone: entries.filter { $0.source == .atimelogger }),
-      stored: AddTimeDay(day: day, entries: entries, readState: .read))
+      stored: AddTimeDay(day: day, zone: Self.zone, entries: entries, readState: .read))
   }
 }
 

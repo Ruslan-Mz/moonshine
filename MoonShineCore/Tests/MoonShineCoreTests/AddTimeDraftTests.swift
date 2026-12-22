@@ -13,12 +13,25 @@ import Testing
 
   func check(
     _ rows: [(String, LineChoice, String)], now: Date = A.now, day: LocalDay = A.day,
-    stored: [TimeEntry]? = nil, mapping: TimeLogMappingState = .absent
+    stored: [TimeEntry]? = nil, mapping: TimeLogMappingState = .absent,
+    typed: [StoredRow<TimeEntry>] = []
   ) throws -> (AddTimeDraft, AddTimeCheck) {
     let draft = AddTimeDraft(day: day, rows)
-    return (
-      draft, draft.check(try world.context(stored: stored, mapping: mapping, day: day), now: now)
-    )
+    let context = try world.context(stored: stored, mapping: mapping, typed: typed, day: day)
+    return (draft, draft.check(context, now: now))
+  }
+
+  static let berlin = TimeZone(identifier: "Europe/Berlin")!
+
+  /// A Berlin day with these stored entries, checked long after.
+  func berlin(_ rows: [(String, LineChoice, String)], on day: LocalDay, stored: [TimeEntry] = [])
+    -> AddTimeCheck
+  {
+    let context = AddTimeContext(
+      zone: Self.berlin, lines: world.lines,
+      activities: ActivityLines(mapping: .absent, lines: world.lines, typed: [], phone: []),
+      stored: AddTimeDay(day: day, zone: Self.berlin, entries: stored, readState: .read))
+    return AddTimeDraft(day: day, rows).check(context, now: Date(timeIntervalSince1970: 2e9))
   }
 
   func overlap(_ subject: TimeSubject, _ span: DateInterval, _ minutes: Int, same: Bool = false)
@@ -288,7 +301,7 @@ import Testing
       AddTimeContext(
         zone: riga, lines: world.lines,
         activities: ActivityLines(mapping: .absent, lines: world.lines, typed: [], phone: []),
-        stored: AddTimeDay(day: day, entries: [], readState: .read))
+        stored: AddTimeDay(day: day, zone: riga, entries: [], readState: .read))
     }
     let ai = LineChoice.chosen(.line(world.ai.id))
     let skipped = AddTimeDraft(day: spring, [("Reading", ai, "03:10-03:40")])
@@ -301,6 +314,122 @@ import Testing
     // 03:10 EEST, the first pass, is 00:10 UTC.
     #expect(entry.value.clock?.start == Date(timeIntervalSince1970: 1_950_739_800))
     #expect(entry.value.clock?.timeZone.identifier == "Europe/Riga")
+  }
+
+  /// PR #115 round 1: `+40` is 40 elapsed minutes, whichever way the clock changes between.
+  @Test func plusIsElapsedAcrossAClockChange() throws {
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let autumn = try #require(LocalDay(year: 2027, month: 10, day: 31))
+    let fallBack = berlin([("Reading", ai, "02:00-02:40"), ("Reading", ai, "+40")], on: autumn)
+    #expect(fallBack.rows[1].refusal == nil)
+    #expect(fallBack.rows[1].minutes == 40)
+    // 02:40 CEST, then 40 minutes: 02:20 CET.
+    #expect(fallBack.rows[1].span?.end == Date(timeIntervalSince1970: 1_824_945_600))
+    let spring = try #require(LocalDay(year: 2027, month: 3, day: 28))
+    let forward = berlin([("Reading", ai, "01:00-01:40"), ("Reading", ai, "+40")], on: spring)
+    #expect(forward.rows[1].refusal == nil)
+    #expect(forward.rows[1].minutes == 40)
+    // 01:40 CET, then 40 minutes: 03:20 CEST.
+    #expect(forward.rows[1].span?.end == Date(timeIntervalSince1970: 1_806_196_800))
+  }
+
+  /// PR #115 round 1: a stored end in the hour the clock repeats starts the chain at its own
+  /// instant, not at the first time the clock showed it.
+  @Test func aChainStartsAtTheStoredEndsInstant() throws {
+    let autumn = try #require(LocalDay(year: 2027, month: 10, day: 31))
+    // 02:00–02:30 CET, the hour's second pass.
+    let night = try TimeEntry.validated(
+      day: autumn,
+      clock: ClockSpan(
+        start: Date(timeIntervalSince1970: 1_824_944_400),
+        end: Date(timeIntervalSince1970: 1_824_946_200), timeZone: Self.berlin),
+      minutes: 30, subject: .lifeOps(.sleep), source: .manual)
+    let checked = berlin(
+      [("Reading", .chosen(.line(world.ai.id)), "-03:00")], on: autumn, stored: [night])
+    #expect(checked.rows[0].refusal == nil)
+    #expect(checked.rows[0].span?.start == Date(timeIntervalSince1970: 1_824_946_200))
+    #expect(checked.rows[0].minutes == 30)
+    #expect(checked.rows[0].facts.first == .chained(from: A.clock(2, 30), stored: true))
+  }
+
+  @Test func aChainedEndPastFourTheNextMorningIsRefused() throws {
+    let tomorrow = A.at(6, 0, day: try #require(A.day.adding(days: 1)))
+    let (_, checked) = try check(
+      [("Reading", .chosen(.line(world.ai.id)), "+8h")], now: tomorrow)
+    #expect(checked.rows[0].refusal == .endsAfterNextMorning)
+    #expect(checked.rows[0].span == nil)
+  }
+
+  // MARK: Round 1's other fixes (PR #115)
+
+  @Test func aRefusedRowIsStillDrawnAndStillOverlaps() throws {
+    let (_, checked) = try check([
+      ("", .chosen(.line(world.ai.id)), "21:40–22:20"),
+      ("Reading", .unknown("guitar"), "21:00–21:40"),
+      ("Violin", .chosen(.line(world.core.id)), "21:30–21:50"),
+    ])
+    #expect(checked.rows[0].refusal == .noActivity)
+    #expect(checked.rows[0].span == A.span(21, 40, 22, 20))
+    #expect(checked.rows[1].refusal == .unknownLine)
+    #expect(checked.rows[1].span == A.span(21, 0, 21, 40))
+    #expect(checked.withClockTimes == 3)
+    #expect(checked.rows[2].facts.contains(overlap(.line(world.ai.id), A.span(21, 40, 22, 20), 10)))
+  }
+
+  @Test func theAfterMidnightPartOverlapsTheNextMorning() throws {
+    let before = try #require(A.day.previous)
+    let morning = try A.phone(.lifeOps(.sleep), 0, 10, 1, 0)
+    let (_, checked) = try check(
+      [("Reading", .chosen(.line(world.ai.id)), "23:30–01:00")], now: A.at(1, 30), day: before,
+      stored: [morning])
+    #expect(checked.rows[0].facts.contains(overlap(.lifeOps(.sleep), A.span(0, 10, 1, 0), 50)))
+  }
+
+  @Test func theLargestOverlapIsTheOneSaid() throws {
+    let (_, checked) = try check([("Reading", .chosen(.line(world.core.id)), "19:00-20:20")])
+    #expect(
+      checked.rows[0].facts.filter {
+        if case .overlap = $0 { true } else { false }
+      } == [overlap(.lifeOps(.food), A.span(19, 20, 19, 45), 25)])
+  }
+
+  @Test func anyRowOnADayAfterTodayIsInTheFuture() throws {
+    let tomorrow = try #require(A.day.adding(days: 1))
+    let (_, checked) = try check([("Woodwork", .fromActivity, "25")], day: tomorrow)
+    #expect(checked.rows[0].refusal == .inTheFuture)
+  }
+
+  /// A read of another day gives no ghost and no overlaps.
+  @Test func aContextOfAnotherDayIsNotUsed() throws {
+    let draft = AddTimeDraft([
+      ("Core practice", .chosen(.line(world.core.id)), "+40"),
+      ("Paper reading", .chosen(.line(world.ai.id)), "19:30–20:00"),
+    ])
+    let other = try #require(A.day.previous)
+    let stale = try world.context(stored: try world.storedEvening(), day: other)
+    let checked = draft.check(
+      AddTimeContext(
+        zone: A.zone, lines: world.lines, activities: stale.activities,
+        stored: AddTimeDay(
+          day: other, zone: A.zone, entries: try world.storedEvening(), readState: .read)),
+      now: A.now)
+    #expect(checked.rows[0].ghost == nil)
+    #expect(checked.rows[0].refusal == .unreadable)
+    #expect(checked.rows[1].facts == [])
+  }
+
+  @Test func aRowWithoutATimeIsNotCountedYet() throws {
+    let (_, checked) = try check([("Woodwork", .fromActivity, "25"), ("Ital", .fromActivity, "")])
+    #expect(checked.rowCount == 1)
+    #expect(checked.minutes == 25)
+  }
+
+  @Test func aNewestLineThatIsGoneIsRefused() throws {
+    let gone = StoredRow(
+      id: .generate(), value: try A.typed(.line(LineID.generate()), name: "Woodwork"),
+      recordedAt: A.at(20, 0))
+    let (_, checked) = try check([("Woodwork", .fromActivity, "25")], typed: [gone])
+    #expect(checked.rows[0].refusal == .unknownLine)
   }
 
   // MARK: Ids

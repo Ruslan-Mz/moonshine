@@ -2,7 +2,7 @@ import Foundation
 
 /// aTimeLogger's mapping file as the app last read it: a file that is there and does not read is
 /// not the same as no file (LT2c plan, critic finding 5).
-public enum TimeLogMappingState: Sendable {
+public enum TimeLogMappingState: Sendable, Redacted {
   case absent
   case invalid
   case read(TimeLogMapping)
@@ -66,13 +66,13 @@ public struct ActivityLines: Sendable, Redacted {
       mappingUnreadable = true
     }
     self.lines = Dictionary(lines.map { ($0.key, $0.id) }, uniquingKeysWith: { first, _ in first })
-    let known = Set(lines.map(\.id))
-    // aTimeLogger's names: the rules' first, then those only the stored entries hold.
-    var phoneNames = self.mapping?.names ?? []
-    var seen = Set(phoneNames)
-    for name in phone.compactMap(\.sourceKey).filter({ $0.kind == .atimelogger }).map(\.item)
-      .sorted() where seen.insert(name).inserted
-    {
+    // aTimeLogger's names: the rules' first, then those only the stored entries hold; none that
+    // a typed entry would refuse (PR #115 round 1).
+    var phoneNames: [String] = []
+    var seen = Set<String>()
+    let stored = phone.compactMap(\.sourceKey).filter { $0.kind == .atimelogger }.map(\.item)
+    for name in (self.mapping?.names ?? []) + stored.sorted()
+    where TimeEntry.storesActivity(name) && seen.insert(name).inserted {
       phoneNames.append(name)
     }
     self.phoneNames = phoneNames
@@ -83,9 +83,10 @@ public struct ActivityLines: Sendable, Redacted {
       .map(\.element.value)
     var typedNames: [String] = []
     var typedLines: [String: TimeSubject] = [:]
+    // The newest entry's line, even one the workspace no longer lists: the draft refuses it as an
+    // unknown line rather than taking an older choice (PR #115 round 1).
     for entry in newest {
       guard let name = entry.activity, typedLines[name] == nil else { continue }
-      if case .line(let id) = entry.subject, !known.contains(id) { continue }
       typedLines[name] = entry.subject
       if !seen.contains(name) { typedNames.append(name) }
     }

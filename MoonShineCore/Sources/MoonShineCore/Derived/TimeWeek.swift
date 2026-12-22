@@ -45,7 +45,8 @@ public struct TimeWeek: Sendable {
   }
 
   /// A workbook item's label and minutes.
-  public struct Item: Hashable, Sendable {
+  /// A workbook label or a typed name: printed as its type only (PR #115 round 1).
+  public struct Item: Hashable, Sendable, Redacted {
     public let name: String
     public let minutes: Int
 

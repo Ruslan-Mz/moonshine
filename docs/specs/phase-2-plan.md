@@ -220,7 +220,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
   - its first version types no wake and no bed (owner, 2026-12-21);
   - the Not mapped list in Time shows typed names too: today it is built from workbook labels only.
   - Planned (2026-12-22; plan `Claude outputs/next/lt2c-plan.md` revision 2, decisions `lt2c-decisions.md`) as two risky PRs at the factor 1.11: ~700 raw and ~885 raw.
-    - [ ] **LT2c-1 — The rules** (Core only): `TypedTime` (the Time field), `AddTimeDraft` (rows, ids, the default day, every refusal, facts and the command), `ActivityLines` (an activity's line, completion), `AddTimeDay` (the day's strip and tail), `AddTimeOutcome` (every answer of `run` and `undo`), and typed names in `TimeWeek.Detail`.
+    - [x] **LT2c-1 — The rules** (Core only): `TypedTime` (the Time field), `AddTimeDraft` (rows, ids, the default day, every refusal, facts and the command), `ActivityLines` (an activity's line, completion), `AddTimeDay` (the day's strip and tail), `AddTimeOutcome` (every answer of `run` and `undo`), and typed names in `TimeWeek.Detail`.
     - [ ] **LT2c-2 — The window**: the wiring (the bus, the mapping reader, the draft in memory, the re-read and its guard against an older one), the sheet, ⌘L, the strings, and ADR-0011's second writer.
   - Decided at planning (owner, 2026-12-22):
     - a typed activity that aTimeLogger's mapping ignores is stored as Not mapped under its name, with a fact; the Line field can still choose a line;
