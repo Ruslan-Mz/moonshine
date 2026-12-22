@@ -14,11 +14,26 @@ struct StatusBarTests {
     _ source: AppModel.Source = .live, workspace: Workspace? = Self.workspace(),
     vault: VaultLine = .folder("Vault"), omniFocus: SourceFeed.OmniFocusNote? = nil,
     mapping: MappingState? = .missing, workbook: WorkbookLine = .file("Hours"),
-    loggedTimeUnreadable: Bool = false
+    loggedTimeUnreadable: Bool = false, backup: BackupLine = .notChosen
   ) -> [LiveNote] {
     LiveNote.notes(
       source: source, workspace: workspace, vault: vault, omniFocusNote: omniFocus,
-      mapping: mapping, workbook: workbook, loggedTimeUnreadable: loggedTimeUnreadable)
+      mapping: mapping, workbook: workbook, loggedTimeUnreadable: loggedTimeUnreadable,
+      backup: backup)
+  }
+
+  /// BK: last, Live only, and only for a copy that was due and not made.
+  @Test func theBackupNoteIsTheLastOne() {
+    #expect(
+      Self.notes(loggedTimeUnreadable: true, backup: .problem(.folderMissing)) == [
+        .loggedTimeUnreadable, .backupUnfinished,
+      ])
+    #expect(Self.notes(.demo, backup: .problem(.folderMissing)).isEmpty)
+    for line in [
+      BackupLine.notChosen, .noCopyYet("Copies"), .copying("Copies"), .liveOnly, .liveUnavailable,
+    ] {
+      #expect(Self.notes(backup: line).isEmpty, "\(line)")
+    }
   }
 
   /// U-3, Q2 (owner, 2026-12-07): after the workbook's note, Live only.

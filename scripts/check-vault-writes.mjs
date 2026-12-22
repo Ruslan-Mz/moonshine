@@ -60,12 +60,30 @@ const allowed = {
     "DatabasePool(path: path)",
     "DatabaseQueue()",
     "DatabaseQueue(path: path, configuration: configuration)",
-    // X4's live check: the app's store copied into a new file of its own.
+    // X4's live check: the app's store copied into a new file of its own; so does BK's backup.
     "DatabaseQueue(path: destination)",
   ],
   // The data folder that holds the stores (S4-4c-1).
   "Adapters/Sources/SQLiteStore/DataFolder.swift": [
     "FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)",
+  ],
+  // The store's copies (BK, owner 2026-12-21): made in a staging folder of the data folder, then
+  // placed in the folder the owner chose, never in a vault or a checkout (`refusal`); deleted are
+  // only its own files. And the export's one file, where the owner's save panel says.
+  "Adapters/Sources/SQLiteStore/StoreCopier.swift": [
+    "FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)",
+    "FileManager.default.removeItem(at: staging)",
+    "FileManager.default.copyItem(at: staged, to: partial)",
+    "FileManager.default.moveItem(at: partial, to: folder.appending(path: name.fileName))",
+    "FileManager.default.removeItem(at: partial)",
+    "FileManager.default.removeItem(at: leftover)",
+    "FileManager.default.removeItem(at: old)",
+    // Copies and exports are the owner's account's only (0600; owner, PR #110 round 1).
+    "FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)",
+    "open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)",
+    "handle.write(contentsOf: Data(text.utf8))",
+    "rename(path, file.path(percentEncoded: false))",
+    "unlink(path)",
   ],
   // The measurement tool: its own store file, and a refusal printed to standard error.
   "Adapters/Sources/moonshine-import/MoonShineImport.swift": [

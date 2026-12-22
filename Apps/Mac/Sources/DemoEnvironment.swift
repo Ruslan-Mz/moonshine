@@ -50,6 +50,8 @@ struct AppEnvironment {
   let mapping: MappingState
   /// Live only: the hours workbook's mapping file, for Line detail's Sources (U-4).
   let workbookMapping: WorkbookMappingReader?
+  /// Live only: the store's copies and the export's file (BK).
+  let copying: StoreCopying?
 
   static func demo(
     snapshot: URL, store: (any Store)? = nil, source: any ChangeSignalSource = DemoSignals()
@@ -75,7 +77,7 @@ struct AppEnvironment {
     workbookMapping: WorkbookMappingReader?,
     mapping: MappingState, clock: ImportClock, source: any ChangeSignalSource,
     omniFocusReading: (@Sendable () -> OmniFocusState)? = nil,
-    close: (@Sendable () -> Void)? = nil
+    close: (@Sendable () -> Void)? = nil, copying: StoreCopying? = nil
   ) -> AppEnvironment {
     let service = ImportService(
       tasks: tasks, notes: notes, store: store, importer: importer,
@@ -85,7 +87,7 @@ struct AppEnvironment {
       coordinator: RefreshCoordinator(
         service: service, timerInterval: RefreshCoordinator.minimumTimerInterval),
       source: source, omniFocusReading: omniFocusReading, close: close, clock: clock,
-      mapping: mapping, workbookMapping: workbookMapping)
+      mapping: mapping, workbookMapping: workbookMapping, copying: copying)
   }
 }
 

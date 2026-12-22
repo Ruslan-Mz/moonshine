@@ -15,6 +15,9 @@ protocol AppSettings {
   /// The hours workbook's bookmark (X4b); nil while none is chosen.
   var workbookBookmark: StoredBookmark? { get }
   func setWorkbookBookmark(_ value: StoredBookmark)
+  /// The bookmark of the folder for the store's copies (BK); nil while none is chosen.
+  var backupBookmark: StoredBookmark? { get }
+  func setBackupBookmark(_ value: StoredBookmark)
   /// Which due dates are deadlines (S4-3c-2); all due dates while none is stored. Its tag is the
   /// one typed, or the language's name when none is (U-5).
   var deadlineRule: DeadlineRule { get }
@@ -60,6 +63,7 @@ struct StandardSettings: AppSettings {
   private static let sourceKey = "source"
   private static let vaultKey = "vaultBookmark"
   private static let workbookKey = "workbookBookmark"
+  private static let backupKey = "backupBookmark"
   /// The rule's mode and tag apart: each is meaningful alone, so a reader never pairs them
   /// wrongly (S4-3c-2).
   private static let deadlineModeKey = "deadlineMode"
@@ -108,6 +112,16 @@ struct StandardSettings: AppSettings {
   func setWorkbookBookmark(_ value: StoredBookmark) {
     guard !isTestHost, let data = try? PropertyListEncoder().encode(value) else { return }
     storage.set(data, forKey: Self.workbookKey)
+  }
+
+  var backupBookmark: StoredBookmark? {
+    guard !isTestHost, let data = storage.data(forKey: Self.backupKey) else { return nil }
+    return try? PropertyListDecoder().decode(StoredBookmark.self, from: data)
+  }
+
+  func setBackupBookmark(_ value: StoredBookmark) {
+    guard !isTestHost, let data = try? PropertyListEncoder().encode(value) else { return }
+    storage.set(data, forKey: Self.backupKey)
   }
 
   /// An absent or unknown mode reads as all due dates, the spec's default; an absent or empty
@@ -281,6 +295,8 @@ final class AppModel {
   let workbookFile: WorkbookFile
   /// The last file picked could not be kept; cleared by a kept one.
   private(set) var workbookRefused = false
+  /// The copies of Live's store (BK).
+  let backup: StoreBackup
   /// Which due dates are deadlines; every source's overview is built with it (S4-3c-2).
   private(set) var deadlineRule: DeadlineRule
   /// Which tag makes a milestone; every source's overview is built with it (U-5).
@@ -325,6 +341,7 @@ final class AppModel {
   init(
     isTestHost: Bool = AppModel.isTestHost, settings: any AppSettings,
     vaultFolder: VaultFolder? = nil, workbookFile: WorkbookFile? = nil,
+    backup: StoreBackup? = nil,
     linkOpener: @MainActor (VaultFolder) -> LinkOpener = LinkOpener.production,
     calendars: @escaping @MainActor (Source) -> any CalendarProvider = { _ in
       DemoEnvironment.calendarProvider()
@@ -338,6 +355,8 @@ final class AppModel {
     let vaultFolder = vaultFolder ?? VaultFolder(settings: settings)
     self.vaultFolder = vaultFolder
     self.workbookFile = workbookFile ?? WorkbookFile(settings: settings)
+    self.backup =
+      backup ?? StoreBackup(folder: BackupFolder(settings: settings), vault: vaultFolder)
     self.linkOpener = linkOpener(vaultFolder)
     source = Self.source(isTestHost: isTestHost, settings: settings)
     deadlineRule = settings.deadlineRule
@@ -498,6 +517,13 @@ final class AppModel {
     }
   }
 
+  /// Live's open store, while Live is shown: what the export reads (BK).
+  var liveStore: (any Store)? { source == .live ? feed?.environment?.store : nil }
+  /// Whether `Back Up Now` has a store and a folder, and no copy is running.
+  var canBackUp: Bool {
+    source == .live && backup.copying != nil && backup.folder.chosen != nil && !backup.isCopying
+  }
+
   /// Opens a task, project or note of the workspace shown, through the one opener; nothing
   /// while no workspace is shown, except System Settings, which needs none (S4-3d); nothing in
   /// Demo (owner, 2026-11-25). The task is for tests.
@@ -617,6 +643,7 @@ final class AppModel {
     let feed = SourceFeed(
       environment: environments(source), deadlineRule: deadlineRule, milestoneRule: milestoneRule)
     feeds[source] = feed
+    if source == .live, let copying = feed.environment?.copying { backup.start(copying) }
     return feed
   }
 
@@ -636,6 +663,8 @@ struct NoSettings: AppSettings {
   func setVaultBookmark(_ value: StoredBookmark) {}
   var workbookBookmark: StoredBookmark? { nil }
   func setWorkbookBookmark(_ value: StoredBookmark) {}
+  var backupBookmark: StoredBookmark? { nil }
+  func setBackupBookmark(_ value: StoredBookmark) {}
   var deadlineRule: DeadlineRule {
     DeadlineRule(mode: .allDueDates, tag: "", fallback: names.deadline)
   }

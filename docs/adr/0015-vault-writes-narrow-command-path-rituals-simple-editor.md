@@ -99,7 +99,7 @@ There is no delete, rename or move in v1: Obsidian rewrites links on a rename an
 5. **Undo.** The previous content is kept in a local version store outside the vault for 30 days. Undo is a write with a precondition.
 6. **Path safety.** Every path MoonShine resolves in the vault — a write target, a ritual's template path, a folder read from Obsidian's settings files — stays inside the vault root, and symbolic links are not followed (the reader's checks, vault contract §3). A template is read only after this check.
 7. **Nothing is executed.** Template code, Dataview queries and embedded scripts are text.
-8. **The text a command adds** travels in the command, in an encrypted field, and is pruned 30 days after the command finished. The index still stores no body text (ADR-0014).
+8. **The text a command adds** travels in the command, in an encrypted field, and is pruned 30 days after the command finished. The index still stores no body text (ADR-0014). A copy in the owner's backup folder is an exception (owner, 2026-12-21; ADR-0010, amendment 2026-12-21): the slice that stores this text decides whether copies leave it out.
 9. **Check after the write** (owner, 2026-10-09). MoonShine never overwrites the owner's text in Obsidian, but an unsaved Obsidian buffer can overwrite MoonShine's write. So a few seconds after every write, and again at the next import, MoonShine checks that its text is still in the file; if it is not, it shows a problem and offers to apply it again (the text stays in the command for 30 days, rule 8).
 
 ### Where a write runs

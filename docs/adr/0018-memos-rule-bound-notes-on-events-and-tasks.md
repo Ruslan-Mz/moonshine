@@ -85,7 +85,7 @@ The text changes often and must not be copied into each event. **How does MoonSh
 - The stored and synced copy of each section is at most 2 KiB. A longer section is cut at the last line break before the limit and ends with "…", and the memo gets the problem `memoSectionTruncated`. On the Mac the full section opens from the vault (owner, 2026-10-20).
 - The Mac stores the two sections of each memo locally, so that Today and the planner read them from the store like any other data.
 - With sync on, they are synced in CloudKit encrypted fields, as the command text of ADR-0015 is (ADR-0010 is amended to name them on the consent screen).
-- **A memo with `private: true` is never synced.** It is stored on the Mac only, and is shown and notified only there.
+- **A memo with `private: true` is never synced.** It is stored on the Mac only, and is shown and notified only there. A copy in the owner's backup folder is an exception (owner, 2026-12-21; ADR-0010, amendment 2026-12-21): the slice that stores memos decides whether copies leave them out.
 
 ### Programmes
 

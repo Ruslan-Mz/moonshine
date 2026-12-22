@@ -44,6 +44,15 @@ MoonShine keeps a local cache of provider data (OmniFocus, Obsidian) and native 
 
 **Amendment (2026-11-29, owner; spec slice LT2a).** Time rows (`time_entry`, `day_boundary`) read back only through their Core constructors (`TimeEntry.validated`, `DayBoundary.validated`). A row that does not pass, or whose column holds the wrong type, is reported with its id and its problem's kind, never thrown: one damaged row must not fail the read of a month, and a writer can remove it by that id. The entity tables keep throwing on an unknown value. A time row's removal is soft (`removed_at`), and its id is never used again.
 
+**Amendment (2026-12-21, owner; slice BK).** The store is copied into a folder the owner chose in Settings:
+
+- **How.** SQLite's online backup from the open store into a staging folder of the data folder, never a file copy of a database in use. The copy leaves WAL mode, so that it is one file that opens read-only, passes `integrity_check`, is written to the chosen folder under a hidden name, flushed, and renamed without overwriting. The copy's name, `MoonShine-<day>-<time><UTC offset>.sqlite`, therefore means a complete copy, and the folder is the only record of the copies. Which copy is newer is decided by the instant the name gives, never by the names' order, so a flight to another zone changes nothing (owner, PR #110 round 1). A copy and an export are readable and writable by the owner's account only (0600); the chosen folder's own mode is not changed (owner, PR #110 round 1).
+- **When.** When the newest copy is older than 6 hours (looked at when Live's store opens, then hourly), and on `Back Up Now`.
+- **Where not.** Never inside an Obsidian vault (ADR-0015), a git checkout or the data folder. A folder that cannot be checked is refused.
+- **What goes.** Every copy of the 30 newest days that have one stays, and the first copy of each month for good. Nothing is deleted after a copy with under half the live time entries of the newest earlier copy, or of any copy that would go: a copy with more than twice the new one's is never deleted, and while one is held no other goes either (owner, PR #110 round 1). Held copies stay until the store grows back or the owner deletes them. Only regular files with a copy's exact name are deleted, and a copy's unfinished hidden file (`.<name>.partial`) that a quit left behind.
+- **Restore** is by hand (`docs/setup/backup.md`). The single-writer note below holds: a restore happens with the app closed.
+- **Export.** Time entries can be written to a CSV file through a save panel, under the same refusals.
+
 ### Consequences
 
 - Good — one fast local engine; planning-board and timeline queries are indexed aggregates.

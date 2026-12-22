@@ -137,6 +137,60 @@ public struct SQLiteStore: Store {
     try source.backup(to: copy)
   }
 
+  /// This open store copied to a new file at `destination` with SQLite's backup, one state even
+  /// while an import writes (BK). The file leaves WAL mode, so it reads alone and read-only, and
+  /// passes SQLite's own check. Returns its live time entries.
+  func backup(toNewFile destination: String) throws(StoreCopyProblem) -> Int {
+    do {
+      let copy = try DatabaseQueue(path: destination)
+      defer { try? copy.close() }
+      try writer.backup(to: copy)
+      return try copy.writeWithoutTransaction { db in
+        guard try String.fetchOne(db, sql: "PRAGMA journal_mode = DELETE") == "delete" else {
+          throw StoreCopyProblem.unfinished
+        }
+        guard try String.fetchAll(db, sql: "PRAGMA integrity_check") == ["ok"] else {
+          throw StoreCopyProblem.damaged
+        }
+        return try Self.liveEntries(db)
+      }
+    } catch let problem as StoreCopyProblem {
+      throw problem
+    } catch let error as DatabaseError {
+      switch error.resultCode {
+      case .SQLITE_CORRUPT, .SQLITE_NOTADB: throw .damaged
+      case .SQLITE_FULL: throw .noSpace
+      default: throw .unfinished
+      }
+    } catch {
+      throw .unfinished
+    }
+  }
+
+  /// The live time entries of a copy, opened read-only; nil when it cannot be read. The folder is
+  /// not only ours: entries that are not an ordinary table are not counted, since a view under
+  /// that name can run without end (PR #110 round 1).
+  static func liveEntries(inCopyAt path: String) -> Int? {
+    var configuration = Configuration()
+    configuration.readonly = true
+    guard let queue = try? DatabaseQueue(path: path, configuration: configuration) else {
+      return nil
+    }
+    defer { try? queue.close() }
+    return try? queue.read { db in
+      let isTable = try Bool.fetchOne(
+        db,
+        sql: "SELECT type = 'table' AND rootpage > 0 FROM sqlite_master WHERE name = ?",
+        arguments: [TimeRecords.entries])
+      return isTable == true ? try liveEntries(db) : nil
+    }
+  }
+
+  private static func liveEntries(_ db: Database) throws -> Int {
+    try Int.fetchOne(
+      db, sql: "SELECT COUNT(*) FROM \(TimeRecords.entries) WHERE removed_at IS NULL") ?? 0
+  }
+
   /// The rows of the append-only `changes` log: X4's live check shows a second import adds none.
   public func changeCount() async throws -> Int {
     try await writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM changes") ?? 0 }

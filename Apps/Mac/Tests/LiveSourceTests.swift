@@ -56,6 +56,15 @@ final class CountingSettings: AppSettings, @unchecked Sendable {
     workbookWrites.append(value)
   }
 
+  /// The backup folder's bookmark (BK).
+  private(set) var backupWrites: [StoredBookmark] = []
+
+  var backupBookmark: StoredBookmark? { backupWrites.last }
+
+  func setBackupBookmark(_ value: StoredBookmark) {
+    backupWrites.append(value)
+  }
+
   /// The deadline rule (S4-3c-2).
   var storedRule = DeadlineRule.allDueDates
   private(set) var ruleWrites: [DeadlineRule] = []
@@ -1165,9 +1174,12 @@ final class EntriesFailingStore: Store {
   let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
   private let flag = Mutex(false)
   private let unreadableRow = Mutex(false)
+  private let namesFailing = Mutex(false)
   struct Unreadable: Error {}
 
   func setFailing(_ failing: Bool) { flag.withLock { $0 = failing } }
+  /// `stored()` throws, as over a damaged entity row (BK).
+  func setNamesFailing(_ failing: Bool) { namesFailing.withLock { $0 = failing } }
   func setUnreadableRow(_ on: Bool) { unreadableRow.withLock { $0 = on } }
 
   func identityMap() async throws -> VersionedIdentityMap { try await inner.identityMap() }
@@ -1184,7 +1196,10 @@ final class EntriesFailingStore: Store {
   }
   func lastImportAttempt() async throws -> ImportRun? { try await inner.lastImportAttempt() }
   func workspace() async throws -> Workspace { try await inner.workspace() }
-  func stored() async throws -> StoredWorkspace { try await inner.stored() }
+  func stored() async throws -> StoredWorkspace {
+    if namesFailing.withLock({ $0 }) { throw Unreadable() }
+    return try await inner.stored()
+  }
   func timeEntries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<TimeEntry> {
     if flag.withLock({ $0 }) { throw Unreadable() }
     let read = try await inner.timeEntries(in: days)

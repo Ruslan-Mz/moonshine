@@ -1053,6 +1053,58 @@
         }
       }
     },
+    "%lld entries exported.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entry exported."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entries exported."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Экспортирована %lld запись."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Экспортированы %lld записи."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Экспортировано %lld записей."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Экспортировано %lld записи."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld events": {
       "localizations": {
         "en": {
@@ -1589,6 +1641,110 @@
         }
       }
     },
+    "%lld stored entries can't be read and are not in the file.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stored entry can't be read and is not in the file."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stored entries can't be read and are not in the file."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённая запись не читается и не вошла в файл."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённые записи не читаются и не вошли в файл."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённых записей не читаются и не вошли в файл."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённой записи не читаются и не вошли в файл."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld stored entries in these dates can't be read — nothing was exported": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stored entry in these dates can't be read — nothing was exported"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stored entries in these dates can't be read — nothing was exported"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённая запись за эти даты не читается — ничего не экспортировано"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённые записи за эти даты не читаются — ничего не экспортировано"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённых записей за эти даты не читаются — ничего не экспортировано"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld сохранённой записи за эти даты не читаются — ничего не экспортировано"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld tasks": {
       "localizations": {
         "en": {
@@ -1709,6 +1865,22 @@
         }
       }
     },
+    "A copy holds everything MoonShine stores, task and note titles and private or expiring text included, and is not encrypted. A cloud folder uploads it to that service. MoonShine can't see whether the upload has finished.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy holds everything MoonShine stores, task and note titles and private or expiring text included, and is not encrypted. A cloud folder uploads it to that service. MoonShine can't see whether the upload has finished."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия содержит всё, что хранит MoonShine, включая названия задач и заметок, личные и временные тексты, и не зашифрована. Облачная папка отправляет её в свой сервис. MoonShine не видит, завершена ли отправка."
+          }
+        }
+      }
+    },
     "A task, action group or project with this tag and a due date is a milestone.": {
       "localizations": {
         "en": {
@@ -1805,6 +1977,38 @@
         }
       }
     },
+    "All entries": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All entries"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все записи"
+          }
+        }
+      }
+    },
+    "An older copy couldn't be removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An older copy couldn't be removed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одну из старых копий не удалось удалить"
+          }
+        }
+      }
+    },
     "Anchors": {
       "localizations": {
         "en": {
@@ -1869,6 +2073,22 @@
         }
       }
     },
+    "Back Up Now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Up Now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделать копию сейчас"
+          }
+        }
+      }
+    },
     "Back to Lines (⌘[)": {
       "localizations": {
         "en": {
@@ -1881,6 +2101,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Назад к линиям (⌘[)"
+          }
+        }
+      }
+    },
+    "Backup didn't finish — see Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup didn't finish — see Settings"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия не завершена — см. Настройки"
+          }
+        }
+      }
+    },
+    "Backup folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup folder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка для копий"
           }
         }
       }
@@ -2125,6 +2377,22 @@
         }
       }
     },
+    "Can't check whether this folder is inside a vault — choose another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't check whether this folder is inside a vault — choose another"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удаётся проверить, не внутри ли хранилища эта папка — выберите другую"
+          }
+        }
+      }
+    },
     "Can't read events": {
       "localizations": {
         "en": {
@@ -2217,6 +2485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Готовка"
+          }
+        }
+      }
+    },
+    "Copying…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copying…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копируется…"
           }
         }
       }
@@ -2641,6 +2925,38 @@
         }
       }
     },
+    "Export Time Entries…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Time Entries…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировать записи времени…"
+          }
+        }
+      }
+    },
+    "Far fewer time entries than in an earlier copy — no older copy was deleted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Far fewer time entries than in an earlier copy — no older copy was deleted"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записей времени намного меньше, чем в прежней копии — старые копии не удалены"
+          }
+        }
+      }
+    },
     "First step": {
       "localizations": {
         "en": {
@@ -2689,6 +3005,38 @@
         }
       }
     },
+    "Folder not allowed — allow MoonShine in System Settings → Privacy & Security → Files and Folders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder not allowed — allow MoonShine in System Settings → Privacy & Security → Files and Folders"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет доступа к папке — разрешите MoonShine в Системных настройках → Конфиденциальность и безопасность → Файлы и папки"
+          }
+        }
+      }
+    },
+    "Folder not found — choose it again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder not found — choose it again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка не найдена — выберите её снова"
+          }
+        }
+      }
+    },
     "Food": {
       "localizations": {
         "en": {
@@ -2733,6 +3081,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Свободное время = окно дня − время в календарях, которые считаются занятыми, − задачи с запланированным временем и оценкой. «Сегодня» считается от текущего момента до конца окна. Пересечения считаются один раз. События «под вопросом», на весь день и «свободно» показываются, но не считаются; отклонённые, делегированные и отменённые скрыты."
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С"
           }
         }
       }
@@ -3249,6 +3613,22 @@
         }
       }
     },
+    "Live data only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live data only"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только для живых данных"
+          }
+        }
+      }
+    },
     "Logged hours can't be read — quiet lines may be off": {
       "localizations": {
         "en": {
@@ -3409,6 +3789,38 @@
         }
       }
     },
+    "MoonShine time entries": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine time entries"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записи времени MoonShine"
+          }
+        }
+      }
+    },
+    "MoonShine's data may be damaged — older copies are kept, see docs/setup/backup.md": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine's data may be damaged — older copies are kept, see docs/setup/backup.md"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные MoonShine могут быть повреждены — старые копии сохранены, см. docs/setup/backup.md"
+          }
+        }
+      }
+    },
     "More than %lld notes — not read": {
       "localizations": {
         "en": {
@@ -3509,6 +3921,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Names can't be read, so the file has ids.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names can't be read, so the file has ids."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Названия не читаются, поэтому в файле идентификаторы."
           }
         }
       }
@@ -3701,6 +4129,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Заметки года %@ пока нет"
+          }
+        }
+      }
+    },
+    "No copy yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No copy yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копий пока нет"
+          }
+        }
+      }
+    },
+    "No entries in these dates.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No entries in these dates."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За эти даты записей нет."
           }
         }
       }
@@ -3957,6 +4417,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не подключено"
+          }
+        }
+      }
+    },
+    "Not enough space for a copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough space for a copy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не хватает места для копии"
           }
         }
       }
@@ -5445,6 +5921,38 @@
         }
       }
     },
+    "The copy didn't finish — MoonShine tries again in an hour": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copy didn't finish — MoonShine tries again in an hour"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия не завершена — MoonShine попробует снова через час"
+          }
+        }
+      }
+    },
+    "The file couldn't be written — nothing was exported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file couldn't be written — nothing was exported"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось записать файл — ничего не экспортировано"
+          }
+        }
+      }
+    },
     "The last import did not finish": {
       "localizations": {
         "en": {
@@ -5605,6 +6113,38 @@
         }
       }
     },
+    "This folder is inside a git repository — choose another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder is inside a git repository — choose another"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта папка внутри репозитория git — выберите другую"
+          }
+        }
+      }
+    },
+    "This folder is inside an Obsidian vault — choose another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder is inside an Obsidian vault — choose another"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта папка внутри хранилища Obsidian — выберите другую"
+          }
+        }
+      }
+    },
     "This folder is not an Obsidian vault — choose the folder that holds .obsidian": {
       "localizations": {
         "en": {
@@ -5617,6 +6157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Эта папка — не хранилище Obsidian: выберите папку, в которой есть .obsidian"
+          }
+        }
+      }
+    },
+    "This is MoonShine's own data folder — choose another": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is MoonShine's own data folder — choose another"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это папка данных самого MoonShine — выберите другую"
           }
         }
       }
@@ -5681,6 +6237,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Время"
+          }
+        }
+      }
+    },
+    "Time entries can't be read — nothing was exported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time entries can't be read — nothing was exported"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записи времени не читаются — ничего не экспортировано"
+          }
+        }
+      }
+    },
+    "To": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По"
           }
         }
       }
@@ -7153,6 +7741,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "последняя активность %@"
+          }
+        }
+      }
+    },
+    "last copy %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last copy %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "последняя копия %@"
+          }
+        }
+      }
+    },
+    "last copy today %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last copy today %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "последняя копия сегодня в %@"
           }
         }
       }

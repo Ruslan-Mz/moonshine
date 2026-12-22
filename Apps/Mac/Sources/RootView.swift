@@ -164,6 +164,8 @@ enum LiveNote: Hashable {
   /// After the workbook's: the last read of the stored time entries did not succeed, so a line
   /// may read quiet though it has logged time (U-3; owner, 2026-12-07).
   case loggedTimeUnreadable
+  /// Last: a copy of the store was due and not made; Settings says why (BK).
+  case backupUnfinished
 
   /// Why the vault was not read for the workspace shown, in the words of the Settings row.
   enum VaultReason: Hashable {
@@ -179,14 +181,14 @@ enum LiveNote: Hashable {
     return notes(
       source: model.source, workspace: workspace, vault: VaultLine(model),
       omniFocusNote: model.omniFocusNote, mapping: model.mapping, workbook: WorkbookLine(model),
-      loggedTimeUnreadable: model.loggedTimeUnreadable)
+      loggedTimeUnreadable: model.loggedTimeUnreadable, backup: BackupLine(model))
   }
 
   /// `workspace` is the one shown, nil while none is.
   static func notes(
     source: AppModel.Source, workspace: Workspace?, vault: VaultLine,
     omniFocusNote: SourceFeed.OmniFocusNote?, mapping: MappingState?, workbook: WorkbookLine,
-    loggedTimeUnreadable: Bool
+    loggedTimeUnreadable: Bool, backup: BackupLine
   ) -> [LiveNote] {
     guard source == .live else { return [] }
     var notes: [LiveNote] = []
@@ -199,6 +201,7 @@ enum LiveNote: Hashable {
     // The Settings row's reason, shorter; never for a workbook not chosen or not read yet (X4b).
     if case .reason(let reason) = workbook { notes.append(.workbook(reason)) }
     if loggedTimeUnreadable { notes.append(.loggedTimeUnreadable) }
+    if case .problem = backup { notes.append(.backupUnfinished) }
     return notes
   }
 
@@ -302,6 +305,7 @@ struct StatusBar: View {
         case .vault(.notReadYet): Text("Vault not read yet")
         case .workbook(let reason): WorkbookWords.short(reason)
         case .loggedTimeUnreadable: Text("Logged hours can't be read — quiet lines may be off")
+        case .backupUnfinished: Text("Backup didn't finish — see Settings")
         }
       }
       if model.isImporting {
