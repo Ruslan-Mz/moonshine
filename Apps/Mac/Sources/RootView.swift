@@ -1,3 +1,4 @@
+import AppKit
 import MoonShineCore
 import SwiftUI
 
@@ -20,9 +21,42 @@ extension EnvironmentValues {
 
 struct RootView: View {
   @Bindable var model: AppModel
+  /// The review's mode, remembered per window (`design/screens/year-review.md`); here, not in
+  /// the review, so ⌃⌘1 / ⌃⌘2 set it from any screen (U-8).
+  @SceneStorage("review.mode") private var reviewMode = ReviewMode.quarter
+  /// This window, brought forward when ⌃⌘1 / ⌃⌘2 come from Settings.
+  @State private var window: NSWindow?
 
   /// The sidebar's ideal width.
   static let sidebarWidth: CGFloat = 200
+  /// The main window group's id, which `openWindow` names.
+  static let windowID = "main"
+
+  /// The open main window a ⌃⌘1 / ⌃⌘2 request goes to: the key one, else the frontmost, else a
+  /// minimised one. Nil when none is open: then the command opens one (owner, 2026-12-22, PR
+  /// #116 round 1), whose view takes the request, so a request never waits (U-8).
+  @MainActor static func reviewTarget(among windows: [NSWindow], ordered: [NSWindow])
+    -> NSWindow?
+  {
+    let open = windows.filter { $0.isVisible || $0.isMiniaturized }
+    return open.first(where: \.isKeyWindow)
+      ?? ordered.first(where: { candidate in open.contains { $0 === candidate } })
+      ?? open.first
+  }
+
+  /// The target among this run's main windows.
+  @MainActor static func reviewTarget() -> NSWindow? {
+    reviewTarget(among: mainWindows.allObjects, ordered: NSApp.orderedWindows)
+  }
+
+  /// A pending ⌃⌘1 / ⌃⌘2 (U-8): the review in that mode, the request cleared. False when none.
+  @MainActor static func applyReviewRequest(_ model: AppModel, to mode: inout ReviewMode) -> Bool {
+    guard let request = model.reviewModeRequest else { return false }
+    mode = request
+    model.selection = .quarterReview
+    model.reviewModeRequest = nil
+    return true
+  }
 
   var body: some View {
     NavigationSplitView {
@@ -54,6 +88,29 @@ struct RootView: View {
         .help(Text("Settings (⌘,)"))
       }
     }
+    .background(
+      WindowReader {
+        window = $0
+        if let window = $0 { Self.mainWindows.add(window) }
+      }
+    )
+    // Every main window sees the request; only the one it is for applies it (U-8 round 1).
+    .onChange(of: model.reviewModeRequest, initial: true) { takeReviewRequest() }
+    .onChange(of: window) { takeReviewRequest() }
+  }
+
+  /// The main windows of this run, so a request goes to one of them only.
+  @MainActor private static let mainWindows = NSHashTable<NSWindow>.weakObjects()
+
+  /// The target window takes a pending ⌃⌘1 / ⌃⌘2 and comes forward; every other leaves it alone.
+  /// With none open yet, the window the command just opened takes it as soon as it has one.
+  private func takeReviewRequest() {
+    guard let window, model.reviewModeRequest != nil else { return }
+    guard (Self.reviewTarget() ?? window) === window,
+      Self.applyReviewRequest(model, to: &reviewMode)
+    else { return }
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    window.makeKeyAndOrderFront(nil)
   }
 
   @ViewBuilder private var content: some View {
@@ -66,7 +123,8 @@ struct RootView: View {
         case .lines: LinesDetail(overview: overview, workbook: model.lineWorkbook)
         case .time: TimeWeekView(overview: overview, unreadable: model.loggedTimeUnreadable)
         case .quarterReview:
-          QuarterReviewView(overview: overview, unreadable: model.loggedTimeUnreadable)
+          QuarterReviewView(
+            overview: overview, unreadable: model.loggedTimeUnreadable, mode: $reviewMode)
         case .today, nil: TodayDetail(model: model, overview: overview)
         }
       }
@@ -95,6 +153,28 @@ struct RootView: View {
           note.map(OmniFocusWords.text) ?? Text("Press ⌘R to read OmniFocus")
         }
       }
+    }
+  }
+}
+
+/// Hands back the window its view is in, once it is in one.
+private struct WindowReader: NSViewRepresentable {
+  let found: (NSWindow?) -> Void
+
+  func makeNSView(context: Context) -> Reporter {
+    let view = Reporter()
+    view.found = found
+    return view
+  }
+
+  func updateNSView(_ view: Reporter, context: Context) {}
+
+  final class Reporter: NSView {
+    var found: ((NSWindow?) -> Void)?
+
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      found?(window)
     }
   }
 }
@@ -229,7 +309,7 @@ extension LiveNote.VaultReason {
     case .notChosen: self = .notChosen
     case .unreadable: self = .unreadable
     case .tooLarge: self = .tooLarge
-    case .notReadYet, .notReadInDemo, .folder: self = .notReadYet
+    case .notReadYet, .reading, .notReadInDemo, .folder: self = .notReadYet
     }
   }
 }

@@ -5,7 +5,8 @@ struct MoonShineApp: App {
   @State private var model = AppModel.production()
 
   var body: some Scene {
-    WindowGroup {
+    // Named, so ⌃⌘1 / ⌃⌘2 open one when none is open (U-8 round 1).
+    WindowGroup(id: RootView.windowID) {
       // Every link in the window goes through the one opener (S4-5).
       RootView(model: model)
         .linksThroughOpener(model)

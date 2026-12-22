@@ -17,7 +17,11 @@ actor EventLog {
   }
 
   var started: [ImportTrigger] {
-    events.compactMap { if case .started(let trigger) = $0 { trigger } else { nil } }
+    events.compactMap { if case .started(let trigger, _) = $0 { trigger } else { nil } }
+  }
+
+  var startedAt: [Date] {
+    events.compactMap { if case .started(_, let at) = $0 { at } else { nil } }
   }
 }
 
@@ -410,6 +414,16 @@ struct Rig {
     #expect(await rig.provider.calls == 0)
     #expect(await rig.log.count(.omniFocusNotRunning) == 1)
     #expect(await rig.log.count(.omniFocusState(.notRunning)) == 1)
+  }
+
+  /// The start event carries the service clock's wall time when the import starts, so a choice
+  /// made before it is read by it, and one after it is not (U-8 round 1).
+  @Test func theStartCarriesTheImportsWallTime() async {
+    let rig = Rig()
+    await rig.send(.omniFocus(.background), .manual)
+    await rig.committed(1)
+    let startedAt = await rig.log.startedAt
+    #expect(startedAt == [Rig.start])
   }
 
   /// The return ends the settle at once: a ⌘R that joined starts as ⌘R before the settle's
