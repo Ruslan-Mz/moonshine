@@ -435,6 +435,25 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     #expect(TodayPlaceholder(model) == nil)
   }
 
+  /// The feed keeps the running import's start, as the coordinator stamped it, and clears it
+  /// when the import ends, committed or not: what the rows' `Reading…` reads (U-8 round 1).
+  @MainActor @Test func theRunningImportsStartIsKeptUntilItEnds() async {
+    let tasks = FakeTasks(open: false)
+    let model = liveModel(live(.background, tasks: tasks))
+    #expect(model.importStartedAt == nil)
+    model.start()
+    await waitFor { model.isImporting }
+    #expect(model.importStartedAt == DemoEnvironment.now)
+    await tasks.open()
+    await waitFor { model.importOutcomes == 1 }
+    #expect(model.importStartedAt == nil)
+    await tasks.fail(KindedError(importFailure: .permissionDenied))
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    #expect(model.lastFailure == .permissionDenied)
+    #expect(model.importStartedAt == nil)
+  }
+
   @MainActor @Test func aFailedLiveImportNamesItsKindAndTheNextCommitClearsIt() async {
     let tasks = FakeTasks()
     await tasks.fail(KindedError(importFailure: .permissionDenied))
@@ -916,6 +935,13 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     }
     #expect(line(nil, true) == .reading)
     #expect(line(nil, false) == .notReadYet)
+    // A later import keeps the last one's time: Reading… is for the first only.
+    let earlier = ImportRun(
+      trigger: .launch, startedAt: DemoEnvironment.now, finishedAt: DemoEnvironment.now,
+      waited: nil, duration: .seconds(4), providerHeld: nil,
+      outcome: .committed(
+        ImportCounts(lines: 0, notes: 0, artifacts: 0, projects: 0, tasks: 1, tags: 0)))
+    #expect(line(earlier, true) == .lastImport(.seconds(4)))
     #expect(
       OmniFocusLine(source: .demo, lastImport: nil, note: nil, importing: true) == .notReadInDemo)
   }

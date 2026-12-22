@@ -18,8 +18,8 @@ final class SourceFeed {
   private(set) var lastImport: ImportRun?
   /// An import is running ("Updating…").
   private(set) var isImporting = false
-  /// When the running import's start reached the feed, on its clock; nil while none runs. A
-  /// source chosen at or before it is being read (U-8): one chosen after waits for the next.
+  /// When the running import started, on the service clock; nil while none runs. A source chosen
+  /// at or before it is being read (U-8): one chosen after waits for the next.
   private(set) var importStartedAt: Date?
   /// Imports that ended, committed or not.
   private(set) var importOutcomes = 0
@@ -254,9 +254,9 @@ final class SourceFeed {
 
   private func apply(_ event: RefreshEvent) async {
     switch event {
-    case .started:
+    case .started(_, let at):
       isImporting = true
-      importStartedAt = clock.wall()
+      importStartedAt = at
     case .committed:
       lastFailure = nil
       // Before `reload()` moves `lastImport`: until then a newly chosen file reads "not read

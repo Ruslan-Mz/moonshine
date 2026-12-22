@@ -16,6 +16,8 @@ final class FakeCopier: Sendable {
     var results: [Result<StoreCopyReport, StoreCopyProblem>] = []
     var refusal: StoreCopyProblem?
     var exported: [String] = []
+    /// Copies that have returned to the caller.
+    var returned = 0
   }
 
   let state = Mutex(State())
@@ -38,6 +40,7 @@ final class FakeCopier: Sendable {
           return state.results.isEmpty ? .success(Self.done) : state.results.removeFirst()
         }
         _ = gate?.wait(timeout: .now() + .seconds(5))
+        state.withLock { $0.returned += 1 }
         return try result.get()
       },
       export: { [self] (text, _, _) throws(StoreCopyProblem) in
@@ -126,19 +129,46 @@ final class FakeCopier: Sendable {
   /// A copy shows as running for the hold at least, with `Back Up Now` off throughout (owner,
   /// 2026-12-22, U-8). Only a lower bound: a shared runner may take longer.
   @Test func aCopyIsShownForTheHoldAtLeast() async {
-    let copier = FakeCopier()
-    let model = model(copier, held: .milliseconds(300))
-    await model.backup.choose(url("Copies"))
+    let copier = FakeCopier(held: true)
+    // The look on choosing finds a recent copy: nothing copied, so no hold there.
+    copier.state.withLock {
+      $0.results = [.success(StoreCopyReport(latest: FakeCopier.name, copied: false))]
+    }
+    let model = model(copier, held: .seconds(2))
+    let choosing = Task { await model.backup.choose(url("Copies")) }
+    await waitFor { copier.folders.count == 1 }
+    copier.gate?.signal()
+    await choosing.value
     let started = ContinuousClock.now
     let look = model.backup.look(asked: true)
-    await waitFor { model.backup.isCopying }
+    await waitFor { copier.folders.count == 2 }
+    copier.gate?.signal()
+    // The copy has returned; the hold still shows it, with Back Up Now off.
+    await waitFor { copier.state.withLock { $0.returned } == 2 }
     #expect(BackupLine(model) == .copying("Copies"))
     #expect(!model.canBackUp)
     await look?.value
     let took = ContinuousClock.now - started
     print("held copy took \(took)")
-    #expect(took >= .milliseconds(300))
+    #expect(took >= .seconds(2))
     #expect(BackupLine(model) == .last("Copies", FakeCopier.name, nil))
+    #expect(model.canBackUp)
+  }
+
+  /// A look that copies nothing (the newest copy is recent) holds nothing: the row and Back Up
+  /// Now come back at once (U-8 round 1). Bounded only by the hold a broken run would wait.
+  @Test func aLookThatCopiesNothingIsNotHeld() async {
+    let copier = FakeCopier()
+    let recent = StoreCopyReport(latest: FakeCopier.name, copied: false)
+    copier.state.withLock { $0.results = [.success(recent), .success(recent)] }
+    let model = model(copier, held: .seconds(30))
+    let started = ContinuousClock.now
+    await model.backup.choose(url("Copies"))
+    await model.backup.look(asked: false)?.value
+    let took = ContinuousClock.now - started
+    print("unheld looks took \(took)")
+    #expect(took < .seconds(30))
+    #expect(!model.backup.isCopying)
     #expect(model.canBackUp)
   }
 

@@ -2,7 +2,9 @@ import Foundation
 
 /// What the coordinator tells the app.
 public enum RefreshEvent: Sendable, Equatable {
-  case started(ImportTrigger)
+  /// With the service clock's wall time as the import starts: a source chosen at or before it is
+  /// the one it reads (U-8).
+  case started(ImportTrigger, at: Date)
   case committed
   case notCommitted(ImportFailure)
   /// A ⌘R or a launch was dropped because OmniFocus is not running (ADR-0011:68).
@@ -164,7 +166,7 @@ public actor RefreshCoordinator {
   private func start(_ request: ImportRequest) {
     importing = true
     let started = service.clock.monotonic()
-    continuation.yield(.started(request.trigger))
+    continuation.yield(.started(request.trigger, at: service.clock.wall()))
     Task {
       do {
         try await service.run(request)

@@ -69,12 +69,30 @@ struct RootView: View {
         .help(Text("Settings (⌘,)"))
       }
     }
-    .background(WindowReader { window = $0 })
-    // Every open main window sees the request; the first applies and clears it. With no main
-    // window open it waits for the next one.
-    .onChange(of: model.reviewModeRequest, initial: true) {
-      if Self.applyReviewRequest(model, to: &reviewMode) { window?.makeKeyAndOrderFront(nil) }
-    }
+    .background(
+      WindowReader {
+        window = $0
+        if let window = $0 { Self.mainWindows.add(window) }
+      }
+    )
+    // Every main window sees the request; only the one it is for applies it (U-8 round 1).
+    .onChange(of: model.reviewModeRequest, initial: true) { takeReviewRequest() }
+    .onChange(of: window) { takeReviewRequest() }
+  }
+
+  /// The main windows open now, so a request goes to one of them only.
+  @MainActor private static let mainWindows = NSHashTable<NSWindow>.weakObjects()
+
+  /// The key main window takes a pending ⌃⌘1 / ⌃⌘2; with none key (Settings is), the frontmost
+  /// main window does and comes forward. Every other window leaves it alone.
+  private func takeReviewRequest() {
+    guard let window, model.reviewModeRequest != nil else { return }
+    let windows = Self.mainWindows.allObjects
+    let target =
+      windows.first(where: \.isKeyWindow)
+      ?? NSApp.orderedWindows.first(where: { candidate in windows.contains { $0 === candidate } })
+    guard target === window, Self.applyReviewRequest(model, to: &reviewMode) else { return }
+    window.makeKeyAndOrderFront(nil)
   }
 
   @ViewBuilder private var content: some View {

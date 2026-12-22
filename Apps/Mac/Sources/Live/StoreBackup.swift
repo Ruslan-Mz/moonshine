@@ -129,8 +129,11 @@ final class StoreBackup {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         return Result { () throws(StoreCopyProblem) in try copying.copy(url, vault, asked) }
       }
-      // A cancelled sleep ends the hold early; the copy has already finished.
-      try? await Task.sleep(until: shownUntil, clock: .continuous)
+      // Only for Back Up Now or a copy made: an hourly or on-choose look that finds a recent copy
+      // copies nothing and shows nothing (U-8 round 1). A cancelled sleep ends the hold early.
+      if asked || (try? result.get())?.copied == true {
+        try? await Task.sleep(until: shownUntil, clock: .continuous)
+      }
       isCopying = false
     }
     // Another folder was chosen meanwhile: this says nothing about it.
