@@ -56,6 +56,15 @@ final class CountingSettings: AppSettings, @unchecked Sendable {
     workbookWrites.append(value)
   }
 
+  /// The aTimeLogger folder's bookmark (AT).
+  private(set) var timeLogWrites: [StoredBookmark] = []
+
+  var timeLogBookmark: StoredBookmark? { timeLogWrites.last }
+
+  func setTimeLogBookmark(_ value: StoredBookmark) {
+    timeLogWrites.append(value)
+  }
+
   /// The backup folder's bookmark (BK).
   private(set) var backupWrites: [StoredBookmark] = []
 
@@ -323,7 +332,7 @@ private func live(
   return AppEnvironment.make(
     tasks: mapped.tasks, notes: notes, store: store, importer: mapped.importer,
     vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil,
-    workbookMapping: workbookMapping, mapping: mapped.state, clock: clock,
+    workbookMapping: workbookMapping, timeLog: nil, mapping: mapped.state, clock: clock,
     source: source ?? OneState(state: state), omniFocusReading: now, close: close)
 }
 
@@ -714,7 +723,8 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     #expect(
       AppEnvironment.live(
         base: base, vault: VaultFolder(settings: NoSettings(names: .english)),
-        workbook: WorkbookFile(settings: NoSettings(names: .english))) == nil)
+        workbook: WorkbookFile(settings: NoSettings(names: .english)),
+        timeLog: TimeLogExports(settings: NoSettings(names: .english))) == nil)
     #expect(try FileManager.default.contentsOfDirectory(atPath: base.path).isEmpty)
   }
 

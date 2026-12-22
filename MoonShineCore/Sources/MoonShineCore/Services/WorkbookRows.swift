@@ -41,10 +41,12 @@ public struct WorkbookMonthRows: Equatable, Sendable {
   public let groupHeaders: Int
   /// Derived cells of item rows, ignored ones included: what the owner's own sums still hold.
   public let derivedCellsInItemRows: Int
+  /// Minute cells of days after the mapping's `until`: not imported, and no problem.
+  public let afterEnd: Int
 
   public init(
     entries: [TimeEntry], problems: [WorkbookRowProblem: Int], ignored: [WorkbookIgnoredRow: Int],
-    sectionHeaders: Int, groupHeaders: Int, derivedCellsInItemRows: Int
+    sectionHeaders: Int, groupHeaders: Int, derivedCellsInItemRows: Int, afterEnd: Int = 0
   ) {
     self.entries = entries
     self.problems = problems
@@ -52,6 +54,7 @@ public struct WorkbookMonthRows: Equatable, Sendable {
     self.sectionHeaders = sectionHeaders
     self.groupHeaders = groupHeaders
     self.derivedCellsInItemRows = derivedCellsInItemRows
+    self.afterEnd = afterEnd
   }
 }
 
@@ -115,7 +118,7 @@ public enum WorkbookRows {
     case .success(let read): rows = read
     }
     guard mapping.hasVersion(for: sheet.month) else { return .noMappingVersion }
-    var month = MonthRead(month: sheet.month)
+    var month = MonthRead(month: sheet.month, until: mapping.until)
     let markers = mapping.matched
     var section: String?
     var group: String?
@@ -132,7 +135,7 @@ public enum WorkbookRows {
         inIndicators = true
         month.ignored[.indicator, default: 0] += 1
       } else if label.isEmpty {
-        if row.days.values.contains(where: Self.isValue) {
+        if month.valuesUpToEnd(row) > 0 {
           month.problem(.unlabelledCells)
         } else {
           month.ignored[.unlabelled, default: 0] += 1
@@ -161,7 +164,10 @@ public enum WorkbookRows {
         case .target(.lifeOps(let category)): subject = .lifeOps(category)
         case .target(.line(let key)):
           guard let id = lines[key] else {
-            month.problem(.unknownLine)
+            // A row with values, every one after the workbook's last day, imports nothing; any
+            // other row, one with no value at all included, is a problem (PR #113 round 2).
+            let values = row.days.values.count(where: Self.isValue)
+            if values == 0 || month.valuesUpToEnd(row) > 0 { month.problem(.unknownLine) }
             continue
           }
           subject = .line(id)
@@ -176,7 +182,7 @@ public enum WorkbookRows {
           group = row.label
           month.groupHeaders += 1
         }
-        for cell in row.days.values where Self.isValue(cell) { month.problem(.headerValue) }
+        for _ in 0..<month.valuesUpToEnd(row) { month.problem(.headerValue) }
       }
     }
     return .read(month.finished())
@@ -194,16 +200,37 @@ public enum WorkbookRows {
   /// so two cells with one key can both be refused.
   private struct MonthRead {
     let month: CalendarMonth
+    let until: LocalDay?
     var candidates: [(key: SourceKey?, value: Result<TimeEntry, WorkbookRowProblem>)] = []
     var problems: [WorkbookRowProblem: Int] = [:]
     var ignored: [WorkbookIgnoredRow: Int] = [:]
     var sectionHeaders = 0
     var groupHeaders = 0
     var derivedCells = 0
+    var afterEnd = 0
 
-    init(month: CalendarMonth) { self.month = month }
+    init(month: CalendarMonth, until: LocalDay?) {
+      self.month = month
+      self.until = until
+    }
 
     mutating func problem(_ kind: WorkbookRowProblem) { problems[kind, default: 0] += 1 }
+
+    /// The row's value cells (`isValue`) on or before the workbook's last day; those after it
+    /// are counted in `afterEnd` (PR #113 round 1). A day the month lacks counts as before it.
+    mutating func valuesUpToEnd(_ row: WorkbookRow) -> Int {
+      var count = 0
+      for (day, cell) in row.days where WorkbookRows.isValue(cell) {
+        if let until, let local = LocalDay(year: month.year, month: month.month, day: day),
+          local > until
+        {
+          afterEnd += 1
+        } else {
+          count += 1
+        }
+      }
+      return count
+    }
 
     /// The row's cells by day. A zero, a text cell and no cell give nothing and collide with
     /// nothing.
@@ -212,6 +239,11 @@ public enum WorkbookRows {
       for (day, cell) in row.days.sorted(by: { $0.key < $1.key }) {
         guard let local = LocalDay(year: month.year, month: month.month, day: day) else {
           problem(.dayNotInMonth)
+          continue
+        }
+        // After the workbook's last day nothing is imported, whatever the cell holds.
+        if let until, local > until {
+          if WorkbookRows.isValue(cell) { afterEnd += 1 }
           continue
         }
         let key = SourceKey.workbook(
@@ -270,7 +302,7 @@ public enum WorkbookRows {
       }
       return WorkbookMonthRows(
         entries: entries, problems: problems, ignored: ignored, sectionHeaders: sectionHeaders,
-        groupHeaders: groupHeaders, derivedCellsInItemRows: derivedCells)
+        groupHeaders: groupHeaders, derivedCellsInItemRows: derivedCells, afterEnd: afterEnd)
     }
   }
 }

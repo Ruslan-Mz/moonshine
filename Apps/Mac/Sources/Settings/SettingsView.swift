@@ -12,7 +12,7 @@ struct SettingsView: View {
   /// chosen; S4-4d), the hours workbook (X4b) or the backup folder (BK). One picker, so no row's
   /// hides another's.
   private enum Picking {
-    case vault, workbook, backup
+    case vault, workbook, timeLog, backup
   }
 
   @State private var picking = Picking.vault
@@ -116,6 +116,7 @@ struct SettingsView: View {
             BackupButtons(model: model) { pick(.backup) }
           }
         }
+        TimeLogRow(model: model) { pick(.timeLog) }
         BackupCaption()
         VStack(alignment: .leading, spacing: 2) {
           Text(
@@ -139,6 +140,7 @@ struct SettingsView: View {
       switch picking {
       case .vault: model.chooseVault(url)
       case .workbook: model.chooseWorkbook(url)
+      case .timeLog: model.chooseTimeLog(url)
       case .backup: Task { await model.backup.choose(url) }
       }
     }

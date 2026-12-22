@@ -18,6 +18,9 @@ protocol AppSettings {
   /// The bookmark of the folder for the store's copies (BK); nil while none is chosen.
   var backupBookmark: StoredBookmark? { get }
   func setBackupBookmark(_ value: StoredBookmark)
+  /// The bookmark of the folder of aTimeLogger's exports (AT); nil while none is chosen.
+  var timeLogBookmark: StoredBookmark? { get }
+  func setTimeLogBookmark(_ value: StoredBookmark)
   /// Which due dates are deadlines (S4-3c-2); all due dates while none is stored. Its tag is the
   /// one typed, or the language's name when none is (U-5).
   var deadlineRule: DeadlineRule { get }
@@ -64,6 +67,7 @@ struct StandardSettings: AppSettings {
   private static let vaultKey = "vaultBookmark"
   private static let workbookKey = "workbookBookmark"
   private static let backupKey = "backupBookmark"
+  private static let timeLogKey = "timeLogBookmark"
   /// The rule's mode and tag apart: each is meaningful alone, so a reader never pairs them
   /// wrongly (S4-3c-2).
   private static let deadlineModeKey = "deadlineMode"
@@ -122,6 +126,16 @@ struct StandardSettings: AppSettings {
   func setBackupBookmark(_ value: StoredBookmark) {
     guard !isTestHost, let data = try? PropertyListEncoder().encode(value) else { return }
     storage.set(data, forKey: Self.backupKey)
+  }
+
+  var timeLogBookmark: StoredBookmark? {
+    guard !isTestHost, let data = storage.data(forKey: Self.timeLogKey) else { return nil }
+    return try? PropertyListDecoder().decode(StoredBookmark.self, from: data)
+  }
+
+  func setTimeLogBookmark(_ value: StoredBookmark) {
+    guard !isTestHost, let data = try? PropertyListEncoder().encode(value) else { return }
+    storage.set(data, forKey: Self.timeLogKey)
   }
 
   /// An absent or unknown mode reads as all due dates, the spec's default; an absent or empty
@@ -298,6 +312,10 @@ final class AppModel {
   let workbookFile: WorkbookFile
   /// The last file picked could not be kept; cleared by a kept one.
   private(set) var workbookRefused = false
+  /// The folder of aTimeLogger's exports Live reads (AT).
+  let timeLogExports: TimeLogExports
+  /// The last folder picked for them could not be kept; cleared by a kept one.
+  private(set) var timeLogRefused = false
   /// The copies of Live's store (BK).
   let backup: StoreBackup
   /// Which due dates are deadlines; every source's overview is built with it (S4-3c-2).
@@ -344,7 +362,7 @@ final class AppModel {
   init(
     isTestHost: Bool = AppModel.isTestHost, settings: any AppSettings,
     vaultFolder: VaultFolder? = nil, workbookFile: WorkbookFile? = nil,
-    backup: StoreBackup? = nil,
+    timeLogExports: TimeLogExports? = nil, backup: StoreBackup? = nil,
     linkOpener: @MainActor (VaultFolder) -> LinkOpener = LinkOpener.production,
     calendars: @escaping @MainActor (Source) -> any CalendarProvider = { _ in
       DemoEnvironment.calendarProvider()
@@ -358,6 +376,7 @@ final class AppModel {
     let vaultFolder = vaultFolder ?? VaultFolder(settings: settings)
     self.vaultFolder = vaultFolder
     self.workbookFile = workbookFile ?? WorkbookFile(settings: settings)
+    self.timeLogExports = timeLogExports ?? TimeLogExports(settings: settings)
     self.backup =
       backup ?? StoreBackup(folder: BackupFolder(settings: settings), vault: vaultFolder)
     self.linkOpener = linkOpener(vaultFolder)
@@ -396,8 +415,9 @@ final class AppModel {
     let settings = StandardSettings(names: tagNames(Bundle.main.preferredLocalizations))
     let vault = VaultFolder(settings: settings)
     let workbook = WorkbookFile(settings: settings)
+    let timeLog = TimeLogExports(settings: settings)
     let model = AppModel(
-      settings: settings, vaultFolder: vault, workbookFile: workbook,
+      settings: settings, vaultFolder: vault, workbookFile: workbook, timeLogExports: timeLog,
       calendars: {
         calendarProvider(for: $0, isTestHost: isTestHost, live: { EventKitCalendarProvider() })
       },
@@ -407,7 +427,7 @@ final class AppModel {
           DemoEnvironment.bundledSnapshot.flatMap { try? AppEnvironment.demo(snapshot: $0) }
         case .live:
           applicationSupport().flatMap {
-            AppEnvironment.live(base: $0, vault: vault, workbook: workbook)
+            AppEnvironment.live(base: $0, vault: vault, workbook: workbook, timeLog: timeLog)
           }
         }
       })
@@ -451,6 +471,8 @@ final class AppModel {
   var omniFocusNote: SourceFeed.OmniFocusNote? { feed?.omniFocusNote }
   /// The last workbook step's outcome; nil before one (X4b). Demo's workbook is invented (X5).
   var workbookStatus: WorkbookStatus? { feed?.workbookStatus }
+  /// The last aTimeLogger step's outcome; nil before one, and in Demo, which has none (AT).
+  var timeLogStatus: TimeLogStatus? { feed?.timeLogStatus }
   /// The last read of the store's time entries did not succeed (U-3).
   var loggedTimeUnreadable: Bool { feed?.loggedTimeUnreadable ?? false }
   /// What Line detail's Hours workbook row reads besides the overview (U-4).
@@ -518,6 +540,17 @@ final class AppModel {
       if source == .live { refresh() }
     } catch {
       workbookRefused = true
+    }
+  }
+
+  /// The folder a picker returned for aTimeLogger's exports (AT), as `chooseWorkbook`.
+  func chooseTimeLog(_ url: URL) {
+    do throws(VaultFolder.Refusal) {
+      try timeLogExports.choose(url)
+      timeLogRefused = false
+      if source == .live { refresh() }
+    } catch {
+      timeLogRefused = true
     }
   }
 
@@ -669,6 +702,8 @@ struct NoSettings: AppSettings {
   func setWorkbookBookmark(_ value: StoredBookmark) {}
   var backupBookmark: StoredBookmark? { nil }
   func setBackupBookmark(_ value: StoredBookmark) {}
+  var timeLogBookmark: StoredBookmark? { nil }
+  func setTimeLogBookmark(_ value: StoredBookmark) {}
   var deadlineRule: DeadlineRule {
     DeadlineRule(mode: .allDueDates, tag: "", fallback: names.deadline)
   }

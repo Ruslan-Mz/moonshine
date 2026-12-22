@@ -42,16 +42,22 @@ import TimeLogAdapter
         expectedVersion: 0, at: Date(timeIntervalSince1970: 1_950_000_000), run: nil)
     }
 
-    func run(_ day: LocalDay) async throws -> [String] {
+    func run(_ day: LocalDay, through last: LocalDay? = nil) async throws -> [String] {
       try await MoonShineImport.timeLog(
         source: TimeLogFolder(
           folder: exports, mappingFile: DataFolder.timeLogMappingFile(in: folder),
           readMapping: { TimeLogMappingFile.forImport(file: $0) }),
-        day: day, dataFolder: folder)
+        days: day...(last ?? day), dataFolder: folder)
     }
+
+    /// The read's first day line.
+    func dayLine(_ lines: [String]) -> String? { lines.first { $0.hasPrefix("day:") } }
 
     @Test func theFixtureInCounts() async throws {
       let lines = try await run(LocalDay(year: 2031, month: 3, day: 4)!)
+      let none =
+        " · days left alone 0 · days kept while an export is not read 0"
+        + " · night pieces not used 0 · days with problems 0 · with a line not in the note 0"
       #expect(
         lines == [
           "exports: read 1 · not read 0 · older not read 0 · records in the newest 5",
@@ -61,9 +67,20 @@ import TimeLogAdapter
           "problems: 0 · notes: 0",
           "day: entries 3 · tracked 90 min · by the clock 90 min · in parallel 0 min"
             + " · not mapped 20 min · problems 0",
+          "import 1: inserted 5 · replaced 0 · removed 0 · unchanged 0" + none,
+          "import 2: inserted 0 · replaced 0 · removed 0 · unchanged 5" + none
+            + " · changes written 0",
+          "stored: entries 3 · tracked 90 min · by the clock 90 min · in parallel 0 min",
         ])
       let other = try await run(LocalDay(year: 2031, month: 3, day: 9)!)
-      #expect(other.last == "day: not in the exports")
+      #expect(dayLine(other) == "day: not in the exports")
+    }
+
+    /// Spec AT's acceptance for a week: the days read back from the copy, all of them.
+    @Test func aWeekIsReadBackFromTheCopy() async throws {
+      let lines = try await run(
+        LocalDay(year: 2031, month: 3, day: 2)!, through: LocalDay(year: 2031, month: 3, day: 8)!)
+      #expect(lines.last?.hasPrefix("stored: entries 5 ·") == true)
     }
 
     /// Tram 08:00–08:40 with Scales 08:10–08:20 inside it, then Nap 08:30–09:00 over its end: 80
@@ -80,8 +97,12 @@ import TimeLogAdapter
         .write(to: exports.appending(path: "second.csv"))
       let lines = try await run(LocalDay(year: 2031, month: 3, day: 6)!)
       #expect(
-        lines.last == "day: entries 3 · tracked 80 min · by the clock 60 min · in parallel 20 min"
+        dayLine(lines)
+          == "day: entries 3 · tracked 80 min · by the clock 60 min · in parallel 20 min"
           + " · not mapped 0 min · problems 0")
+      #expect(
+        lines.last
+          == "stored: entries 3 · tracked 80 min · by the clock 60 min · in parallel 20 min")
     }
 
     /// Rule 5: no activity, line, note or file name, whatever went wrong.

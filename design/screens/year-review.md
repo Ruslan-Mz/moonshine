@@ -77,7 +77,7 @@ Caption `what next year is about · decided in Год_2027`. Two columns:
 
 ### Inspector (340)
 
-- **A month cell selected** (drawn: 🤖 AI/ML · November): title `🤖 AI/ML · November 2026`, total in words (`134 h 30 min`), `134:30 · workbook · 30 days`, then the cell's workbook items **by workbook group, most minutes first** (`AI/ML` → Eval toolkit 104 h 30 min · Paper reading 30 h). Same component as Time's week inspector. A Year cell lists the twelve months instead; Budget and average cells select their row.
+- **A month cell selected** (drawn: 🤖 AI/ML · November): title `🤖 AI/ML · November 2026`, total in words (`134 h 30 min`), `134:30 · workbook · 30 days`, then the cell's workbook items **by workbook group, most minutes first** (`AI/ML` → Eval toolkit 104 h 30 min · Paper reading 30 h). Same component as Time's week inspector, so a month with aTimeLogger's days lists their activities on MoonShine's side too (AT-b). A Year cell lists the twelve months instead; Budget and average cells select their row.
 - **Nothing selected** (`YearReview-Note`): the year note, read-only (frontmatter, body), header `Год_2026 · read-only · Open in Obsidian`.
 
 ## Data

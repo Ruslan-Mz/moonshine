@@ -80,7 +80,7 @@ import Testing
       #expect(
         lines.filter { !$0.hasPrefix("step: ") } == [
           "workbook: read · inserted 3 · replaced 0 · removed 0 · unchanged 0 · months left alone 0",
-          "month 1: clean · derived cells in item rows 1",
+          "month 1: clean · derived cells in item rows 1 · after the workbook's end 0",
           "  line violin: 50 min",
           "  life ops: 15 min · unmapped: 0 min",
           "month 2: absent from the workbook",
@@ -116,7 +116,10 @@ import Testing
     @Test func aMonthThatIsNotCleanNamesItsProblemsAndTheTotalsAreTheStoredOnes() async throws {
       let lines = try await run(
         Self.june([WorkbookRow(number: 5, label: "  Etudes", days: [3: .notWholeNumber])]))
-      #expect(lines.contains("month 1: not clean · problems 1 · derived cells in item rows 1"))
+      #expect(
+        lines.contains(
+          "month 1: not clean · problems 1 · derived cells in item rows 1"
+            + " · after the workbook's end 0"))
       #expect(lines.contains("  line violin: 50 min"))
     }
 

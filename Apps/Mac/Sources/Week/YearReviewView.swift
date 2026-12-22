@@ -639,9 +639,8 @@ private struct YearInspector: View {
     if let detail = screen.hours.detail(row.kind, column: column) {
       Text(verbatim: TimeWeekScreen.length(row.columns[column], locale))
         .font(.title3.weight(.semibold))
-      ForEach(screen.sources(detail, column: column), id: \.self) { Text(verbatim: $0) }
-        .foregroundStyle(.secondary)
-      TimeItemsList(detail: detail)
+      TimeItemsList(
+        detail: detail, totals: screen.sources(detail, column: column), secondaryTotals: true)
     } else {
       Text("No hours in this cell.").foregroundStyle(.secondary)
     }

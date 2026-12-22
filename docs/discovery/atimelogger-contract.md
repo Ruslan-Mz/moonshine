@@ -55,5 +55,9 @@ A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`)
 - A covered day without a problem ends as the export has it, except for the night pieces above. A day with a problem, or not covered, adds and replaces by key and loses nothing.
 - **While one of the newest 400 exports is not read, only days with nothing stored are written:** it may be the newest. Exports past the 400 are older than all of those and change nothing. An unread file of any age holds stored days; delete it or download it (owner, 2026-12-21, PR #112 round 1).
 - A day in no export keeps what is stored, so an entry moved to a day outside every export stays on its old day too.
-- `from` moved later removes the stored days before it, once every export is read.
+- A stored night piece the export that gives the day does not hold (from 00:00 on its first day, up to 24:00 on its last) stays when it overlaps none of the day's entries; one that overlaps goes, and is counted with the night pieces not used.
+- A day with a stored entry that does not read, of any source, is left as stored and counted.
+- `from` moved later removes the stored days before it, once every export is read. The store is read by day, so the import reads the days before `from` only when `from` differs from the one it last cleared before: at its first import after a launch, and after the mapping file moves `from`.
+- The key is stored as `["atimelogger", day, null, null, activity, "HH:MM"]`, with `+` after the start for the hour that comes twice (AT-b).
+- Settings → Data names the folder, the first reason by the order of `design/copy.md` § Live source, and how many entries the last read of the exports removed, until the next read (owner, 2026-12-21, D3; PR #113 round 1).
 - Minutes add up with MoonShine's other own sources (ADR-0016, amendment 2026-12-21).
