@@ -1,0 +1,441 @@
+import MoonShineCore
+import SwiftUI
+
+/// `design/screens/add-time.md` (LT2c-2): the evening's rows, typed by keyboard alone, stored as
+/// one command with ⌘↩. A sheet on Time; Esc closes it and keeps the draft in memory.
+struct AddTimeView: View {
+  @Bindable var model: AddTimeModel
+  @Environment(\.locale) private var locale
+  @FocusState private var focus: AddTimeFocus?
+  /// The completion list closed with Esc for this row, until its text changes.
+  @State private var dismissed: AddTimeRowID?
+  @State private var choice = 0
+
+  static let width: CGFloat = 720
+  static let height: CGFloat = 600
+
+  var body: some View {
+    let check = model.check
+    VStack(spacing: 0) {
+      header
+      Divider()
+      if let context = model.context, let draft = model.draft {
+        summary(context.stored)
+        Divider()
+        ScrollView {
+          rowsGrid(draft, check: check, context: context)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
+      }
+      Divider()
+      footer(check)
+    }
+    .frame(width: Self.width, height: Self.height)
+    .onAppear { focus = model.draft?.rows.first.map { AddTimeFocus(row: $0.id, field: .activity) } }
+  }
+
+  // MARK: Header
+
+  private var header: some View {
+    HStack(spacing: 10) {
+      Image(systemName: "clock.badge.plus").foregroundStyle(.secondary)
+      Text("Add time").font(.headline)
+      Spacer()
+      Button {
+        model.step(by: -1)
+      } label: {
+        Label("Previous Day", systemImage: "chevron.left")
+      }
+      .labelStyle(.iconOnly)
+      .keyboardShortcut("[", modifiers: .command)
+      .disabled(!model.canStep(by: -1))
+      if let day = model.draft?.day {
+        Text(verbatim: AddTimeWords.dayTitle(day, today: model.today, model.zone, locale))
+          .monospacedDigit()
+      }
+      Button {
+        model.step(by: 1)
+      } label: {
+        Label("Next Day", systemImage: "chevron.right")
+      }
+      .labelStyle(.iconOnly)
+      .keyboardShortcut("]", modifiers: .command)
+      .disabled(!model.canStep(by: 1))
+      Text(verbatim: "⌘[ ⌘]").font(.caption).foregroundStyle(.tertiary)
+    }
+    .buttonStyle(.borderless)
+    .padding(.horizontal, 16)
+    .frame(height: 48)
+  }
+
+  /// The day's stored time in one line (`add-time.md` § Layout 2). The strip, its legend, the
+  /// tail and ⌘E come with LT2c-4 (owner, 2026-12-22).
+  private func summary(_ stored: AddTimeDay) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(verbatim: AddTimeWords.summary(stored, locale)).font(.callout).monospacedDigit()
+      if let note = AddTimeWords.readNote(stored.readState, locale) {
+        Text(verbatim: note).font(.caption).fontWeight(.medium)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 16)
+    .padding(.vertical, 10)
+    .background(Tokens.track)
+  }
+
+  // MARK: Rows
+
+  private func rowsGrid(_ draft: AddTimeDraft, check: AddTimeCheck?, context: AddTimeContext)
+    -> some View
+  {
+    Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
+      GridRow {
+        Text("Activity")
+        Text("Line")
+        Text("Time")
+        Text(verbatim: "")
+      }
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      ForEach(Array(draft.rows.enumerated()), id: \.element.id) { index, row in
+        let checked = check?.rows.first { $0.id == row.id }
+        AddTimeRowView(
+          model: model, row: row, index: index, checked: checked, context: context,
+          focus: $focus, dismissed: $dismissed, choice: $choice)
+      }
+    }
+  }
+
+  // MARK: Footer
+
+  private func footer(_ check: AddTimeCheck?) -> some View {
+    HStack(spacing: 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        if let footer = model.footer {
+          Text(verbatim: AddTimeWords.footer(footer, locale)).fontWeight(.medium)
+        } else if let check {
+          Text(verbatim: AddTimeWords.rows(check, locale)).monospacedDigit()
+        }
+        if model.context.map({ $0.activities.mappingUnreadable }) == true {
+          Text("The phone app’s mapping can’t be read — lines come from what you typed before")
+            .font(.caption).foregroundStyle(.secondary)
+        }
+        Text("Tab next field · ↩ new row · ⌘⌫ delete row · +40 = 40 min from the start")
+          .font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
+          .help(Text("Tab next field · ↩ new row · ⌘⌫ delete row · +40 = 40 min from the start"))
+      }
+      Spacer()
+      if model.footer == .earlierListStored || model.footer == .earlierNotUndone {
+        Button("Undo the earlier list") { Task { await model.undoEarlier() } }
+      }
+      Button("Cancel") { model.close() }
+        .keyboardShortcut(.cancelAction)
+      Button("Confirm") { Task { await model.confirm() } }
+        .keyboardShortcut(.return, modifiers: .command)
+        .buttonStyle(.borderedProminent)
+        .disabled(model.isStoring)
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 10)
+  }
+}
+
+/// Which field of which row has the keyboard.
+struct AddTimeFocus: Hashable {
+  enum Field: Hashable { case activity, line, time }
+  let row: AddTimeRowID
+  let field: Field
+}
+
+/// One row: its three fields, its length, and its reason or facts underneath.
+private struct AddTimeRowView: View {
+  let model: AddTimeModel
+  let row: AddTimeRow
+  let index: Int
+  let checked: AddTimeCheck.Row?
+  let context: AddTimeContext
+  var focus: FocusState<AddTimeFocus?>.Binding
+  @Binding var dismissed: AddTimeRowID?
+  @Binding var choice: Int
+  @Environment(\.locale) private var locale
+
+  private func isFocused(_ field: AddTimeFocus.Field) -> Bool {
+    focus.wrappedValue == AddTimeFocus(row: row.id, field: field) && dismissed != row.id
+  }
+
+  /// The phone app's names first, then names typed before, in the list's order.
+  private var completions: [ActivityLines.Completion] {
+    guard isFocused(.activity) else { return [] }
+    let all = context.activities.completions(for: row.activity)
+    return all.filter(\.fromPhone) + all.filter { !$0.fromPhone }
+  }
+
+  /// Lines and Life ops categories for a Line text that names none yet.
+  private var lineMatches: [TimeSubject] {
+    guard isFocused(.line), case .unknown(let text) = row.line else { return [] }
+    return AddTimeLineText.matches(text, lines: context.lines, locale)
+  }
+
+  private var activityList: [AddTimeCompletionList.Section] {
+    let items = completions.map {
+      AddTimeCompletionList.Item(
+        name: $0.name, detail: AddTimeWords.subject($0.subject, lines: context.lines, locale))
+    }
+    let phone = completions.filter(\.fromPhone).count
+    return [
+      .init(title: "Phone app", items: Array(items.prefix(phone))),
+      .init(title: "Typed before", items: Array(items.dropFirst(phone))),
+    ]
+  }
+
+  private var lineList: [AddTimeCompletionList.Section] {
+    let items = lineMatches.map {
+      AddTimeCompletionList.Item(
+        name: AddTimeWords.subject($0, lines: context.lines, locale), detail: "")
+    }
+    return [.init(title: nil, items: items)]
+  }
+
+  private func list(
+    _ sections: [AddTimeCompletionList.Section], hint: Text, accept: @escaping (Int) -> Void
+  ) -> some View {
+    AddTimeCompletionList(sections: sections, choice: choice, hint: hint, accept: accept)
+      .offset(y: index >= 3 ? -30 : 30)
+      .zIndex(1)
+  }
+
+  var body: some View {
+    GridRow {
+      field(.activity, text: row.activity, width: 220) { text in
+        model.edit(row.id) { $0.activity = text }
+        dismissed = nil
+        choice = 0
+      }
+      .overlay(alignment: index >= 3 ? .bottomLeading : .topLeading) {
+        if !completions.isEmpty {
+          let hint = Text("↑↓ choose · ↩ or Tab accept · Esc keep “\(row.activity)”")
+          list(activityList, hint: hint) { accept(completions[$0]) }
+        }
+      }
+      field(.line, text: lineText, width: 200, prompt: linePrompt) { text in
+        model.edit(row.id) { $0.line = AddTimeLineText.choice(text, lines: context.lines, locale) }
+        dismissed = nil
+        choice = 0
+      }
+      .overlay(alignment: index >= 3 ? .bottomLeading : .topLeading) {
+        if !lineMatches.isEmpty {
+          list(lineList, hint: Text("↑↓ choose · ↩ accept · Esc keep “\(lineText)”")) {
+            acceptLine(lineMatches[$0])
+          }
+        }
+      }
+      field(.time, text: row.time, width: 150, prompt: ghostPrompt) { text in
+        model.edit(row.id) { $0.time = text }
+      }
+      Text(verbatim: checked?.minutes.map { AddTimeWords.length($0, locale) } ?? "")
+        .foregroundStyle(.secondary).monospacedDigit()
+    }
+    if let line = underline {
+      GridRow {
+        Text(verbatim: line.text)
+          .font(.caption)
+          .fontWeight(line.isRefusal ? .medium : .regular)
+          .foregroundStyle(line.isRefusal ? .primary : .secondary)
+          .gridCellColumns(4)
+      }
+    }
+  }
+
+  private var lineText: String {
+    switch row.line {
+    case .fromActivity: ""
+    case .chosen(let subject): AddTimeWords.subject(subject, lines: context.lines, locale)
+    case .unknown(let text): text
+    }
+  }
+
+  /// The activity's own line, shown until the owner chooses one.
+  private var linePrompt: String {
+    guard case .fromActivity = row.line, let subject = checked?.subject else { return "" }
+    return AddTimeWords.subject(subject, lines: context.lines, locale)
+  }
+
+  private var ghostPrompt: String {
+    checked?.ghost.map { "\(AddTimeWords.clock($0))–" } ?? ""
+  }
+
+  /// The row's reason when refused, else its facts, one line.
+  private var underline: (text: String, isRefusal: Bool)? {
+    guard let checked, !checked.isEmpty else { return nil }
+    if let refusal = checked.refusal {
+      let text = AddTimeWords.refusal(
+        refusal, time: row.time, line: lineText, now: model.now, context.zone, locale)
+      return ("ⓘ " + text, true)
+    }
+    let facts = checked.facts.map {
+      AddTimeWords.fact(
+        $0, activity: row.activity, day: model.draft?.day ?? context.stored.day,
+        lines: context.lines, context.zone, locale)
+    }
+    return facts.isEmpty ? nil : (facts.joined(separator: " · "), false)
+  }
+
+  private func accept(_ completion: ActivityLines.Completion) {
+    model.edit(row.id) {
+      $0.activity = completion.name
+      $0.line = .fromActivity
+    }
+    dismissed = row.id
+    focus.wrappedValue = AddTimeFocus(row: row.id, field: .line)
+  }
+
+  private func acceptLine(_ subject: TimeSubject) {
+    model.edit(row.id) { $0.line = .chosen(subject) }
+    dismissed = row.id
+    focus.wrappedValue = AddTimeFocus(row: row.id, field: .time)
+  }
+
+  /// The open list's length, for ↑↓: the focused field's.
+  private func listCount(_ field: AddTimeFocus.Field) -> Int {
+    switch field {
+    case .activity: completions.count
+    case .line: lineMatches.count
+    case .time: 0
+    }
+  }
+
+  private func field(
+    _ field: AddTimeFocus.Field, text: String, width: CGFloat, prompt: String = "",
+    set: @escaping @MainActor (String) -> Void
+  ) -> some View {
+    let key = AddTimeFocus(row: row.id, field: field)
+    let refused = checked?.refusal != nil && isRefusedField(field)
+    let binding = Binding(
+      get: { text }, set: { value in MainActor.assumeIsolated { set(value) } })
+    return TextField("", text: binding, prompt: Text(verbatim: prompt))
+      .textFieldStyle(.roundedBorder)
+      .frame(width: width)
+      .overlay {
+        if refused {
+          RoundedRectangle(cornerRadius: 5).stroke(.primary, lineWidth: 1.5)
+        }
+      }
+      .focused(focus, equals: key)
+      .onKeyPress(phases: .down) { press in keyPress(press, field: field, text: text) }
+      .onSubmit {
+        if field == .activity, let first = completions.dropFirst(choice).first {
+          accept(first)
+        } else if field == .line, let first = lineMatches.dropFirst(choice).first {
+          acceptLine(first)
+        } else if field == .time {
+          if let next = model.insertRow(after: row.id) {
+            focus.wrappedValue = AddTimeFocus(row: next, field: .activity)
+          }
+        }
+      }
+  }
+
+  private func isRefusedField(_ field: AddTimeFocus.Field) -> Bool {
+    switch checked?.refusal {
+    case .noActivity, .nameNotStorable: field == .activity
+    case .unknownLine: field == .line
+    case nil: false
+    default: field == .time
+    }
+  }
+
+  private func keyPress(_ press: KeyPress, field: AddTimeFocus.Field, text: String)
+    -> KeyPress.Result
+  {
+    let rows = model.draft?.rows ?? []
+    switch press.key {
+    case .delete where press.modifiers.contains(.command):
+      let next = rows.indices.contains(index + 1) ? rows[index + 1].id : rows.dropLast().last?.id
+      model.removeRow(row.id)
+      focus.wrappedValue = (next ?? model.draft?.rows.first?.id).map {
+        AddTimeFocus(row: $0, field: field)
+      }
+      return .handled
+    case .escape where listCount(field) > 0:
+      dismissed = row.id
+      return .handled
+    case .rightArrow where field == .time && text.isEmpty && checked?.ghost != nil:
+      model.edit(row.id) { $0.time = "-" }
+      return .handled
+    case .tab where field == .time && index == rows.count - 1 && press.modifiers.isEmpty:
+      if let next = model.insertRow(after: row.id) {
+        focus.wrappedValue = AddTimeFocus(row: next, field: .activity)
+      }
+      return .handled
+    case .upArrow, .downArrow:
+      let delta = press.key == .upArrow ? -1 : 1
+      let count = listCount(field)
+      if count > 0 {
+        choice = min(max(choice + delta, 0), count - 1)
+        return .handled
+      }
+      guard rows.indices.contains(index + delta) else { return .ignored }
+      focus.wrappedValue = AddTimeFocus(row: rows[index + delta].id, field: field)
+      return .handled
+    default:
+      return .ignored
+    }
+  }
+}
+
+/// The Line field's text as a choice: empty is the activity's own line; a line's name (with or
+/// without its emoji), a Life ops category or `Not mapped` is chosen; anything else is unknown
+/// and refused (`add-time.md` § Fields).
+enum AddTimeLineText {
+  static func choice(_ text: String, lines: [Line], _ locale: Locale) -> LineChoice {
+    let typed = text.trimmingCharacters(in: .whitespaces)
+    guard !typed.isEmpty else { return .fromActivity }
+    let match = candidates(lines: lines, locale).first {
+      $0.names.contains { $0.compare(typed, options: [.caseInsensitive]) == .orderedSame }
+    }
+    return match.map { .chosen($0.subject) } ?? .unknown(text)
+  }
+
+  /// The Line field's completions for `text`: lines and Life ops categories whose name starts
+  /// with it, then those with a word that does, case and diacritics folded, at most eight.
+  static func matches(_ text: String, lines: [Line], _ locale: Locale) -> [TimeSubject] {
+    func fold(_ value: String) -> String {
+      value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: locale)
+    }
+    let typed = fold(text.trimmingCharacters(in: .whitespaces))
+    guard !typed.isEmpty else { return [] }
+    let choices = candidates(lines: lines, locale).filter { $0.subject != .unmapped }
+    let prefix = choices.filter { $0.names.contains { fold($0).hasPrefix(typed) } }
+    let word = choices.filter { choice in
+      !prefix.contains { $0.subject == choice.subject }
+        && choice.names.contains { name in
+          fold(name).split(separator: " ").contains { $0.hasPrefix(typed) }
+        }
+    }
+    return Array((prefix + word).map(\.subject).prefix(8))
+  }
+
+  /// Every choice with the names it answers to: lines, Life ops categories, Not mapped.
+  static func candidates(lines: [Line], _ locale: Locale) -> [(
+    subject: TimeSubject, names: [String]
+  )] {
+    let shown = lines.map { line in
+      (
+        subject: TimeSubject.line(line.id),
+        names: [line.name, TimeWeekScreen.name(.line(line), locale)]
+      )
+    }
+    let categories = LifeCategoryKey.defaults.map { key in
+      let name = TimeWeekScreen.category(key, locale)
+      return (
+        subject: TimeSubject.lifeOps(key),
+        names: [name, AddTimeWords.subject(.lifeOps(key), lines: [], locale), key.rawValue]
+      )
+    }
+    let notMapped = (
+      subject: TimeSubject.unmapped, names: [AddTimeWords.localized("Not mapped", locale)]
+    )
+    return shown + categories + [notMapped]
+  }
+}

@@ -475,6 +475,8 @@ final class AppModel {
   var timeLogStatus: TimeLogStatus? { feed?.timeLogStatus }
   /// The last read of the store's time entries did not succeed (U-3).
   var loggedTimeUnreadable: Bool { feed?.loggedTimeUnreadable ?? false }
+  /// The shown source's add-time window (LT2c); nil when its environment could not be built.
+  var addTime: AddTimeModel? { feed?.environment == nil ? nil : feed?.addTime }
   /// What Line detail's Hours workbook row reads besides the overview (U-4).
   var lineWorkbook: LineDetailScreen.WorkbookSource {
     LineDetailScreen.WorkbookSource(

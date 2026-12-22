@@ -257,4 +257,21 @@ import Testing
         == rows.map { $0.value.activity.map { Array($0.unicodeScalars) } })
     #expect(read.first == "R\u{E9}sum\u{E9}")
   }
+
+  /// LT2c: the store has two writers in one process. A command and its undo, between an
+  /// import's read of the identity map and its commit, never move the version the commit checks
+  /// (ADR-0002, the note of 2026-10-01; ADR-0011, amendment of 2026-12-22).
+  @Test(arguments: StoreKind.allCases)
+  func aCommandLeavesTheImportsVersionAlone(kind: StoreKind) async throws {
+    let store = try kind.make()
+    let read = try await store.identityMap()
+    let run = command([Identified(try typed())])
+    #expect(try await store.run(run, at: now) == .done)
+    #expect(try await store.undo(run.id, at: later) == .undone)
+    #expect(try await store.identityMap().version == read.version)
+    try await store.commit(
+      Workspace(timeZone: Self.tokyo), identities: read.map, expectedVersion: read.version,
+      at: later, run: nil)
+    #expect(try await store.identityMap().version == read.version + 1)
+  }
 }

@@ -51,6 +51,12 @@ final class SourceFeed {
   /// The last read of the store's time entries did not succeed (U-3): the logged time shown is
   /// the last one read, or none; the status bar says so (owner, 2026-12-07).
   private(set) var loggedTimeUnreadable = false
+  /// The last read that succeeded: its rows with when each was stored, for "the line stored most
+  /// recently" (LT2c), and the stored days of the rows that did not read (nil: none known).
+  private(set) var timeRows: [StoredRow<TimeEntry>] = []
+  private(set) var unreadTimeDays: [LocalDay?] = []
+  /// The add-time window's model, its draft kept in memory with this source (LT2c).
+  @ObservationIgnored private(set) lazy var addTime = AddTimeModel(feed: self)
 
   /// The hours workbook's mapping file as last read, for Line detail's Sources (U-4); nil in
   /// Demo and before the first read. Read with the store, in its order, so an older read never
@@ -108,12 +114,18 @@ final class SourceFeed {
   /// too and counts the readable ones (owner, PR #90 round 1); a clean read clears it.
   private func readLogged(_ store: any Store, _ workspace: Workspace) async -> LoggedTime {
     loggedReads += 1
+    let mine = loggedReads
     guard let days = LoggedTime.readDays(workspace: workspace, now: clock.wall()) else {
       return shownLogged
     }
     do {
       let rows = try await store.timeEntries(in: days)
       loggedTimeUnreadable = !rows.problems.isEmpty
+      // Only the newest read's rows are kept: an older one finishing later is stale.
+      if mine == loggedReads {
+        timeRows = rows.rows
+        unreadTimeDays = rows.problems.map(\.day)
+      }
       return LoggedTime(entries: rows.rows.map(\.value))
     } catch {
       loggedTimeUnreadable = true
@@ -293,12 +305,18 @@ final class SourceFeed {
     guard !shown.calendar.isDate(shown.now, inSameDayAs: clock.wall()) else { return }
     state = .loaded(overview(shown.workspace, logged: shown.logged))
     guard let store = environment?.store else { return }
-    Task { [weak self] in await self?.readLoggedForTheDay(store) }
+    Task { [weak self] in await self?.readLoggedAgain(store) }
+  }
+
+  /// A command or an undo changed the time rows (LT2c): they are read again, no import.
+  func timeChanged() async {
+    guard let store = environment?.store else { return }
+    await readLoggedAgain(store)
   }
 
   /// Applies to what is shown then, and only when no later read started meanwhile: a reload's
   /// read is as new, and its workspace newer.
-  private func readLoggedForTheDay(_ store: any Store) async {
+  private func readLoggedAgain(_ store: any Store) async {
     guard case .loaded(let shown) = state else { return }
     // `readLogged` counts itself before its first suspension, so this is its number.
     let mine = loggedReads + 1
@@ -327,8 +345,12 @@ final class SourceFeed {
     lastImport = try? await store.lastCommittedImport()
     do {
       let workspace = try await store.workspace()
-      let logged = await readLogged(store, workspace)
+      let mine = loggedReads + 1
+      let read = await readLogged(store, workspace)
       await readWorkbookMapping()
+      // A read started after this one (a command's) is newer: its entries stand, never these
+      // older ones (LT2c plan, critic finding 1).
+      let logged = mine == loggedReads ? read : shownLogged
       state = .loaded(overview(workspace, logged: logged))
     } catch {
       if case .loading = state { state = .unavailable }

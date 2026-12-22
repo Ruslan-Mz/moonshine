@@ -8,6 +8,8 @@ import SwiftUI
 struct TimeWeekView: View {
   let overview: Overview
   let unreadable: Bool
+  /// The add-time window (LT2c); nil when the source has no environment.
+  var addTime: AddTimeModel?
   @State private var shown: ISOWeek?
   @State private var chosen: TimeCell?
   /// Shown by default; ⌃⌘I hides it (`InspectorCommands`).
@@ -43,6 +45,7 @@ struct TimeWeekView: View {
           }
         }
       }
+      .modifier(AddTimeHost(addTime: addTime, zone: overview.workspace.timeZone))
       .inspector(isPresented: $inspectorShown) {
         TimeInspector(screen: screen, rows: rows, chosen: chosen)
           .inspectorColumnWidth(
@@ -51,6 +54,71 @@ struct TimeWeekView: View {
       .focusedSceneValue(\.weekStepper, stepper)
       .onAppear { stepper.hold() }
       .onChange(of: shown) { chosen = nil }
+  }
+}
+
+/// Time's part of the add-time window (LT2c): the toolbar button, ⌘L, the sheet, and the notice
+/// after Confirm.
+private struct AddTimeHost: ViewModifier {
+  let addTime: AddTimeModel?
+  let zone: TimeZone
+  @Environment(\.locale) private var locale
+  /// The Time window's, taken when the sheet opens: ⌘Z on Time undoes the confirmation.
+  @Environment(\.undoManager) private var undoManager
+
+  private func open() { addTime?.open(undoManager: undoManager) }
+
+  /// ⌘L's action; nil disables View ▸ Add Time….
+  private var action: OpenAddTime? {
+    guard let addTime else { return nil }
+    return OpenAddTime(model: ObjectIdentifier(addTime)) { open() }
+  }
+
+  func body(content: Content) -> some View {
+    content
+      .toolbar { ToolbarItem { button } }
+      .sheet(isPresented: shown) { sheet }
+      .overlay(alignment: .bottom) { notice }
+      .focusedSceneValue(\.openAddTime, action)
+  }
+
+  private var button: some View {
+    Button {
+      open()
+    } label: {
+      Label("Add time", systemImage: "clock.badge.plus")
+    }
+    .help(Text("Add time (⌘L)"))
+    .disabled(addTime == nil)
+  }
+
+  @ViewBuilder private var sheet: some View {
+    if let addTime { AddTimeView(model: addTime) }
+  }
+
+  private var shown: Binding<Bool> {
+    Binding(get: { addTime?.isPresented ?? false }, set: { if !$0 { addTime?.close() } })
+  }
+
+  /// `✓ Stored 5 entries for Wed 3 Feb · 2 h 15 min  Undo ⌘Z`, for 8 s; ⌘Z keeps working from
+  /// Edit ▸ Undo Add Time after it fades.
+  @ViewBuilder private var notice: some View {
+    if let addTime, let notice = addTime.notice {
+      let count = addTime.noticeCount
+      HStack(spacing: 10) {
+        Text(verbatim: AddTimeWords.notice(notice, zone, locale))
+        if case .stored = notice {
+          Button("Undo ⌘Z") { undoManager?.undo() }.buttonStyle(.link)
+        }
+      }
+      .padding(.horizontal, 14).padding(.vertical, 8)
+      .background(.regularMaterial, in: Capsule())
+      .padding(.bottom, 12)
+      .task(id: count) {
+        try? await Task.sleep(for: .seconds(8))
+        addTime.clearNotice(count)
+      }
+    }
   }
 }
 

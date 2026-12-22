@@ -4,7 +4,8 @@ import Foundation
 /// passed in by the app and the measurement tool only (tests pass a temporary folder). It holds
 /// raw data, like `data/` (CLAUDE.md rule 5).
 public enum DataFolder {
-  /// The app's store: its import path is its only writer (ADR-0011, 2026-11-05).
+  /// The app's store: written by its import path and its command bus, in one process (ADR-0011,
+  /// amendments of 2026-11-05 and 2026-12-22).
   public static let appStore = "MoonShine.sqlite"
   /// `moonshine-import full`'s own store, never the app's.
   public static let measurementStore = "moonshine-import.sqlite"

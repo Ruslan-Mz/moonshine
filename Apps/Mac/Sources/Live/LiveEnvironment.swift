@@ -38,7 +38,10 @@ extension AppEnvironment {
       mapping: mapping.state,
       clock: .system, source: MacChangeSignals(), omniFocusReading: RunningOmniFocus.now,
       close: { try? store.close() },
-      copying: .live(StoreCopier(store: store, dataFolder: folder)))
+      copying: .live(StoreCopier(store: store, dataFolder: folder)),
+      timeLogMapping: TimeLogMappingReader {
+        TimeLogMappingFile.forImport(file: DataFolder.timeLogMappingFile(in: folder))
+      })
   }
 
   /// Live's hours workbook: the chosen file and the data folder's mapping file.

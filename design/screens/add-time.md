@@ -2,7 +2,7 @@
 title: Add time (the evening log)
 status: draft-2 (the architect's answers of 2026-12-21 and the LT2c plan's decisions of 2026-12-22 applied)
 date: 2026-12-22
-slice: LT2c (`docs/specs/phase-2-plan.md`): LT2c-1 the Core rules, LT2c-2 the sheet; wanted before the owner keeps all his time in MoonShine (2027-01-01 or 2027-02-01)
+slice: LT2c (`docs/specs/phase-2-plan.md`): LT2c-1 the Core rules, LT2c-2 the sheet, LT2c-3 the night, LT2c-4 the strip; wanted before the owner keeps all his time in MoonShine (2027-01-01 or 2027-02-01)
 artboards:
   [
     mockups/AddTime.dc.html,
@@ -32,7 +32,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 ## Layout
 
 1. **Header** (48): glyph, `Add time`, the day stepper, its keys.
-2. **The day's stored time** (read-only, on the `band` fill).
+2. **The day's stored time** (read-only, on the `band` fill). LT2c-2 builds the one line and the read note; the strip, its legend, ⌘E and the tail come with their slice, LT2c-4, and until then the band holds the line alone, with no empty space kept for them (owner, 2026-12-22).
    - One line: `Wed 3 Feb so far · 15 entries · imported from the phone at 21:40 · last entry ends 21:34`. "Last entry ends" is where tracking stopped. `imported from the phone at …` comes with AT-b, which stores the import's time; until then the line has no such part. The day's entries without clock times (the workbook's) count in the line and are listed in ⌘E without times; the strip draws only clock times (LT2c plan, 2026-12-22). When some of the day's stored entries cannot be read, the line says so, so a day that did not read never looks empty.
    - **Strip**, 00:00–24:00 on the sheet's width (0.47 pt per minute at 720), two lanes: entries on lane 1, an entry that runs in parallel on lane 2 (09:05–09:35 📐 Math under 🚌 Transport). Fill tells the source: `phone` (`loadSegment`), `typed earlier` (`loadSegmentAlt`), `typed now` (dashed accent outline on `selBg`). A gap is hatched (`hatch`) and labelled nowhere: it is a fact, not a reproach. `now 22:40` rule in accent. Emoji on a block of 20 pt or more; every block has its range in a tooltip.
    - Legend, and `Whole day ⌘E`, a popover listing every entry (range · subject · source).
