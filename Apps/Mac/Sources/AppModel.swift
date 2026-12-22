@@ -294,6 +294,9 @@ final class AppModel {
   }
 
   var selection: SidebarItem? = .today
+  /// ⌃⌘1 / ⌃⌘2 from any screen or window (U-8): the main window shows the review in this mode,
+  /// comes to the front and clears it.
+  var reviewModeRequest: ReviewMode?
   private(set) var source: Source
   private var feeds: [Source: SourceFeed] = [:]
   private let environments: @MainActor (Source) -> AppEnvironment?
@@ -460,6 +463,7 @@ final class AppModel {
   var lastImport: ImportRun? { feed?.lastImport }
   var clock: ImportClock { feed?.clock ?? DemoEnvironment.clock }
   var isImporting: Bool { feed?.isImporting ?? false }
+  var importStartedAt: Date? { feed?.importStartedAt }
   var importOutcomes: Int { feed?.importOutcomes ?? 0 }
   var droppedRequests: Int { feed?.droppedRequests ?? 0 }
   var omniFocusState: OmniFocusState? { feed?.omniFocusState }

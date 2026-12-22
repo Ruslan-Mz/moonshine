@@ -259,7 +259,8 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
 
   @Test func theVaultRowStates() {
     let live = { (chosen: StoredBookmark?, workspace: Workspace?, run: ImportRun?) in
-      VaultLine(source: .live, chosen: chosen, workspace: workspace, lastImport: run)
+      VaultLine(
+        source: .live, chosen: chosen, workspace: workspace, lastImport: run, importStartedAt: nil)
     }
     #expect(live(nil, Self.workspace(.vaultNotChosen), Self.later) == .notChosen)
     #expect(live(Self.bookmark, nil, nil) == .notReadYet)
@@ -275,19 +276,40 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     let started = Self.run(startedAt: Self.chosenAt.addingTimeInterval(-1))
     #expect(
       VaultLine(
-        source: .live, chosen: Self.bookmark, workspace: Self.workspace(), lastImport: started)
-        == .notReadYet)
+        source: .live, chosen: Self.bookmark, workspace: Self.workspace(), lastImport: started,
+        importStartedAt: nil) == .notReadYet)
     #expect(
       VaultLine(
         source: .live, chosen: Self.bookmark, workspace: Self.workspace(.vaultNotChosen),
-        lastImport: Self.later) == .notReadYet)
+        lastImport: Self.later, importStartedAt: nil) == .notReadYet)
+  }
+
+  /// Reading… only while an import that started at or after the choice runs; one that started
+  /// before reads the folder chosen before (U-8).
+  @Test func theVaultIsReadingOnlyInAnImportAfterTheChoice() {
+    let old = Self.run(startedAt: Self.chosenAt.addingTimeInterval(-60))
+    let line = { (started: Date?) in
+      VaultLine(
+        source: .live, chosen: Self.bookmark, workspace: Self.workspace(), lastImport: old,
+        importStartedAt: started)
+    }
+    #expect(line(Self.chosenAt.addingTimeInterval(1)) == .reading)
+    #expect(line(Self.chosenAt) == .reading)
+    #expect(line(Self.chosenAt.addingTimeInterval(-1)) == .notReadYet)
+    #expect(line(nil) == .notReadYet)
+    // Once read, a later import shows the folder, never Reading….
+    #expect(
+      VaultLine(
+        source: .live, chosen: Self.bookmark, workspace: Self.workspace(), lastImport: Self.later,
+        importStartedAt: Self.chosenAt.addingTimeInterval(120)) == .folder("Life"))
+    #expect(LiveNote.VaultReason(VaultLine.reading) == .notReadYet)
   }
 
   @Test func demoNeverShowsTheBookmark() {
     #expect(
       VaultLine(
-        source: .demo, chosen: Self.bookmark, workspace: Self.workspace(), lastImport: Self.later)
-        == .notReadInDemo)
+        source: .demo, chosen: Self.bookmark, workspace: Self.workspace(), lastImport: Self.later,
+        importStartedAt: Self.chosenAt) == .notReadInDemo)
   }
 
   @Test func theStatusBarSaysVaultNotReadOnlyWhileItIsNot() {

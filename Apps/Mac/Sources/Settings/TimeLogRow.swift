@@ -52,6 +52,8 @@ enum TimeLogLine: Equatable {
   case notChosen
   /// Chosen after the shown import started, or no step has run since.
   case notReadYet
+  /// Not read yet, and the running import started after the choice: it reads this folder (U-8).
+  case reading
   /// Read; `removed` entries went with the last read of the exports (D3), shown until the next
   /// read: an import that finds them unchanged does not read them (owner, PR #113 round 1).
   case folder(String, removed: Int)
@@ -60,12 +62,12 @@ enum TimeLogLine: Equatable {
   @MainActor init(_ model: AppModel) {
     self.init(
       source: model.source, chosen: model.timeLogExports.chosen, status: model.timeLogStatus,
-      lastImport: model.lastImport)
+      lastImport: model.lastImport, importStartedAt: model.importStartedAt)
   }
 
   init(
     source: AppModel.Source, chosen: StoredBookmark?, status: TimeLogStatus?,
-    lastImport: ImportRun?
+    lastImport: ImportRun?, importStartedAt: Date?
   ) {
     guard source == .live else {
       self = .notReadInDemo
@@ -79,7 +81,7 @@ enum TimeLogLine: Equatable {
     // folder chosen before, or none.
     let readSince = lastImport.map { $0.startedAt >= chosen.savedAt } ?? false
     guard readSince, let status, status != .unavailable(.notChosen) else {
-      self = .notReadYet
+      self = VaultLine.readsIt(chosen, importStartedAt) ? .reading : .notReadYet
       return
     }
     if let reason = TimeLogReason(status) {
@@ -147,38 +149,29 @@ enum TimeLogWords {
   }
 }
 
-struct TimeLogRow: View {
+/// The aTimeLogger exports row's state cell in the Data grid (U-8): the state in full, then the
+/// removed entries' note, then a refused folder's sentence in the row's problem style.
+struct TimeLogState: View {
   let model: AppModel
-  let choose: () -> Void
 
   var body: some View {
-    LabeledContent("aTimeLogger exports") {
-      HStack(spacing: 8) {
-        line(TimeLogLine(model))
-        Button("Choose…", action: choose)
-          .disabled(model.source != .live)
+    let line = TimeLogLine(model)
+    VStack(alignment: .leading, spacing: 2) {
+      Group {
+        switch line {
+        case .notReadInDemo: Text("not read in Demo mode")
+        case .notChosen: Text("Not chosen")
+        case .notReadYet: Text("Not read yet")
+        case .reading: Text("Reading…")
+        case .folder(let name, _): Label(name, systemImage: "folder")
+        case .reason(let reason): TimeLogWords.withNextStep(reason)
+        }
       }
-    }
-    if model.timeLogRefused {
-      Text("Couldn't keep this folder — choose it again")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-    if case .folder(_, let removed) = TimeLogLine(model), removed > 0 {
-      Text("Entries removed by the last read of the exports: \(removed)")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-  }
-
-  private func line(_ line: TimeLogLine) -> some View {
-    Group {
-      switch line {
-      case .notReadInDemo: Text("not read in Demo mode")
-      case .notChosen: Text("Not chosen")
-      case .notReadYet: Text("Not read yet")
-      case .folder(let name, _): Label(name, systemImage: "folder")
-      case .reason(let reason): TimeLogWords.withNextStep(reason)
+      if case .folder(_, let removed) = line, removed > 0 {
+        Text("Entries removed by the last read of the exports: \(removed)").font(.caption)
+      }
+      if model.timeLogRefused {
+        Text("Couldn't keep this folder — choose it again").foregroundStyle(.primary)
       }
     }
   }

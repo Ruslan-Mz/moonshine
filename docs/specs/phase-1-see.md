@@ -293,6 +293,21 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     3. Demo violin W39–W40: the moved `avg` label on its patch, and the `budget` label clear of the current bar.
 - [x] **U-7 — the year review's inspector after a cell is chosen** (plain, ~22 × 1.11 ≈ 24; the actual is in its slice file; owner, 2026-12-18): after a click on a cell of Lines over the year, only a year or mode change gave the inspector back to the year note and its artifacts. Esc in the table, or a click on the chosen cell, now chooses nothing again, and the inspector's hint names Esc (`design/screens/year-review.md` § Decisions while building, U-7).
   - [ ] **The owner's live check after the merge**: ⌘7, Year; click a September cell (the inspector shows the cell); Esc brings the year note and its artifacts back; so does a second click on the chosen cell.
+- [x] **U-8 — Settings after BK, and the review shortcuts** (risky by path, `Apps/Mac/Sources/Settings/`, and by the hold's timer; ~230 × 1.11 ≈ 255; the actual is in its slice file; owner, 2026-12-20 and 2026-12-22, `Claude outputs/next/u8-decisions.md`):
+  - **Data's rows in one grid**: the buttons share one trailing column, and each state shows in full, wrapping. A refused folder or file shows its sentence in its row, under the state it leaves as it was, and is never a status-bar note.
+  - **"Copying…"** is held for at least 1 s, with Back Up Now disabled for the hold.
+  - **⌃⌘1 / ⌃⌘2** open the review in that mode from any screen. From Settings they first bring the main window forward. This replaces "enabled only on the review" of 2026-12-14.
+  - **"Reading…"** replaces "Not read yet" for the vault and the workbook while the import the choice asked for runs, and for OmniFocus during the first import.
+  - The aTimeLogger exports row, added by #113 after this slice started, joins the grid under the same rules (PR #116 round 1).
+  - `design/screens/settings.md`, `design/screens/year-review.md`, `design/copy.md`.
+  - [ ] **The owner's live check after the merge**, at 1100 × 700, in EN and RU:
+    1. ⌃⌘2 from Today, Week, Lines and Time opens the year review, and ⌃⌘1 the quarter review.
+    2. On the review, ⌃⌘1 and ⌃⌘2 switch modes.
+    3. From Settings, ⌃⌘2 brings the main window forward on the year review. Close the main window (⌘W), press ⌃⌘1 in Settings: a main window opens on the quarter review. With two main windows, ⌃⌘1 changes the key one only.
+    4. Data's buttons sit in one column, and no state is cut off with `…`: it wraps.
+    5. Choose a backup folder inside the vault: the sentence shows in the row, under the folder in use, and the status bar says nothing.
+    6. Back Up Now twice: `Copying…` shows, and the button stays off during it.
+    7. Choose the workbook again: the row says `Reading…`, then the file's name.
 
 ## Acceptance
 
