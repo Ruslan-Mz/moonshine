@@ -1,8 +1,8 @@
 ---
 title: Add time (the evening log)
-status: draft-1 (revision 2 of the brief)
-date: 2026-12-21
-slice: the manual entry window over Time; ships for 2027-02-01, when the owner keeps all his time in MoonShine
+status: draft-2 (the architect's answers of 2026-12-21 and the LT2c plan's decisions of 2026-12-22 applied)
+date: 2026-12-22
+slice: LT2c (`docs/specs/phase-2-plan.md`): LT2c-1 the Core rules, LT2c-2 the sheet; wanted before the owner keeps all his time in MoonShine (2027-01-01 or 2027-02-01)
 artboards:
   [
     mockups/AddTime.dc.html,
@@ -17,7 +17,7 @@ artboards:
 related: ["[[time]]"]
 ---
 
-# Add time (draft-1)
+# Add time (draft-2)
 
 The evening log. The day arrives from the phone timer app (an import, one entry per timed activity, with clock times, overlaps included). After about 21:30 the owner types the rest: 3–6 short items with durations he knows, sometimes with clock times, sometimes for yesterday after midnight. This window replaces the spreadsheet he types them into today, so it must be faster than the spreadsheet: keyboard only, no dialogs, no comment fields.
 
@@ -25,15 +25,15 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 
 ## Opening
 
-- From Time: the toolbar button `Add time` (icon `clock.badge.plus`; icon only in narrow windows, the label in its tooltip) and **View ▸ Add Time… ⌘L** (proposed; ⌘L is unused in the app). Also `Add time` in the ⌘K palette.
-- A **sheet** on the Time window, 720 pt wide (700 at 1100 × 700), about 600 pt high; it fits at 1100 × 700 with Time's inspector shown. Time stays visible around it.
-- The day: **today**; between 00:00 and 04:00, **yesterday** (open question 2). `‹ Today · Wed 3 Feb ›` in the sheet's header changes it for the whole list (⌘[ ⌘]); it does not go past today.
+- From Time: the toolbar button `Add time` (icon `clock.badge.plus`; icon only in narrow windows, the label in its tooltip) and **View ▸ Add Time… ⌘L** (accepted, architect 2026-12-21; ⌘L is unused in the app, and the later Log by text opens the same window, so the key stays). `Add time` in the ⌘K palette comes with the palette (S5-3, the usage period).
+- A **sheet** (accepted, architect 2026-12-21: the evening is one batch of 3–6 rows; a panel is a later option if use shows a need) on the Time window, 720 pt wide (700 at 1100 × 700), about 600 pt high; it fits at 1100 × 700 with Time's inspector shown. Time stays visible around it.
+- The day: **today**; between 00:00 and 04:00, **yesterday** (accepted as the default, architect 2026-12-21; when wake times exist, P2-R2, the boundary may follow them). `‹ Today · Wed 3 Feb ›` in the sheet's header changes it for the whole list (⌘[ ⌘]); it does not go past today.
 
 ## Layout
 
 1. **Header** (48): glyph, `Add time`, the day stepper, its keys.
 2. **The day's stored time** (read-only, on the `band` fill).
-   - One line: `Wed 3 Feb so far · 15 entries · imported from the phone at 21:40 · last entry ends 21:34`. "Last entry ends" is where tracking stopped.
+   - One line: `Wed 3 Feb so far · 15 entries · imported from the phone at 21:40 · last entry ends 21:34`. "Last entry ends" is where tracking stopped. `imported from the phone at …` comes with AT-b, which stores the import's time; until then the line has no such part. The day's entries without clock times (the workbook's) count in the line and are listed in ⌘E without times; the strip draws only clock times (LT2c plan, 2026-12-22). When some of the day's stored entries cannot be read, the line says so, so a day that did not read never looks empty.
    - **Strip**, 00:00–24:00 on the sheet's width (0.47 pt per minute at 720), two lanes: entries on lane 1, an entry that runs in parallel on lane 2 (09:05–09:35 📐 Math under 🚌 Transport). Fill tells the source: `phone` (`loadSegment`), `typed earlier` (`loadSegmentAlt`), `typed now` (dashed accent outline on `selBg`). A gap is hatched (`hatch`) and labelled nowhere: it is a fact, not a reproach. `now 22:40` rule in accent. Emoji on a block of 20 pt or more; every block has its range in a tooltip.
    - Legend, and `Whole day ⌘E`, a popover listing every entry (range · subject · source).
    - **The tail**: the last three stored items, with gaps among them: `19:20–19:45 Food · phone` · `19:45–20:10 no entry · 25 min` · `20:10–21:34 🎻 Violin · phone · last entry · 1 h 24 min`.
@@ -41,7 +41,11 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 3. **Rows** (Grid): `Activity` · `Line` · `Time` · duration (Time's words, computed, read-only). Under a row, one line of facts when there is one:
    - chained: `↳ from the last entry, 21:34`;
    - Not mapped: `counted as tracked, kept as “Woodwork”`;
-   - overlap: `⧉ Overlaps Food 19:20–19:45 by 15 min · both count` (neutral text; the row is stored as typed);
+   - overlap, in two wordings (architect 2026-12-21), neutral text, the row stored as typed:
+     - the same line, overlapping by at least half of the shorter entry: `⧉ looks like the same entry · both will count`;
+     - otherwise: `⧉ Overlaps Food 19:20–19:45 by 15 min · both will count`;
+   - an activity the phone app's mapping ignores: `ignored in the phone app’s mapping · kept as “Woodwork”` (stored as Not mapped; the Line field can still choose a line; owner, 2026-12-22);
+   - a phone app rule whose line the budget note does not list: `the phone app’s mapping names a line the budget note doesn’t list`;
    - refusal: `ⓘ This row has no minutes. Type minutes (25) or a time (22:14–22:40).` in primary text, medium weight; the field gets a 1.5 pt primary-text ring. No red, no amber.
 4. **Footer**: the summary (`4 rows · 1 h 50 min · 2 with clock times`), the keys hint, `Cancel Esc`, `Confirm ⌘↩`.
 
@@ -50,16 +54,17 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 ## Fields
 
 - **Activity**: free text, completed from activities used before. **The phone app's activity names first** (they already have lines), then names typed before, most recent first; matching is by prefix, then by word. The list shows each name with its line. `↑↓` choose · `↩` or `Tab` accept · `Esc` keeps what was typed. A name never used before is fine.
-- **Line**: filled from the activity's known line (the phone app's mapping, or the line chosen last time for a typed name). Otherwise `Not mapped`, which is allowed: the entry is kept by the activity's name and counted as tracked (Time's `Not mapped` row, its labels in the inspector, as X5). Typing here completes lines (not nested ones, ADR-0019) and Life ops categories, shown as `House · Life ops`.
+- **Line**: filled from the activity's known line (the phone app's mapping, or the line chosen last time for a typed name: the one stored most recently, whatever its day; owner, 2026-12-22). The mapping is matched by the name exactly as written, as the import matches it; choosing a completion writes the phone app's exact name. When the mapping file is there but cannot be read, the footer says `The phone app’s mapping can’t be read — lines come from what you typed before`; when there is no file, nothing is said. Otherwise `Not mapped`, which is allowed: the entry is kept by the activity's name and counted as tracked (Time's `Not mapped` row, its labels in the inspector, as X5). Typing here completes lines (not nested ones, ADR-0019) and Life ops categories, shown as `House · Life ops`.
 - **Time**, one of:
   - minutes: `40`, `1:20`, `1h20`, `90m` → no clock times (never parallel, ADR-0016);
   - from–to: `21:40–22:20`, `21:40-22:20`, `2140 2220`;
-  - **chained** (proposal): an empty Time field shows a ghost start, `22:14–`: the end of the nearest row above that has clock times, else the end of the day's last stored entry (21:34). A minutes-only row does not move it. Then:
+  - **chained** (in the LT2c plan, 2026-12-22): an empty Time field shows a ghost start, `22:14–`: the end of the nearest row above that has clock times, else the end of the day's last stored entry (21:34). A minutes-only row does not move it. Then:
     - `→` accepts the ghost and the owner types the end: `→ 22:14`;
     - `-22:14` = from the ghost start to 22:14;
     - `+40` = from the ghost start, 40 minutes → `21:34–22:14`.
       So a chain of from–to rows costs the end time or the minutes per row, nothing else.
-  - a range across midnight (`23:40–00:20`) is split at midnight (ADR-0016): one row, the fact `splits at midnight · 20 min on Wed, 20 min on Thu`.
+  - a range across midnight (`23:40–00:20`) is split at midnight (ADR-0016): one row, the fact `splits at midnight · 20 min on Wed, 20 min on Thu`, stored as two entries of one confirmation. An end before the start crosses midnight only when the end is at or before 04:00; otherwise the row is refused, `end before start` (owner, 2026-12-22).
+  - Clock times are read in the workspace's time zone, the one Time's days are read in, never the Mac's current zone (owner, 2026-12-22). A time the clock skips (a daylight-saving change) is unreadable; a time it shows twice takes the first.
 
 ## Keys
 
@@ -75,34 +80,39 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 | ⌘E           | the whole day's entries                                              |
 | ⌘↩           | Confirm                                                              |
 | Esc          | closes the completion list; else closes the sheet, keeping the draft |
-| ⌘Z (on Time) | undoes the last confirmation (Edit ▸ Undo Add Time)                  |
+| ⌘Z (on Time) | undoes the last confirmation (Edit ▸ Undo Add Time); no Redo         |
 
 ## States
 
 1. **Typing** (`AddTime`): the strip ends at 21:34 with a gap 19:45–20:10 before it; five rows: 🧘 Core practice `21:34–22:14` chained, Woodwork `25` Not mapped, Paper reading `19:30–20:00` overlapping Food, Dishes `15` (House · Life ops), and `Ital` being typed with the completion list open (`Italian` from the phone app; `Italian podcast`, `Italian grammar` typed before).
 2. **Refused** (`AddTime-Refused`): ⌘↩ with `Italian podcast` and no time. The footer says `Nothing stored — 1 row needs minutes.`, the row says why, focus goes to that field. Nothing is stored.
-3. **Stored** (`AddTime-Stored`): after Confirm the sheet closes; Time's Wed 3 column shows the new hours at once (changed cells on `selBg` for 3 s: 🧘 2:10, 🇮🇹 0:25, 🤖 5:40, House 0:15, Not mapped 0:25, Tracked 23:54, By the clock 22:04, In parallel 0:45, Intervals 17), and a status: `✓ Stored 5 entries for Wed 3 Feb · 2 h 15 min  Undo ⌘Z` (8 s, or until the next action; ⌘Z keeps working from Edit ▸ Undo Add Time after it fades).
+3. **Stored** (`AddTime-Stored`): after Confirm the sheet closes; Time's Wed 3 column shows the new hours at once (🧘 2:10, 🇮🇹 0:25, 🤖 5:40, House 0:15, Not mapped 0:25, Tracked 23:54, By the clock 22:04, In parallel 0:45, Intervals 17; the changed cells on `selBg` for 3 s come later, owner 2026-12-22), and a status: `✓ Stored 5 entries for Wed 3 Feb · 2 h 15 min  Undo ⌘Z` (8 s, or until the next action; ⌘Z keeps working from Edit ▸ Undo Add Time after it fades).
 
 ## Confirm, undo, refusals
 
-- **Confirm (⌘↩)** checks every row first; if any is refused, **nothing** is stored and the sheet stays open with each reason next to its row. Otherwise it stores the whole list as **one** `LogTime` command (source `manual`, ADR-0016), one undo group, and closes.
-- **Undo (⌘Z)** removes exactly the entries that confirmation stored; nothing else, and no stored phone entry.
+- **Confirm (⌘↩)** checks every row first; if any is refused, **nothing** is stored and the sheet stays open with each reason next to its row. Otherwise it stores the whole list as **one** `LogEntries` command (source `manual`, ADR-0016; LT2b), one undo group, and closes.
+- **Undo (⌘Z)** removes exactly the entries that confirmation stored; nothing else, and no stored phone entry. An undo that does not go through changes nothing, and the status says `Couldn’t undo Add Time — nothing changed.` There is no Redo: storing the list again would take new ids (LT2b; owner, 2026-12-22).
 - **Twice:** the list carries a confirmation id; a repeated ⌘↩ on an unchanged list (a double press, or the same draft after a failure that did store) stores nothing twice.
 - **A failed store** (the database refused): the sheet stays, the footer says `Couldn’t store the list — nothing was stored. ⌘↩ tries again.`
+- **An earlier list stored after all** (a ⌘↩ that reported a failure but stored, then the list changed; owner, 2026-12-22): ⌘↩ is refused while the earlier list is stored, and the footer says `An earlier ⌘↩ stored this list with other values — nothing was stored now.` with one action, `Undo the earlier list`. After it, ⌘↩ stores the current list under a new confirmation id. If that undo does not go through, nothing is stored and the footer says `Couldn’t undo the earlier list — nothing changed.`
 - **Refusals** (each is a fact about a row):
 
-| Row              | EN                                                                                  | RU                                                                                  |
-| ---------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| no time          | `This row has no minutes. Type minutes (25) or a time (22:14–22:40).`               | `В этой строке нет минут. Введите минуты (25) или время (22:14–22:40).`             |
-| zero             | `This row has 0 minutes.`                                                           | `В этой строке 0 минут.`                                                            |
-| unreadable       | `“22:7” isn’t a time. Type 40, 1:20 or 21:40–22:20.`                                | `«22:7» — не время. Введите 40, 1:20 или 21:40–22:20.`                              |
-| end before start | `The end, 21:40, is before the start, 22:30.`                                       | `Конец, 21:40, раньше начала, 22:30.`                                               |
-| in the future    | `This row ends after now (22:40).`                                                  | `Эта строка заканчивается позже, чем сейчас (22:40).`                               |
-| over a day       | `This row is longer than a day.`                                                    | `Эта строка длиннее суток.`                                                         |
-| no activity      | `This row has time but no activity.`                                                | `В этой строке есть время, но нет занятия.`                                         |
-| unknown line     | `No line or Life ops category is called “guitar”. Choose one, or leave Not mapped.` | `Нет линии или категории быта «guitar». Выберите или оставьте «Без сопоставления».` |
+| Row              | EN                                                                                                         | RU                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| no time          | `This row has no minutes. Type minutes (25) or a time (22:14–22:40).`                                      | `В этой строке нет минут. Введите минуты (25) или время (22:14–22:40).`                                             |
+| zero             | `This row has 0 minutes.`                                                                                  | `В этой строке 0 минут.`                                                                                            |
+| unreadable       | `“22:7” isn’t a time. Type 40, 1:20 or 21:40–22:20.`                                                       | `«22:7» — не время. Введите 40, 1:20 или 21:40–22:20.`                                                              |
+| end before start | `The end, 21:40, is before the start, 22:30.`                                                              | `Конец, 21:40, раньше начала, 22:30.`                                                                               |
+| in the future    | `This row ends after now (22:40).`                                                                         | `Эта строка заканчивается позже, чем сейчас (22:40).`                                                               |
+| over a day       | `This row is longer than a day.`                                                                           | `Эта строка длиннее суток.`                                                                                         |
+| no activity      | `This row has time but no activity.`                                                                       | `В этой строке есть время, но нет занятия.`                                                                         |
+| unknown line     | `No line or Life ops category is called “guitar”. Choose one, or leave Not mapped.`                        | `Нет линии или категории быта «guitar». Выберите или оставьте «Без сопоставления».`                                 |
+| name not stored  | `This name can’t be stored: it has a line break or a hidden control character, or is over 200 characters.` | `Это название нельзя сохранить: в нём перенос строки или скрытый управляющий символ, или оно длиннее 200 символов.` |
+| too many rows    | `More than 200 rows — store them as two lists.` (footer)                                                   | `Больше 200 строк — сохраните их двумя списками.`                                                                   |
 
-An empty row (no activity, no time) is ignored, not refused.
+`unknown line` also covers a line chosen earlier that the budget note no longer lists. The last two rows are the LT2c plan's (2026-12-22), the RU a draft the owner confirms in the PR.
+
+An empty row (no activity text and no time text; a chosen line alone does not count) is ignored, not refused. A list with only empty rows stores nothing and says nothing.
 
 - **Overlaps are not refused.** A typed from–to that overlaps a stored entry, or another typed row, is shown as overlapping and both count (ADR-0016: in parallel = timed entries in full − by the clock). This is how the owner sees he is about to type an hour twice.
 
@@ -110,12 +120,12 @@ An empty row (no activity, no time) is ignored, not refused.
 
 - Reads the chosen day's entries (`TimeEntry`, every source) for the strip and the tail; the phone import's activity names and their lines; names typed before with their last line.
 - Writes `manual` entries: day, optional start and end with the time zone, minutes, subject (line, Life ops category, or none with the activity's name kept as the label), `source: manual`, the confirmation id.
-- The draft (rows not confirmed) is kept per day until Confirm, `⌘⌫` of every row, or the next day's first open.
+- The draft (rows not confirmed) is kept **in memory only** until Confirm, `⌘⌫` of every row, or the first opening on a later day, a day by the 04:00 rule above (so a draft typed at 23:50 is still there at 00:30). It does not survive a restart: typed text is stored nowhere before Confirm (architect, 2026-12-21).
 - Wake and bed times are not typed here yet.
 
 ## Tone
 
-Facts only. No scores, streaks, "missed", "forgot", "only". A gap is `no entry · 25 min`. An overlap is `both count`. A refusal says what the row lacks and how to type it. Durations in Time's words (`1 h 24 min`); clock times `21:34`; cells `h:mm`.
+Facts only. No scores, streaks, "missed", "forgot", "only". A gap is `no entry · 25 min`. An overlap is `both will count`. A refusal says what the row lacks and how to type it. Durations in Time's words (`1 h 24 min`); clock times `21:34`; cells `h:mm`.
 
 ## SwiftUI
 
@@ -123,7 +133,7 @@ Facts only. No scores, streaks, "missed", "forgot", "only". A gap is `no entry �
 - Rows: `Grid` with fixed column widths; each field a plain `TextField` with `.onKeyPress` for →, ↑↓, ⌘⌫; the completion list an overlay anchored to the field (`anchorPreference`), opening upward when there is no room below (the RU artboard).
 - The strip: a `Canvas` (or shapes in a `ZStack`) over the day's minutes; `TimelineView(.everyMinute)` for the now rule.
 - Parsing and validation live in Core (one function from the typed text and the ghost start to minutes or a range, or a refusal), so Log by text can fill the same rows later.
-- Confirm sends one `LogTime` batch through the `CommandBus`; Time's week table observes the store and redraws the column.
+- Confirm sends one `LogEntries` command through the `CommandBus`; the undo is registered on the Time window's undo manager, taken when the sheet opens, not the sheet's own; Time's week table observes the store and redraws the column.
 
 ## Narrow window — `AddTime-RU` (1100 × 700, Time's inspector shown)
 

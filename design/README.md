@@ -46,7 +46,7 @@ related:
 | Weekly review (mode of Week)     | `screens/week.md` § Weekly review | 1 (S5); cut from phase 1 (owner, 2026-10-30)             | `Week-Review`, `Week-Review-Dark`                                        |
 | Quarterly review                 | `screens/quarterly-review.md`     | **R1** — own slice, before the Q4 review (by 2026-12-28) | `QuarterReview`, `QuarterReview-Dark`                                    |
 | Year review (mode of the review) | `screens/year-review.md`          | R1 follow-up — built right after this round              | `YearReview`, `YearReview-Note`, `YearReview-RU` (+ `-Dark`)             |
-| Add time (evening log)           | `screens/add-time.md`             | for 2027-02-01                                           | `AddTime`, `AddTime-Refused`, `AddTime-Stored`, `AddTime-RU` (+ `-Dark`) |
+| Add time (evening log)           | `screens/add-time.md`             | 2 (LT2c-1, LT2c-2); draft-2                              | `AddTime`, `AddTime-Refused`, `AddTime-Stored`, `AddTime-RU` (+ `-Dark`) |
 
 Each `*-Dark` artboard is a wrapper that renders the light one with `dark = true`. The real values are in the light file's `theme()` function.
 
