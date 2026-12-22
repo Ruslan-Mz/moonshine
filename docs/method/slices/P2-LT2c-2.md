@@ -61,3 +61,4 @@ Notes:
 - **The compiler** gave up on `TimeWeekView`'s body ("failed to produce diagnostic") once the sheet, the button and the notice were in it; they moved into one `ViewModifier` with explicit types.
 - **A wall-clock bound** missed once in the red run: `BackupTests.aLookThatCopiesNothingIsNotHeld` took 30.005 s against its 30 s (not this slice's code; CLAUDE.md's rule on tight bounds).
 - **No nested lines** to leave out of the Line field's list: ADR-0019's nesting is not built yet.
+- **CI's vault-write check** read the sheet's own `open()` helper in `TimeWeekView.swift` as the C call `open`. It is renamed `present()`: it only calls `AddTimeModel.open(undoManager:)`, so nothing else changes. The check had not been run locally before the push.

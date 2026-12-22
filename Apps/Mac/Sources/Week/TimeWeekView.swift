@@ -66,12 +66,12 @@ private struct AddTimeHost: ViewModifier {
   /// The Time window's, taken when the sheet opens: ⌘Z on Time undoes the confirmation.
   @Environment(\.undoManager) private var undoManager
 
-  private func open() { addTime?.open(undoManager: undoManager) }
+  private func present() { addTime?.open(undoManager: undoManager) }
 
   /// ⌘L's action; nil disables View ▸ Add Time….
   private var action: OpenAddTime? {
     guard let addTime else { return nil }
-    return OpenAddTime(model: ObjectIdentifier(addTime)) { open() }
+    return OpenAddTime(model: ObjectIdentifier(addTime)) { present() }
   }
 
   func body(content: Content) -> some View {
@@ -84,7 +84,7 @@ private struct AddTimeHost: ViewModifier {
 
   private var button: some View {
     Button {
-      open()
+      present()
     } label: {
       Label("Add time", systemImage: "clock.badge.plus")
     }
