@@ -55,9 +55,12 @@ final class FakeCopier: Sendable {
 @MainActor @Suite struct BackupTests {
   let settings = CountingSettings("live")
 
+  /// Returns once the hourly loop's first look has ended. A look still resolving the folder when a
+  /// test chooses one finds it, takes the test's first result, and `choose` then looks again: the
+  /// race behind #118's one red CI run.
   func model(
     _ copier: FakeCopier?, pause: Duration = .seconds(3_600), held: Duration = .zero
-  ) -> AppModel {
+  ) async -> AppModel {
     let vault = VaultFolder(settings: settings)
     let fake = VaultFolderTests.FakeBookmarks()
     let folder = BackupFolder(settings: settings, bookmarks: fake.bookmarks)
@@ -65,7 +68,13 @@ final class FakeCopier: Sendable {
       isTestHost: false, settings: settings, vaultFolder: vault,
       backup: StoreBackup(folder: folder, vault: vault, pause: pause, held: held)
     ) { _ in nil }
-    if let copier { model.backup.start(copier.copying) }
+    guard let copier else { return model }
+    model.backup.start(copier.copying)
+    // The loop's task was queued on the main actor before this one, so once this one has run the
+    // loop has started its first look; `look` hands back that look while it runs. With no folder
+    // chosen, a look started here instead asks the copier nothing.
+    await Task {}.value
+    await model.backup.look(asked: false)?.value
     return model
   }
 
@@ -75,9 +84,9 @@ final class FakeCopier: Sendable {
     for _ in 0..<1_000 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
   }
 
-  @Test func theRowBeforeAFolderAndWithoutLive() {
-    #expect(BackupLine(model(nil)) == .liveUnavailable)
-    let ready = model(FakeCopier())
+  @Test func theRowBeforeAFolderAndWithoutLive() async {
+    #expect(await BackupLine(model(nil)) == .liveUnavailable)
+    let ready = await model(FakeCopier())
     #expect(BackupLine(ready) == .notChosen)
     #expect(!ready.canBackUp)
     ready.select(.demo)
@@ -87,7 +96,7 @@ final class FakeCopier: Sendable {
 
   @Test func choosingAFolderCopiesAtOnce() async {
     let copier = FakeCopier()
-    let model = model(copier)
+    let model = await model(copier)
     await model.backup.choose(url("Copies"))
     #expect(copier.folders == ["Copies"])
     #expect(copier.state.withLock { $0.asked } == [false])
@@ -100,7 +109,7 @@ final class FakeCopier: Sendable {
 
   @Test func aRefusedFolderSavesNothingAndTheOneBeforeStays() async {
     let copier = FakeCopier()
-    let model = model(copier)
+    let model = await model(copier)
     await model.backup.choose(url("Copies"))
     copier.state.withLock { $0.refusal = .insideVault }
     await model.backup.choose(url("Notes"))
@@ -117,7 +126,7 @@ final class FakeCopier: Sendable {
   /// failed (U-8, plan-critic author 1).
   @Test func aRefusalKeepsTheRowAndSaysNothingInTheStatusBar() async {
     let copier = FakeCopier()
-    let model = model(copier)
+    let model = await model(copier)
     await model.backup.choose(url("Copies"))
     copier.state.withLock { $0.refusal = .insideVault }
     await model.backup.choose(url("Notes"))
@@ -134,7 +143,7 @@ final class FakeCopier: Sendable {
     copier.state.withLock {
       $0.results = [.success(StoreCopyReport(latest: FakeCopier.name, copied: false))]
     }
-    let model = model(copier, held: .seconds(2))
+    let model = await model(copier, held: .seconds(2))
     let choosing = Task { await model.backup.choose(url("Copies")) }
     await waitFor { copier.folders.count == 1 }
     copier.gate?.signal()
@@ -161,7 +170,7 @@ final class FakeCopier: Sendable {
     let copier = FakeCopier()
     let recent = StoreCopyReport(latest: FakeCopier.name, copied: false)
     copier.state.withLock { $0.results = [.success(recent), .success(recent)] }
-    let model = model(copier, held: .seconds(30))
+    let model = await model(copier, held: .seconds(30))
     let started = ContinuousClock.now
     await model.backup.choose(url("Copies"))
     await model.backup.look(asked: false)?.value
@@ -177,7 +186,7 @@ final class FakeCopier: Sendable {
   @Test func aFolderChosenDuringACopyIsCopiedIntoNext() async {
     let copier = FakeCopier(held: true)
     copier.state.withLock { $0.results = [.failure(.noSpace)] }
-    let model = model(copier)
+    let model = await model(copier)
     let first = Task { await model.backup.choose(url("First")) }
     await waitFor { copier.folders == ["First"] }
     #expect(BackupLine(model) == .copying("First"))
@@ -200,7 +209,7 @@ final class FakeCopier: Sendable {
   @Test func anUnfinishedCopyIsTriedAgainAtTheNextLook() async {
     let copier = FakeCopier()
     copier.state.withLock { $0.results = [.failure(.notAllowed), .failure(.notAllowed)] }
-    let model = model(copier, pause: .milliseconds(50))
+    let model = await model(copier, pause: .milliseconds(50))
     await model.backup.choose(url("Copies"))
     await waitFor { copier.folders.count >= 3 && model.backup.problem == nil }
     #expect(copier.folders.count >= 3)
@@ -210,7 +219,7 @@ final class FakeCopier: Sendable {
   @Test func aProblemReachesTheRowAndTheStatusBar() async {
     let copier = FakeCopier()
     copier.state.withLock { $0.results = [.failure(.damaged)] }
-    let model = model(copier)
+    let model = await model(copier)
     await model.backup.choose(url("Copies"))
     #expect(BackupLine(model) == .problem(.damaged))
     #expect(LiveNote.notes(model).last == .backupUnfinished)
@@ -227,7 +236,7 @@ final class FakeCopier: Sendable {
         .success(StoreCopyReport(latest: name, copied: false)),
       ]
     }
-    let model = model(copier)
+    let model = await model(copier)
     await model.backup.choose(url("Copies"))
     await model.backup.look(asked: false)?.value
     #expect(BackupLine(model) == .last("Copies", name, .fewerEntries))

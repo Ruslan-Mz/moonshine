@@ -60,6 +60,10 @@ public enum TimeEntrySource: String, Hashable, Sendable, CaseIterable {
     }
   }
 
+  /// What the owner entered himself, typed or dictated: one name on screen (U-9; owner,
+  /// 2026-12-22, decision 1).
+  public static let typed: Set<TimeEntrySource> = [.manual, .dictation]
+
   public var side: TimeSide {
     switch self {
     case .timer, .manual, .calendar, .dictation, .health, .atimelogger: .native

@@ -53,6 +53,17 @@ struct LineDetailScreen: Equatable {
     let mapping: Result<WorkbookMapping, WorkbookUnavailable>?
     /// False only on Live with no workbook chosen (Settings → Data).
     let workbookChosen: Bool
+    /// aTimeLogger's side (U-9); nil in Demo, which has no exports: no section.
+    var timeLog: TimeLogSource? = nil
+  }
+
+  /// What Line detail's aTimeLogger section reads besides the overview (U-9).
+  struct TimeLogSource: Equatable {
+    /// The mapping file as last read; nil before the first read, which reads as not bound, as
+    /// the workbook's.
+    let mapping: Result<TimeLogMapping, TimeLogUnavailable>?
+    /// False with no exports folder chosen (Settings → Data).
+    let folderChosen: Bool
   }
 
   /// The inspector's Sources block (U-4): what each system binds to the line.
@@ -88,6 +99,14 @@ struct LineDetailScreen: Equatable {
       case unavailable(WorkbookReason)
     }
 
+    enum TimeLogRules: Equatable {
+      /// No rule maps an activity to the line, or the mapping file is not read yet.
+      case notBound
+      case activities([String])
+      /// `.mappingMissing` or `.mappingInvalid`, in aTimeLogger's own words.
+      case unavailable(TimeLogReason)
+    }
+
     /// Nil while the budget note is not known.
     let budgetNote: Note?
     let binding: [Binding]
@@ -95,6 +114,18 @@ struct LineDetailScreen: Equatable {
     /// The workbook's minutes this month; nil when today has no day.
     let month: LoggedTotal?
     let workbookNotChosen: Bool
+    /// The workbook's last day, from its mapping file's `until` (U-9; owner, 2026-12-22,
+    /// decision 2): `last day 31 Dec 2031`. Nil without one.
+    let workbookUntil: LocalDay?
+    /// Nil: no aTimeLogger section (Demo).
+    let timeLog: TimeLogRules?
+    /// aTimeLogger's own minutes this month; nil when today has no day.
+    let timeLogMonth: LoggedTotal?
+    let timeLogNotChosen: Bool
+    /// The cutover, while it is later than the first day of this month: `from 1 Jan 2032`.
+    let timeLogFrom: LocalDay?
+    /// The typed and dictated entries' minutes this month; nil without any: no section.
+    let typedMonth: LoggedTotal?
   }
 
   /// The progress card's hours strip (U-4); nil when the 8 weeks hold no logged minute.
@@ -285,12 +316,36 @@ extension LineDetailScreen.Sources {
     }
     month = detail.monthHours
     workbookNotChosen = !workbook.workbookChosen
+    let day = LocalDay(containing: overview.now, timeZone: overview.workspace.timeZone)
+    if case .success(let mapping) = workbook.mapping {
+      workbookUntil = mapping.until
+    } else {
+      workbookUntil = nil
+    }
+    typedMonth = detail.monthTyped.flatMap { $0.minutes > 0 ? $0 : nil }
+    timeLogMonth = detail.monthTimeLog
+    timeLogNotChosen = workbook.timeLog?.folderChosen == false
+    switch workbook.timeLog?.mapping {
+    case nil:
+      timeLog = workbook.timeLog == nil ? nil : .notBound
+      timeLogFrom = nil
+    case .failure(.mappingMissing)?:
+      timeLog = .unavailable(.mappingMissing)
+      timeLogFrom = nil
+    case .failure?:
+      timeLog = .unavailable(.mappingInvalid)
+      timeLogFrom = nil
+    case .success(let mapping)?:
+      let activities = mapping.activities(for: detail.line.key)
+      timeLog = activities.isEmpty ? .notBound : .activities(activities)
+      let first = day.flatMap { LocalDay(year: $0.year, month: $0.month, day: 1) }
+      timeLogFrom = first.flatMap { mapping.from > $0 ? mapping.from : nil }
+    }
     switch workbook.mapping {
     case nil: rules = .notBound
     case .failure(.mappingMissing): rules = .unavailable(.mappingMissing)
     case .failure: rules = .unavailable(.mappingInvalid)
     case .success(let mapping):
-      let day = LocalDay(containing: overview.now, timeZone: overview.workspace.timeZone)
       let found = day.flatMap { CalendarMonth(year: $0.year, month: $0.month) }.flatMap {
         mapping.rules(for: detail.line.key, in: $0)
       }
@@ -391,6 +446,32 @@ enum LineDetailFormat {
     guard total.minutes > 0 else { return TodayFormat.localized("no logged time", locale) }
     return [ActivityWords.length(total.minutes, locale), days(total.days, locale)]
       .joined(separator: " · ")
+  }
+
+  /// A mapping file's day, in no zone, in the locale's order: `31 Dec 2031`, `Dec 31, 2031`,
+  /// `31 дек. 2031` (U-9; owner, 2026-12-22, decision 2). The year is a number: a quoted year word
+  /// the locale puts after it (`г.`) is left out.
+  static func mappingDay(_ day: LocalDay, locale: Locale) -> String {
+    let parts = DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)
+    guard let noon = TodayFormat.calendar(.gmt).date(from: parts),
+      let pattern = DateFormatter.dateFormat(fromTemplate: "dMMMy", options: 0, locale: locale)
+    else { return day.description }
+    let formatter = DateFormatter()
+    formatter.locale = locale
+    formatter.calendar = TodayFormat.calendar(.gmt)
+    formatter.timeZone = .gmt
+    formatter.dateFormat = pattern.replacing(/(y+)\s*'[^']*'\.?/) { $0.output.1 }
+    return formatter.string(from: noon)
+  }
+
+  /// `last day 31 Dec 2031`: the workbook's `until`.
+  static func lastDay(_ day: LocalDay, locale: Locale) -> String {
+    TodayFormat.localized("workbook last day \(mappingDay(day, locale: locale))", locale)
+  }
+
+  /// `from 1 Jan 2032`: aTimeLogger's cutover.
+  static func cutover(_ day: LocalDay, locale: Locale) -> String {
+    TodayFormat.localized("aTimeLogger from \(mappingDay(day, locale: locale))", locale)
   }
 
   /// A mapping rule's group or section: `in Drills` (`в Drills`). Its own key: Today's `in %@`
