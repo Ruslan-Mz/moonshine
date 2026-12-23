@@ -79,7 +79,8 @@ public enum AddTimeFact: Hashable, Sendable, Redacted {
   case mappingLineMissing
   case overlap(AddTimeOverlap)
   case splitsAtMidnight(before: Int, after: Int)
-  /// A chained row after midnight: stored on the next day (owner, PR #115 round 1).
+  /// A row stored on the next day: chained after midnight (owner, PR #115 round 1), or a plain
+  /// range below a night (LT2c-3).
   case onTheNextDay
 }
 
@@ -334,7 +335,11 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
       switch span(
         of: time, ghost: ghost, until: bound, morning: belowNight, sleep: sleep, in: context.zone)
       {
-      case .failure(let refusal): timeRefusal = refusal
+      case .failure(let refusal):
+        timeRefusal = refusal
+        // A next-morning range the wrong way round has no length: the parse's wrap past midnight
+        // is not what was meant (PR #121 round 1).
+        if case .endBeforeStart = refusal { item.minutes = nil }
       case .success(let span?):
         item.span = span
         item.minutes = Int(span.duration / 60)
@@ -371,10 +376,10 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
           item.entries.append(
             Identified(entry, id: index == 0 ? row.entryID : row.nextDayEntryID))
         }
-        // A plain range from the ghost's clock time is the chain only on the chosen day: after
-        // midnight, `00:20–00:50` is that day's early morning.
-        let ghostOnDay = ghost.map { LocalDay(containing: $0, timeZone: context.zone) == day }
-        if let ghostClock, isChained(time, ghost: ghostClock, sameDay: ghostOnDay ?? false) {
+        // A plain range from the ghost's clock time is the chain only when it starts at the ghost's
+        // own instant: after midnight, `00:20–00:50` is that day's early morning, and below a night
+        // `07:05–07:20` after a sleep to 07:05 is the chain (PR #121 round 1).
+        if let ghostClock, isChained(time, ghost: ghostClock, atGhost: span.start == ghost) {
           facts.append(.chained(from: ghostClock, stored: ghostStored))
         }
         if parts.count == 2 {
@@ -392,11 +397,11 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     return item
   }
 
-  /// `-22:14`, `+40`, or a range typed from the ghost's own time.
-  private func isChained(_ time: TypedTime, ghost: ClockTime, sameDay: Bool) -> Bool {
+  /// `-22:14`, `+40`, or a range that starts at the ghost's own instant.
+  private func isChained(_ time: TypedTime, ghost: ClockTime, atGhost: Bool) -> Bool {
     switch time {
     case .after: true
-    case .range(let from, _, let chained): chained || (sameDay && from == ghost)
+    case .range(let from, _, let chained): chained || (atGhost && from == ghost)
     case .empty, .minutes: false
     }
   }

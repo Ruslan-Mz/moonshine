@@ -24,9 +24,10 @@ The third of LT2c's PRs (`docs/specs/phase-2-plan.md`, LT2c-3; the architect's b
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 40  | 69    | 29      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 40  | 69    | 29      |
+| round-1 | 45  | 83    | 38      |
 
 First head, against `e582c49`: 40 net, 0.73 × the raw estimate of 55.
 
@@ -34,6 +35,19 @@ First head, against `e582c49`: 40 net, 0.73 × the raw estimate of 55.
 - `Services/TypedTime.swift` +16 −10, `Services/AddTimeDay.swift` +4 −3, `Week/AddTimeWords.swift` +4.
 - **String Catalog**, counted apart (owner, 2026-10-20): `Localizable.xcstrings` +32, two keys, written by a script in the session scratchpad that inserts them at their sorted places and leaves every other key as it was.
 - Not counted: tests (`AddTimeDraftTests.swift` +120, seven tests; `TypedTimeTests.swift` +16 −3; `AddTimeDayTests.swift` +7 −4), documents.
+
+The `round-1` head, with round 1's author fixes, is 45 net. Against the reviewed head `8098951`: `AddTimeDraft.swift` +14 −9 (no length for a next-morning range the wrong way round; the chain fact from the ghost's own instant). Tests: `AddTimeDraftTests.swift` +41 −2 (the 12:00 cut, a sleep ending at midnight, both sentences on both paths), `AddTimeModelTests.swift` +7.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 4      | 8   | 3     |
+
+Round 1, headless, on `8098951`: 15 found, 14 after merging one duplicate; 7 Medium sent to verification, 5 confirmed (one down to Low), 2 refuted. 30 kept per 100 production lines at the first head (12 / 40): a small diff, and most of them tests and documents.
+
+- The ones that mattered most: a refused next-morning range the wrong way round kept a 23 h length in the row and the total; the 12:00 cut and the sleep ending at midnight had no test.
+- The owner's three: a Sleep row typed as a plain range after midnight starts no night; a minutes-only row below a night stays on the chosen day; the next day's unread rows.
 
 ## Method log
 
