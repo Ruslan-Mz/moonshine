@@ -50,6 +50,9 @@ public enum AddTimeRefusal: Error, Hashable, Sendable, Redacted {
   case overADay
   /// A chained end past the next day's 04:00 (`+8h` at 22:00; PR #115 round 1).
   case endsAfterNextMorning
+  /// A Sleep row, or a row below a sleep that crosses midnight, ending after 12:00 the next day
+  /// (LT2c-3).
+  case endsAfterNoon(sleep: Bool)
   case noActivity
   /// No line or category by that name, or a line the workspace no longer lists.
   case unknownLine
@@ -213,21 +216,29 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     // that ambiguous (PR #115 round 1).
     // The latest end among the day's stored entries and the rows above whose time reads, so a row
     // typed out of order never pulls the chain back; it runs on into the next morning, up to
-    // 04:00. A minutes row does not move it, nor do the next morning's stored entries (owner, PR
-    // #115 round 1).
+    // 04:00, or 12:00 below a night. A minutes row does not move it, nor do the next morning's
+    // stored entries (owner, PR #115 round 1).
     var ghost = stored?.lastEnd
     var ghostStored = ghost != nil
+    // Below a Sleep row that ends after the day, the list is the next morning (LT2c-3).
+    var belowNight = false
     var checked: [Checked] = []
     for row in rows {
       let item =
         row.isEmpty
         ? Checked(row: row, ghost: ghost.flatMap { ClockTime(of: $0, in: context.zone) })
         : check(
-          row, ghost: ghost, ghostStored: ghostStored, context: context, known: known, now: now)
+          row, ghost: ghost, ghostStored: ghostStored, belowNight: belowNight, context: context,
+          known: known, now: now)
       checked.append(item)
       if let end = item.span?.end, end > ghost ?? .distantPast {
         ghost = end
         ghostStored = false
+      }
+      if item.subject == Self.sleep, let end = item.span?.end,
+        LocalDay(containing: end.addingTimeInterval(-1), timeZone: context.zone) != day
+      {
+        belowNight = true
       }
     }
     let overlaps = Self.overlaps(
@@ -250,6 +261,9 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     }
   }
 
+  /// The subject that may run past the next morning (LT2c-3): never the activity's name.
+  private static let sleep = TimeSubject.lifeOps(.sleep)
+
   /// One row while the draft is checked.
   private struct Checked {
     let row: AddTimeRow
@@ -268,13 +282,11 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
   }
 
   private func check(
-    _ row: AddTimeRow, ghost: Date?, ghostStored: Bool, context: AddTimeContext,
+    _ row: AddTimeRow, ghost: Date?, ghostStored: Bool, belowNight: Bool, context: AddTimeContext,
     known: Set<LineID>, now: Date
   ) -> Checked {
     let ghostClock = ghost.flatMap { ClockTime(of: $0, in: context.zone) }
-    let parsed = TypedTime.parse(row.time, ghost: ghostClock)
     var item = Checked(row: row, ghost: ghostClock)
-    item.minutes = try? parsed.get().minutes
     var facts: [AddTimeFact] = []
     let named = !row.activity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     switch row.line {
@@ -291,6 +303,12 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     case .fromActivity: item.subject = nil
     }
     if item.subject == .unmapped, !facts.contains(.ignoredByMapping) { facts.append(.notMapped) }
+    // The subject decides the bound, so choosing Sleep after the time is typed checks it again.
+    let sleep = item.subject == Self.sleep
+    let noon = sleep || belowNight
+    let bound = noon ? TypedTime.latestSleepEnd : TypedTime.latestNextDayEnd
+    let parsed = TypedTime.parse(row.time, ghost: ghostClock, nextDayEnd: bound)
+    item.minutes = try? parsed.get().minutes
     func refused(_ refusal: AddTimeRefusal) -> Checked {
       var refused = item
       refused.refusal = refusal
@@ -305,12 +323,17 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     case .failure(.zero): timeRefusal = .zero
     case .failure(.unreadable): timeRefusal = .unreadable
     case .failure(.endBeforeStart(let start, let end)):
-      timeRefusal = .endBeforeStart(start: start, end: end)
+      // An evening start with an end past 12:00: the night ran too long, not the wrong way round.
+      timeRefusal =
+        noon && start.minuteOfDay >= TypedTime.latestSleepEnd
+        ? .endsAfterNoon(sleep: sleep) : .endBeforeStart(start: start, end: end)
     case .failure(.overADay): timeRefusal = .overADay
     case .success(let typed): time = typed
     }
     if timeRefusal == nil {
-      switch span(of: time, ghost: ghost, in: context.zone) {
+      switch span(
+        of: time, ghost: ghost, until: bound, morning: belowNight, sleep: sleep, in: context.zone)
+      {
       case .failure(let refusal): timeRefusal = refusal
       case .success(let span?):
         item.span = span
@@ -379,14 +402,15 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
   }
 
   /// A time's instants: nil for minutes. A chained row starts at the ghost's own instant, and `+N`
-  /// ends N elapsed minutes later; every end is at the next day's 04:00 at the latest.
-  private func span(of time: TypedTime, ghost: Date?, in zone: TimeZone)
-    -> Result<DateInterval?, AddTimeRefusal>
-  {
+  /// ends N elapsed minutes later; every end is at the next day's `until` (04:00, or 12:00) at the
+  /// latest. In the `morning` below a night, a plain range starting before 12:00 is the next
+  /// day's, and an end before a next-day start is the wrong way round (LT2c-3).
+  private func span(
+    of time: TypedTime, ghost: Date?, until: Int, morning: Bool, sleep: Bool, in zone: TimeZone
+  ) -> Result<DateInterval?, AddTimeRefusal> {
     guard
       let nextDay = day.adding(days: 1),
-      let limit = instant(
-        ClockTime(hour: TypedTime.latestNextDayEnd / 60, minute: 0), on: nextDay, in: zone)
+      let limit = instant(ClockTime(hour: until / 60, minute: until % 60), on: nextDay, in: zone)
     else { return .failure(.unreadable) }
     let start: Date
     let end: Date
@@ -401,16 +425,21 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
         guard let ghost else { return .failure(.unreadable) }
         start = ghost
       } else {
-        guard let first = instant(from, on: day, in: zone) else { return .failure(.unreadable) }
+        let onDay = morning && from.minuteOfDay < TypedTime.latestSleepEnd ? nextDay : day
+        guard let first = instant(from, on: onDay, in: zone) else { return .failure(.unreadable) }
         start = first
       }
       let startDay = LocalDay(containing: start, timeZone: zone) ?? day
+      if to < from, startDay != day { return .failure(.endBeforeStart(start: from, end: to)) }
       guard let endDay = to > from ? startDay : startDay.adding(days: 1),
         let after = instant(to, on: endDay, in: zone, after: start)
       else { return .failure(.unreadable) }
       end = after
     }
-    guard end <= limit else { return .failure(.endsAfterNextMorning) }
+    guard end <= limit else {
+      return .failure(
+        until > TypedTime.latestNextDayEnd ? .endsAfterNoon(sleep: sleep) : .endsAfterNextMorning)
+    }
     return .success(DateInterval(start: start, end: end))
   }
 

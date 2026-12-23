@@ -38,8 +38,9 @@ public struct AddTimeDay: Hashable, Sendable, Redacted {
   public let blocks: [Block]
   /// Between the first block's start and the last one's end, where no block runs.
   public let gaps: [DateInterval]
-  /// The next day's entries with clock times that start before its 04:00: the part of a typed row
-  /// after midnight is checked against them (PR #115 round 1). Not drawn.
+  /// The next day's entries with clock times that start before its 12:00: the part of a typed row
+  /// after midnight, and the morning below a night, are checked against them (PR #115 round 1;
+  /// LT2c-3). Not drawn.
   public let nextMorning: [Block]
   /// Every entry of the day, with or without clock times.
   public let entryCount: Int
@@ -54,7 +55,7 @@ public struct AddTimeDay: Hashable, Sendable, Redacted {
     self.readState = readState
     let given = entries.filter { $0.source.side != .derived }
     let morningEnds = day.adding(days: 1).flatMap {
-      WallMinute(day: $0, hour: TypedTime.latestNextDayEnd / 60, minute: 0)
+      WallMinute(day: $0, hour: TypedTime.latestSleepEnd / 60, minute: 0)
     }.flatMap { TimeLogClock.instants($0, in: zone).first }
     nextMorning = given.compactMap { entry in
       guard entry.day == day.adding(days: 1), let clock = entry.clock, let morningEnds,

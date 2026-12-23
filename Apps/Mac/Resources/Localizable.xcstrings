@@ -7073,6 +7073,22 @@
         }
       }
     },
+    "This row ends after 12:00 the next day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This row ends after 12:00 the next day."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта строка заканчивается позже 12:00 следующего дня."
+          }
+        }
+      }
+    },
     "This row ends after now (%@).": {
       "localizations": {
         "en": {
@@ -7149,6 +7165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Эта строка длиннее суток."
+          }
+        }
+      }
+    },
+    "This sleep ends after 12:00 the next day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This sleep ends after 12:00 the next day."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот сон заканчивается позже 12:00 следующего дня."
           }
         }
       }

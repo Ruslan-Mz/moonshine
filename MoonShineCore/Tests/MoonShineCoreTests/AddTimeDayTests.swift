@@ -92,18 +92,21 @@ import Testing
     #expect(day.lastEndClock == nil)
   }
 
-  /// PR #115 round 1: the part of a typed row after midnight is checked against these.
-  @Test func theNextMorningUpToFourIsKeptForOverlaps() throws {
+  /// PR #115 round 1: the part of a typed row after midnight is checked against these; LT2c-3:
+  /// up to 12:00, for the morning below a night.
+  @Test func theNextMorningUpToNoonIsKeptForOverlaps() throws {
     let next = try #require(A.day.adding(days: 1))
     let entries = [
       try A.phone(.lifeOps(.sleep), 0, 10, 1, 0, day: next),
-      try A.phone(.lifeOps(.sleep), 3, 59, 4, 30, day: next),
       try A.phone(.lifeOps(.food), 4, 0, 4, 30, day: next),
+      try A.phone(.lifeOps(.food), 11, 59, 12, 30, day: next),
+      try A.phone(.lifeOps(.food), 12, 0, 12, 30, day: next),
     ]
     let day = Self.day(entries, readState: .read)
     #expect(
       day.nextMorning.map(\.span) == [
-        A.span(0, 10, 1, 0, day: next), A.span(3, 59, 4, 30, day: next),
+        A.span(0, 10, 1, 0, day: next), A.span(4, 0, 4, 30, day: next),
+        A.span(11, 59, 12, 30, day: next),
       ])
     #expect(day.blocks.isEmpty)
     #expect(day.entryCount == 0)

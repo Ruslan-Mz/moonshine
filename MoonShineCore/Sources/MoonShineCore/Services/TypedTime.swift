@@ -31,8 +31,8 @@ public struct ClockTime: Hashable, Comparable, Sendable, Redacted {
 public enum TypedTime: Hashable, Sendable, Redacted {
   case empty
   case minutes(Int)
-  /// An end before the start is on the next day, at 04:00 at the latest. `chained` when the start
-  /// is the ghost start (`-22:14`).
+  /// An end before the start is on the next day, by the bound the parse was given (04:00, or 12:00
+  /// for sleep and the rows below it). `chained` when the start is the ghost start (`-22:14`).
   case range(start: ClockTime, end: ClockTime, chained: Bool)
   /// `+40`: this many minutes from the ghost start, counted in elapsed time, so a clock change
   /// between them does not change the row's length (PR #115 round 1). The draft resolves the end.
@@ -51,10 +51,16 @@ public enum TypedTime: Hashable, Sendable, Redacted {
   /// A range's end may fall on the next day up to 04:00, the hour "yesterday" ends (owner,
   /// 2026-12-22).
   public static let latestNextDayEnd = 4 * 60
+  /// A Sleep row, and every row below a sleep that crosses midnight, may end the next day up to
+  /// 12:00, so the night is one list (LT2c-3).
+  public static let latestSleepEnd = 12 * 60
 
-  /// The text as typed, and the ghost start: the end of the nearest row above with clock times,
-  /// else of the day's last stored entry.
-  public static func parse(_ text: String, ghost: ClockTime?) -> Result<TypedTime, Refusal> {
+  /// The text as typed, the ghost start (the end of the nearest row above with clock times, else
+  /// of the day's last stored entry), and the latest next-day end, in minutes: no default, so every
+  /// caller chooses the bound.
+  public static func parse(_ text: String, ghost: ClockTime?, nextDayEnd: Int)
+    -> Result<TypedTime, Refusal>
+  {
     let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let first = text.first else { return .success(.empty) }
     let rest = String(text.dropFirst()).trimmingCharacters(in: .whitespaces)
@@ -67,7 +73,7 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     }
     if dashes.contains(first) {
       guard let ghost, let end = clock(rest) else { return .failure(.unreadable) }
-      return range(ghost, end, chained: true)
+      return range(ghost, end, chained: true, nextDayEnd: nextDayEnd)
     }
     if !text.contains(where: dashes.contains), let minutes = duration(text) {
       guard minutes > 0 else { return .failure(.zero) }
@@ -80,16 +86,16 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     guard parts.count == 2, let start = clock(parts[0]), let end = clock(parts[1]) else {
       return .failure(.unreadable)
     }
-    return range(start, end, chained: false)
+    return range(start, end, chained: false, nextDayEnd: nextDayEnd)
   }
 
   private static let dashes: Set<Character> = ["-", "–", "—", "−"]
 
-  private static func range(_ start: ClockTime, _ end: ClockTime, chained: Bool)
+  private static func range(_ start: ClockTime, _ end: ClockTime, chained: Bool, nextDayEnd: Int)
     -> Result<TypedTime, Refusal>
   {
     if end == start { return .failure(.zero) }
-    if end < start, end.minuteOfDay > latestNextDayEnd {
+    if end < start, end.minuteOfDay > nextDayEnd {
       return .failure(.endBeforeStart(start: start, end: end))
     }
     return .success(.range(start: start, end: end, chained: chained))
