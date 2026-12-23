@@ -193,7 +193,8 @@ private struct FixedWorkbook: TimeSource {
       store: InMemoryStore(timeZone: DemoVault.calendar.timeZone),
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
       vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: workbook, workbookMapping: nil,
-      timeLog: nil, mapping: .groups(DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
+      timeLog: nil, timeLogMapping: nil, mapping: .groups(DemoMapping.metaTagGroups),
+      clock: DemoEnvironment.clock,
       source: DemoSignals())
   }
 

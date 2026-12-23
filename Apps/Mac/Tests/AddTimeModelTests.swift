@@ -26,8 +26,8 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
         tasks: SnapshotFileTaskProvider(url: trackedSnapshot), notes: DemoVault(), store: store,
         importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
         vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, workbookMapping: nil,
-        timeLog: nil, mapping: .demo(groups: DemoMapping.metaTagGroups), clock: clock.clock,
-        source: DemoSignals())
+        timeLog: nil, timeLogMapping: nil, mapping: .demo(groups: DemoMapping.metaTagGroups),
+        clock: clock.clock, source: DemoSignals())
     } else {
       environment = try .demo(snapshot: trackedSnapshot, store: store)
     }
@@ -425,7 +425,7 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
   /// No mapping file, or none chosen, is absent; a file that does not read is invalid.
   @Test func theMappingReaderTellsAbsentFromInvalid() async {
     func state(_ failure: TimeLogUnavailable) async -> TimeLogMappingState {
-      await TimeLogMappingReader { .failure(failure) }()
+      AddTimeModel.mappingState(await TimeLogMappingReader { .failure(failure) }())
     }
     if case .absent = await state(.mappingMissing) {} else { Issue.record("missing is absent") }
     if case .absent = await state(.notChosen) {} else { Issue.record("not chosen is absent") }

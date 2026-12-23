@@ -499,7 +499,7 @@ import Testing
     #expect(empty.empty == .noNote)
     #expect(empty.emptyText == "No year note for 2026")
     #expect(empty.artifactsCaption == nil)
-    #expect(empty.linesCaption == "no hours from the workbook yet")
+    #expect(empty.linesCaption == "no hours yet")
     #expect(empty.footnote == nil)
 
     var workspace = Workspace(timeZone: zone)
@@ -520,6 +520,88 @@ import Testing
     #expect(old.bands.first.map(old.bandText) == "not read")
     // Not read is never reported as none (round 1).
     #expect(old.linesCaption == "this year's hours were not read")
+  }
+
+  /// U-9 (owner, 2026-12-22): the caption names the sources the year's figures hold. Invented
+  /// entries and activity names; today is Tue 5 Jan 2027.
+  @MainActor @Test func theCaptionNamesTheSourcesItCounts() throws {
+    let zone = TimeZone(identifier: "Europe/Moscow")!
+    let calendar = Calendar.iso8601(in: zone)
+    let now = calendar.date(from: DateComponents(year: 2027, month: 1, day: 5, hour: 12))!
+    let ai = Line(
+      id: .generate(), refs: [], key: "ai", name: "AI", emoji: nil, block: "Creative",
+      state: .active, budgetHoursPerWeek: nil, parentLink: nil, taskRules: LineTaskRules())
+    let workspace = Workspace(timeZone: zone, lines: [ai])
+    func day(_ y: Int, _ m: Int, _ d: Int) throws -> LocalDay {
+      try #require(LocalDay(year: y, month: m, day: d))
+    }
+    func workbook(_ m: Int, _ d: Int) throws -> TimeEntry {
+      let day = try day(2026, m, d)
+      return try TimeEntry.validated(
+        day: day, clock: nil, minutes: 60, subject: .line(ai.id), source: .excel,
+        sourceKey: SourceKey.workbook(day: day, section: nil, group: nil, item: "Item"))
+    }
+    func other(_ y: Int, _ m: Int, _ d: Int, _ source: TimeEntrySource) throws -> TimeEntry {
+      try TimeEntry.validated(
+        day: day(y, m, d), clock: nil, minutes: 30, subject: .line(ai.id), source: source,
+        activity: TimeEntrySource.typed.contains(source) ? "Activity B" : nil)
+    }
+    func logged(_ m: Int, _ d: Int) throws -> TimeEntry {
+      let day = try day(2027, m, d)
+      let start = calendar.date(from: DateComponents(year: 2027, month: m, day: d, hour: 9))!
+      return try TimeEntry.validated(
+        day: day,
+        clock: ClockSpan(start: start, end: start.addingTimeInterval(1_800), timeZone: zone),
+        minutes: 30, subject: .line(ai.id), source: .atimelogger,
+        sourceKey: SourceKey.atimelogger(
+          day: day, start: SourceKey.Start(hour: 9, minute: 0), activity: "Activity A"))
+    }
+    func caption(_ entries: [TimeEntry], _ year: Int, _ locale: Locale) throws -> String {
+      let overview = Overview(workspace: workspace, now: now, logged: LoggedTime(entries: entries))
+      return try screen(overview, year, locale).linesCaption
+    }
+
+    let past = [
+      try workbook(5, 5), try other(2026, 6, 1, .manual), try other(2026, 6, 2, .dictation),
+      try other(2026, 6, 3, .timer),
+    ]
+    #expect(
+      try caption(past, 2026, Self.en)
+        == "hours from the workbook, typed entries and MoonShine · from 5 May")
+    #expect(
+      try caption(past, 2026, Self.ru)
+        == "часы из таблицы учёта, ручных записей и MoonShine · с 5 мая")
+    // 2027 has data days from 2026's first day with hours, but no entry of its own yet: no
+    // source holds a figure, so none is named (critic finding 1).
+    #expect(try caption(past, 2027, Self.en) == "no hours yet")
+    #expect(try caption(past, 2027, Self.ru) == "часов пока нет")
+    #expect(
+      try caption(past + [try logged(1, 2)], 2027, Self.en)
+        == "hours from aTimeLogger · January so far, to Tue 5 Jan")
+    #expect(
+      try caption([try workbook(5, 5), try logged(1, 2)], 2026, Self.en)
+        == "hours from the workbook · from 5 May")
+  }
+
+  /// The names' fixed order, each once; Health and calendar are MoonShine's, an estimate is never
+  /// named (PR #118 round 1).
+  @MainActor @Test func theSourcesAreNamedInOneOrder() {
+    let names = { (sources: Set<TimeEntrySource>, locale: Locale) in
+      YearReviewScreen.sourceNames(sources, locale)
+    }
+    let every = Set<TimeEntrySource>([
+      .omnifocusEstimate, .calendar, .health, .timer, .dictation, .manual, .atimelogger, .excel,
+    ])
+    #expect(names(every, Self.en) == ["the workbook", "aTimeLogger", "typed entries", "MoonShine"])
+    #expect(
+      names(every, Self.ru) == ["таблицы учёта", "aTimeLogger", "ручных записей", "MoonShine"])
+    #expect(names([.health], Self.en) == ["MoonShine"])
+    #expect(names([.calendar], Self.en) == ["MoonShine"])
+    #expect(names([.omnifocusEstimate], Self.en).isEmpty)
+    let both = names([.atimelogger, .excel], Self.en).formatted(.list(type: .and).locale(Self.en))
+    #expect(
+      TodayFormat.localized("hours from \(both)", Self.en)
+        == "hours from the workbook and aTimeLogger")
   }
 }
 

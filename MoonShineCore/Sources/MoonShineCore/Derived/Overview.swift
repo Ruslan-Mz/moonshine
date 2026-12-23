@@ -403,6 +403,12 @@ public struct LineDetail: Hashable, Sendable {
   public let hours: [LoggedTotal]
   /// The workbook's minutes this calendar month through today; nil when today has no day.
   public let monthHours: LoggedTotal?
+  /// aTimeLogger's own minutes and days this calendar month through today, as stored (U-9); nil
+  /// when today has no day.
+  public let monthTimeLog: LoggedTotal?
+  /// The typed and dictated entries' own minutes and days this month, as stored (U-9; owner,
+  /// 2026-12-22, decision 1); nil when today has no day.
+  public let monthTyped: LoggedTotal?
   /// The note that defines the lines (`Workspace.budgetNoteID`); nil while it is not known.
   public let budgetNote: NoteRef?
   /// The line's `omnifocus:` rules: folders, then projects, then tags, each in note order.
@@ -989,6 +995,8 @@ public struct Overview: Sendable {
       nextActions: items, completions: completions(own),
       weeks: weeks, average: stats.average(assignment, before: stats.currentWeek),
       hours: weeks.map { loggedTotal(id, in: $0.week) }, monthHours: monthHours(id),
+      monthTimeLog: monthTotal(id, [.atimelogger]),
+      monthTyped: monthTotal(id, TimeEntrySource.typed),
       budgetNote: workspace.budgetNoteID.flatMap { id in workspace.notes.first { $0.id == id } },
       binding: binding(line), ahead: ahead(assignment, day: day))
   }
@@ -1129,6 +1137,14 @@ public struct Overview: Sendable {
       return nil
     }
     return logged.workbookTotal(line, in: first...today)
+  }
+
+  /// `sources`' own minutes and days from the first of this month through today, as stored (U-9).
+  private func monthTotal(_ line: LineID, _ sources: Set<TimeEntrySource>) -> LoggedTotal? {
+    guard let today, let first = LocalDay(year: today.year, month: today.month, day: 1) else {
+      return nil
+    }
+    return logged.sourceTotal(line, sources, in: first...today)
   }
 
   /// The line's `omnifocus:` rules as `LineMapper` claims them (`tag violin`), each with the line

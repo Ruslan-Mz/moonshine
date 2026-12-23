@@ -45,12 +45,12 @@ Drawn: 🤖 Eval toolkit v1 published (Q3 Harness skeleton done; Q4 Eval toolkit
 
 ### 2. Lines over the year
 
-Caption `hours from the workbook · from 4 May · December so far, to Sun 27 Dec`. A `Grid` table like Time § Week (X5):
+Caption `hours from the workbook · from 4 May · December so far, to Sun 27 Dec`; from U-9 it names the sources the shown figures hold (`hours from the workbook and aTimeLogger`, § Decisions while building, U-9). A `Grid` table like Time § Week (X5):
 
 | Column                  | Width | Content                                                                                                        |
 | ----------------------- | ----- | -------------------------------------------------------------------------------------------------------------- |
 | Line                    | 104   | emoji + name; pinned when the table scrolls sideways                                                           |
-| Jan–Apr                 | 44    | one band over all rows, `no data` (months before the workbook starts; never `0`, never empty cells)            |
+| Jan–Apr                 | 44    | one band over all rows, `no data` (months before the hours start; never `0`, never empty cells)                |
 | May … Dec               | 46 ×8 | `h:mm`, tabular, right-aligned, empty when zero; December on the `track` fill with `so far` under its header   |
 | Year                    | 56    | sum of the months, semibold                                                                                    |
 | Budget                  | 92    | only the owner's numbers from the budget note (`6 h / week`, `floor 3 h/day`; Math on two lines)               |
@@ -84,7 +84,7 @@ Caption `what next year is about · decided in Год_2027`. Two columns:
 
 - **Year note**: `type: year_artifacts`, `year: 2026`, `artifacts:` list items (`id`, `title`, `line`/`lines`, `status`, `priority`) — vault contract §2.1. Status shown as written.
 - **Quarter steps**: the year's quarter notes (`type: quarter_focus`, `period: 2026-Qn`); a quarter artifact belongs under a year artifact when its `serves:` names that `id`. A carry is the same quarter `id` in the next quarter's note with `carried_to` (contract §2.2); the step is drawn once with both quarters.
-- **Hours**: the workbook import (Time § Week, X5): workbook items mapped to lines or Life ops categories by `excel-mapping.yaml`; unmapped items → Not mapped. A month cell = the sum of its items; Year = the sum of its months; Avg / week = Year ÷ (days with data ÷ 7). The first workbook day decides where `no data` ends (4 May in the Demo); months before it are never zeros.
+- **Hours**: the hours ledger (Time § Week, X5): workbook items mapped to lines or Life ops categories by `excel-mapping.yaml`, and from 2027 aTimeLogger's activities by `atimelogger-mapping.yaml` (AT); unmapped items → Not mapped. A month cell = the sum of its items; Year = the sum of its months; Avg / week = Year ÷ (days with data ÷ 7). The first day with shown hours, from any source, decides where `no data` ends (O7; 4 May in the Demo); months before it are never zeros.
 - **December so far**: up to the review day (27 Dec); the header says `so far`.
 - **Tiers and budgets**: the budget note, as Time.
 - **Problems** come from the vault parser (`duplicateArtifactId`, unknown line, dangling `serves`) — the same problems the Problems list shows; here only those in `Год_2027` and `Квартал_2027-Q1`.
@@ -113,7 +113,7 @@ Dated deviations and additions, from `r1y-decisions.md` (the plan's O1–O7 and 
 
 - **The read** starts no later than 1 January of last year (C1 b), so January's review of last year is whole. Months wholly before the read say `not read`, never `no data` or `0` (C1 c); a month the read starts inside of is data, its cell what was read, and Avg / week divides by its read days only (owner, PR #102 round 1, fix (a)). Since the read starts on 1 January of last year, only older years have such a month.
 - **The first data day** is the earliest day with any shown hours, workbook or MoonShine's own (O7; a deviation from r1-decisions Q6's "workbook's first day", the same day while only the workbook writes).
-- **Months after today** are empty: no band, no `so far`; only the running month says `so far`, and the caption names it (`October so far, to Thu 1 Oct`) (O2). With no hours at all the caption reads `no hours from the workbook yet`; a year wholly before the read reads `this year's hours were not read` (PR #102 round 1).
+- **Months after today** are empty: no band, no `so far`; only the running month says `so far`, and the caption names it (`October so far, to Thu 1 Oct`) (O2). With no hours at all the caption reads `no hours yet` (`no hours from the workbook yet` before U-9); a year wholly before the read reads `this year's hours were not read` (PR #102 round 1).
 - **A carry** is one row over its quarters with its **last** appearance's title and outcome: carried Q3 → Q4 and done in Q4 reads `Q3 → Q4 · done` (O3; the artboard draws `carried` and Q3's title). `carried` only when the last appearance itself carries on.
 - **In focus** for an unfinished step in any quarter not yet ended, not only the running one (C4).
 - **Section 1's empty states**, as the quarterly review's: `The vault was not read — the status bar says why`, `No year note for 2026`, `The year note lists no artifacts`.
@@ -136,17 +136,24 @@ R1-Yb (owner, 2026-12-16):
 - **One inspector state** for both modes: ⌃⌘I hides or shows it on the review, whichever mode is shown.
 - **A month cell's sources** read `134:30 · workbook · 30 days`, and MoonShine's minutes get their own line when a day has both sides, so the items never pass for the cell. A Year, Budget or average cell lists its row's twelve months: `not read` and `no data` as the bands say, `·` for a month with no hours, nothing after today.
 - **The arrows** go over the months with hours and the running month, then Year, Budget and the averages. A band or a month after today is never chosen, and the first ↓, ← or → chooses the first row's first month with hours, the first ↑ the last row's, as Time. The arrows work as soon as Year shows, with no click. The chosen cell stays in view while the table scrolls sideways.
-- **Avg / week · Q<n>** is the year's last quarter that has ended (a past year's Q4; none before 1 April) and holds data days. It is absent, with its footnote part, when no quarter of the year has ended or that quarter has no data day, never `0`. It is 72 pt like Avg / week, since both are in words. It divides by O7's data days through `PeriodHours.perWeek(_:in:)`, which R1c's quarterly hours are to call. The quarterly review's question (e) still uses the workbook's first day; the two agree while only the workbook writes.
+- **Avg / week · Q<n>** is the year's last quarter that has ended (a past year's Q4; none before 1 April) and holds data days. It is absent, with its footnote part, when no quarter of the year has ended or that quarter has no data day, never `0`. It is 72 pt like Avg / week, since both are in words. It divides by O7's data days through `PeriodHours.perWeek(_:in:)`, which R1c's quarterly hours are to call. The quarterly review's question (e) still uses the workbook's first day; the two agree while only the workbook writes, and from 2027 the workbook's first day stays in 2026, so (e) is still asked for 2027's quarters (U-9).
 
 U-7 (2026-12-18):
 
 - **Nothing selected again**: Esc, or a click on the chosen cell, chooses nothing, so the inspector shows the year note and its artifacts again; the inspector's hint reads `↑↓←→ cell · esc year note · ⌘← ⌘→ year`. Before, only a year or mode change did, so the artifacts seemed gone after a click.
 
+U-9 (owner, 2026-12-22, `Claude outputs/next/u9-decisions.md`):
+
+- **The caption names its sources**: the sources whose minutes the year's shown figures hold, in its read days through today, by the ledger's rule. On a day both sides hold for one unit, only the native side is named.
+  - The order is `the workbook`, `aTimeLogger`, `typed entries` (typed and dictated together) and `MoonShine` (the timer, Health and calendar). The locale's list joins them: `hours from the workbook, aTimeLogger and typed entries`, `часы из таблицы учёта, aTimeLogger и ручных записей`.
+  - A year with data days but no entry of its own (2027 before its first import) reads `no hours yet`.
+- **A month cell keeps `MoonShine`** for the native side, aTimeLogger's minutes included: it is the side's name (`design/copy.md`, Week inspector), not a source's.
+
 ## Acceptance
 
 - [x] Every hour is traceable: month cell = sum of its workbook items (MoonShine's minutes named beside them when a day has both); Year = sum of months; Avg / week = Year ÷ weeks with data (R1-Yb; the 27 Dec figures of `demo-data.md` § Year review, checked in Core tests).
 - [ ] Q3 average equals the quarterly review's Avg / week: open until R1c builds the quarterly hours on `PeriodHours.perWeek(_:in:)`.
-- [x] Months before the workbook starts read `no data`, never `0`.
+- [x] Months before the first day with hours read `no data`, never `0`.
 - [x] Nothing joins hours and budget (no word, colour, bar, percentage); no 2027 budget suggestions.
 - [x] A carried quarter step is one row `Q3 → Q4`; an artifact without steps shows `no quarter step`.
 - [x] Defaults: December → this year, January → last year; ⌘← ⌘→ step years.

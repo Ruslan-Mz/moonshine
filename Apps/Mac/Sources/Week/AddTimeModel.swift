@@ -147,8 +147,20 @@ final class AddTimeModel {
     guard let reader = feed?.environment?.timeLogMapping else { return }
     Task { [weak self] in
       let read = await reader()
-      self?.mapping = read
+      self?.mapping = Self.mappingState(read)
       self?.mappingReads += 1
+    }
+  }
+
+  /// No mapping file, or none chosen, is absent; a file that is there and does not read is
+  /// invalid, so the sheet can say its lines come from typed history only.
+  nonisolated static func mappingState(_ read: Result<TimeLogMapping, TimeLogUnavailable>)
+    -> TimeLogMappingState
+  {
+    switch read {
+    case .success(let mapping): .read(mapping)
+    case .failure(.mappingMissing), .failure(.notChosen): .absent
+    case .failure: .invalid
     }
   }
 

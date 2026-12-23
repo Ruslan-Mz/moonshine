@@ -2108,7 +2108,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Занятие"
+            "value": "Активность"
           }
         }
       }
@@ -2156,7 +2156,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавьте эти занятия в atimelogger-mapping.yaml, чтобы они считались на линии."
+            "value": "Добавьте эти активности в atimelogger-mapping.yaml, чтобы они считались на линии."
           }
         }
       }
@@ -2268,7 +2268,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Линии одного из занятий aTimeLogger нет в заметке бюджета"
+            "value": "Линии одной из активностей aTimeLogger нет в заметке бюджета"
           }
         }
       }
@@ -2284,7 +2284,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Линии одного из занятий aTimeLogger нет в заметке бюджета — исправьте atimelogger-mapping.yaml или заметку"
+            "value": "Линии одной из активностей aTimeLogger нет в заметке бюджета — исправьте atimelogger-mapping.yaml или заметку"
           }
         }
       }
@@ -4616,7 +4616,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В папке нет экспорта aTimeLogger — экспортируйте в неё всё время и все занятия"
+            "value": "В папке нет экспорта aTimeLogger — экспортируйте в неё всё время и все активности"
           }
         }
       }
@@ -7377,6 +7377,22 @@
         }
       }
     },
+    "Typed entries": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typed entries"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введено вручную"
+          }
+        }
+      }
+    },
     "Uncategorised": {
       "localizations": {
         "en": {
@@ -8081,6 +8097,22 @@
         }
       }
     },
+    "aTimeLogger folder not chosen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aTimeLogger folder not chosen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка aTimeLogger не выбрана"
+          }
+        }
+      }
+    },
     "aTimeLogger folder not found": {
       "localizations": {
         "en": {
@@ -8109,6 +8141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Папка aTimeLogger не найдена — выберите её снова"
+          }
+        }
+      }
+    },
+    "aTimeLogger from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "с %@"
           }
         }
       }
@@ -8777,18 +8825,18 @@
         }
       }
     },
-    "hours from the workbook": {
+    "hours from %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "hours from the workbook"
+            "value": "hours from %@"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "часы из таблицы учёта"
+            "value": "часы из %@"
           }
         }
       }
@@ -8805,6 +8853,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "часов в неделю · %@ на этой неделе пока"
+          }
+        }
+      }
+    },
+    "hours source typed entries": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "typed entries"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ручных записей"
+          }
+        }
+      }
+    },
+    "hours source workbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "таблицы учёта"
           }
         }
       }
@@ -9313,18 +9393,18 @@
         }
       }
     },
-    "no hours from the workbook yet": {
+    "no hours yet": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no hours from the workbook yet"
+            "value": "no hours yet"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "часов из таблицы учёта пока нет"
+            "value": "часов пока нет"
           }
         }
       }
@@ -9389,6 +9469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "нет шага в квартале"
+          }
+        }
+      }
+    },
+    "not bound · set in atimelogger-mapping.yaml in the data folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not bound · set in atimelogger-mapping.yaml in the data folder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не привязано · задаётся в atimelogger-mapping.yaml в папке данных"
           }
         }
       }
@@ -10281,6 +10377,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "о чём следующий год"
+          }
+        }
+      }
+    },
+    "workbook last day %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last day %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "последний день — %@"
           }
         }
       }

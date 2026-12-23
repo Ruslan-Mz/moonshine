@@ -322,7 +322,7 @@ private func live(
   source: (any ChangeSignalSource)? = nil, closes: Closes? = nil,
   mapping: Result<MappingFile.Read, MappingFileError> = .success(
     .groups(DemoMapping.metaTagGroups)),
-  workbookMapping: WorkbookMappingReader? = nil
+  workbookMapping: WorkbookMappingReader? = nil, timeLogMapping: TimeLogMappingReader? = nil
 ) -> AppEnvironment {
   let mapped = LiveMapping(mapping, tasks: tasks)
   var now: (@Sendable () -> OmniFocusState)?
@@ -332,7 +332,8 @@ private func live(
   return AppEnvironment.make(
     tasks: mapped.tasks, notes: notes, store: store, importer: mapped.importer,
     vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil,
-    workbookMapping: workbookMapping, timeLog: nil, mapping: mapped.state, clock: clock,
+    workbookMapping: workbookMapping, timeLog: nil, timeLogMapping: timeLogMapping,
+    mapping: mapped.state, clock: clock,
     source: source ?? OneState(state: state), omniFocusReading: now, close: close)
 }
 
@@ -1444,6 +1445,31 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(model.lineWorkbook.mapping == .failure(.mappingInvalid))
   }
 
+  /// U-9: aTimeLogger's mapping file is read with the workbook's, at launch and after each
+  /// committed import; Live with no exports folder chosen says so.
+  @MainActor @Test func aTimeLoggersMappingIsReadWithTheWorkbooks() async throws {
+    final class TimeLogReads: Sendable {
+      let count = Mutex(0)
+      let result = Mutex<Result<TimeLogMapping, TimeLogUnavailable>>(.failure(.mappingMissing))
+    }
+    let state = TimeLogReads()
+    let reader = TimeLogMappingReader {
+      state.count.withLock { $0 += 1 }
+      return state.result.withLock { $0 }
+    }
+    let store = try await storeWithAnImport()
+    let model = liveModel(live(.background, store: store, timeLogMapping: reader))
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    #expect(state.count.withLock { $0 } == 2)
+    #expect(
+      model.lineWorkbook.timeLog == .init(mapping: .failure(.mappingMissing), folderChosen: false))
+    state.result.withLock { $0 = .failure(.mappingInvalid) }
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    #expect(model.lineWorkbook.timeLog?.mapping == .failure(.mappingInvalid))
+  }
+
   /// Demo reads its invented mapping, never a file (X5).
   @MainActor @Test func demoReadsItsInventedMapping() async throws {
     let model = AppModel(isTestHost: false, settings: CountingSettings("demo")) {
@@ -1454,5 +1480,7 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     let mapping = try #require(DemoWorkbook.mapping)
     #expect(model.lineWorkbook.mapping == .success(mapping))
     #expect(model.lineWorkbook.workbookChosen)
+    // Demo has no aTimeLogger section (U-9).
+    #expect(model.lineWorkbook.timeLog == nil)
   }
 }

@@ -477,11 +477,16 @@ final class AppModel {
   var loggedTimeUnreadable: Bool { feed?.loggedTimeUnreadable ?? false }
   /// The shown source's add-time window (LT2c); nil when its environment could not be built.
   var addTime: AddTimeModel? { feed?.environment == nil ? nil : feed?.addTime }
-  /// What Line detail's Hours workbook row reads besides the overview (U-4).
+  /// What Line detail's Hours workbook row reads besides the overview (U-4), and its aTimeLogger
+  /// section (U-9), which Demo has none of.
   var lineWorkbook: LineDetailScreen.WorkbookSource {
     LineDetailScreen.WorkbookSource(
       mapping: feed?.workbookMapping,
-      workbookChosen: source != .live || workbookFile.chosen != nil)
+      workbookChosen: source != .live || workbookFile.chosen != nil,
+      timeLog: source == .live
+        ? LineDetailScreen.TimeLogSource(
+          mapping: feed?.timeLogMapping, folderChosen: timeLogExports.chosen != nil)
+        : nil)
   }
   /// Nil when the source's environment could not be built.
   var mapping: MappingState? { feed?.environment?.mapping }

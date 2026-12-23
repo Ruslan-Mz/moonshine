@@ -72,9 +72,13 @@ final class SourceFeed {
   /// lands after a newer one (critic finding 6).
   private(set) var workbookMapping: Result<WorkbookMapping, WorkbookUnavailable>?
 
-  private func readWorkbookMapping() async {
-    guard let reader = environment?.workbookMapping else { return }
-    workbookMapping = await reader()
+  /// aTimeLogger's mapping file as last read, for Line detail's Sources (U-9); nil in Demo and
+  /// before the first read. Read right after the workbook's, in the store's order.
+  private(set) var timeLogMapping: Result<TimeLogMapping, TimeLogUnavailable>?
+
+  private func readMappings() async {
+    if let reader = environment?.workbookMapping { workbookMapping = await reader() }
+    if let reader = environment?.timeLogMapping { timeLogMapping = await reader() }
   }
 
   /// Every overview this feed builds uses it; a change rebuilds the one shown from the workspace
@@ -266,7 +270,7 @@ final class SourceFeed {
       let workspace = try await store.workspace()
       // Its own error handling: a failed read never makes Today unavailable (U-3, finding 7).
       let logged = await readLogged(store, workspace)
-      await readWorkbookMapping()
+      await readMappings()
       let last = try? await store.lastCommittedImport()
       guard case .loading = state else { return }
       lastImport = last
@@ -358,7 +362,7 @@ final class SourceFeed {
       let workspace = try await store.workspace()
       let mine = loggedReads + 1
       let read = await readLogged(store, workspace)
-      await readWorkbookMapping()
+      await readMappings()
       // A read started after this one (a command's) is newer: its entries stand, never these
       // older ones (LT2c plan, critic finding 1).
       let logged = mine == loggedReads ? read : shownLogged
