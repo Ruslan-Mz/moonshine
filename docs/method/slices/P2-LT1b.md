@@ -1,0 +1,67 @@
+---
+slice: P2-LT1b
+kind: product
+class: risky
+estimate: 590
+factor: 1.23
+at: 597be31015d12d95ba001946ae37f00efb0cf347
+---
+
+# P2-LT1b — Log by text: the chain, subjects and checks
+
+The second of LT1's two PRs (`docs/specs/phase-2-plan.md`, LT1). It follows plan `Claude outputs/next/lt1-plan.md` revision 2 §4, with the changes in `Claude outputs/next/p2-lt1b-plan.md`: PR #117's round-1 decisions and what the branch point showed. It is Core only and builds on LT1a. It reads the model's reply against the owner's text into one or two days of rows, keeps the owner's corrections as state, and gives the `LogEntries` command when nothing blocks. Nothing calls it yet: LT3 adds the model call, LT4 the window.
+
+- **The move, a commit of its own with no change in behaviour.** `AddTimeDraft`'s span resolution becomes `TypedTime.span(_:on:ghost:in:)`, with its own `SpanProblem`. LT2c's tests pass unchanged. `TypedTime.validated(range:…)` and `validated(after:)` are `parse`'s own bounds, and Log by text builds every time through them.
+- **The day.** D is the day of the first clock time. An open first clock time, with no marker or part of the day, takes the latest instant not after now among both halves. When the text names a day, it takes the later half on that day not after now. Either way the row says the half was assumed (owner, PR #117 round 1).
+- **The chain.** Every start is the instant nearest the chain's end, forward only across a wake. An open end is the first half after the start. Minutes chain after a clock time, and any time is built through `TypedTime`'s rules.
+- **Sleep, wake and bed.** A wake or a bed is checked against its word, and «встал» beside «проснулся» is no second boundary (PR #117 round 1). The Sleep row is derived from the later of the evening's end and a spoken bed to the wake, at most 14 hours. A fact on the wake says why there is none.
+- **Subjects.** In order: the owner's pick, then `ActivityLines` (the phone app's mapping, then history, which now counts dictated entries while completions stay typed-only), then a line's or category's own name, then the model's candidates (one is stored with a mark, two or three block). Otherwise Not mapped.
+- **`recheck`.** Deleted rows, a pinned day, an edited time and a picked subject apply after the reading. Ids are made once and never change.
+
+**Size.** The factor at `597be31`, as `node scripts/method/slices.mjs` prints it, is 1.23: the median of P2-LT1a 1.93, P2-LT2c-1 1.42, U-8 0.72, P2-ATb 1.01 and BK 1.23. The plan was ~535 raw (revision 2); #117's round 1 added the boundary word, the rise rule and the open first clock time, which made it ~590 × 1.23 ≈ 726.
+
+**Class: risky**: the assistant, and it reads the model's reply, data from outside the repository. Reviewed `deep`; the owner merges.
+
+## Heads
+
+| Head  | Net | Added | Removed |
+| ----- | --- | ----- | ------- |
+| first | 882 | 945   | 63      |
+
+First head, against `main`: 882 net, 1.49 × the raw estimate of 590. That is over the factored ~726 and under the risky limit (~1050).
+
+- `Services/TextReadingChain.swift` 413 (planned with the reading at 270): reading the values, the chain, the spoken and edited times, Sleep, the rows and the boundaries.
+- `Services/TextReading.swift` 236: the public types, the reading's state and the day, D.
+- `Services/TextReadingChecks.swift` 107 (planned 60): every problem and fact, each documented.
+- `Services/TextReadingSubjects.swift` 102 (planned 90).
+- #115's code: `TypedTime.swift` +69 −7 and `AddTimeDraft.swift` +3 −51 (the move and the factory), `ActivityLines.swift` +8 −5 (history counts dictated entries). LT1a's `SpokenReaders.swift` +7 (`isRise`).
+- Not counted: tests (one new file, 30 test functions) and documents. No String Catalog change.
+
+## Review
+
+No review yet.
+
+## Method log
+
+| Column          | Value                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-23                                                                                    |
+| Agent           | Claude Code (Opus 5.5); no subagent (the plan's critic ran on revision 1, in P2-LT1a's notes) |
+| Prompts         | 1: "#117 is merged … start LT1b"                                                              |
+| Δ lines         | +945 −63 production (882 net); tests and documents beside them                                |
+| Accepted as-is  | n/a                                                                                           |
+| Review findings | n/a                                                                                           |
+| Owner time      | n/a                                                                                           |
+| Wall time       | n/a                                                                                           |
+| Tokens / cost   | session n/a                                                                                   |
+| Notes           | See below.                                                                                    |
+
+Notes:
+
+- **Not red first.** The reading and its tests were written together: 30 tests, of which 29 were green on the first run. The one red test was wrong, not the code: an open «в 6:30» after 14:00 is 18:30 that evening, and the test now says «в 06:30». This breaks CLAUDE.md rule 4 for this slice, and is recorded as it happened.
+- **Choices the plan did not spell out**, named in the PR:
+  - a subject of a line the workspace no longer lists blocks the row (`unknownLine`), as in the add-time window;
+  - a pinned day moves only a row without clock times, and a row with clock times moves by its time;
+  - a deleted row is skipped by the chain, so a deleted wake no longer starts the morning;
+  - gap and overlap compare a row with the row before it as intervals, so «а до этого» is no overlap.
+- **Green** at the first head: Core 930 tests in 74 suites. Lint, the Core import check, the vault-write check and the reference check are clean.

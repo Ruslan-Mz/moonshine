@@ -76,9 +76,12 @@ public struct ActivityLines: Sendable, Redacted {
       phoneNames.append(name)
     }
     self.phoneNames = phoneNames
-    // Typed names by when they were stored, newest first; the later in the read on a tie.
+    // Typed and dictated names by when they were stored, newest first; the later in the read on a
+    // tie. History takes both (owner, 2026-12-22; LT1b); completions only typed ones.
     let newest = typed.enumerated()
-      .filter { $0.element.value.source == .manual && $0.element.value.activity != nil }
+      .filter {
+        [.manual, .dictation].contains($0.element.value.source) && $0.element.value.activity != nil
+      }
       .sorted { ($1.element.recordedAt, $1.offset) < ($0.element.recordedAt, $0.offset) }
       .map(\.element.value)
     var typedNames: [String] = []
@@ -86,9 +89,9 @@ public struct ActivityLines: Sendable, Redacted {
     // The newest entry's line, even one the workspace no longer lists: the draft refuses it as an
     // unknown line rather than taking an older choice (PR #115 round 1).
     for entry in newest {
-      guard let name = entry.activity, typedLines[name] == nil else { continue }
-      typedLines[name] = entry.subject
-      if !seen.contains(name) { typedNames.append(name) }
+      guard let name = entry.activity else { continue }
+      if typedLines[name] == nil { typedLines[name] = entry.subject }
+      if entry.source == .manual, seen.insert(name).inserted { typedNames.append(name) }
     }
     self.typedNames = typedNames
     self.typedLines = typedLines

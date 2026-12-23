@@ -60,14 +60,11 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     let rest = String(text.dropFirst()).trimmingCharacters(in: .whitespaces)
     if first == "+" {
       guard ghost != nil, let minutes = duration(rest) else { return .failure(.unreadable) }
-      guard minutes > 0 else { return .failure(.zero) }
-      // A whole day from the ghost is no evening's row; it would read as 0 minutes on the clock.
-      guard minutes < 24 * 60 else { return .failure(.overADay) }
-      return .success(.after(minutes: minutes))
+      return validated(after: minutes)
     }
     if dashes.contains(first) {
       guard let ghost, let end = clock(rest) else { return .failure(.unreadable) }
-      return range(ghost, end, chained: true)
+      return validated(range: ghost, end, chained: true)
     }
     if !text.contains(where: dashes.contains), let minutes = duration(text) {
       guard minutes > 0 else { return .failure(.zero) }
@@ -80,12 +77,21 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     guard parts.count == 2, let start = clock(parts[0]), let end = clock(parts[1]) else {
       return .failure(.unreadable)
     }
-    return range(start, end, chained: false)
+    return validated(range: start, end, chained: false)
   }
 
   private static let dashes: Set<Character> = ["-", "–", "—", "−"]
 
-  private static func range(_ start: ClockTime, _ end: ClockTime, chained: Bool)
+  /// `+N`'s bounds, for `parse` and Log by text alike (LT1b, A3).
+  static func validated(after minutes: Int) -> Result<TypedTime, Refusal> {
+    guard minutes > 0 else { return .failure(.zero) }
+    // A whole day from the ghost is no evening's row; it would read as 0 minutes on the clock.
+    guard minutes < 24 * 60 else { return .failure(.overADay) }
+    return .success(.after(minutes: minutes))
+  }
+
+  /// A range's bounds, for `parse` and Log by text alike (LT1b, A3).
+  static func validated(range start: ClockTime, _ end: ClockTime, chained: Bool)
     -> Result<TypedTime, Refusal>
   {
     if end == start { return .failure(.zero) }

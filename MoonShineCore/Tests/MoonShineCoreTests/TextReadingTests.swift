@@ -1,0 +1,506 @@
+import Foundation
+import Testing
+
+@testable import MoonShineCore
+
+/// Log by text's reading (spec LT1b; plan `lt1-plan.md` revision 2 §4 and `p2-lt1b-plan.md`).
+/// Every text and name here is invented; the brief's example is the spec's own (plan §2).
+@Suite struct TextReadingTests {
+  typealias A = AddTimeWorld
+
+  let world = A()
+  static let d = A.day
+  static let next = A.day.adding(days: 1)!
+
+  static func at(_ h: Int, _ m: Int, day: LocalDay = d) -> Date { A.at(h, m, day: day) }
+  /// On the next day.
+  static func n(_ h: Int, _ m: Int) -> Date { A.at(h, m, day: next) }
+
+  static func clock(_ span: String, _ model: String? = nil) -> Spoken<ClockTime> {
+    let value = model.flatMap { text -> ClockTime? in
+      let parts = text.split(separator: ":").compactMap { Int($0) }
+      return ClockTime(hour: parts[0], minute: parts[1])
+    }
+    return Spoken(span: span, model: value.map { .value($0) } ?? .none)
+  }
+
+  static func minutes(_ span: String) -> Spoken<Int> { Spoken(span: span) }
+
+  static func activity(
+    _ name: String, then: String? = nil, part: String? = nil, start: String? = nil,
+    end: String? = nil, duration: String? = nil, candidates: [String] = []
+  ) -> ExtractedItem {
+    .activity(
+      ExtractedActivity(
+        name: name, then: then, part: part, start: start.map { clock($0) },
+        end: end.map { clock($0) }, duration: duration.map { minutes($0) },
+        candidates: candidates))
+  }
+
+  func context(
+    mapping: TimeLogMappingState = .absent, lines: LinesRead? = nil,
+    typed: [StoredRow<TimeEntry>] = []
+  ) -> TextReadingContext {
+    TextReadingContext(
+      zone: A.zone, lines: lines ?? .read(world.lines),
+      activities: ActivityLines(mapping: mapping, lines: world.lines, typed: typed, phone: []))
+  }
+
+  func read(
+    _ text: String, _ items: [ExtractedItem], day: Spoken<LocalDay>? = nil, now: Date,
+    context: TextReadingContext? = nil, change: (inout TextReading) -> Void = { _ in }
+  ) -> TextReadingCheck {
+    var reading = TextReading(
+      text: text, extraction: .success(TextExtraction(items: items, day: day)))
+    change(&reading)
+    return reading.recheck(context ?? self.context(), now: now)
+  }
+
+  // MARK: The brief's example (plan §2)
+
+  static let brief =
+    "Вечерний сеанс с 20:40 до 21:25, потом готовился ко сну 8 минут, потом читал 25 минут. "
+    + "Проснулся в 6:30, валялся до 6:50, потом утренний ритуал 12 минут и встал."
+
+  static func briefItems(candidates: [String] = ["ai"]) -> [ExtractedItem] {
+    [
+      activity("Вечерний сеанс", start: "с 20:40", end: "до 21:25"),
+      activity("готовился ко сну", then: "потом", duration: "8 минут"),
+      activity("читал", then: "потом", duration: "25 минут", candidates: candidates),
+      .wake(word: "Проснулся", at: clock("в 6:30")),
+      activity("валялся", end: "до 6:50"),
+      activity("утренний ритуал", then: "потом", duration: "12 минут"),
+      .wake(word: "встал", at: nil),
+    ]
+  }
+
+  @Test func theBriefsTextSpansTwoDays() throws {
+    let check = read(Self.brief, Self.briefItems(), now: Self.n(8, 0))
+    #expect(check.problems.isEmpty)
+    #expect(check.day == Self.d)
+    #expect(
+      check.rows.map(\.kind) == [
+        .activity, .activity, .activity, .sleep, .wake, .activity, .activity,
+      ])
+    #expect(check.rows.allSatisfy { $0.problems.isEmpty })
+    let spans = check.rows.map(\.span)
+    #expect(spans[0] == DateInterval(start: Self.at(20, 40), end: Self.at(21, 25)))
+    #expect(spans[1] == DateInterval(start: Self.at(21, 25), end: Self.at(21, 33)))
+    #expect(spans[2] == DateInterval(start: Self.at(21, 33), end: Self.at(21, 58)))
+    #expect(spans[3] == DateInterval(start: Self.at(21, 58), end: Self.n(6, 30)))
+    #expect(check.rows[4].at == Self.n(6, 30))
+    #expect(
+      spans[5]
+        == DateInterval(start: Self.n(6, 30), end: Self.n(6, 50)))
+    #expect(
+      spans[6]
+        == DateInterval(start: Self.n(6, 50), end: Self.n(7, 2)))
+    #expect(check.rows[1].facts.contains(.chained))
+    #expect(check.rows[2].subject == .line(world.ai.id))
+    #expect(check.rows[2].facts.contains(.proposed))
+    #expect(check.rows[0].facts.contains(.notMapped))
+    #expect(check.rows[3].subject == .lifeOps(.sleep))
+    #expect(check.rows[3].facts.contains(.derivedSleep))
+    #expect(check.rows[3].facts.contains(.splitsAtMidnight(before: 122, after: 390)))
+    // «встал» beside «проснулся» is no second boundary, and its missing time does not block.
+    #expect(check.rows[4].facts.contains(.riseNotBoundary))
+    let command = try #require(check.command)
+    #expect(command.entries.count == 7)
+    #expect(command.entries.allSatisfy { $0.value.source == .dictation })
+    #expect(command.boundaries.map(\.value.kind) == [.wake])
+    #expect(command.boundaries[0].value.day == Self.next)
+  }
+
+  @Test func idsStayAcrossRechecks() {
+    var reading = TextReading(
+      text: Self.brief, extraction: .success(TextExtraction(items: Self.briefItems())))
+    let now = Self.n(8, 0)
+    let first = reading.recheck(context(), now: now)
+    reading.pick(first.rows[0].id, subject: .line(world.core.id))
+    let second = reading.recheck(context(), now: now)
+    #expect(first.rows.map(\.id) == second.rows.map(\.id))
+    #expect(first.command?.id == second.command?.id)
+    #expect(first.command?.entries.map(\.id) == second.command?.entries.map(\.id))
+    #expect(second.rows[0].subject == .line(world.core.id))
+  }
+
+  // MARK: The day and the open first clock time (spec :199-200; owner, PR #117 round 1)
+
+  @Test func anOpenFirstClockTakesTheLatestHalfNotAfterNow() {
+    let text = "с 9 до 10 читал"
+    let items = [Self.activity("читал", start: "с 9", end: "до 10")]
+    let afternoon = read(text, items, now: Self.at(15, 0))
+    #expect(afternoon.rows[0].span == DateInterval(start: Self.at(9, 0), end: Self.at(10, 0)))
+    #expect(afternoon.rows[0].facts.contains(.halfAssumed))
+    let morning = read(text, items, now: Self.at(8, 0))
+    let before = Self.d.previous!
+    #expect(morning.day == before)
+    #expect(
+      morning.rows[0].span
+        == DateInterval(start: Self.at(21, 0, day: before), end: Self.at(22, 0, day: before)))
+  }
+
+  @Test func aGivenDayTakesItsLaterHalfNotAfterNow() {
+    let text = "3 февраля с 9 до 10 читал"
+    let check = read(
+      text, [Self.activity("читал", start: "с 9", end: "до 10")],
+      day: Spoken(span: "3 февраля"), now: Self.n(10, 0))
+    #expect(check.day == Self.d)
+    #expect(check.rows[0].span == DateInterval(start: Self.at(21, 0), end: Self.at(22, 0)))
+    #expect(check.rows[0].facts.contains(.halfAssumed))
+  }
+
+  @Test func aPartOfTheDaySettlesTheHalf() {
+    let check = read(
+      "вечером с 9 до 10 читал",
+      [Self.activity("читал", part: "вечером", start: "с 9", end: "до 10")],
+      now: Self.at(23, 0))
+    #expect(check.rows[0].span == DateInterval(start: Self.at(21, 0), end: Self.at(22, 0)))
+    #expect(!check.rows[0].facts.contains(.halfAssumed))
+  }
+
+  /// S1: a clock only the model read is open, and stays marked.
+  @Test func aModelOnlyFirstClockIsOpenAndMarked() {
+    let item = ExtractedItem.activity(
+      ExtractedActivity(
+        name: "читал", start: Self.clock("около восьми", "08:00"),
+        duration: Self.minutes("полчаса")))
+    let check = read("около восьми читал полчаса", [item], now: Self.at(22, 40))
+    #expect(check.rows[0].span == DateInterval(start: Self.at(20, 0), end: Self.at(20, 30)))
+    #expect(check.rows[0].facts.contains(.modelRead))
+    #expect(check.rows[0].facts.contains(.halfAssumed))
+  }
+
+  @Test func anOpenEndIsTheFirstHalfAfterTheStart() {
+    let check = read(
+      "с 23:00 до 1 читал", [Self.activity("читал", start: "с 23:00", end: "до 1")],
+      now: Self.n(2, 0))
+    #expect(
+      check.rows[0].span
+        == DateInterval(start: Self.at(23, 0), end: Self.n(1, 0)))
+    #expect(check.rows[0].facts.contains(.splitsAtMidnight(before: 60, after: 60)))
+  }
+
+  @Test func aDayCodeCannotReadBlocks() {
+    let check = read(
+      "в понедельник с 20:00 до 21:00 читал",
+      [Self.activity("читал", start: "с 20:00", end: "до 21:00")],
+      day: Spoken(span: "в понедельник"), now: Self.at(22, 40))
+    #expect(check.problems == [.dayUnread])
+    #expect(check.command == nil)
+  }
+
+  @Test func noClockAtAllTakesTheDefaultDay() {
+    let check = read(
+      "читал 30 минут", [Self.activity("читал", duration: "30 минут")], now: Self.at(22, 40))
+    #expect(check.day == Self.d)
+    #expect(check.rows[0].minutes == 30)
+    #expect(check.rows[0].span == nil)
+    #expect(check.rows[0].facts.contains(.noAnchor))
+    #expect(check.command?.entries.first?.value.clock == nil)
+  }
+
+  // MARK: The chain (A2, A3; owner, 2026-12-22)
+
+  @Test func aStartIsNearestTheChainsEnd() {
+    let sameEvening = read(
+      "читал с 20:00 до 21:25, потом с 21:25 до 22:00 гулял",
+      [
+        Self.activity("читал", start: "с 20:00", end: "до 21:25"),
+        Self.activity("гулял", then: "потом", start: "с 21:25", end: "до 22:00"),
+      ], now: Self.at(22, 40))
+    #expect(sameEvening.rows[1].span == DateInterval(start: Self.at(21, 25), end: Self.at(22, 0)))
+    #expect(
+      !sameEvening.rows[1].facts.contains(where: { if case .gap = $0 { true } else { false } }))
+
+    let earlier = read(
+      "читал с 20:00 до 21:00, а до этого гулял с 19:00 до 20:00",
+      [
+        Self.activity("читал", start: "с 20:00", end: "до 21:00"),
+        Self.activity("гулял", start: "с 19:00", end: "до 20:00"),
+      ], now: Self.at(22, 40))
+    #expect(earlier.rows[1].span == DateInterval(start: Self.at(19, 0), end: Self.at(20, 0)))
+    #expect(
+      !earlier.rows[1].facts.contains(where: { if case .overlap = $0 { true } else { false } }))
+
+    let afterMidnight = read(
+      "читал с 23:00 до 23:50, потом гулял с 0:10 до 0:40",
+      [
+        Self.activity("читал", start: "с 23:00", end: "до 23:50"),
+        Self.activity("гулял", then: "потом", start: "с 0:10", end: "до 0:40"),
+      ], now: Self.n(1, 0))
+    #expect(
+      afterMidnight.rows[1].span
+        == DateInterval(start: Self.n(0, 10), end: Self.n(0, 40)))
+    #expect(afterMidnight.rows[1].facts.contains(.gap(minutes: 20)))
+  }
+
+  @Test func theTimeRulesOfTheAddTimeWindowHold() {
+    func problems(_ text: String, _ item: ExtractedItem) -> [TextRowProblem] {
+      let check = read(text, [item], now: Self.at(23, 50))
+      #expect(check.command == nil)
+      return check.rows.first?.problems ?? []
+    }
+    let zero = Self.activity("читал", start: "с 21:00", end: "до 21:00")
+    #expect(problems("с 21:00 до 21:00 читал", zero) == [.zero])
+    let backwards = Self.activity("читал", start: "с 21:00", end: "до 20:30")
+    #expect(problems("с 21:00 до 20:30 читал", backwards) == [.endBeforeStart])
+    let day = Self.activity("читал", start: "с 21:00", duration: "1440 минут")
+    #expect(problems("с 21:00 читал 1440 минут", day) == [.overADay])
+    #expect(
+      problems("с 21:00 читал", Self.activity("читал", start: "с 21:00")) == [.noTime])
+  }
+
+  @Test func minutesChainAfterTheWake() {
+    let check = read(
+      "Проснулся в 6:30, зарядка 15 минут",
+      [
+        .wake(word: "Проснулся", at: Self.clock("в 6:30")),
+        Self.activity("зарядка", duration: "15 минут"),
+      ],
+      now: Self.at(8, 0))
+    #expect(check.rows.map(\.kind) == [.wake, .activity])
+    #expect(check.rows[1].span == DateInterval(start: Self.at(6, 30), end: Self.at(6, 45)))
+    #expect(check.rows[1].facts.contains(.chained))
+    #expect(check.command != nil)
+  }
+
+  @Test func anEndAfterNowBlocks() {
+    let check = read(
+      "с 22:00 до 23:30 читал", [Self.activity("читал", start: "с 22:00", end: "до 23:30")],
+      now: Self.at(23, 0))
+    #expect(check.rows[0].problems == [.endsAfterNow])
+    #expect(check.command == nil)
+  }
+
+  // MARK: Sleep, wake and bed (A8; owner, 2026-12-22)
+
+  @Test func aBedAloneStartsTheSleep() throws {
+    let check = read(
+      "Лёг в 23:10, проснулся в 6:30",
+      [
+        .bed(word: "Лёг", at: Self.clock("в 23:10")),
+        .wake(word: "проснулся", at: Self.clock("в 6:30")),
+      ],
+      now: Self.n(8, 0))
+    #expect(check.rows.map(\.kind) == [.bed, .sleep, .wake])
+    #expect(
+      check.rows[1].span
+        == DateInterval(start: Self.at(23, 10), end: Self.n(6, 30)))
+    let command = try #require(check.command)
+    #expect(command.boundaries.map(\.value.kind) == [.bed, .wake])
+    #expect(command.boundaries[0].value.day == Self.d)
+  }
+
+  @Test func aBedBeforeTheEveningsEndStartsNothing() {
+    let check = read(
+      "читал с 22:00 до 23:30, лёг в 23:00, проснулся в 6:30",
+      [
+        Self.activity("читал", start: "с 22:00", end: "до 23:30"),
+        .bed(word: "лёг", at: Self.clock("в 23:00")),
+        .wake(word: "проснулся", at: Self.clock("в 6:30")),
+      ], now: Self.n(8, 0))
+    #expect(check.rows[1].facts.contains(.bedBeforeEnd))
+    #expect(check.rows[2].span?.start == Self.at(23, 30))
+  }
+
+  @Test func noSleepRowWithoutAGapToTell() {
+    let atTheEnd = read(
+      "читал с 22:00 до 23:30, проснулся в 23:30",
+      [
+        Self.activity("читал", start: "с 22:00", end: "до 23:30"),
+        .wake(word: "проснулся", at: Self.clock("в 23:30")),
+      ], now: Self.at(23, 50))
+    #expect(atTheEnd.rows.map(\.kind) == [.activity, .wake])
+    #expect(atTheEnd.rows[1].facts.contains(.endAfterWake))
+
+    // `06:30` with its zero is not open: an open `6:30` would be 18:30 the same evening.
+    let tooLong = read(
+      "читал с 13:00 до 14:00, проснулся в 06:30",
+      [
+        Self.activity("читал", start: "с 13:00", end: "до 14:00"),
+        .wake(word: "проснулся", at: Self.clock("в 06:30")),
+      ], now: Self.n(8, 0))
+    #expect(tooLong.rows.map(\.kind) == [.activity, .wake])
+    #expect(tooLong.rows[1].facts.contains(.sleepGapTooLong(minutes: 990)))
+
+    let unknown = read(
+      "гулял 30 минут, проснулся в 6:30",
+      [
+        Self.activity("гулял", duration: "30 минут"),
+        .wake(word: "проснулся", at: Self.clock("в 6:30")),
+      ],
+      now: Self.at(8, 0))
+    #expect(unknown.rows[1].facts.contains(.sleepGapUnknown))
+  }
+
+  /// S2: the boundary's word is checked against code's table.
+  @Test func aBoundaryWordMustSayItsKind() {
+    let mismatch = read(
+      "проснулся в 6:30", [.bed(word: "проснулся", at: Self.clock("в 6:30"))], now: Self.at(8, 0))
+    #expect(mismatch.rows[0].problems == [.boundaryWordMismatch])
+    #expect(mismatch.command == nil)
+    let unread = read(
+      "зевнул в 6:30", [.wake(word: "зевнул", at: Self.clock("в 6:30"))], now: Self.at(8, 0))
+    #expect(unread.rows[0].problems == [.boundaryWordUnread])
+    let noTime = read("проснулся", [.wake(word: "проснулся", at: nil)], now: Self.at(8, 0))
+    #expect(noTime.rows[0].problems == [.boundaryWithoutTime])
+  }
+
+  @Test func aRiseWithoutAWakeIsTheWake() {
+    let check = read(
+      "встал в 7:00", [.wake(word: "встал", at: Self.clock("в 7:00"))], now: Self.at(8, 0))
+    #expect(check.rows.map(\.kind) == [.wake])
+    #expect(check.command?.boundaries.count == 1)
+  }
+
+  // MARK: Subjects (A4, O4, history)
+
+  @Test func anUnreadableLookupOrLinesBlockEverything() {
+    let items = [Self.activity("читал", start: "с 20:00", end: "до 21:00")]
+    let alias = read(
+      "читал с 20:00 до 21:00", items, now: Self.at(22, 40), context: context(mapping: .invalid))
+    #expect(alias.problems == [.aliasFileUnreadable])
+    #expect(alias.command == nil)
+    let lines = read(
+      "читал с 20:00 до 21:00", items, now: Self.at(22, 40), context: context(lines: .unreadable))
+    #expect(lines.problems == [.linesUnreadable])
+    #expect(lines.command == nil)
+  }
+
+  @Test func theLookupComesBeforeAnyCandidate() throws {
+    let mapping = try world.mapping([
+      TimeLogRule(activity: "Idle", target: .ignore),
+      TimeLogRule(activity: "Guitar", target: .line("guitar")),
+    ])
+    let check = read(
+      "Idle с 20:00 до 21:00, Guitar с 21:00 до 21:30",
+      [
+        Self.activity("Idle", start: "с 20:00", end: "до 21:00", candidates: ["ai"]),
+        Self.activity("Guitar", start: "с 21:00", end: "до 21:30", candidates: ["ai"]),
+      ], now: Self.at(22, 40), context: context(mapping: .read(mapping)))
+    #expect(check.rows[0].subject == .unmapped)
+    #expect(check.rows[0].facts.contains(.ignoredByMapping))
+    #expect(!check.rows[0].facts.contains(.proposed))
+    #expect(check.rows[1].facts.contains(.mappingLineMissing))
+    #expect(check.rows[1].subject == .line(world.ai.id))
+    #expect(check.rows[1].facts.contains(.proposed))
+  }
+
+  @Test func aLinesOwnNameAndAnUnknownCandidate() {
+    let check = read(
+      "Italian с 20:00 до 21:00, читал с 21:00 до 21:30",
+      [
+        Self.activity("Italian", start: "с 20:00", end: "до 21:00", candidates: ["ai"]),
+        Self.activity("читал", start: "с 21:00", end: "до 21:30", candidates: ["nothing"]),
+      ], now: Self.at(22, 40))
+    #expect(check.rows[0].subject == .line(world.italian.id))
+    #expect(!check.rows[0].facts.contains(.proposed))
+    #expect(check.rows[1].subject == .unmapped)
+    #expect(check.rows[1].facts.contains(.proposalUnknown))
+    #expect(check.rows[1].facts.contains(.notMapped))
+  }
+
+  @Test func twoCandidatesBlockUntilTheOwnerPicks() throws {
+    let items = [
+      Self.activity("читал", start: "с 20:00", end: "до 21:00", candidates: ["ai", "core"])
+    ]
+    var reading = TextReading(
+      text: "читал с 20:00 до 21:00", extraction: .success(TextExtraction(items: items)))
+    let check = reading.recheck(context(), now: Self.at(22, 40))
+    #expect(check.rows[0].problems == [.subjectAmbiguous])
+    #expect(check.rows[0].candidates == [.line(world.ai.id), .line(world.core.id)])
+    #expect(check.command == nil)
+    reading.pick(check.rows[0].id, subject: .line(world.core.id))
+    let picked = reading.recheck(context(), now: Self.at(22, 40))
+    #expect(try #require(picked.command).entries[0].value.subject == .line(world.core.id))
+  }
+
+  @Test func historyCountsDictatedEntriesAndCompletionsStayTyped() throws {
+    let dictated = try TimeEntry.validated(
+      day: Self.d, clock: nil, minutes: 30, subject: .line(world.core.id), source: .dictation,
+      activity: "читал")
+    let typed = [StoredRow(id: .generate(), value: dictated, recordedAt: Self.at(21, 0))]
+    let context = context(typed: typed)
+    let check = read(
+      "читал с 20:00 до 21:00", [Self.activity("читал", start: "с 20:00", end: "до 21:00")],
+      now: Self.at(22, 40), context: context)
+    #expect(check.rows[0].subject == .line(world.core.id))
+    #expect(check.rows[0].facts.contains(.fromHistory))
+    #expect(context.activities.completions(for: "чит").isEmpty)
+  }
+
+  // MARK: The owner's decisions (A5)
+
+  @Test func aDeletedSleepIsNotDerivedAgain() throws {
+    var reading = TextReading(
+      text: Self.brief, extraction: .success(TextExtraction(items: Self.briefItems())))
+    let now = Self.n(8, 0)
+    let first = reading.recheck(context(), now: now)
+    let sleep = try #require(first.rows.first { $0.kind == .sleep })
+    reading.delete(sleep.id)
+    let second = reading.recheck(context(), now: now)
+    #expect(!second.rows.contains { $0.kind == .sleep })
+    #expect(!second.rows.map(\.id).contains(sleep.id))
+    #expect(try #require(second.command).entries.count == 5)
+  }
+
+  @Test func anEditedEveningMovesTheSleep() throws {
+    var reading = TextReading(
+      text: Self.brief, extraction: .success(TextExtraction(items: Self.briefItems())))
+    let now = Self.n(8, 0)
+    let first = reading.recheck(context(), now: now)
+    reading.edit(first.rows[2].id, time: "-22:30")
+    let second = reading.recheck(context(), now: now)
+    #expect(second.rows[2].span == DateInterval(start: Self.at(21, 33), end: Self.at(22, 30)))
+    #expect(second.rows[2].facts.contains(.edited))
+    #expect(second.rows[3].span?.start == Self.at(22, 30))
+    #expect(second.command?.entries.allSatisfy { !$0.value.edited } == true)
+  }
+
+  @Test func aPinnedDayMovesARowWithoutClockTimes() throws {
+    var reading = TextReading(
+      text: "читал 30 минут",
+      extraction: .success(TextExtraction(items: [Self.activity("читал", duration: "30 минут")])))
+    let first = reading.recheck(context(), now: Self.at(22, 40))
+    let before = Self.d.previous!
+    reading.pin(first.rows[0].id, day: before)
+    let second = reading.recheck(context(), now: Self.at(22, 40))
+    #expect(second.rows[0].day == before)
+    #expect(try #require(second.command).entries[0].value.day == before)
+  }
+
+  // MARK: Refusals carry kinds only (A10)
+
+  @Test func aReplyThatDoesNotReadIsAKind() {
+    let reading = TextReading(text: "читал", extraction: .failure(.notJSON))
+    let check = reading.recheck(context(), now: Self.at(22, 40))
+    #expect(check.problems == [.extraction(.notJSON)])
+    #expect(check.rows.isEmpty)
+    #expect(check.command == nil)
+  }
+
+  @Test func aSpanNotInTheTextBlocksItsRow() {
+    let check = read(
+      "читал с 20:00 до 21:00", [Self.activity("писал", start: "с 20:00", end: "до 21:00")],
+      now: Self.at(22, 40))
+    #expect(check.rows[0].problems.contains(.spanNotInText))
+    #expect(check.command == nil)
+  }
+
+  @Test func aDisagreeingValueBlocks() {
+    let item = ExtractedItem.activity(
+      ExtractedActivity(
+        name: "читал", start: Self.clock("с 20:00", "20:30"), end: Self.clock("до 21:00")))
+    let check = read("читал с 20:00 до 21:00", [item], now: Self.at(22, 40))
+    #expect(check.rows[0].problems == [.valuesDisagree])
+    #expect(check.command == nil)
+  }
+
+  @Test func everyPrintedFormNamesTheTypeOnly() {
+    let check = read(Self.brief, Self.briefItems(), now: Self.n(8, 0))
+    #expect(String(describing: check) == "TextReadingCheck")
+    #expect(String(describing: check.rows[0]) == "TextRow")
+    #expect(!String(reflecting: check.rows).contains("читал"))
+  }
+}
