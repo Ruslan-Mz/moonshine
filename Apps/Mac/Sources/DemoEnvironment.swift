@@ -34,10 +34,15 @@ struct DemoSignals: ChangeSignalSource {
   }
 }
 
-/// What the app reads and refreshes through, built once (ADR-0011). The app's import path is
-/// the only writer of the app's store; the model re-reads it when an import commits.
+/// What the app reads and refreshes through, built once (ADR-0011). The store has two writers in
+/// one process: the import path, and the command bus for the owner's own entries (LT2b, owner
+/// 2026-12-21). A command never moves the version an import's commit checks. The model re-reads
+/// the store when an import commits and after a command.
 struct AppEnvironment {
   let store: any Store
+  /// The one write path for native entries (ADR-0013), on the import's clock, so Demo's frozen
+  /// clock holds for both.
+  let bus: CommandBus
   let coordinator: RefreshCoordinator
   let source: any ChangeSignalSource
   /// Live only: OmniFocus' state now, read on ⌘R as a resync of the held state.
@@ -50,7 +55,8 @@ struct AppEnvironment {
   let mapping: MappingState
   /// Live only: the hours workbook's mapping file, for Line detail's Sources (U-4).
   let workbookMapping: WorkbookMappingReader?
-  /// aTimeLogger's mapping file, for Line detail's Sources (U-9); nil in Demo, which has none.
+  /// aTimeLogger's mapping file, for Line detail's Sources (U-9) and the add-time window's lines
+  /// (LT2c); nil in Demo, which has none.
   let timeLogMapping: TimeLogMappingReader?
   /// Live only: the store's copies and the export's file (BK).
   let copying: StoreCopying?
@@ -88,7 +94,7 @@ struct AppEnvironment {
       tasks: tasks, notes: notes, store: store, importer: importer,
       vaultTimeZone: vaultTimeZone, workbook: workbook, timeLog: timeLog, clock: clock)
     return AppEnvironment(
-      store: store,
+      store: store, bus: CommandBus(store: store, now: clock.wall),
       coordinator: RefreshCoordinator(
         service: service, timerInterval: RefreshCoordinator.minimumTimerInterval),
       source: source, omniFocusReading: omniFocusReading, close: close, clock: clock,
@@ -98,7 +104,8 @@ struct AppEnvironment {
 }
 
 /// Reads aTimeLogger's mapping file off the main actor (U-9), as `WorkbookMappingReader`: the
-/// import's own reader, so Line detail lists the activities the import maps.
+/// import's own reader, so Line detail lists the activities the import maps, and the add-time
+/// window gives a name the line the import would (LT2c).
 struct TimeLogMappingReader: Sendable {
   let read: @Sendable () -> Result<TimeLogMapping, TimeLogUnavailable>
 

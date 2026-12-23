@@ -231,9 +231,11 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
   - it shows what `LogEntries` does not check: rows that overlap, an end after now, a line the workspace no longer has; a row across midnight becomes two entries of one command;
   - its first version types no wake and no bed (owner, 2026-12-21);
   - the Not mapped list in Time shows typed names too: today it is built from workbook labels only.
-  - Planned (2026-12-22; plan `Claude outputs/next/lt2c-plan.md` revision 2, decisions `lt2c-decisions.md`) as two risky PRs at the factor 1.11: ~700 raw and ~885 raw.
+  - Planned (2026-12-22; plan `Claude outputs/next/lt2c-plan.md` revision 2, decisions `lt2c-decisions.md`) as two risky PRs at the factor 1.11: ~700 raw and ~885 raw (~870 after LT2c-2's plan delta dropped the inspector, `lt2c-2-plan-r3.md`). Two more follow from LT2c-2's split and the night (owner, 2026-12-22).
     - [x] **LT2c-1 — The rules** (Core only): `TypedTime` (the Time field), `AddTimeDraft` (rows, ids, the default day, every refusal, facts and the command), `ActivityLines` (an activity's line, completion), `AddTimeDay` (the day's strip and tail), `AddTimeOutcome` (every answer of `run` and `undo`). Typed names in Time's detail came with AT-b's native items (`TimeWeek.Detail.nativeItems`, PR #113), so LT2c-1's own list went at the merge.
-    - [ ] **LT2c-2 — The window**: the wiring (the bus, the mapping reader, the draft in memory, the re-read and its guard against an older one), the sheet, ⌘L, the strings, and ADR-0011's second writer.
+    - [x] **LT2c-2 — The window**: the wiring (the bus, the mapping reader, the draft in memory, the re-read and its guard against an older one), the sheet, ⌘L, both fields' completion lists, the strings, and ADR-0011's second writer. Of the day's stored time it shows the one-line summary only: at 1124 net lines the strip, its legend, the tail and ⌘E moved to LT2c-4 (owner, 2026-12-22, `lt2c-decisions.md`).
+    - [ ] **LT2c-3 — The night in one list**: a Sleep row runs past 04:00, up to 12:00, and the chain goes on after it (the owner's brief, kept outside the repository with the plans). Before LT2c-4: the owner needs it from 2027-01-01.
+    - [ ] **LT2c-4 — The day's strip**: the strip over 00:00–24:00 with typed rows dashed, its legend, the tail and ⌘E (`design/screens/add-time.md` § Layout 2). Core's `AddTimeDay` already holds its blocks, gaps and tail.
   - Decided at planning (owner, 2026-12-22):
     - a typed activity that aTimeLogger's mapping ignores is stored as Not mapped under its name, with a fact; the Line field can still choose a line;
     - a range whose end is before its start crosses midnight only when the end is at or before 04:00; otherwise it is refused;

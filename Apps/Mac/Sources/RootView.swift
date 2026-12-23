@@ -121,7 +121,9 @@ struct RootView: View {
         switch model.selection {
         case .week: WeekView(overview: overview)
         case .lines: LinesDetail(overview: overview, workbook: model.lineWorkbook)
-        case .time: TimeWeekView(overview: overview, unreadable: model.loggedTimeUnreadable)
+        case .time:
+          TimeWeekView(
+            overview: overview, unreadable: model.loggedTimeUnreadable, addTime: model.addTime)
         case .quarterReview:
           QuarterReviewView(
             overview: overview, unreadable: model.loggedTimeUnreadable, mode: $reviewMode)
