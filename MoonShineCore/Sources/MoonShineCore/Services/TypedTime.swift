@@ -169,6 +169,62 @@ public enum TypedTime: Hashable, Sendable, Redacted {
   public var crossesMidnight: Bool {
     if case .range(let start, let end, _) = self { end <= start } else { false }
   }
+
+  /// Why a time has no instants on its day.
+  public enum SpanProblem: Error, Hashable, Sendable {
+    case unreadable
+    /// An end past the next day's 04:00 (`+8h` at 22:00; PR #115 round 1).
+    case endsAfterNextMorning
+  }
+
+  /// A time's instants on `day`: nil for minutes. A chained row starts at the ghost's own instant,
+  /// and `+N` ends N elapsed minutes later; every end is at the next day's 04:00 at the latest.
+  /// The add-time window's and Log by text's one rule (LT1b, moved from `AddTimeDraft`).
+  public static func span(_ time: TypedTime, on day: LocalDay, ghost: Date?, in zone: TimeZone)
+    -> Result<DateInterval?, SpanProblem>
+  {
+    guard
+      let nextDay = day.adding(days: 1),
+      let limit = instant(ClockTime(hour: latestNextDayEnd / 60, minute: 0), on: nextDay, in: zone)
+    else { return .failure(.unreadable) }
+    let start: Date
+    let end: Date
+    switch time {
+    case .empty, .minutes: return .success(nil)
+    case .after(let minutes):
+      guard let ghost else { return .failure(.unreadable) }
+      start = ghost
+      end = ghost.addingTimeInterval(Double(minutes) * 60)
+    case .range(let from, let to, let chained):
+      if chained {
+        guard let ghost else { return .failure(.unreadable) }
+        start = ghost
+      } else {
+        guard let first = instant(from, on: day, in: zone) else { return .failure(.unreadable) }
+        start = first
+      }
+      let startDay = LocalDay(containing: start, timeZone: zone) ?? day
+      guard let endDay = to > from ? startDay : startDay.adding(days: 1),
+        let after = instant(to, on: endDay, in: zone, after: start)
+      else { return .failure(.unreadable) }
+      end = after
+    }
+    guard end <= limit else { return .failure(.endsAfterNextMorning) }
+    return .success(DateInterval(start: start, end: end))
+  }
+
+  /// The first instant the zone's clock shows `time` on `day`, after `after` when given: none in an
+  /// hour the clock skips.
+  private static func instant(
+    _ time: ClockTime?, on day: LocalDay, in zone: TimeZone, after: Date? = nil
+  ) -> Date? {
+    guard let time, let wall = WallMinute(day: day, hour: time.hour, minute: time.minute) else {
+      return nil
+    }
+    return TimeLogClock.instants(wall, in: zone).first { instant in
+      after.map { instant > $0 } ?? true
+    }
+  }
 }
 
 extension Character {

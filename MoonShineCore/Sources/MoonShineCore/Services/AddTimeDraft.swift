@@ -310,8 +310,9 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     case .success(let typed): time = typed
     }
     if timeRefusal == nil {
-      switch span(of: time, ghost: ghost, in: context.zone) {
-      case .failure(let refusal): timeRefusal = refusal
+      switch TypedTime.span(time, on: day, ghost: ghost, in: context.zone) {
+      case .failure(.unreadable): timeRefusal = .unreadable
+      case .failure(.endsAfterNextMorning): timeRefusal = .endsAfterNextMorning
       case .success(let span?):
         item.span = span
         item.minutes = Int(span.duration / 60)
@@ -375,55 +376,6 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     case .after: true
     case .range(let from, _, let chained): chained || (sameDay && from == ghost)
     case .empty, .minutes: false
-    }
-  }
-
-  /// A time's instants: nil for minutes. A chained row starts at the ghost's own instant, and `+N`
-  /// ends N elapsed minutes later; every end is at the next day's 04:00 at the latest.
-  private func span(of time: TypedTime, ghost: Date?, in zone: TimeZone)
-    -> Result<DateInterval?, AddTimeRefusal>
-  {
-    guard
-      let nextDay = day.adding(days: 1),
-      let limit = instant(
-        ClockTime(hour: TypedTime.latestNextDayEnd / 60, minute: 0), on: nextDay, in: zone)
-    else { return .failure(.unreadable) }
-    let start: Date
-    let end: Date
-    switch time {
-    case .empty, .minutes: return .success(nil)
-    case .after(let minutes):
-      guard let ghost else { return .failure(.unreadable) }
-      start = ghost
-      end = ghost.addingTimeInterval(Double(minutes) * 60)
-    case .range(let from, let to, let chained):
-      if chained {
-        guard let ghost else { return .failure(.unreadable) }
-        start = ghost
-      } else {
-        guard let first = instant(from, on: day, in: zone) else { return .failure(.unreadable) }
-        start = first
-      }
-      let startDay = LocalDay(containing: start, timeZone: zone) ?? day
-      guard let endDay = to > from ? startDay : startDay.adding(days: 1),
-        let after = instant(to, on: endDay, in: zone, after: start)
-      else { return .failure(.unreadable) }
-      end = after
-    }
-    guard end <= limit else { return .failure(.endsAfterNextMorning) }
-    return .success(DateInterval(start: start, end: end))
-  }
-
-  /// The first instant the zone's clock shows `time` on `day`, after `after` when given: none in an
-  /// hour the clock skips.
-  private func instant(
-    _ time: ClockTime?, on day: LocalDay, in zone: TimeZone, after: Date? = nil
-  ) -> Date? {
-    guard let time, let wall = WallMinute(day: day, hour: time.hour, minute: time.minute) else {
-      return nil
-    }
-    return TimeLogClock.instants(wall, in: zone).first { instant in
-      after.map { instant > $0 } ?? true
     }
   }
 
