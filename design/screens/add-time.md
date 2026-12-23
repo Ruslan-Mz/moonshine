@@ -26,7 +26,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 ## Opening
 
 - From Time: the toolbar button `Add time` (icon `clock.badge.plus`; icon only in narrow windows, the label in its tooltip) and **View ▸ Add Time… ⌘L** (accepted, architect 2026-12-21; ⌘L is unused in the app, and the later Log by text opens the same window, so the key stays). `Add time` in the ⌘K palette comes with the palette (S5-3, the usage period).
-- A **sheet** (accepted, architect 2026-12-21: the evening is one batch of 3–6 rows; a panel is a later option if use shows a need) on the Time window, 720 pt wide (700 at 1100 × 700), about 600 pt high; it fits at 1100 × 700 with Time's inspector shown. Time stays visible around it.
+- A **sheet** (accepted, architect 2026-12-21: the evening is one batch of 3–6 rows; a panel is a later option if use shows a need) on the Time window, 720 pt wide (700 at 1100 × 700), about 600 pt high; it fits at 1100 × 700 with Time's inspector shown. LT2c-2 builds it 720 × 600 at every window size, with no `presentationSizing`: 720 fits a window of 1100 (PR #119 round 1). Time stays visible around it.
 - The day: **today**; between 00:00 and 04:00, **yesterday** (accepted as the default, architect 2026-12-21; when wake times exist, P2-R2, the boundary may follow them). `‹ Today · Wed 3 Feb ›` in the sheet's header changes it for the whole list (⌘[ ⌘]); it does not go past today.
 
 ## Layout
@@ -54,7 +54,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 ## Fields
 
 - **Activity**: free text, completed from activities used before. **The phone app's activity names first** (they already have lines), then names typed before, most recent first; matching is by prefix, then by word. The list shows each name with its line. `↑↓` choose · `↩` or `Tab` accept · `Esc` keeps what was typed. A name never used before is fine.
-- **Line**: filled from the activity's known line (the phone app's mapping, or the line chosen last time for a typed name: the one stored most recently, whatever its day; owner, 2026-12-22). The mapping is matched by the name exactly as written, as the import matches it; choosing a completion writes the phone app's exact name. When the mapping file is there but cannot be read, the footer says `The phone app’s mapping can’t be read — lines come from what you typed before`; when there is no file, nothing is said. Otherwise `Not mapped`, which is allowed: the entry is kept by the activity's name and counted as tracked (Time's `Not mapped` row, its labels in the inspector, as X5). Typing here completes lines (not nested ones, ADR-0019) and Life ops categories, shown as `House · Life ops`.
+- **Line**: filled from the activity's known line (the phone app's mapping, or the line chosen last time for a typed name: the one stored most recently, whatever its day; owner, 2026-12-22). LT2c-2 looks for it among the entries Time reads (`LoggedTime.readDays`: at least 365 days back, and from 1 January of last year); a name last typed before then has no line from history (PR #119 round 1). The mapping is matched by the name exactly as written, as the import matches it; choosing a completion writes the phone app's exact name. When the mapping file is there but cannot be read, the footer says `The phone app’s mapping can’t be read — lines come from what you typed before`; when there is no file, nothing is said. Otherwise `Not mapped`, which is allowed: the entry is kept by the activity's name and counted as tracked (Time's `Not mapped` row, its labels in the inspector, as X5). Typing here completes lines (not nested ones, ADR-0019) and Life ops categories, shown as `House · Life ops`.
 - **Time**, one of:
   - minutes: `40`, `1:20`, `1h20`, `90m` → no clock times (never parallel, ADR-0016);
   - from–to: `21:40–22:20`, `21:40-22:20`, `2140 2220`;
@@ -131,15 +131,15 @@ Facts only. No scores, streaks, "missed", "forgot", "only". A gap is `no entry �
 
 ## SwiftUI
 
-- `.sheet` on the Time window, `.presentationSizing(.form)` with `.frame(width: 720, height: 600)` (`PresentationSizing` has no `.fixed`; PR #115 round 1); `@FocusState` over (row, field); Confirm `.keyboardShortcut(.return, modifiers: .command)`; Cancel `.keyboardShortcut(.cancelAction)`.
-- Rows: `Grid` with fixed column widths; each field a plain `TextField` with `.onKeyPress` for →, ↑↓, ⌘⌫; the completion list an overlay anchored to the field (`anchorPreference`), opening upward when there is no room below (the RU artboard).
+- `.sheet` on the Time window, `.presentationSizing(.form)` with `.frame(width: 720, height: 600)` (`PresentationSizing` has no `.fixed`; PR #115 round 1; LT2c-2 sets the frame only); `@FocusState` over (row, field); Confirm `.keyboardShortcut(.return, modifiers: .command)`; Cancel `.keyboardShortcut(.cancelAction)`.
+- Rows: `Grid` with fixed column widths; each field a plain `TextField` with `.onKeyPress` for →, ↑↓, ⌘⌫; the completion list an overlay anchored to the field (`anchorPreference`), opening upward when there is no room below (the RU artboard). LT2c-2 draws it once over the rows' grid and opens it upward from the fourth row on, a rule of thumb, not a measure of the room.
 - The strip: a `Canvas` (or shapes in a `ZStack`) over the day's minutes; `TimelineView(.everyMinute)` for the now rule.
 - Parsing and validation live in Core (one function from the typed text and the ghost start to minutes or a range, or a refusal), so Log by text can fill the same rows later.
 - Confirm sends one `LogEntries` command through the `CommandBus`; the undo is registered on the Time window's undo manager, taken when the sheet opens, not the sheet's own; Time's week table observes the store and redraws the column.
 
 ## Narrow window — `AddTime-RU` (1100 × 700, Time's inspector shown)
 
-- The sheet is 700 wide and ends at 651 of 672; nothing scrolls in it with five rows (with more than six the rows scroll, the strip and footer stay).
+- The sheet is 700 wide (LT2c-2: 720) and ends at 651 of 672; nothing scrolls in it with five rows (with more than six the rows scroll, the strip and footer stay).
 - The completion list opens upward.
 - Truncates at the tail: only the footer's keys hint (`…+40 = 4…`, full text in its tooltip). Line names are user data and stay as typed.
 

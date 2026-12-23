@@ -18,15 +18,16 @@ The second of LT2c's PRs (`docs/specs/phase-2-plan.md`, LT2c; plan `Claude outpu
 - **ADR-0011's second writer**: the amendment of 2026-12-22 and `DataFolder.swift`'s comment; a contract test that a command leaves the imports' version alone, on both stores.
 - **Moved out** (owner, 2026-12-22, option (b)): the strip, its legend, the tail and ⌘E go to LT2c-4, after LT2c-3 (the night in one list).
 
-**Size.** The factor at `3358f43`, as `node scripts/method/slices.mjs` prints it, is 1.11: the median of P2-LT2c-1 1.42, U-8 0.72, P2-ATb 1.01, BK 1.23 and P2-LT2b 1.11. The estimate was ~870 raw × 1.11 ≈ 966.
+**Size.** The factor at `3358f43`, as `node scripts/method/slices.mjs` prints it, is 1.11: the median of P2-LT2c-1 1.42, U-8 0.72, P2-ATb 1.01, BK 1.23 and P2-LT2b 1.11. The estimate was ~870 raw × 1.11 ≈ 966: revision 2's 885 less the 15 of the inspector, which the plan delta `lt2c-2-plan-r3.md` dropped (PR #119 round 1 asked where 870 came from).
 
 **Class: risky**: it adds the app's first command (the bus), a second writer to the store, and a guard on concurrent reads. Reviewed `deep`; the owner merges.
 
 ## Heads
 
-| Head  | Net  | Added | Removed |
-| ----- | ---- | ----- | ------- |
-| first | 1075 | 1086  | 11      |
+| Head    | Net  | Added | Removed |
+| ------- | ---- | ----- | ------- |
+| first   | 1075 | 1086  | 11      |
+| round-1 | 1190 | 1202  | 12      |
 
 The work stopped once, before the first head, at 1124 net (+1135 −11), past the ~1100 stop line. The owner chose (b): the strip, the legend, the tail and ⌘E moved to LT2c-4 (−200), and both gaps found then closed here: the Line field's completion list and the ordering test of `reload()`'s guard.
 
@@ -39,6 +40,19 @@ Against revision 2's table (`lt2c-plan.md`: wiring 90 · reload guard 15 · AddT
 - `Week/AddTimeCompletion.swift` 59 (60), `Week/TimeWeekView.swift` +68 and `ViewCommands.swift` +16 (Time and View menu 80), `DemoEnvironment.swift` +29 −5, `SourceFeed.swift` +25 −3, `LiveEnvironment.swift` +4 −1, `RootView.swift` +3 −1, `AppModel.swift` +2, `DataFolder.swift` +2 −1 (comment).
 - **String Catalog**, counted apart (owner, 2026-10-20): `Localizable.xcstrings` +1043 −19, written by two scripts in the session scratchpad that insert keys at their sorted places and remove the band's, never touching another key.
 - Not counted: tests (`AddTimeModelTests.swift` +242, 8 tests; `CommandStoreContractTests.swift` +17), documents.
+
+The `round-1` head, with round 1's author fixes, is 1190 net, 1.37 × the estimate; review fixes may take a PR past the limit without a split (CLAUDE.md, Pull requests). Against the reviewed head `6b67d4d`: `AddTimeView.swift` +93 −27 (the list drawn once over the grid, Tab and ⌘⌫, focus after a refusal), `AddTimeModel.swift` +39 −6 (the context built once per change, the day's read state, the re-read after a failed store), `SourceFeed.swift` +13 −2 (a read that threw, the revision), `AddTimeWords.swift` +7 −2, `AddTimeCompletion.swift` +1 −1. Catalog +1039 −31 (the Line list's own hint key went). Tests: `AddTimeModelTests.swift` +496, 20 tests, on a scripted store.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 11     | 11  | 1     |
+
+Round 1, headless, on `6b67d4d`: 31 found, 22 after merging duplicates; 12 Medium sent to verification, 11 confirmed and 1 plausible, dropped. 2.0 confirmed per 100 production lines at the first head (22 / 1075).
+
+- The ones that mattered most: ⌘⌫ never deleted a row (the Mac's Backspace is U+007F, not `KeyEquivalent.delete`); the completion list drew under the rows after it; and one unreadable row from any day made every day say its count may be short.
+- The owner's one: whether a row's refusal shows while it is typed or only after ⌘↩.
 
 ## Method log
 

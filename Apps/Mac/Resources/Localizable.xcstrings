@@ -10317,22 +10317,6 @@
         }
       }
     },
-    "↑↓ choose · ↩ accept · Esc keep “%@”": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↑↓ choose · ↩ accept · Esc keep “%@”"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↑↓ выбор · ↩ принять · Esc оставить «%@»"
-          }
-        }
-      }
-    },
     "↑↓ choose · ↩ or Tab accept · Esc keep “%@”": {
       "localizations": {
         "en": {

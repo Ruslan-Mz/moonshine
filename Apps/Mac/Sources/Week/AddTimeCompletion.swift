@@ -18,7 +18,7 @@ struct AddTimeCompletionList: View {
   let sections: [Section]
   let choice: Int
   let hint: Text
-  let accept: (Int) -> Void
+  let accept: @MainActor (Int) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {

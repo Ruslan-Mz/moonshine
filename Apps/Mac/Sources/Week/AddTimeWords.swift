@@ -131,7 +131,7 @@ enum AddTimeWords {
   /// A refused row's reason (`add-time.md` § Confirm, undo, refusals). The typed text is shown on
   /// screen only, never logged.
   static func refusal(
-    _ refusal: AddTimeRefusal, time: String, line: String, now: Date, _ zone: TimeZone,
+    _ refusal: AddTimeRefusal, time: String, line: LineChoice, now: Date, _ zone: TimeZone,
     _ locale: Locale
   ) -> String {
     switch refusal {
@@ -151,7 +151,12 @@ enum AddTimeWords {
       return localized("This row ends after 04:00 the next morning.", locale)
     case .noActivity: return localized("This row has time but no activity.", locale)
     case .unknownLine:
-      let typed = line.trimmingCharacters(in: .whitespaces)
+      // Only text the owner typed is quoted; a line chosen before and gone since is not typed.
+      guard case .unknown(let text) = line else {
+        return localized(
+          "This line is no longer in the budget note. Choose one, or leave Not mapped.", locale)
+      }
+      let typed = text.trimmingCharacters(in: .whitespaces)
       return typed.isEmpty
         ? localized(
           "This line is no longer in the budget note. Choose one, or leave Not mapped.", locale)

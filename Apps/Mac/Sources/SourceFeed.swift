@@ -13,7 +13,12 @@ final class SourceFeed {
     case failure(ImportFailure)
   }
 
-  private(set) var state: AppModel.State = .loading
+  private(set) var state: AppModel.State = .loading {
+    didSet { revision += 1 }
+  }
+  /// Counts changes to what is shown and to the time rows, so a reader can keep what it built
+  /// from them until either changes (the add-time window's context, PR #119 round 1).
+  @ObservationIgnored private(set) var revision = 0
   /// The last committed import; nil before one, or when it could not be read.
   private(set) var lastImport: ImportRun?
   /// An import is running ("Updating…").
@@ -53,8 +58,12 @@ final class SourceFeed {
   private(set) var loggedTimeUnreadable = false
   /// The last read that succeeded: its rows with when each was stored, for "the line stored most
   /// recently" (LT2c), and the stored days of the rows that did not read (nil: none known).
-  private(set) var timeRows: [StoredRow<TimeEntry>] = []
+  private(set) var timeRows: [StoredRow<TimeEntry>] = [] {
+    didSet { revision += 1 }
+  }
   private(set) var unreadTimeDays: [LocalDay?] = []
+  /// The newest entry read threw: nothing of it read, as opposed to some rows that did not.
+  private(set) var timeReadFailed = false
   /// The add-time window's model, its draft kept in memory with this source (LT2c).
   @ObservationIgnored private(set) lazy var addTime = AddTimeModel(feed: self)
 
@@ -125,10 +134,12 @@ final class SourceFeed {
       if mine == loggedReads {
         timeRows = rows.rows
         unreadTimeDays = rows.problems.map(\.day)
+        timeReadFailed = false
       }
       return LoggedTime(entries: rows.rows.map(\.value))
     } catch {
       loggedTimeUnreadable = true
+      if mine == loggedReads { timeReadFailed = true }
       return shownLogged
     }
   }

@@ -52,21 +52,48 @@ final class AddTimeModel {
   var zone: TimeZone { overview?.workspace.timeZone ?? .current }
   var now: Date { feed?.clock.wall() ?? Date() }
 
+  /// What the context was built from: it is built again only when one of these changes, never
+  /// per keystroke (PR #119 round 1).
+  private struct ContextKey: Equatable {
+    let feed: Int
+    let mapping: Int
+    let day: LocalDay
+    let state: AddTimeDay.ReadState
+  }
+
+  @ObservationIgnored private var built: (key: ContextKey, context: AddTimeContext)?
+  /// Counts the mapping's reads, for `ContextKey`.
+  @ObservationIgnored private var mappingReads = 0
+
   /// What the draft is checked against now: the workspace's lines and zone, the stored rows, and
   /// whether the chosen day's rows all read.
   var context: AddTimeContext? {
+    // Read through the observed properties, so a view that shows it follows their changes.
     guard let overview, let feed, let draft else { return nil }
-    let unread = feed.unreadTimeDays.count { $0 == nil || $0 == draft.day }
-    let state: AddTimeDay.ReadState =
-      unread > 0
-      ? .partly(unread: unread) : feed.loggedTimeUnreadable ? .unreadable : .read
+    let rows = feed.timeRows
+    let state = Self.readState(
+      unread: feed.unreadTimeDays, failed: feed.timeReadFailed, day: draft.day)
+    let key = ContextKey(feed: feed.revision, mapping: mappingReads, day: draft.day, state: state)
+    if let built, built.key == key { return built.context }
     let entries = overview.logged.entries
-    return AddTimeContext(
+    let context = AddTimeContext(
       zone: zone, lines: overview.workspace.lines,
       activities: ActivityLines(
-        mapping: mapping, lines: overview.workspace.lines, typed: feed.timeRows,
+        mapping: mapping, lines: overview.workspace.lines, typed: rows,
         phone: entries.filter { $0.source == .atimelogger }),
       stored: AddTimeDay(day: draft.day, zone: zone, entries: entries, readState: state))
+    built = (key, context)
+    return context
+  }
+
+  /// Rows of the chosen day (or of no known day) that did not read make it partly read; a read
+  /// that threw makes it unreadable; a row of another day that did not read changes nothing.
+  nonisolated static func readState(unread days: [LocalDay?], failed: Bool, day: LocalDay)
+    -> AddTimeDay.ReadState
+  {
+    let unread = days.count { $0 == nil || $0 == day }
+    if unread > 0 { return .partly(unread: unread) }
+    return failed ? .unreadable : .read
   }
 
   /// Every row checked at this moment: each edit and each opening checks the whole draft again,
@@ -97,10 +124,13 @@ final class AddTimeModel {
       footer = nil
     }
     isPresented = true
+    // The stored notice lasts until the next action (`add-time.md` § States 3).
+    notice = nil
     guard let reader = feed?.environment?.timeLogMapping else { return }
     Task { [weak self] in
       let read = await reader()
       self?.mapping = read
+      self?.mappingReads += 1
     }
   }
 
@@ -180,6 +210,8 @@ final class AddTimeModel {
       await confirm()
     case .notStored:
       footer = .notStored
+      // A store that failed may still have written: Time shows what it holds.
+      await feed?.timeChanged()
     }
   }
 
@@ -194,6 +226,7 @@ final class AddTimeModel {
       await feed?.timeChanged()
     case .notUndone:
       footer = .earlierNotUndone
+      await feed?.timeChanged()
     }
   }
 

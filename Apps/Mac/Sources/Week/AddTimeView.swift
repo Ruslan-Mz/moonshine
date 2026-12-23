@@ -33,6 +33,7 @@ struct AddTimeView: View {
     }
     .frame(width: Self.width, height: Self.height)
     .onAppear { focus = model.draft?.rows.first.map { AddTimeFocus(row: $0.id, field: .activity) } }
+    .onChange(of: model.footer) { _, footer in focusRefused(footer) }
   }
 
   // MARK: Header
@@ -105,6 +106,36 @@ struct AddTimeView: View {
           focus: $focus, dismissed: $dismissed, choice: $choice)
       }
     }
+    .overlayPreferenceValue(AddTimeListKey.self) { open in
+      if let open { openList(open) }
+    }
+  }
+
+  /// The open completion list, drawn once over every row at its field: below it, or above it
+  /// from the fourth row on (PR #119 round 1: a row's overlay drew under the rows after it).
+  private func openList(_ open: AddTimeOpenList) -> some View {
+    GeometryReader { proxy in
+      let field = proxy[open.anchor]
+      ZStack(alignment: .topLeading) {
+        Color.clear
+        AddTimeCompletionList(
+          sections: open.sections, choice: choice, hint: open.hint, accept: open.accept
+        )
+        .alignmentGuide(.leading) { _ in -field.minX }
+        .alignmentGuide(.top) { list in
+          open.upward ? list.height - field.minY + 2 : -(field.maxY + 2)
+        }
+      }
+    }
+  }
+
+  /// After a refused ⌘↩ the keyboard goes to the first refused row's field (`add-time.md`
+  /// § States 2).
+  private func focusRefused(_ footer: AddTimeModel.Footer?) {
+    guard case .refused = footer,
+      let row = model.check?.rows.first(where: { $0.refusal != nil }), let refusal = row.refusal
+    else { return }
+    focus = AddTimeFocus(row: row.id, field: AddTimeFocus.field(for: refusal))
   }
 
   // MARK: Footer
@@ -146,6 +177,37 @@ struct AddTimeFocus: Hashable {
   enum Field: Hashable { case activity, line, time }
   let row: AddTimeRowID
   let field: Field
+
+  /// The field a refusal is about: the one that gets the ring, and the keyboard after ⌘↩.
+  static func field(for refusal: AddTimeRefusal) -> Field {
+    switch refusal {
+    case .noActivity, .nameNotStorable: .activity
+    case .unknownLine: .line
+    default: .time
+    }
+  }
+
+  /// ⌘⌫: the Mac's Backspace reaches `onKeyPress` as U+007F, not as `KeyEquivalent.delete`
+  /// (U+0008; PR #119 round 1).
+  static func isBackspace(_ key: KeyEquivalent) -> Bool {
+    key == .delete || key.character == "\u{7F}"
+  }
+}
+
+/// A field's open completion list, handed up to the rows' grid, which draws it above them all.
+struct AddTimeOpenList {
+  let anchor: Anchor<CGRect>
+  let upward: Bool
+  let sections: [AddTimeCompletionList.Section]
+  let hint: Text
+  let accept: @MainActor (Int) -> Void
+}
+
+private struct AddTimeListKey: PreferenceKey {
+  static var defaultValue: AddTimeOpenList? { nil }
+  static func reduce(value: inout AddTimeOpenList?, nextValue: () -> AddTimeOpenList?) {
+    value = value ?? nextValue()
+  }
 }
 
 /// One row: its three fields, its length, and its reason or facts underneath.
@@ -197,12 +259,28 @@ private struct AddTimeRowView: View {
     return [.init(title: nil, items: items)]
   }
 
-  private func list(
-    _ sections: [AddTimeCompletionList.Section], hint: Text, accept: @escaping (Int) -> Void
-  ) -> some View {
-    AddTimeCompletionList(sections: sections, choice: choice, hint: hint, accept: accept)
-      .offset(y: index >= 3 ? -30 : 30)
-      .zIndex(1)
+  /// The field's list, if open, handed to the grid; ↩ and Tab accept in both fields.
+  private func openList(_ field: AddTimeFocus.Field) -> (Anchor<CGRect>) -> AddTimeOpenList? {
+    let sections: [AddTimeCompletionList.Section]
+    let typed: String
+    let accept: @MainActor (Int) -> Void
+    switch field {
+    case .activity where !completions.isEmpty:
+      let shown = completions
+      (sections, typed) = (activityList, row.activity)
+      accept = { [self] in self.accept(shown[$0]) }
+    case .line where !lineMatches.isEmpty:
+      let shown = lineMatches
+      (sections, typed) = (lineList, lineText)
+      accept = { [self] in acceptLine(shown[$0]) }
+    default:
+      return { _ in nil }
+    }
+    let hint = Text("↑↓ choose · ↩ or Tab accept · Esc keep “\(typed)”")
+    let upward = index >= 3
+    return {
+      AddTimeOpenList(anchor: $0, upward: upward, sections: sections, hint: hint, accept: accept)
+    }
   }
 
   var body: some View {
@@ -212,24 +290,13 @@ private struct AddTimeRowView: View {
         dismissed = nil
         choice = 0
       }
-      .overlay(alignment: index >= 3 ? .bottomLeading : .topLeading) {
-        if !completions.isEmpty {
-          let hint = Text("↑↓ choose · ↩ or Tab accept · Esc keep “\(row.activity)”")
-          list(activityList, hint: hint) { accept(completions[$0]) }
-        }
-      }
+      .anchorPreference(key: AddTimeListKey.self, value: .bounds, transform: openList(.activity))
       field(.line, text: lineText, width: 200, prompt: linePrompt) { text in
         model.edit(row.id) { $0.line = AddTimeLineText.choice(text, lines: context.lines, locale) }
         dismissed = nil
         choice = 0
       }
-      .overlay(alignment: index >= 3 ? .bottomLeading : .topLeading) {
-        if !lineMatches.isEmpty {
-          list(lineList, hint: Text("↑↓ choose · ↩ accept · Esc keep “\(lineText)”")) {
-            acceptLine(lineMatches[$0])
-          }
-        }
-      }
+      .anchorPreference(key: AddTimeListKey.self, value: .bounds, transform: openList(.line))
       field(.time, text: row.time, width: 150, prompt: ghostPrompt) { text in
         model.edit(row.id) { $0.time = text }
       }
@@ -270,7 +337,7 @@ private struct AddTimeRowView: View {
     guard let checked, !checked.isEmpty else { return nil }
     if let refusal = checked.refusal {
       let text = AddTimeWords.refusal(
-        refusal, time: row.time, line: lineText, now: model.now, context.zone, locale)
+        refusal, time: row.time, line: row.line, now: model.now, context.zone, locale)
       return ("ⓘ " + text, true)
     }
     let facts = checked.facts.map {
@@ -337,12 +404,7 @@ private struct AddTimeRowView: View {
   }
 
   private func isRefusedField(_ field: AddTimeFocus.Field) -> Bool {
-    switch checked?.refusal {
-    case .noActivity, .nameNotStorable: field == .activity
-    case .unknownLine: field == .line
-    case nil: false
-    default: field == .time
-    }
+    checked?.refusal.map { AddTimeFocus.field(for: $0) == field } ?? false
   }
 
   private func keyPress(_ press: KeyPress, field: AddTimeFocus.Field, text: String)
@@ -350,7 +412,7 @@ private struct AddTimeRowView: View {
   {
     let rows = model.draft?.rows ?? []
     switch press.key {
-    case .delete where press.modifiers.contains(.command):
+    case let key where AddTimeFocus.isBackspace(key) && press.modifiers.contains(.command):
       let next = rows.indices.contains(index + 1) ? rows[index + 1].id : rows.dropLast().last?.id
       model.removeRow(row.id)
       focus.wrappedValue = (next ?? model.draft?.rows.first?.id).map {
@@ -359,6 +421,10 @@ private struct AddTimeRowView: View {
       return .handled
     case .escape where listCount(field) > 0:
       dismissed = row.id
+      return .handled
+    case .tab where press.modifiers.isEmpty && listCount(field) > 0:
+      let at = min(choice, listCount(field) - 1)
+      if field == .activity { accept(completions[at]) } else { acceptLine(lineMatches[at]) }
       return .handled
     case .rightArrow where field == .time && text.isEmpty && checked?.ghost != nil:
       model.edit(row.id) { $0.time = "-" }
