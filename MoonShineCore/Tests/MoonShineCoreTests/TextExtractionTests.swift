@@ -12,6 +12,8 @@ import Testing
 
   static func clock(_ h: Int, _ m: Int) -> ClockTime { ClockTime(hour: h, minute: m)! }
 
+  static let wake = #"{"kind":"wake","word":"встал"}"#
+
   /// One item in an otherwise valid reply.
   static func item(_ item: String) -> String { #"{"items":[\#(item)]}"# }
 
@@ -23,8 +25,8 @@ import Testing
          "candidates":["core"]},
         {"kind":"activity","name":"умывался","then":"потом",
          "duration":{"span":"9 минут","value":9},"start":null,"end":null},
-        {"kind":"bed","at":{"span":"лёг в 22:00"}},
-        {"kind":"wake","at":{"span":"проснулся в 6:40","value":"06:40"}}],
+        {"kind":"bed","word":"лёг","at":{"span":"в 22:00"}},
+        {"kind":"wake","word":"проснулся","at":{"span":"в 6:40","value":"06:40"}}],
        "day":{"span":"вчера","value":"2027-02-02"}}
       """
     let decoded = try Self.decode(json).get()
@@ -42,18 +44,19 @@ import Testing
               ExtractedActivity(
                 name: "умывался", then: "потом",
                 duration: Spoken(span: "9 минут", model: .value(9)))),
-            .bed(Spoken(span: "лёг в 22:00")),
-            .wake(Spoken(span: "проснулся в 6:40", model: .value(Self.clock(6, 40)))),
+            .bed(word: "лёг", at: Spoken(span: "в 22:00")),
+            .wake(
+              word: "проснулся", at: Spoken(span: "в 6:40", model: .value(Self.clock(6, 40)))),
           ],
           day: Spoken(
             span: "вчера", model: .value(LocalDay(year: 2027, month: 2, day: 2)!))))
   }
 
   @Test func aBoundaryWithoutItsTimeIsStillAnItem() throws {
-    let decoded = try Self.decode(Self.item(#"{"kind":"wake"}"#)).get()
-    #expect(decoded.items == [.wake(nil)])
-    let null = try Self.decode(Self.item(#"{"kind":"bed","at":null}"#)).get()
-    #expect(null.items == [.bed(nil)])
+    let decoded = try Self.decode(Self.item(#"{"kind":"wake","word":"встал"}"#)).get()
+    #expect(decoded.items == [.wake(word: "встал", at: nil)])
+    let null = try Self.decode(Self.item(#"{"kind":"bed","word":"отбой","at":null}"#)).get()
+    #expect(null.items == [.bed(word: "отбой", at: nil)])
   }
 
   /// A9: a model value out of range is that value's problem, never the reply's.
@@ -74,7 +77,7 @@ import Testing
   }
 
   @Test func aDayOutOfRangeStaysWithTheDay() throws {
-    let json = #"{"items":[{"kind":"wake"}],"day":{"span":"30.02","value":"2027-02-30"}}"#
+    let json = #"{"items":[\#(Self.wake)],"day":{"span":"30.02","value":"2027-02-30"}}"#
     #expect(try Self.decode(json).get().day == Spoken(span: "30.02", model: .outOfRange))
   }
 
@@ -83,13 +86,20 @@ import Testing
     ("[]", .wrongType),
     ("{}", .missingField),
     (#"{"items":[]}"#, .noItems),
-    (#"{"items":[{"kind":"wake"}],"note":"x"}"#, .unknownField),
+    (#"{"items":[{"kind":"wake","word":"встал"}],"note":"x"}"#, .unknownField),
     (item(#"{"kind":"nap"}"#), .unknownKind),
     (item(#"{"name":"a"}"#), .missingField),
     (item(#"{"kind":"activity"}"#), .missingField),
     (item(#"{"kind":"activity","name":7}"#), .wrongType),
     (item(#"{"kind":"activity","name":"a","mood":"ok"}"#), .unknownField),
-    (item(#"{"kind":"wake","at":{"span":"в 6","value":"06:00","why":"x"}}"#), .unknownField),
+    (
+      item(#"{"kind":"wake","word":"встал","at":{"span":"в 6","value":"06:00","why":"x"}}"#),
+      .unknownField
+    ),
+    // Owner, PR #117 round 1: a boundary carries the word that says it.
+    (item(#"{"kind":"wake","at":{"span":"в 6"}}"#), .missingField),
+    (item(#"{"kind":"bed","word":""}"#), .spanInvalid),
+    (item(#"{"kind":"bed","word":"лёг","note":"x"}"#), .unknownField),
     (
       item(#"{"kind":"activity","name":"a","duration":{"span":"8 минут","value":"8"}}"#), .wrongType
     ),
@@ -110,8 +120,8 @@ import Testing
     (item(#"{"kind":"activity","name":"a","start":{"span":""}}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a","end":{"span":"a\nb"}}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a","duration":{"span":" "}}"#), .spanInvalid),
-    (item(#"{"kind":"wake","at":{"span":""}}"#), .spanInvalid),
-    (#"{"items":[{"kind":"wake"}],"day":{"span":"a\u2066b"}}"#, .spanInvalid),
+    (item(#"{"kind":"wake","word":"встал","at":{"span":""}}"#), .spanInvalid),
+    (#"{"items":[{"kind":"wake","word":"встал"}],"day":{"span":"a\u2066b"}}"#, .spanInvalid),
     (item(#"{"kind":"activity","name":"a","candidates":"core"}"#), .wrongType),
   ]
 
@@ -121,9 +131,9 @@ import Testing
   }
 
   @Test func atMostTwoHundredItems() throws {
-    let items = Array(repeating: #"{"kind":"wake"}"#, count: 201).joined(separator: ",")
+    let items = Array(repeating: Self.wake, count: 201).joined(separator: ",")
     #expect(Self.decode(#"{"items":[\#(items)]}"#) == .failure(.tooManyItems))
-    let enough = Array(repeating: #"{"kind":"wake"}"#, count: 200).joined(separator: ",")
+    let enough = Array(repeating: Self.wake, count: 200).joined(separator: ",")
     #expect(try Self.decode(#"{"items":[\#(enough)]}"#).get().items.count == 200)
   }
 
@@ -157,13 +167,13 @@ import Testing
 
   /// PR #117 round 1: a sign is no digit.
   @Test func aDayWithASignIsOutOfRange() throws {
-    let json = #"{"items":[{"kind":"wake"}],"day":{"span":"вчера","value":"2027-+2-+3"}}"#
+    let json = #"{"items":[\#(Self.wake)],"day":{"span":"вчера","value":"2027-+2-+3"}}"#
     #expect(try Self.decode(json).get().day == Spoken(span: "вчера", model: .outOfRange))
   }
 
   @Test func aReplyOverItsBytesIsRefusedUnread() {
     let padding = String(repeating: " ", count: TextExtraction.maxReplyBytes)
-    #expect(Self.decode(Self.item(#"{"kind":"wake"}"#) + padding) == .failure(.tooLarge))
+    #expect(Self.decode(Self.item(Self.wake) + padding) == .failure(.tooLarge))
   }
 
   /// `TextSpans` takes an item's own words first.
@@ -172,8 +182,8 @@ import Testing
       name: "n", then: "t", part: "p", start: Spoken(span: "s"), end: Spoken(span: "e"),
       duration: Spoken(span: "d"))
     #expect(ExtractedItem.activity(activity).spans == ["n", "t", "p", "s", "e", "d"])
-    #expect(ExtractedItem.wake(Spoken(span: "w")).spans == ["w"])
-    #expect(ExtractedItem.bed(nil).spans == [nil])
+    #expect(ExtractedItem.wake(word: "w", at: Spoken(span: "a")).spans == ["w", "a"])
+    #expect(ExtractedItem.bed(word: "b", at: nil).spans == ["b", nil])
   }
 
   @Test func aSpanOfTwoHundredScalarsReads() throws {
@@ -224,7 +234,7 @@ import Testing
     #expect(
       keys == [
         "items", "day", "kind", "name", "then", "part", "start", "end", "duration", "candidates",
-        "at", "span", "value",
+        "word", "at", "span", "value",
       ])
   }
 

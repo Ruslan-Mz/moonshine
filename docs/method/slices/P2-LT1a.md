@@ -27,6 +27,7 @@ The first of LT1's two PRs (`docs/specs/phase-2-plan.md`, LT1; plan `Claude outp
 | ------- | --- | ----- | ------- |
 | first   | 762 | 762   | 0       |
 | round-1 | 834 | 834   | 0       |
+| owner-1 | 878 | 878   | 0       |
 
 First head, against `main`: 762 net, 1.67 × the raw estimate of 455, over the factored ~505 and under the risky limit (~1050).
 
@@ -42,6 +43,12 @@ The `round-1` head, with round 1's author fixes, is 834 net, 1.83 × the estimat
 - `WallTime.swift` +14: a skipped time is not the same time a day later.
 - `SpokenReaders.swift` +8: a marker after an hour word; «часа два» not read as 62 minutes; the markers' words as parts of the day.
 
+The `owner-1` head, with the owner's three decisions of round 1, is 878 net, 1.93 × the estimate:
+
+- `SpokenReaders.swift` +38: a time only the model read is open whatever its hour (S1); `полночь`, `полдень`, `midnight` and `noon` in code's table, said exactly and never open (S1); the wake and bed words, a fixed RU/EN table (S2).
+- `TextExtraction.swift` +6: a wake or bed carries the span of its word, required by the schema and by `decode` (S2).
+- S4 changes the spec only; LT1b builds the rule.
+
 Review fixes may take a PR past the limit without a split (CLAUDE.md, Pull requests); this one stays under it.
 
 ## Review
@@ -53,22 +60,22 @@ Review fixes may take a PR past the limit without a split (CLAUDE.md, Pull reque
 Round 1, headless, on `de87f2f`: 31 found, 24 after merging duplicates; the 12 of Medium or higher verified, all confirmed, 3 of them lowered to Low. 3.1 confirmed per 100 production lines at the first head (24 / 762).
 
 - The one that would have cost every request: the schema's `maxItems`, which Anthropic's structured outputs refuse with a 400, checked by the reviewer against the documentation. LT3 would have found it on its first call.
-- The owner's three (S1, S4, S2): see the decisions file of round 1.
+- The owner's three, all `fix` (decisions file of round 1): S1, a time only the model read keeps no half of its own, and midnight and noon join code's table; S4, an open first clock time takes the latest half not after now, or the later half on a day the text gives, marked as assumed (spec only); S2, a wake or bed is checked against its word. S1 and S4 went beyond the author's recommendation: every model-only clock opens, 20:00 included, and the given day is covered too.
 
 ## Method log
 
-| Column          | Value                                                            |
-| --------------- | ---------------------------------------------------------------- |
-| Date            | 2026-12-22                                                       |
-| Agent           | Claude Code (Opus 5.5); one subagent, `plan-critic`, on the plan |
-| Prompts         | 3: the start note, the plan's decisions, "#115 is merged"        |
-| Δ lines         | +762 −0 production (762 net); tests and documents beside them    |
-| Accepted as-is  | n/a                                                              |
-| Review findings | n/a                                                              |
-| Owner time      | n/a                                                              |
-| Wall time       | n/a                                                              |
-| Tokens / cost   | plan-critic 179,997 tokens; session n/a                          |
-| Notes           | See below.                                                       |
+| Column          | Value                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-22                                                                                                     |
+| Agent           | Claude Code (Opus 5.5); one subagent, `plan-critic`, on the plan                                               |
+| Prompts         | 5: the start note, the plan's decisions, "#115 is merged", the owner findings written out, round 1's decisions |
+| Δ lines         | +762 −0 production (762 net); tests and documents beside them                                                  |
+| Accepted as-is  | n/a                                                                                                            |
+| Review findings | n/a                                                                                                            |
+| Owner time      | n/a                                                                                                            |
+| Wall time       | n/a                                                                                                            |
+| Tokens / cost   | plan-critic 179,997 tokens; session n/a                                                                        |
+| Notes           | See below.                                                                                                     |
 
 Notes:
 
@@ -76,4 +83,5 @@ Notes:
 - **The owner's decisions** went beyond both options on two questions: a single model candidate is stored with a visible mark rather than blocking or falling to Not mapped, since a night has five or six rows and spoken verbs rarely equal a stored name; and written dates are read by code, since he will paste dated notes of past nights.
 - **Red first**, on assertions against stubs: 45 tests in 4 suites, 173 issues. Green after one compile fix (a generic parameter not inferred through a multi-statement closure).
 - **Green** at the first head: Core 886 tests in 73 suites; lint, the Core import check, the vault-write check and the reference check clean.
+- **Round 1's owner fixes** (2026-12-23): tests and code written together, not red first; 59 LT1a tests green on the first run. The architect had seen only "see my earlier message" for S1, S4 and S2, so the findings were written out word for word (`Claude outputs/next/pr117-owner-findings.md`) before he decided.
 - **LT1b** waits for this PR. It moves #115's span resolution into `TypedTime` as a commit of its own, with no change in behaviour, since LT2c-3 in `moonshine-fx` changes the 04:00 bound in the same code (decisions, Additions).

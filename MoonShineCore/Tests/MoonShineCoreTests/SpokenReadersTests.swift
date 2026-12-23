@@ -21,6 +21,10 @@ import Testing
     ("в 9 часов вечера", 21, 0, false), ("с 7 часов утра", 7, 0, false),
     ("в 9 ч вечера", 21, 0, false), ("9 часов вечера", 21, 0, false),
     ("at 9 o'clock pm", 21, 0, false), ("в 9 часов", 9, 0, true),
+    // Owner, PR #117 round 1: midnight and noon are said exactly and never open.
+    ("в полночь", 0, 0, false), ("до полуночи", 0, 0, false), ("в полдень", 12, 0, false),
+    ("около полудня", 12, 0, false), ("at midnight", 0, 0, false), ("at noon", 12, 0, false),
+    ("at 12 noon", 12, 0, false), ("at 12 midnight", 0, 0, false),
   ])
   func aClockReads(_ span: String, _ h: Int, _ m: Int, _ twelveHour: Bool) {
     #expect(SpokenReaders.clock(span) == SpokenClock(Self.t(h, m), twelveHour: twelveHour))
@@ -28,6 +32,7 @@ import Testing
 
   @Test(arguments: [
     "в 25:00", "в 7:60", "около семи", "с 8 до 9", "8 минут", "проснулся 6", "в 13 утра", "",
+    "at 3 noon", "от полудня до полуночи",
   ])
   func aClockOutsideTheTableIsNotRead(_ span: String) {
     #expect(SpokenReaders.clock(span) == nil)
@@ -136,9 +141,6 @@ import Testing
     #expect(
       SpokenReaders.read(Spoken(span: "с 20:40", model: .value(Self.t(21, 0))))
         == .disagree(code: code, model: SpokenClock(Self.t(21, 0))))
-    #expect(
-      SpokenReaders.read(Spoken(span: "около восьми", model: .value(Self.t(20, 0))))
-        == .modelOnly(SpokenClock(Self.t(20, 0))))
     #expect(SpokenReaders.read(Spoken<ClockTime>(span: "около восьми")) == .unread)
     #expect(SpokenReaders.read(Spoken<ClockTime>(span: "с 20:40", model: .outOfRange)) == .unread)
   }
@@ -151,6 +153,43 @@ import Testing
     #expect(
       SpokenReaders.read(Spoken(span: "в 9", model: .value(Self.t(10, 0))))
         == .disagree(code: nine, model: SpokenClock(Self.t(10, 0))))
+  }
+
+  /// Owner, PR #117 round 1: a time only the model read is open whatever its hour, and stays
+  /// marked as the model's; a marker, a part of the day, the chain or the day settles it.
+  @Test func aTimeOnlyTheModelReadIsOpen() {
+    let eight = ReadValue.modelOnly(SpokenClock(Self.t(8, 0), twelveHour: true))
+    #expect(SpokenReaders.read(Spoken(span: "около восьми", model: .value(Self.t(20, 0)))) == eight)
+    #expect(SpokenReaders.read(Spoken(span: "около восьми", model: .value(Self.t(8, 0)))) == eight)
+    #expect(
+      SpokenReaders.read(Spoken(span: "к полвосьмого", model: .value(Self.t(19, 30))))
+        == .modelOnly(SpokenClock(Self.t(7, 30), twelveHour: true)))
+    let twelve = ReadValue.modelOnly(SpokenClock(Self.t(12, 0), twelveHour: true))
+    for model in [Self.t(0, 0), Self.t(12, 0)] {
+      #expect(SpokenReaders.read(Spoken(span: "около двенадцати", model: .value(model))) == twelve)
+    }
+    #expect(eight.value?.settled(by: .evening) == Self.t(20, 0))
+    // Midnight is in code's table, so it is code's reading and not open.
+    #expect(
+      SpokenReaders.read(Spoken(span: "в полночь", model: .value(Self.t(0, 0))))
+        == .agreed(SpokenClock(Self.t(0, 0))))
+  }
+
+  /// Owner, PR #117 round 1: the word behind a wake or a bed, from a fixed table.
+  @Test(arguments: [
+    ("проснулся", SpokenBoundary.wake), ("Проснулась", .wake), ("подъём", .wake), ("встал", .wake),
+    ("встала", .wake), ("woke up", .wake), ("Woke", .wake), ("got up", .wake), ("лёг", .bed),
+    ("лег", .bed), ("легла", .bed), ("лёг спать", .bed), ("заснул", .bed), ("заснула", .bed),
+    ("уснул", .bed), ("уснула", .bed), ("отбой", .bed), ("went to bed", .bed),
+    ("fell asleep", .bed),
+  ])
+  func aBoundaryWordReads(_ span: String, _ boundary: SpokenBoundary) {
+    #expect(SpokenReaders.boundary(span) == boundary)
+  }
+
+  @Test(arguments: ["читал", "до 23:00", "спал", "лёг в 23:00", "went", "проснулся и встал", ""])
+  func aBoundaryWordOutsideTheTableIsNotRead(_ span: String) {
+    #expect(SpokenReaders.boundary(span) == nil)
   }
 
   @Test func aLengthIsReadByCodeAndModel() {

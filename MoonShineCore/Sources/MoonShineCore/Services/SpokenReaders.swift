@@ -3,7 +3,8 @@ import Foundation
 /// A clock time as code read it from the owner's words.
 public struct SpokenClock: Hashable, Sendable, Redacted {
   public let time: ClockTime
-  /// An hour 1–12 said with no marker and no leading zero: the half of the day is open.
+  /// An hour 1–12 said with no marker and no leading zero, or any time only the model read: the
+  /// half of the day is open.
   public let twelveHour: Bool
 
   public init(_ time: ClockTime, twelveHour: Bool = false) {
@@ -38,6 +39,11 @@ public enum DayPart: Hashable, Sendable {
     case .night: Set(21...23).union(0...5)
     }
   }
+}
+
+/// The boundary a wake or bed item's word says (owner, PR #117 round 1).
+public enum SpokenBoundary: Hashable, Sendable {
+  case wake, bed
 }
 
 /// A day the text names, before it is read against today.
@@ -96,10 +102,15 @@ public enum ReadValue<Value: Hashable & Sendable>: Hashable, Sendable, Redacted 
 /// (spec Q19). Words outside the table are not guessed at.
 public enum SpokenReaders {
   /// One time in the span: `20:40`, `21.25`, `06:30`, or an hour after `в`, `с`, `до`, `at`,
-  /// `from`, … or before a marker (`утра`, `вечера`, `pm`, …). Other words are the span's verb.
+  /// `from`, … or before a marker (`утра`, `вечера`, `pm`, …); or `полночь`, `noon`, …, which are
+  /// said exactly and never open (owner, PR #117 round 1). Other words are the span's verb.
   public static func clock(_ span: String) -> SpokenClock? {
     let tokens = Token.split(span)
     let numbers = tokens.indices.filter { tokens[$0].isNumber }
+    if numbers.isEmpty {
+      let named = tokens.compactMap { namedTimes[$0.text] }
+      return named.count == 1 ? SpokenClock(named[0]) : nil
+    }
     guard numbers.count == 1, let index = numbers.first else { return nil }
     let token = tokens[index].text
     let pieces = token.split(separator: ":", omittingEmptySubsequences: false)
@@ -204,16 +215,28 @@ public enum SpokenReaders {
     return .date(month: month, day: day, year: year)
   }
 
-  /// A twelve-hour reading agrees with either half of the model's; the model never picks it.
+  /// The boundary a word says: a fixed table, RU and EN (owner, PR #117 round 1). Nil for any
+  /// other word, which blocks its row.
+  public static func boundary(_ span: String) -> SpokenBoundary? {
+    boundaryWords[Token.split(span).map(\.text).joined(separator: " ")]
+  }
+
+  /// A twelve-hour reading agrees with either half of the model's; the model never picks it. A
+  /// time only the model read is open whatever its hour: «около восьми» read as 20:00 or 08:00 is
+  /// 8 with both halves (owner, PR #117 round 1; spec LT1a).
   public static func read(_ spoken: Spoken<ClockTime>) -> ReadValue<SpokenClock> {
-    let model: ModelValue<SpokenClock> =
-      switch spoken.model {
-      case .none: .none
-      case .outOfRange: .outOfRange
-      case .value(let time): .value(SpokenClock(time))
+    let code = clock(spoken.span)
+    switch spoken.model {
+    case .value(let time) where code == nil:
+      let hour = time.hour % 12 == 0 ? 12 : time.hour % 12
+      return ClockTime(hour: hour, minute: time.minute)
+        .map { .modelOnly(SpokenClock($0, twelveHour: true)) } ?? .unread
+    case .value(let time):
+      return .combine(code: code, model: .value(SpokenClock(time))) { code, model in
+        code.halves.contains(model.time)
       }
-    return .combine(code: clock(spoken.span), model: model) { code, model in
-      code.halves.contains(model.time)
+    case .none: return .combine(code: code, model: .none)
+    case .outOfRange: return .unread
     }
   }
 
@@ -230,11 +253,12 @@ public enum SpokenReaders {
   // MARK: The table
 
   private enum Marker {
-    case am, pm, afternoon, night
+    case am, pm, afternoon, night, noon, midnight
 
     func hour(_ said: Int) -> Int? {
       switch (self, said) {
-      case (.am, 12), (.night, 12): 0
+      case (.noon, 12): 12
+      case (.am, 12), (.night, 12), (.midnight, 12): 0
       case (.am, 1...11), (.night, 1...5): said
       case (.pm, 12), (.afternoon, 12): 12
       case (.pm, 1...11), (.afternoon, 1...5), (.night, 9...11): said + 12
@@ -246,6 +270,20 @@ public enum SpokenReaders {
 
   private static let markers: [String: Marker] = [
     "am": .am, "утра": .am, "pm": .pm, "вечера": .pm, "дня": .afternoon, "ночи": .night,
+    "noon": .noon, "midnight": .midnight,
+  ]
+  /// Said exactly; `полуночи` and `полудня` are their forms after `до`, `около` and `с`.
+  private static let namedTimes: [String: ClockTime] = [
+    "полночь": ClockTime(hour: 0, minute: 0)!, "полуночи": ClockTime(hour: 0, minute: 0)!,
+    "midnight": ClockTime(hour: 0, minute: 0)!, "полдень": ClockTime(hour: 12, minute: 0)!,
+    "полудня": ClockTime(hour: 12, minute: 0)!, "noon": ClockTime(hour: 12, minute: 0)!,
+  ]
+  /// `ё` reads as `е`, as everywhere in the table.
+  private static let boundaryWords: [String: SpokenBoundary] = [
+    "проснулся": .wake, "проснулась": .wake, "подъем": .wake, "встал": .wake, "встала": .wake,
+    "woke up": .wake, "woke": .wake, "got up": .wake, "лег": .bed, "легла": .bed,
+    "лег спать": .bed, "заснул": .bed, "заснула": .bed, "уснул": .bed, "уснула": .bed,
+    "отбой": .bed, "went to bed": .bed, "fell asleep": .bed,
   ]
   private static let hourWords: Set<String> = ["час", "часа", "часов", "ч", "o", "clock"]
   private static let prepositions: Set<String> = [

@@ -66,15 +66,17 @@ public struct ExtractedActivity: Hashable, Sendable, Redacted {
 /// One item of the reply, in the order the text says it.
 public enum ExtractedItem: Hashable, Sendable, Redacted {
   case activity(ExtractedActivity)
-  /// A boundary the text says; one without its time is a problem of its row, not of the reply.
-  case wake(Spoken<ClockTime>?)
-  case bed(Spoken<ClockTime>?)
+  /// A boundary the text says, with the word that says it («лёг», "woke up"), which
+  /// `SpokenReaders.boundary` checks (owner, PR #117 round 1). One without its time is a problem
+  /// of its row, not of the reply.
+  case wake(word: String, at: Spoken<ClockTime>?)
+  case bed(word: String, at: Spoken<ClockTime>?)
 
   /// The spans `TextSpans` locates, the item's own words first.
   public var spans: [String?] {
     switch self {
     case .activity(let a): [a.name, a.then, a.part, a.start?.span, a.end?.span, a.duration?.span]
-    case .wake(let at), .bed(let at): [at?.span]
+    case .wake(let word, let at), .bed(let word, let at): [word, at?.span]
     }
   }
 }
@@ -146,8 +148,8 @@ public struct TextExtraction: Hashable, Sendable, Redacted {
          "required":["span"],"properties":{"span":{"type":"string"},
          "value":{"type":["integer","null"]}}}]},
         "candidates":{"type":"array","description":"at most 3","items":{"type":"string"}}}},
-       {"type":"object","additionalProperties":false,"required":["kind"],"properties":{
-        "kind":{"enum":["wake","bed"]},"at":{"$ref":"#/$defs/clock"}}}]}},
+       {"type":"object","additionalProperties":false,"required":["kind","word"],"properties":{
+        "kind":{"enum":["wake","bed"]},"word":{"type":"string"},"at":{"$ref":"#/$defs/clock"}}}]}},
       "day":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,
        "required":["span"],"properties":{"span":{"type":"string"},
        "value":{"type":["string","null"],"description":"YYYY-MM-DD"}}}]}},
@@ -186,7 +188,8 @@ private struct Reply: Decodable {
 
   private static func item(_ decoder: any Decoder) throws -> ExtractedItem {
     let keys = try decoder.container(keyedBy: Key.self)
-    switch try keys.decode(String.self, forKey: Key("kind")) {
+    let kind = try keys.decode(String.self, forKey: Key("kind"))
+    switch kind {
     case "activity":
       let c = try Key.object(
         decoder,
@@ -208,8 +211,11 @@ private struct Reply: Decodable {
           start: try spoken(c, "start", clock), end: try spoken(c, "end", clock),
           duration: try minutes(c),
           candidates: try candidates.map { try span($0, limit: TextExtraction.maxKeyScalars) }))
-    case "wake": return .wake(try spoken(Key.object(decoder, ["kind", "at"]), "at", clock))
-    case "bed": return .bed(try spoken(Key.object(decoder, ["kind", "at"]), "at", clock))
+    case "wake", "bed":
+      let c = try Key.object(decoder, ["kind", "word", "at"])
+      let word = try span(c.decode(String.self, forKey: Key("word")))
+      let at = try spoken(c, "at", clock)
+      return kind == "wake" ? .wake(word: word, at: at) : .bed(word: word, at: at)
     default: throw ExtractionProblem.unknownKind
     }
   }
