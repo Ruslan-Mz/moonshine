@@ -23,11 +23,11 @@ The first of LT1's two PRs (`docs/specs/phase-2-plan.md`, LT1; plan `Claude outp
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 762 | 762   | 0       |
-| round-1 | 834 | 834   | 0       |
-| owner-1 | 878 | 878   | 0       |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 762 | 762   | 0       |
+| round-1           | 834 | 834   | 0       |
+| round-1 decisions | 878 | 878   | 0       |
 
 First head, against `main`: 762 net, 1.67 × the raw estimate of 455, over the factored ~505 and under the risky limit (~1050).
 
@@ -43,7 +43,7 @@ The `round-1` head, with round 1's author fixes, is 834 net, 1.83 × the estimat
 - `WallTime.swift` +14: a skipped time is not the same time a day later.
 - `SpokenReaders.swift` +8: a marker after an hour word; «часа два» not read as 62 minutes; the markers' words as parts of the day.
 
-The `owner-1` head, with the owner's three decisions of round 1, is 878 net, 1.93 × the estimate:
+The `round-1 decisions` head, with the owner's three decisions of round 1, is 878 net, 1.93 × the estimate:
 
 - `SpokenReaders.swift` +38: a time only the model read is open whatever its hour (S1); `полночь`, `полдень`, `midnight` and `noon` in code's table, said exactly and never open (S1); the wake and bed words, a fixed RU/EN table (S2).
 - `TextExtraction.swift` +6: a wake or bed carries the span of its word, required by the schema and by `decode` (S2).
