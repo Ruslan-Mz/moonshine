@@ -30,7 +30,7 @@ Main (scroll):
 Inspector 360, shown by default; ⌃⌘I and the toolbar button hide and show it (S4-2b):
 
 - **Parent artifact** card: label, title 17 bold, description, Horizon / Target / Note path grid, button "Open in Obsidian". As built in S4-2b (owner, 2026-11-16): label (`Parent artifact`, or `Parent note` when the thread ends at a note), title, and a Horizon / Note grid. **Horizon**, two cases: a parent artifact shows the year of the year note that holds it, `2026 · year` (artifacts come only from year notes, and the vault contract gives an artifact no period of its own, `docs/discovery/vault-contract.md` § 2.1); a parent note shows its own period, `2026 · year` or `Q3 2026 · quarter`, and a note of another scale shows no Horizon row. No Target row (a target year on an artifact may come later, together with milestones) and **no Status row**. "Open in Obsidian" opens the artifact's year note, or the parent note, through the link opener (built in S4-5). The mockup's `2027 · year`, `Target May 2027`, description paragraph and per-artifact Note path are stale (`README.md` § Pending design rounds, Before 3b); this spec wins.
-- **Sources** (U-4, owner 2026-12-09 and 2026-12-10): one card in place of the parent card, which it keeps whole. It has three sections:
+- **Sources** (U-4, owner 2026-12-09 and 2026-12-10): one card in place of the parent card, which it keeps whole. It has three sections, and on Live two more since U-9 (aTimeLogger, Typed entries):
   - **Obsidian:** `Budget note` with the note's title and `Open in Obsidian`, or `Budget note not known yet`; then the parent card's rows and button as above.
   - **OmniFocus:** one row per rule of the line's `omnifocus:` binding, folders, then projects, then tags: `Folder Music`, `Project Etudes` with `Open in OmniFocus` when this line has a stored project of that title, `Tag bow`. A rule another line took reads `also claimed by 🎻 Cello — not used here`. With no rule: `not bound · set in the budget note`.
   - **Hours workbook:** the current month's group and item rules for the line, `Group Music` and `Item Bowing in Drills`; or `not bound · set in excel-mapping.yaml in the data folder`; or the workbook's own words for a missing or unreadable mapping file (`WorkbookWords`). Then `This month 14 h 50 min · 18 days` (`no logged time`), and on Live with no workbook chosen, `Workbook not chosen`. No action: Excel does not open at a row.
@@ -65,13 +65,13 @@ Owner, 2026-12-09 and 2026-12-10. A section of the main column, between the card
 
 Line detail model (moved to S4 in the phase-1 spec): parent artifact (NoteRef), projects, next actions, last 10 completions, weekly rhythm and progress for 8 weeks plus the 4-week means. Since U-4 it also holds:
 
-- the line's logged minutes and days for each of the 8 weeks, and the workbook's for this month;
+- the line's logged minutes and days for each of the 8 weeks, and this month's for the workbook, aTimeLogger and typed entries (U-9);
 - the budget note, which the workspace names once (`Workspace.budgetNoteID`);
 - the line's `omnifocus:` rules, each with its project and the line that took it, if any.
 
 Since U-5 it holds the line's Ahead (`LineAhead`): milestones with their steps and the next dated tasks. A project's own due date and a task's repeat flag are stored for it, in each row's `attrs` (no migration; a row written before U-5 reads neither until the next import). A milestone names its source (a task or a project) and holds no tag: the tag is only the reading rule, so MoonShine's own milestone records, a one-time import of the tag and `confirm` (Act) can come later without changing the type.
 
-The mapping's rules for the line come from `excel-mapping.yaml`, which the app reads with the store (`docs/specs/phase-1-see.md` → U-4).
+The mapping's rules for the line come from `excel-mapping.yaml` and, since U-9, `atimelogger-mapping.yaml`, which the app reads with the store (`docs/specs/phase-1-see.md` → U-4, U-9).
 
 Tasks with the reminder tag (ADR-0017, S4 bridge) are in none of these: not in next actions, completions, rhythm or progress (`today.md` § Reminders).
 

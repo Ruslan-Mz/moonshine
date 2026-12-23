@@ -286,6 +286,12 @@ import Testing
     #expect(LineDetailFormat.cutover(from, locale: Self.en) == "from 1 Jan 2027")
     #expect(LineDetailFormat.lastDay(until, locale: Self.ru) == "последний день — 31 дек. 2026")
     #expect(LineDetailFormat.cutover(from, locale: Self.ru) == "с 1 янв. 2027")
+    // The locale's order, and its own punctuation; a year word after the year is left out
+    // (PR #118 round 1).
+    let day = { (id: String) in LineDetailFormat.mappingDay(until, locale: Locale(identifier: id)) }
+    #expect(day("en_US") == "Dec 31, 2026")
+    #expect(day("ja_JP") == "2026年12月31日")
+    #expect(day("uk_UA").hasSuffix("2026"))
   }
 
   // MARK: Hours in the progress card

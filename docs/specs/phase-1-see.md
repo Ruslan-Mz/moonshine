@@ -315,7 +315,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   4. **The year caption names counted sources only**: those whose minutes the shown figures hold, by the ledger's rule. A year with data days and no entry of its own reads `no hours yet`.
   5. **One risky PR**, reviewed `deep`; the owner merges.
   - The quarter review: its texts never named the workbook; its design notes now name the ledger, and question (e) is still asked for 2027's quarters (`design/screens/year-review.md`, Avg / week · Q<n>).
-  - Line detail's Sources (`design/screens/line-detail.md` § Inspector): an aTimeLogger section beside the workbook's, on Live only, with the activities mapped to the line in the file's order, this month's own minutes and days, and why it lists nothing; a Typed entries section only with minutes this month.
+  - Line detail's Sources (`design/screens/line-detail.md` § Layout): an aTimeLogger section beside the workbook's, on Live only, with the activities mapped to the line in the file's order, this month's own minutes and days, and why it lists nothing; a Typed entries section only with minutes this month.
   - [ ] **The owner's live check after the merge**, in EN and RU:
     1. Now (December): Line detail of a line mapped in both files shows the workbook section with `last day 31 Dec 2026` and the aTimeLogger section with its activities and `from 1 Jan 2027`.
     2. In January, after an import: the aTimeLogger section's month has minutes, and its `from` line is gone; the year review of 2027 reads `hours from aTimeLogger · January so far, to …`.

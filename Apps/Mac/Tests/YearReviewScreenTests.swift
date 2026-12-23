@@ -582,6 +582,27 @@ import Testing
       try caption([try workbook(5, 5), try logged(1, 2)], 2026, Self.en)
         == "hours from the workbook · from 5 May")
   }
+
+  /// The names' fixed order, each once; Health and calendar are MoonShine's, an estimate is never
+  /// named (PR #118 round 1).
+  @MainActor @Test func theSourcesAreNamedInOneOrder() {
+    let names = { (sources: Set<TimeEntrySource>, locale: Locale) in
+      YearReviewScreen.sourceNames(sources, locale)
+    }
+    let every = Set<TimeEntrySource>([
+      .omnifocusEstimate, .calendar, .health, .timer, .dictation, .manual, .atimelogger, .excel,
+    ])
+    #expect(names(every, Self.en) == ["the workbook", "aTimeLogger", "typed entries", "MoonShine"])
+    #expect(
+      names(every, Self.ru) == ["таблицы учёта", "aTimeLogger", "ручных записей", "MoonShine"])
+    #expect(names([.health], Self.en) == ["MoonShine"])
+    #expect(names([.calendar], Self.en) == ["MoonShine"])
+    #expect(names([.omnifocusEstimate], Self.en).isEmpty)
+    let both = names([.atimelogger, .excel], Self.en).formatted(.list(type: .and).locale(Self.en))
+    #expect(
+      TodayFormat.localized("hours from \(both)", Self.en)
+        == "hours from the workbook and aTimeLogger")
+  }
 }
 
 /// ⌃⌘1 / ⌃⌘2 from any screen (U-8): the request opens the review in its mode and is cleared;

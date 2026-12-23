@@ -65,7 +65,7 @@ Right inspector 340, shown by default and hidden with ⌃⌘I as Time's (R1b): w
 
 - **"The plan says 3–5"** is data, not a constant: budget note frontmatter `active_lines: {min: 3, max: 5}` (owner's rule from the strategy notes). Absent → the row is not shown.
 - **Week buckets are derived from the quarter's date range**: every ISO week that intersects it (Q3 2026 = 1 Jul–30 Sep = W27–W40, 14 buckets). A boundary week shared with the next or previous quarter counts only its days inside the quarter and is drawn partial. The mockups still draw 13 weeks; the spec wins.
-- **Hours** come from the hours ledger over the quarter's calendar days, as Time § Week (X5) reads it: the workbook items mapped to the line, and from 2027 aTimeLogger's activities, native over the workbook on a day both hold (ADR-0016; U-9). Budgets from the budget note, in Time's words.
+- **Hours** come from the hours ledger over the quarter's calendar days, as Time § Week (X5) reads it: the workbook items mapped to the line, from 2027 aTimeLogger's activities, typed entries and MoonShine's own (timer, Health, calendar), native over the workbook on a day both hold (ADR-0016; U-9). Budgets from the budget note, in Time's words.
 - Line facts come from the Stats service over those weeks. **Fewer sessions** (draft-2's "dip", R1c): two or more consecutive weeks whose sessions are below 50 % of the line's median, counting only whole weeks inside the quarter, on or after the Monday of the store's first known week and ended before today; any other week breaks a run and never counts as back. Sessions only (owner, 2026-12-17, R1c decision 1), so a line with only one-off tasks has none; a median of 0 has none; with two runs the latest is shown.
 
 ## Tone
@@ -78,7 +78,7 @@ No scores, percentages, grades or streaks. "to decide", never "failed" or "misse
 
 ## Acceptance
 
-- [ ] Every number is traceable to the store (sessions, tasks), the hours ledger (the workbook, aTimeLogger) or a note (artifacts, tiers, budgets).
+- [ ] Every number is traceable to the store (sessions, tasks), the hours ledger (the workbook, aTimeLogger, typed entries, MoonShine) or a note (artifacts, tiers, budgets).
 - [x] Hours and Budget are never joined (no word, colour, bar, percentage) (R1c: separate columns, `QuarterLinesSection`).
 - [ ] A line's Avg / week equals its Q3 average in the Year review (the Year review's Q3 column is R1-Yb's).
 - [ ] No amber anywhere on this screen (no real due dates shown here).

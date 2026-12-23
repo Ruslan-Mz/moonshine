@@ -84,7 +84,7 @@ Caption `what next year is about · decided in Год_2027`. Two columns:
 
 - **Year note**: `type: year_artifacts`, `year: 2026`, `artifacts:` list items (`id`, `title`, `line`/`lines`, `status`, `priority`) — vault contract §2.1. Status shown as written.
 - **Quarter steps**: the year's quarter notes (`type: quarter_focus`, `period: 2026-Qn`); a quarter artifact belongs under a year artifact when its `serves:` names that `id`. A carry is the same quarter `id` in the next quarter's note with `carried_to` (contract §2.2); the step is drawn once with both quarters.
-- **Hours**: the hours ledger (Time § Week, X5): workbook items mapped to lines or Life ops categories by `excel-mapping.yaml`, and from 2027 aTimeLogger's activities by `atimelogger-mapping.yaml` (AT); unmapped items → Not mapped. A month cell = the sum of its items; Year = the sum of its months; Avg / week = Year ÷ (days with data ÷ 7). The first workbook day decides where `no data` ends (4 May in the Demo); months before it are never zeros.
+- **Hours**: the hours ledger (Time § Week, X5): workbook items mapped to lines or Life ops categories by `excel-mapping.yaml`, and from 2027 aTimeLogger's activities by `atimelogger-mapping.yaml` (AT); unmapped items → Not mapped. A month cell = the sum of its items; Year = the sum of its months; Avg / week = Year ÷ (days with data ÷ 7). The first day with shown hours, from any source, decides where `no data` ends (O7; 4 May in the Demo); months before it are never zeros.
 - **December so far**: up to the review day (27 Dec); the header says `so far`.
 - **Tiers and budgets**: the budget note, as Time.
 - **Problems** come from the vault parser (`duplicateArtifactId`, unknown line, dangling `serves`) — the same problems the Problems list shows; here only those in `Год_2027` and `Квартал_2027-Q1`.
@@ -153,7 +153,7 @@ U-9 (owner, 2026-12-22, `Claude outputs/next/u9-decisions.md`):
 
 - [x] Every hour is traceable: month cell = sum of its workbook items (MoonShine's minutes named beside them when a day has both); Year = sum of months; Avg / week = Year ÷ weeks with data (R1-Yb; the 27 Dec figures of `demo-data.md` § Year review, checked in Core tests).
 - [ ] Q3 average equals the quarterly review's Avg / week: open until R1c builds the quarterly hours on `PeriodHours.perWeek(_:in:)`.
-- [x] Months before the workbook starts read `no data`, never `0`.
+- [x] Months before the first day with hours read `no data`, never `0`.
 - [x] Nothing joins hours and budget (no word, colour, bar, percentage); no 2027 budget suggestions.
 - [x] A carried quarter step is one row `Q3 → Q4`; an artifact without steps shows `no quarter step`.
 - [x] Defaults: December → this year, January → last year; ⌘← ⌘→ step years.

@@ -448,15 +448,20 @@ enum LineDetailFormat {
       .joined(separator: " · ")
   }
 
-  /// A mapping file's day, in no zone: `31 Dec 2026`, `31 дек. 2026` (U-9; owner, 2026-12-22,
-  /// decision 2). The year is a number after the day and month, never the locale's year suffix.
+  /// A mapping file's day, in no zone, in the locale's order: `31 Dec 2026`, `Dec 31, 2026`,
+  /// `31 дек. 2026` (U-9; owner, 2026-12-22, decision 2). The year is a number: a quoted year word
+  /// the locale puts after it (`г.`) is left out.
   static func mappingDay(_ day: LocalDay, locale: Locale) -> String {
     let parts = DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)
-    guard let noon = TodayFormat.calendar(.gmt).date(from: parts) else { return day.description }
-    var style = Date.FormatStyle(locale: locale).day().month(.abbreviated)
-    style.calendar = TodayFormat.calendar(.gmt)
-    style.timeZone = .gmt
-    return "\(noon.formatted(style)) \(String(day.year))"
+    guard let noon = TodayFormat.calendar(.gmt).date(from: parts),
+      let pattern = DateFormatter.dateFormat(fromTemplate: "dMMMy", options: 0, locale: locale)
+    else { return day.description }
+    let formatter = DateFormatter()
+    formatter.locale = locale
+    formatter.calendar = TodayFormat.calendar(.gmt)
+    formatter.timeZone = .gmt
+    formatter.dateFormat = pattern.replacing(/(y+)\s*'[^']*'\.?/) { $0.output.1 }
+    return formatter.string(from: noon)
   }
 
   /// `last day 31 Dec 2026`: the workbook's `until`.
