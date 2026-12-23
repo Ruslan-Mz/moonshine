@@ -141,6 +141,38 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(await typed().isEmpty)
   }
 
+  /// Owner, PR #119 round 1: the row with the keyboard shows no reason, a row the owner left
+  /// shows its own at once, and after a refused ⌘↩ every refused row shows it until fixed.
+  @Test func aReasonWaitsUntilTheRowIsLeftOrConfirmed() async throws {
+    let (_, addTime) = try await loaded()
+    addTime.open(undoManager: nil)
+    func row(_ id: AddTimeRowID) throws -> AddTimeCheck.Row {
+      try #require(addTime.check?.rows.first { $0.id == id })
+    }
+    try type(addTime, "Dishes", "soon")
+    let first = try #require(addTime.draft?.rows.last?.id)
+    #expect(try row(first).refusal != nil)
+    // A half-typed time in the focused row says nothing.
+    #expect(addTime.shownRefusal(try row(first), focused: first) == nil)
+    // The keyboard moves to the next row: the first row's reason shows.
+    let second = try #require(addTime.insertRow(after: first))
+    #expect(addTime.shownRefusal(try row(first), focused: second) != nil)
+    try type(addTime, "Reading", "soon")
+    #expect(addTime.shownRefusal(try row(second), focused: second) == nil)
+    // A refused ⌘↩ shows it on the focused row too, and on every refused row.
+    await addTime.confirm()
+    #expect(addTime.shownRefusal(try row(second), focused: second) != nil)
+    #expect(addTime.shownRefusal(try row(first), focused: first) != nil)
+    // Fixing it clears it; a new reason in that row waits until the owner leaves it.
+    addTime.edit(second) { $0.time = "30" }
+    #expect(try row(second).refusal == nil)
+    addTime.edit(second) { $0.time = "soon" }
+    #expect(addTime.shownRefusal(try row(second), focused: second) == nil)
+    #expect(addTime.shownRefusal(try row(second), focused: first) != nil)
+    // The first row, never fixed, still shows its reason with the keyboard.
+    #expect(addTime.shownRefusal(try row(first), focused: first) != nil)
+  }
+
   @Test func aConfirmedListIsStoredOnceAndUndoneOnTheTimeWindow() async throws {
     let (_, addTime) = try await loaded()
     let undo = UndoManager()

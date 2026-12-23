@@ -332,10 +332,15 @@ private struct AddTimeRowView: View {
     checked?.ghost.map { "\(AddTimeWords.clock($0))–" } ?? ""
   }
 
+  /// The reason this row shows now: none while it has the keyboard, until a refused ⌘↩.
+  private var refusal: AddTimeRefusal? {
+    checked.flatMap { model.shownRefusal($0, focused: focus.wrappedValue?.row) }
+  }
+
   /// The row's reason when refused, else its facts, one line.
   private var underline: (text: String, isRefusal: Bool)? {
     guard let checked, !checked.isEmpty else { return nil }
-    if let refusal = checked.refusal {
+    if let refusal {
       let text = AddTimeWords.refusal(
         refusal, time: row.time, line: row.line, now: model.now, context.zone, locale)
       return ("ⓘ " + text, true)
@@ -377,7 +382,7 @@ private struct AddTimeRowView: View {
     set: @escaping @MainActor (String) -> Void
   ) -> some View {
     let key = AddTimeFocus(row: row.id, field: field)
-    let refused = checked?.refusal != nil && isRefusedField(field)
+    let refused = refusal.map { AddTimeFocus.field(for: $0) == field } ?? false
     let binding = Binding(
       get: { text }, set: { value in MainActor.assumeIsolated { set(value) } })
     return TextField("", text: binding, prompt: Text(verbatim: prompt))
@@ -401,10 +406,6 @@ private struct AddTimeRowView: View {
           }
         }
       }
-  }
-
-  private func isRefusedField(_ field: AddTimeFocus.Field) -> Bool {
-    checked?.refusal.map { AddTimeFocus.field(for: $0) == field } ?? false
   }
 
   private func keyPress(_ press: KeyPress, field: AddTimeFocus.Field, text: String)

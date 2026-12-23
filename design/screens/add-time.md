@@ -46,7 +46,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
      - otherwise: `⧉ Overlaps Food 19:20–19:45 by 15 min · both will count`;
    - an activity the phone app's mapping ignores: `ignored in the phone app’s mapping · kept as “Woodwork”` (stored as Not mapped; the Line field can still choose a line; owner, 2026-12-22);
    - a phone app rule whose line the budget note does not list: `the phone app’s mapping names a line the budget note doesn’t list`;
-   - refusal: `ⓘ This row has no minutes. Type minutes (25) or a time (22:14–22:40).` in primary text, medium weight; the field gets a 1.5 pt primary-text ring. No red, no amber.
+   - refusal: `ⓘ This row has no minutes. Type minutes (25) or a time (22:14–22:40).` in primary text, medium weight; the field gets a 1.5 pt primary-text ring. No red, no amber. When it shows: § Confirm, undo, refusals.
 4. **Footer**: the summary (`4 rows · 1 h 50 min · 2 with clock times`), the keys hint, `Cancel Esc`, `Confirm ⌘↩`.
 
 **Room for Log by text** (later): a text field and `Read` between the day's stored time and the rows (one 56 pt band). The rows, their facts and Confirm stay as they are; the sheet grows by that band.
@@ -96,6 +96,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 - **Twice:** the list carries a confirmation id; a repeated ⌘↩ on an unchanged list (a double press, or the same draft after a failure that did store) stores nothing twice.
 - **A failed store** (the database refused): the sheet stays, the footer says `Couldn’t store the list — nothing was stored. ⌘↩ tries again.`
 - **An earlier list stored after all** (a ⌘↩ that reported a failure but stored, then the list changed; owner, 2026-12-22): ⌘↩ is refused while the earlier list is stored, and the footer says `An earlier ⌘↩ stored this list with other values — nothing was stored now.` with one action, `Undo the earlier list`. After it, ⌘↩ stores the current list under a new confirmation id. If that undo does not go through, nothing is stored and the footer says `Couldn’t undo the earlier list — nothing changed.`
+- **When a reason shows** (owner, PR #119 round 1): the row that has the keyboard (any of its fields, its completion list included) shows no reason and no ring, so nothing nags while it is typed; a row the owner has left shows its own at once, so a wrong time three rows up is seen before ⌘↩. After a refused ⌘↩ every refused row shows its reason, the focused one too, live until that row is fixed; a row added later, or one fixed and refused again, follows the first rule. Facts (`Not mapped`, an overlap, the chain) are not reasons: they show in every row from the start.
 - **Refusals** (each is a fact about a row):
 
 | Row              | EN                                                                                                         | RU                                                                                                                  |

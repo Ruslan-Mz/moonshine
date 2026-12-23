@@ -38,6 +38,8 @@ final class AddTimeModel {
   @ObservationIgnored private var undoManager: UndoManager?
   /// The command an earlier ⌘↩ stored with other values.
   @ObservationIgnored private var earlier: CommandID?
+  /// Rows a refused ⌘↩ found refused: they show their reason even with the keyboard, until fixed.
+  private var loud: Set<AddTimeRowID> = []
 
   init(feed: SourceFeed) {
     self.feed = feed
@@ -103,6 +105,21 @@ final class AddTimeModel {
     return draft.check(context, now: now)
   }
 
+  /// The reason a row shows now (owner, PR #119 round 1): none in the row that has the keyboard,
+  /// at once in a row the owner has left, and in every row a refused ⌘↩ found refused, the
+  /// focused one too, until it is fixed. Facts are not reasons: they always show.
+  func shownRefusal(_ row: AddTimeCheck.Row, focused: AddTimeRowID?) -> AddTimeRefusal? {
+    guard let refusal = row.refusal else { return nil }
+    return row.id != focused || loud.contains(row.id) ? refusal : nil
+  }
+
+  /// A fixed row leaves the loud set, so a later reason in it waits for the owner to leave it.
+  private func quieten() {
+    guard !loud.isEmpty else { return }
+    let refused = Set(check?.rows.filter { $0.refusal != nil }.map(\.id) ?? [])
+    loud.formIntersection(refused)
+  }
+
   var today: LocalDay? { LocalDay(containing: now, timeZone: zone) }
 
   /// The day steps back to the first day the app reads and on to today, never past it.
@@ -122,6 +139,7 @@ final class AddTimeModel {
       draft = AddTimeDraft(day: day)
       earlier = nil
       footer = nil
+      loud = []
     }
     isPresented = true
     // The stored notice lasts until the next action (`add-time.md` § States 3).
@@ -141,6 +159,7 @@ final class AddTimeModel {
     draft?.update(id, change)
     if case .refused = footer { footer = nil }
     if footer == .notStored || footer == .tooManyEntries { footer = nil }
+    quieten()
   }
 
   @discardableResult
@@ -154,12 +173,14 @@ final class AddTimeModel {
       earlier = nil
       footer = nil
     }
+    quieten()
   }
 
   /// ⌘[ ⌘]: the whole list moves to the other day.
   func step(by delta: Int) {
     guard canStep(by: delta), let day = draft?.day.adding(days: delta) else { return }
     draft?.day = day
+    quieten()
   }
 
   // MARK: Confirm and undo
@@ -173,6 +194,7 @@ final class AddTimeModel {
     }
     let refused = check.rows.compactMap(\.refusal)
     guard refused.isEmpty else {
+      loud = Set(check.rows.filter { $0.refusal != nil }.map(\.id))
       footer = .refused(
         count: refused.count, minutesOnly: refused.allSatisfy { $0 == .noTime })
       return
@@ -196,6 +218,7 @@ final class AddTimeModel {
       registerUndo(command.id)
       self.draft = nil
       footer = nil
+      loud = []
       isPresented = false
       show(.stored(entries: command.entries.count, minutes: minutes, day: draft.day))
       await feed?.timeChanged()

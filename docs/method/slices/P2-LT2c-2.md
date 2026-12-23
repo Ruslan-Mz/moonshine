@@ -27,7 +27,7 @@ The second of LT2c's PRs (`docs/specs/phase-2-plan.md`, LT2c; plan `Claude outpu
 | Head    | Net  | Added | Removed |
 | ------- | ---- | ----- | ------- |
 | first   | 1075 | 1086  | 11      |
-| round-1 | 1190 | 1202  | 12      |
+| round-1 | 1214 | 1226  | 12      |
 
 The work stopped once, before the first head, at 1124 net (+1135 −11), past the ~1100 stop line. The owner chose (b): the strip, the legend, the tail and ⌘E moved to LT2c-4 (−200), and both gaps found then closed here: the Line field's completion list and the ordering test of `reload()`'s guard.
 
@@ -41,7 +41,7 @@ Against revision 2's table (`lt2c-plan.md`: wiring 90 · reload guard 15 · AddT
 - **String Catalog**, counted apart (owner, 2026-10-20): `Localizable.xcstrings` +1043 −19, written by two scripts in the session scratchpad that insert keys at their sorted places and remove the band's, never touching another key.
 - Not counted: tests (`AddTimeModelTests.swift` +242, 8 tests; `CommandStoreContractTests.swift` +17), documents.
 
-The `round-1` head, with round 1's author fixes, is 1190 net, 1.37 × the estimate; review fixes may take a PR past the limit without a split (CLAUDE.md, Pull requests). Against the reviewed head `6b67d4d`: `AddTimeView.swift` +93 −27 (the list drawn once over the grid, Tab and ⌘⌫, focus after a refusal), `AddTimeModel.swift` +39 −6 (the context built once per change, the day's read state, the re-read after a failed store), `SourceFeed.swift` +13 −2 (a read that threw, the revision), `AddTimeWords.swift` +7 −2, `AddTimeCompletion.swift` +1 −1. Catalog +1039 −31 (the Line list's own hint key went). Tests: `AddTimeModelTests.swift` +496, 20 tests, on a scripted store.
+The `round-1` head, with round 1's author fixes and the owner's decision, is 1214 net, 1.40 × the estimate; review fixes may take a PR past the limit without a split (CLAUDE.md, Pull requests), and the owner accepted the size (`Claude outputs/next/pr119-round1.md`). Against the reviewed head `6b67d4d`: `AddTimeView.swift` +99 −32 (the list drawn once over the grid, Tab and ⌘⌫, focus after a refusal, the shown reason), `AddTimeModel.swift` +62 −6 (the context built once per change, the day's read state, the re-read after a failed store, when a reason shows), `SourceFeed.swift` +13 −2 (a read that threw, the revision), `AddTimeWords.swift` +7 −2, `AddTimeCompletion.swift` +1 −1. Catalog +1039 −31 (the Line list's own hint key went). Tests: `AddTimeModelTests.swift` +528, 21 tests, on a scripted store.
 
 ## Review
 
@@ -52,7 +52,8 @@ The `round-1` head, with round 1's author fixes, is 1190 net, 1.37 × the estima
 Round 1, headless, on `6b67d4d`: 31 found, 22 after merging duplicates; 12 Medium sent to verification, 11 confirmed and 1 plausible, dropped. 2.0 confirmed per 100 production lines at the first head (22 / 1075).
 
 - The ones that mattered most: ⌘⌫ never deleted a row (the Mac's Backspace is U+007F, not `KeyEquivalent.delete`); the completion list drew under the rows after it; and one unreadable row from any day made every day say its count may be short.
-- The owner's one: whether a row's refusal shows while it is typed or only after ⌘↩.
+- The owner's one: whether a row's refusal shows while it is typed or only after ⌘↩. The owner chose neither as written: no reason in the row that has the keyboard, at once in a row left, and in every refused row after a refused ⌘↩ until fixed. Red first: with the rule forced live, `aReasonWaitsUntilTheRowIsLeftOrConfirmed` failed on the three focused-row expectations only.
+- Two slips, accepted by the owner: one test line changed with `sed -i`, and short scratchpad scripts for one slice-file sentence, `design/copy.md` and the catalog.
 
 ## Method log
 
@@ -60,7 +61,7 @@ Round 1, headless, on `6b67d4d`: 31 found, 22 after merging duplicates; 12 Mediu
 | --------------- | ----------------------------------------------------------------------- |
 | Date            | 2026-12-22                                                              |
 | Agent           | Claude Code (Opus 5.5); no subagent (the plan's critic ran for LT2c)    |
-| Prompts         | 3: the start, "115 is merged", the size decision                        |
+| Prompts         | 4: the start, "115 is merged", the size decision, round 1's decision    |
 | Δ lines         | +1086 −11 production (1075 net); catalog, tests and documents beside it |
 | Accepted as-is  | n/a                                                                     |
 | Review findings | n/a                                                                     |
