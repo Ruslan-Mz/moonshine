@@ -37,10 +37,6 @@ First head, against `main`: 882 net, 1.49 × the raw estimate of 590. That is ov
 - #115's code: `TypedTime.swift` +69 −7 and `AddTimeDraft.swift` +3 −51 (the move and the factory), `ActivityLines.swift` +8 −5 (history counts dictated entries). LT1a's `SpokenReaders.swift` +7 (`isRise`).
 - Not counted: tests (one new file, 30 test functions) and documents. No String Catalog change.
 
-## Review
-
-No review yet.
-
 ## Method log
 
 | Column          | Value                                                                                         |
