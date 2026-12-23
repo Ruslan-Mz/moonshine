@@ -101,6 +101,12 @@ Rules that follow:
 - **`moonshine-import timings`** reads the app's store read-only and prints, per trigger, the runs, the committed ones and the kinds of the rest; signal → landing (the wait plus the import), the import total and the held time, as medians and p90s by nearest rank; runs without a measured time are counted, never read as 0. Counts and seconds only; the owner runs it.
 - **The target's cutoff.** The 5 s target's median and its count over 5 s take resign-active rows that started at or after PR #49's merge (2026-11-08 11:41:14 UTC) only: earlier rows hold the resign-actives the launch-order bug faked (amendment of 2026-11-07). The per-trigger lines count every row. The week of Confirmation starts at that cutoff.
 
+**Amendment (2026-12-22; LT2c-2, after LT2b's decision of 2026-12-21).**
+
+- **Two writers in one process.** The app's store now has two writers: the import path, and the command bus for the owner's own entries (ADR-0013; the add-time window, LT2c). This supersedes "the import path is the only writer of the app's store" in the amendment of 2026-11-05. The CLI still writes a separate store.
+- **No conflict between them.** A command writes time rows, its log row and `changes` only, never the workspace version an import's commit checks (ADR-0002, the note of 2026-10-01), so a command between an import's read and its commit does not make the import fail. The store's one writer connection serializes them. The contract test `aCommandLeavesTheImportsVersionAlone` holds it in both stores.
+- **Re-reads.** The model re-reads the time rows after a command and after its undo, as after a committed import. A read started later wins: an older one that lands after it is dropped.
+
 ### Consequences
 
 - Good — fresh data a few seconds after switching apps, with no perceptible freeze in normal use.

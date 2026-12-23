@@ -2,7 +2,7 @@
 title: Add time (the evening log)
 status: draft-2 (the architect's answers of 2026-12-21 and the LT2c plan's decisions of 2026-12-22 applied)
 date: 2026-12-22
-slice: LT2c (`docs/specs/phase-2-plan.md`): LT2c-1 the Core rules, LT2c-2 the sheet; wanted before the owner keeps all his time in MoonShine (2027-01-01 or 2027-02-01)
+slice: LT2c (`docs/specs/phase-2-plan.md`): LT2c-1 the Core rules, LT2c-2 the sheet, LT2c-3 the night, LT2c-4 the strip; wanted before the owner keeps all his time in MoonShine (2027-01-01 or 2027-02-01)
 artboards:
   [
     mockups/AddTime.dc.html,
@@ -26,13 +26,13 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 ## Opening
 
 - From Time: the toolbar button `Add time` (icon `clock.badge.plus`; icon only in narrow windows, the label in its tooltip) and **View ▸ Add Time… ⌘L** (accepted, architect 2026-12-21; ⌘L is unused in the app, and the later Log by text opens the same window, so the key stays). `Add time` in the ⌘K palette comes with the palette (S5-3, the usage period).
-- A **sheet** (accepted, architect 2026-12-21: the evening is one batch of 3–6 rows; a panel is a later option if use shows a need) on the Time window, 720 pt wide (700 at 1100 × 700), about 600 pt high; it fits at 1100 × 700 with Time's inspector shown. Time stays visible around it.
+- A **sheet** (accepted, architect 2026-12-21: the evening is one batch of 3–6 rows; a panel is a later option if use shows a need) on the Time window, 720 pt wide (700 at 1100 × 700), about 600 pt high; it fits at 1100 × 700 with Time's inspector shown. LT2c-2 builds it 720 × 600 at every window size, with no `presentationSizing`: 720 fits a window of 1100 (PR #119 round 1). Time stays visible around it.
 - The day: **today**; between 00:00 and 04:00, **yesterday** (accepted as the default, architect 2026-12-21; when wake times exist, P2-R2, the boundary may follow them). `‹ Today · Wed 3 Feb ›` in the sheet's header changes it for the whole list (⌘[ ⌘]); it does not go past today.
 
 ## Layout
 
 1. **Header** (48): glyph, `Add time`, the day stepper, its keys.
-2. **The day's stored time** (read-only, on the `band` fill).
+2. **The day's stored time** (read-only, on the `band` fill). LT2c-2 builds the one line and the read note; the strip, its legend, ⌘E and the tail come with their slice, LT2c-4, and until then the band holds the line alone, with no empty space kept for them (owner, 2026-12-22).
    - One line: `Wed 3 Feb so far · 15 entries · imported from the phone at 21:40 · last entry ends 21:34`. "Last entry ends" is where tracking stopped. `imported from the phone at …` comes with AT-b, which stores the import's time; until then the line has no such part. The day's entries without clock times (the workbook's) count in the line and are listed in ⌘E without times; the strip draws only clock times (LT2c plan, 2026-12-22). When some of the day's stored entries cannot be read, the line says so, so a day that did not read never looks empty.
    - **Strip**, 00:00–24:00 on the sheet's width (0.47 pt per minute at 720), two lanes: entries on lane 1, an entry that runs in parallel on lane 2 (09:05–09:35 📐 Math under 🚌 Transport). Fill tells the source: `phone` (`loadSegment`), `typed earlier` (`loadSegmentAlt`), `typed now` (dashed accent outline on `selBg`). A gap is hatched (`hatch`) and labelled nowhere: it is a fact, not a reproach. `now 22:40` rule in accent. Emoji on a block of 20 pt or more; every block has its range in a tooltip.
    - Legend, and `Whole day ⌘E`, a popover listing every entry (range · subject · source).
@@ -46,7 +46,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
      - otherwise: `⧉ Overlaps Food 19:20–19:45 by 15 min · both will count`;
    - an activity the phone app's mapping ignores: `ignored in the phone app’s mapping · kept as “Woodwork”` (stored as Not mapped; the Line field can still choose a line; owner, 2026-12-22);
    - a phone app rule whose line the budget note does not list: `the phone app’s mapping names a line the budget note doesn’t list`;
-   - refusal: `ⓘ This row has no minutes. Type minutes (25) or a time (22:14–22:40).` in primary text, medium weight; the field gets a 1.5 pt primary-text ring. No red, no amber.
+   - refusal: `ⓘ This row has no minutes. Type minutes (25) or a time (22:14–22:40).` in primary text, medium weight; the field gets a 1.5 pt primary-text ring. No red, no amber. When it shows: § Confirm, undo, refusals.
 4. **Footer**: the summary (`4 rows · 1 h 50 min · 2 with clock times`), the keys hint, `Cancel Esc`, `Confirm ⌘↩`.
 
 **Room for Log by text** (later): a text field and `Read` between the day's stored time and the rows (one 56 pt band). The rows, their facts and Confirm stay as they are; the sheet grows by that band.
@@ -54,7 +54,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 ## Fields
 
 - **Activity**: free text, completed from activities used before. **The phone app's activity names first** (they already have lines), then names typed before, most recent first; matching is by prefix, then by word. The list shows each name with its line. `↑↓` choose · `↩` or `Tab` accept · `Esc` keeps what was typed. A name never used before is fine.
-- **Line**: filled from the activity's known line (the phone app's mapping, or the line chosen last time for a typed or dictated name: the one stored most recently, whatever its day; owner, 2026-12-22; dictated since LT1b). The mapping is matched by the name exactly as written, as the import matches it; choosing a completion writes the phone app's exact name. When the mapping file is there but cannot be read, the footer says `The phone app’s mapping can’t be read — lines come from what you typed before`; when there is no file, nothing is said. Otherwise `Not mapped`, which is allowed: the entry is kept by the activity's name and counted as tracked (Time's `Not mapped` row, its labels in the inspector, as X5). Typing here completes lines (not nested ones, ADR-0019) and Life ops categories, shown as `House · Life ops`.
+- **Line**: filled from the activity's known line (the phone app's mapping, or the line chosen last time for a typed or dictated name: the one stored most recently, whatever its day; owner, 2026-12-22; dictated since LT1b). LT2c-2 looks for it among the entries Time reads (`LoggedTime.readDays`: at least 365 days back, and from 1 January of last year); a name last typed before then has no line from history (PR #119 round 1). The mapping is matched by the name exactly as written, as the import matches it; choosing a completion writes the phone app's exact name. When the mapping file is there but cannot be read, the footer says `The phone app’s mapping can’t be read — lines come from what you typed before`; when there is no file, nothing is said. Otherwise `Not mapped`, which is allowed: the entry is kept by the activity's name and counted as tracked (Time's `Not mapped` row, its labels in the inspector, as X5). Typing here completes lines (not nested ones, ADR-0019) and Life ops categories, shown as `House · Life ops`.
 - **Time**, one of:
   - minutes: `40`, `1:20`, `1h20`, `90m` → no clock times (never parallel, ADR-0016);
   - from–to: `21:40–22:20`, `21:40-22:20`, `2140 2220`;
@@ -96,6 +96,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 - **Twice:** the list carries a confirmation id; a repeated ⌘↩ on an unchanged list (a double press, or the same draft after a failure that did store) stores nothing twice.
 - **A failed store** (the database refused): the sheet stays, the footer says `Couldn’t store the list — nothing was stored. ⌘↩ tries again.`
 - **An earlier list stored after all** (a ⌘↩ that reported a failure but stored, then the list changed; owner, 2026-12-22): ⌘↩ is refused while the earlier list is stored, and the footer says `An earlier ⌘↩ stored this list with other values — nothing was stored now.` with one action, `Undo the earlier list`. After it, ⌘↩ stores the current list under a new confirmation id. If that undo does not go through, nothing is stored and the footer says `Couldn’t undo the earlier list — nothing changed.`
+- **When a reason shows** (owner, PR #119 round 1): the row that has the keyboard (any of its fields, its completion list included) shows no reason and no ring, so nothing nags while it is typed; a row the owner has left shows its own at once, so a wrong time three rows up is seen before ⌘↩. After a refused ⌘↩ every refused row shows its reason, the focused one too, live until that row is fixed; a row added later, or one fixed and refused again, follows the first rule. Facts (`Not mapped`, an overlap, the chain) are not reasons: they show in every row from the start.
 - **Refusals** (each is a fact about a row):
 
 | Row              | EN                                                                                                         | RU                                                                                                                  |
@@ -131,15 +132,15 @@ Facts only. No scores, streaks, "missed", "forgot", "only". A gap is `no entry �
 
 ## SwiftUI
 
-- `.sheet` on the Time window, `.presentationSizing(.form)` with `.frame(width: 720, height: 600)` (`PresentationSizing` has no `.fixed`; PR #115 round 1); `@FocusState` over (row, field); Confirm `.keyboardShortcut(.return, modifiers: .command)`; Cancel `.keyboardShortcut(.cancelAction)`.
-- Rows: `Grid` with fixed column widths; each field a plain `TextField` with `.onKeyPress` for →, ↑↓, ⌘⌫; the completion list an overlay anchored to the field (`anchorPreference`), opening upward when there is no room below (the RU artboard).
+- `.sheet` on the Time window, `.presentationSizing(.form)` with `.frame(width: 720, height: 600)` (`PresentationSizing` has no `.fixed`; PR #115 round 1; LT2c-2 sets the frame only); `@FocusState` over (row, field); Confirm `.keyboardShortcut(.return, modifiers: .command)`; Cancel `.keyboardShortcut(.cancelAction)`.
+- Rows: `Grid` with fixed column widths; each field a plain `TextField` with `.onKeyPress` for →, ↑↓, ⌘⌫; the completion list an overlay anchored to the field (`anchorPreference`), opening upward when there is no room below (the RU artboard). LT2c-2 draws it once over the rows' grid and opens it upward from the fourth row on, a rule of thumb, not a measure of the room.
 - The strip: a `Canvas` (or shapes in a `ZStack`) over the day's minutes; `TimelineView(.everyMinute)` for the now rule.
 - Parsing and validation live in Core (one function from the typed text and the ghost start to minutes or a range, or a refusal), so Log by text can fill the same rows later.
 - Confirm sends one `LogEntries` command through the `CommandBus`; the undo is registered on the Time window's undo manager, taken when the sheet opens, not the sheet's own; Time's week table observes the store and redraws the column.
 
 ## Narrow window — `AddTime-RU` (1100 × 700, Time's inspector shown)
 
-- The sheet is 700 wide and ends at 651 of 672; nothing scrolls in it with five rows (with more than six the rows scroll, the strip and footer stay).
+- The sheet is 700 wide (LT2c-2: 720) and ends at 651 of 672; nothing scrolls in it with five rows (with more than six the rows scroll, the strip and footer stay).
 - The completion list opens upward.
 - Truncates at the tail: only the footer's keys hint (`…+40 = 4…`, full text in its tooltip). Line names are user data and stay as typed.
 

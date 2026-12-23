@@ -7,6 +7,7 @@ struct ViewCommands: Commands {
   @FocusedValue(\.weekStepper) private var weekStepper
   @FocusedValue(\.quarterStepper) private var quarterStepper
   @FocusedValue(\.yearStepper) private var yearStepper
+  @FocusedValue(\.openAddTime) private var openAddTime
   @Environment(\.openWindow) private var openWindow
 
   var body: some Commands {
@@ -75,6 +76,11 @@ struct ViewCommands: Commands {
       Button("Go to This Week") { weekStepper?.goToThisWeek() }
         .disabled(weekStepper?.isCurrent ?? true)
       Divider()
+      // The evening's rows (LT2c); on Time only. The later Log by text opens the same window.
+      Button("Add Time…") { openAddTime?.run() }
+        .keyboardShortcut("l", modifiers: .command)
+        .disabled(openAddTime == nil)
+      Divider()
     }
   }
 
@@ -104,4 +110,14 @@ struct ViewCommands: Commands {
 extension FocusedValues {
   /// Set by Week and Time only, so their steps are disabled on every other screen.
   @Entry var weekStepper: WeekStepper?
+  /// Set by Time only: ⌘L opens the add-time window there (LT2c).
+  @Entry var openAddTime: OpenAddTime?
+}
+
+/// ⌘L's action, equal for the same window's model, so the menu is not rebuilt on every update.
+struct OpenAddTime: Equatable {
+  let model: ObjectIdentifier
+  let run: @MainActor () -> Void
+
+  static func == (lhs: OpenAddTime, rhs: OpenAddTime) -> Bool { lhs.model == rhs.model }
 }
