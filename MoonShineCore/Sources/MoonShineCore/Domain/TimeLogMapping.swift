@@ -28,6 +28,9 @@ public struct TimeLogMapping: Equatable, Sendable {
   /// The zone the exports' wall times are read in.
   public let timeZone: TimeZone
   private let targets: [String: WorkbookTarget]
+  /// The rules as the file lists them, for `activities(for:)` (U-9); part of equality, so a
+  /// reordered file is another mapping.
+  private let rules: [TimeLogRule]
 
   public static func validated(from: LocalDay, timeZone: TimeZone, rules: [TimeLogRule])
     throws(TimeLogMappingProblem) -> TimeLogMapping
@@ -41,7 +44,7 @@ public struct TimeLogMapping: Equatable, Sendable {
         throw .duplicateRule
       }
     }
-    return TimeLogMapping(from: from, timeZone: timeZone, targets: targets)
+    return TimeLogMapping(from: from, timeZone: timeZone, targets: targets, rules: rules)
   }
 
   /// Nil when no rule names the activity: its time is Not mapped.
@@ -49,4 +52,10 @@ public struct TimeLogMapping: Equatable, Sendable {
 
   /// The rules' activity names, sorted: the add-time window completes them (LT2c).
   public var names: [String] { targets.keys.sorted() }
+
+  /// The activities mapped to the line `key`, in the file's order (U-9): Line detail's aTimeLogger
+  /// section.
+  public func activities(for key: LineKey) -> [String] {
+    rules.filter { $0.target == .line(key) }.map(\.activity)
+  }
 }

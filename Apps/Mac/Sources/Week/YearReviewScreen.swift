@@ -350,17 +350,22 @@ struct YearReviewScreen {
 
   var linesTitle: String { TodayFormat.localized("Lines over the year", locale) }
 
-  /// `hours from the workbook · from 4 May · December so far, to Sun 27 Dec`: `from` only when
-  /// the hours start inside the year, `so far` only while a month of it runs (O2).
+  /// `hours from the workbook and aTimeLogger · from 4 May · December so far, to Sun 27 Dec`: the
+  /// sources the year's shown figures hold (U-9), `from` only when the hours start inside the
+  /// year, `so far` only while a month of it runs (O2).
   var linesCaption: String {
     // Not read is never reported as none (C1 c; round 1).
     if hours.states.allSatisfy({ $0 == .notRead }) {
       return TodayFormat.localized("this year's hours were not read", locale)
     }
-    guard let start = dataStart else {
-      return TodayFormat.localized("no hours from the workbook yet", locale)
+    // Data days can start before any entry of the year: then no source holds a figure (U-9,
+    // critic finding 1).
+    let names = Self.sourceNames(yearSources, locale)
+    guard let start = dataStart, !names.isEmpty else {
+      return TodayFormat.localized("no hours yet", locale)
     }
-    var parts = [TodayFormat.localized("hours from the workbook", locale)]
+    let list = names.formatted(.list(type: .and).locale(locale))
+    var parts = [TodayFormat.localized("hours from \(list)", locale)]
     if start.month != 1 || start.day != 1 {
       parts.append(TodayFormat.localized("from \(dayMonth(start))", locale))
     }
@@ -370,6 +375,39 @@ struct YearReviewScreen {
       parts.append(TodayFormat.localized("\(month) so far, to \(today)", locale))
     }
     return parts.joined(separator: " · ")
+  }
+
+  /// The sources of the year's shown figures, in its read days through today (U-9).
+  private var yearSources: Set<TimeEntrySource> {
+    guard let read = hours.readDays, let days = ReviewPeriod.year(year).days else { return [] }
+    let start = Swift.max(read.lowerBound, days.lowerBound)
+    let end = Swift.min(read.upperBound, days.upperBound, hours.today)
+    return start <= end ? hours.sources(in: start...end) : []
+  }
+
+  /// Each source's name in the caption, in a fixed order, each once: typed and dictated entries
+  /// share one name, and the timer, Health and calendar are MoonShine's (owner, 2026-12-22,
+  /// decision 1). An estimate is never shown, so never named.
+  static func sourceNames(_ sources: Set<TimeEntrySource>, _ locale: Locale) -> [String] {
+    enum Name: Int, CaseIterable { case workbook, timeLog, typed, moonShine }
+    var names = Set<Name>()
+    for source in sources {
+      switch source {
+      case .excel: names.insert(.workbook)
+      case .atimelogger: names.insert(.timeLog)
+      case .manual, .dictation: names.insert(.typed)
+      case .timer, .health, .calendar: names.insert(.moonShine)
+      case .omnifocusEstimate: break
+      }
+    }
+    return Name.allCases.filter(names.contains).map { name in
+      switch name {
+      case .workbook: TodayFormat.localized("hours source workbook", locale)
+      case .timeLog: "aTimeLogger"
+      case .typed: TodayFormat.localized("hours source typed entries", locale)
+      case .moonShine: "MoonShine"
+      }
+    }
   }
 
   /// The first day of the year with hours, inside the read; nil when the year has none.

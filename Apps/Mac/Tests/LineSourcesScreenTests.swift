@@ -146,6 +146,154 @@ import Testing
         == "14 ч 50 мин · 18 дней")
   }
 
+  // MARK: aTimeLogger and typed entries (U-9)
+
+  static func timeLogMapping(from: LocalDay, _ rules: [TimeLogRule]) throws -> TimeLogMapping {
+    try TimeLogMapping.validated(from: from, timeZone: zone, rules: rules)
+  }
+
+  static func day(_ y: Int, _ m: Int, _ d: Int) throws -> LocalDay {
+    try #require(LocalDay(year: y, month: m, day: d))
+  }
+
+  static func logged(_ line: Line, _ m: Int, _ d: Int, minutes: Int) throws -> TimeEntry {
+    let day = try day(2026, m, d)
+    let start = calendar.date(from: DateComponents(year: 2026, month: m, day: d, hour: 9))!
+    return try TimeEntry.validated(
+      day: day,
+      clock: ClockSpan(
+        start: start, end: start.addingTimeInterval(Double(minutes) * 60), timeZone: zone),
+      minutes: minutes, subject: .line(line.id), source: .atimelogger,
+      sourceKey: SourceKey.atimelogger(
+        day: day, start: SourceKey.Start(hour: 9, minute: 0), activity: "Activity A"))
+  }
+
+  static func typed(
+    _ line: Line, _ m: Int, _ d: Int, minutes: Int, source: TimeEntrySource = .manual
+  ) throws -> TimeEntry {
+    try TimeEntry.validated(
+      day: day(2026, m, d), clock: nil, minutes: minutes, subject: .line(line.id), source: source,
+      activity: "Activity B")
+  }
+
+  static func source(
+    _ mapping: Result<TimeLogMapping, TimeLogUnavailable>?, chosen: Bool = true
+  ) -> LineDetailScreen.WorkbookSource {
+    .init(
+      mapping: nil, workbookChosen: true, timeLog: .init(mapping: mapping, folderChosen: chosen))
+  }
+
+  @Test func theLinesActivitiesAreListedInTheFilesOrder() throws {
+    let violin = Self.line("violin")
+    let workspace = Workspace(timeZone: Self.zone, lines: [violin])
+    let mapping = try Self.timeLogMapping(
+      from: Self.day(2026, 1, 1),
+      [
+        TimeLogRule(activity: "Activity C", target: .line("violin")),
+        TimeLogRule(activity: "Activity D", target: .line("cello")),
+        TimeLogRule(activity: "Activity A", target: .line("violin")),
+      ])
+    let sources = try Self.screen(violin, workspace, workbook: Self.source(.success(mapping)))
+      .sources
+    #expect(sources.timeLog == .activities(["Activity C", "Activity A"]))
+    #expect(sources.timeLogFrom == nil)
+    #expect(!sources.timeLogNotChosen)
+  }
+
+  /// Demo has no aTimeLogger section; Live says why its section lists nothing (critic finding 5).
+  @Test func noSectionInDemoAndEveryLiveCaseSaysWhy() throws {
+    let violin = Self.line("violin")
+    let workspace = Workspace(timeZone: Self.zone, lines: [violin])
+    let other = try Self.timeLogMapping(
+      from: Self.day(2026, 1, 1), [TimeLogRule(activity: "Activity D", target: .line("cello"))])
+    func sources(_ source: LineDetailScreen.WorkbookSource) throws -> LineDetailScreen.Sources {
+      try Self.screen(violin, workspace, workbook: source).sources
+    }
+    let demo = try sources(.none)
+    #expect(demo.timeLog == nil)
+    #expect(!demo.timeLogNotChosen)
+    #expect(try sources(Self.source(nil)).timeLog == .notBound)
+    #expect(try sources(Self.source(.success(other))).timeLog == .notBound)
+    #expect(
+      try sources(Self.source(.failure(.mappingMissing))).timeLog
+        == .unavailable(.mappingMissing))
+    #expect(
+      try sources(Self.source(.failure(.mappingInvalid))).timeLog
+        == .unavailable(.mappingInvalid))
+    #expect(try sources(Self.source(nil, chosen: false)).timeLogNotChosen)
+  }
+
+  @Test func eachSourcesMonthIsItsOwnAndTypedShowsOnlyWithMinutes() throws {
+    let violin = Self.line("violin")
+    let workspace = Workspace(timeZone: Self.zone, lines: [violin])
+    let entries = [
+      try Self.entry(violin, 9, 29, minutes: 50),
+      try Self.logged(violin, 9, 29, minutes: 30),
+      try Self.logged(violin, 9, 30, minutes: 20),
+      try Self.typed(violin, 9, 2, minutes: 15),
+      try Self.typed(violin, 9, 3, minutes: 5, source: .dictation),
+    ]
+    let sources = try Self.screen(
+      violin, workspace, entries: entries, workbook: Self.source(nil)
+    ).sources
+    #expect(sources.month == LoggedTotal(minutes: 50, days: 1))
+    #expect(sources.timeLogMonth == LoggedTotal(minutes: 50, days: 2))
+    #expect(sources.typedMonth == LoggedTotal(minutes: 20, days: 2))
+    let none = try Self.screen(
+      violin, workspace, entries: [try Self.logged(violin, 9, 29, minutes: 30)],
+      workbook: Self.source(nil)
+    ).sources
+    #expect(none.typedMonth == nil)
+  }
+
+  /// Owner, 2026-12-22, decision 2: each source's dates as one line, read from its mapping file.
+  @Test func theWorkbooksLastDayAndATimeLoggersCutoverComeFromTheFiles() throws {
+    let violin = Self.line("violin")
+    let workspace = Workspace(timeZone: Self.zone, lines: [violin])
+    let until = try Self.day(2031, 12, 31)
+    let workbook = try WorkbookMapping.validated(
+      markers: WorkbookMarkers(context: "📝", totals: "TOTAL", indicators: ["SIGNALS"]),
+      versions: [
+        WorkbookMappingVersion(
+          from: try #require(CalendarMonth(year: 2026, month: 1)),
+          groups: [WorkbookGroupRule(group: "Music", target: .line("violin"))], items: [])
+      ], until: until)
+    func sources(from: LocalDay, workbook: WorkbookMapping) throws -> LineDetailScreen.Sources {
+      let timeLog = try Self.timeLogMapping(from: from, [])
+      return try Self.screen(
+        violin, workspace,
+        workbook: .init(
+          mapping: .success(workbook), workbookChosen: true,
+          timeLog: .init(mapping: .success(timeLog), folderChosen: true))
+      ).sources
+    }
+    // Today is 30 September 2026.
+    let later = try sources(from: Self.day(2032, 1, 1), workbook: workbook)
+    #expect(later.workbookUntil == until)
+    #expect(later.timeLogFrom == (try Self.day(2032, 1, 1)))
+    #expect(try sources(from: Self.day(2026, 9, 15), workbook: workbook).timeLogFrom != nil)
+    // The month's first day, or earlier: the line adds nothing.
+    #expect(try sources(from: Self.day(2026, 9, 1), workbook: workbook).timeLogFrom == nil)
+    let open = try Self.mapping(
+      groups: [WorkbookGroupRule(group: "Music", target: .line("violin"))])
+    #expect(try sources(from: Self.day(2026, 1, 1), workbook: open).workbookUntil == nil)
+  }
+
+  @Test func theDatesReadInEachLanguage() throws {
+    let until = try Self.day(2031, 12, 31)
+    let from = try Self.day(2032, 1, 1)
+    #expect(LineDetailFormat.lastDay(until, locale: Self.en) == "last day 31 Dec 2031")
+    #expect(LineDetailFormat.cutover(from, locale: Self.en) == "from 1 Jan 2032")
+    #expect(LineDetailFormat.lastDay(until, locale: Self.ru) == "последний день — 31 дек. 2031")
+    #expect(LineDetailFormat.cutover(from, locale: Self.ru) == "с 1 янв. 2032")
+    // The locale's order, and its own punctuation; a year word after the year is left out
+    // (PR #118 round 1).
+    let day = { (id: String) in LineDetailFormat.mappingDay(until, locale: Locale(identifier: id)) }
+    #expect(day("en_US") == "Dec 31, 2031")
+    #expect(day("ja_JP") == "2031年12月31日")
+    #expect(day("uk_UA").hasSuffix("2031"))
+  }
+
   // MARK: Hours in the progress card
 
   @Test func theHoursStripShowsOnlyWithLoggedTimeInTheEightWeeks() throws {

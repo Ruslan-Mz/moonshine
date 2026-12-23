@@ -379,6 +379,9 @@ public struct PeriodHours: Sendable {
   /// The entries read, estimates left out, for a cell's detail (R1-Yb).
   private let entries: [TimeEntry]
   private let workspaceLines: [Line]
+  /// Each day's sources whose minutes the shown figures hold, from the one ledger `init` builds
+  /// (U-9; PR #118 round 1: never a ledger per caption).
+  private let countedSources: [LocalDay: Set<TimeEntrySource>]
 
   private enum Key: Hashable {
     case line(LineID)
@@ -426,6 +429,18 @@ public struct PeriodHours: Sendable {
       cells[key] = values
     }
     firstDataDay = first
+    var counted: [LocalDay: Set<TimeEntrySource>] = [:]
+    for entry in entries where entry.minutes > 0 {
+      let side = entry.source.side
+      // Not mapped minutes are never reconciled: each side is its own unit.
+      let unit = HoursLedger.Unit(
+        day: entry.day, subject: entry.subject, side: entry.subject == .unmapped ? side : nil)
+      guard let cell = ledger.cells[unit], cell.shown != nil, cell.countedSide == side else {
+        continue
+      }
+      counted[entry.day, default: []].insert(entry.source)
+    }
+    countedSources = counted
 
     func row(_ kind: TimeWeek.Row.Kind, _ key: Key) -> Row {
       let values = cells[key] ?? empty
@@ -474,6 +489,15 @@ public struct PeriodHours: Sendable {
     let start = Swift.max(range.lowerBound, firstDataDay, readDays.lowerBound)
     let end = Swift.min(range.upperBound, today, readDays.upperBound)
     return start <= end ? start.days(to: end) + 1 : 0
+  }
+
+  /// The sources whose minutes the shown figures hold on the days of `range` (U-9; owner,
+  /// 2026-12-22, decision 4): a source counts on a ledger unit only when its side is the one
+  /// shown there, so the workbook is not named on a day the native side holds.
+  public func sources(in range: ClosedRange<LocalDay>) -> Set<TimeEntrySource> {
+    var found = Set<TimeEntrySource>()
+    for (day, sources) in countedSources where range.contains(day) { found.formUnion(sources) }
+    return found
   }
 
   /// `minutes` a week over `days`: minutes × 7 ÷ days, to the nearest minute; nil without

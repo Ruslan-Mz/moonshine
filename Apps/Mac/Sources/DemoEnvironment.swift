@@ -50,6 +50,8 @@ struct AppEnvironment {
   let mapping: MappingState
   /// Live only: the hours workbook's mapping file, for Line detail's Sources (U-4).
   let workbookMapping: WorkbookMappingReader?
+  /// aTimeLogger's mapping file, for Line detail's Sources (U-9); nil in Demo, which has none.
+  let timeLogMapping: TimeLogMappingReader?
   /// Live only: the store's copies and the export's file (BK).
   let copying: StoreCopying?
 
@@ -64,20 +66,21 @@ struct AppEnvironment {
       workbookMapping: WorkbookMappingReader {
         DemoWorkbook.mapping.map { .success($0) } ?? .failure(.mappingInvalid)
       },
-      timeLog: nil,
+      timeLog: nil, timeLogMapping: nil,
       mapping: .demo(groups: DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
       source: source)
   }
 
-  /// `importer`, `vaultTimeZone`, `workbook`, `workbookMapping`, `timeLog` and `mapping` have no
-  /// default: every environment names its meta tag groups, the zone its vault is first read in,
-  /// its hours workbook and mapping file (Demo's are invented, X5; X4b, U-4), and its aTimeLogger
-  /// exports (Demo has none; AT).
+  /// `importer`, `vaultTimeZone`, `workbook`, `workbookMapping`, `timeLog`, `timeLogMapping` and
+  /// `mapping` have no default: every environment names its meta tag groups, the zone its vault
+  /// is first read in, its hours workbook and mapping file (Demo's are invented, X5; X4b, U-4),
+  /// and its aTimeLogger exports and mapping file (Demo has none; AT, U-9).
   static func make(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store, importer: Importer,
     vaultTimeZone: @escaping @Sendable () -> TimeZone, workbook: (any TimeSource)?,
     workbookMapping: WorkbookMappingReader?, timeLog: (any TimeLogSource)?,
-    mapping: MappingState, clock: ImportClock, source: any ChangeSignalSource,
+    timeLogMapping: TimeLogMappingReader?, mapping: MappingState, clock: ImportClock,
+    source: any ChangeSignalSource,
     omniFocusReading: (@Sendable () -> OmniFocusState)? = nil,
     close: (@Sendable () -> Void)? = nil, copying: StoreCopying? = nil
   ) -> AppEnvironment {
@@ -89,7 +92,18 @@ struct AppEnvironment {
       coordinator: RefreshCoordinator(
         service: service, timerInterval: RefreshCoordinator.minimumTimerInterval),
       source: source, omniFocusReading: omniFocusReading, close: close, clock: clock,
-      mapping: mapping, workbookMapping: workbookMapping, copying: copying)
+      mapping: mapping, workbookMapping: workbookMapping, timeLogMapping: timeLogMapping,
+      copying: copying)
+  }
+}
+
+/// Reads aTimeLogger's mapping file off the main actor (U-9), as `WorkbookMappingReader`: the
+/// import's own reader, so Line detail lists the activities the import maps.
+struct TimeLogMappingReader: Sendable {
+  let read: @Sendable () -> Result<TimeLogMapping, TimeLogUnavailable>
+
+  @concurrent func callAsFunction() async -> Result<TimeLogMapping, TimeLogUnavailable> {
+    read()
   }
 }
 

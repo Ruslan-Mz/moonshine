@@ -35,6 +35,9 @@ extension AppEnvironment {
       },
       timeLog: BookmarkedTimeLog(
         folder: timeLog, mappingFile: DataFolder.timeLogMappingFile(in: folder)),
+      timeLogMapping: TimeLogMappingReader {
+        TimeLogMappingFile.forImport(file: DataFolder.timeLogMappingFile(in: folder))
+      },
       mapping: mapping.state,
       clock: .system, source: MacChangeSignals(), omniFocusReading: RunningOmniFocus.now,
       close: { try? store.close() },
