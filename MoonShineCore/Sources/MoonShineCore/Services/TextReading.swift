@@ -44,7 +44,7 @@ public struct TextRow: Hashable, Sendable, Redacted {
   /// The model's candidates the owner picks from (`subjectAmbiguous`).
   public let candidates: [TimeSubject]
   public let problems: [TextRowProblem]
-  public let facts: [TextRowFact]
+  public internal(set) var facts: [TextRowFact]
 }
 
 /// The text read at one moment: its day, its rows, and the command when nothing blocks.
@@ -68,7 +68,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public let extraction: Result<TextExtraction, ExtractionProblem>
   public let commandID: CommandID
   let itemIDs: [RowIDs]
-  let sleepIDs: RowIDs
+  /// Each wake's derived Sleep row's, parallel to `itemIDs` (PR #120 round 1, O5).
+  let sleepIDs: [RowIDs]
 
   /// The owner's choice of D: replaces the text's.
   public var day: LocalDay?
@@ -83,13 +84,15 @@ public struct TextReading: Hashable, Sendable, Redacted {
     commandID = .generate()
     let count = (try? extraction.get().items.count) ?? 0
     itemIDs = (0..<count).map { _ in RowIDs() }
-    sleepIDs = RowIDs()
+    sleepIDs = (0..<count).map { _ in RowIDs() }
   }
 
   public mutating func delete(_ id: TextRowID) { deleted.insert(id) }
   /// The day of a row without clock times; a row with them moves by its time.
   public mutating func pin(_ id: TextRowID, day: LocalDay) { pinned[id] = day }
-  /// A time as the add-time window reads it (`TypedTime.parse`).
+  /// An activity's time as the add-time window reads it (`TypedTime.parse`); a wake's or bed's as
+  /// one exact 24-hour clock time. A derived Sleep row's time is not edited: it follows the
+  /// evening's last row, a bed or the wake (owner, PR #120 round 1).
   public mutating func edit(_ id: TextRowID, time: String) { times[id] = time }
   public mutating func pick(_ id: TextRowID, subject: TimeSubject) { picked[id] = subject }
 
@@ -150,6 +153,17 @@ public struct TextReading: Hashable, Sendable, Redacted {
     var boundaries: [Identified<DayBoundary>] = []
     var day: LocalDay?
     var today: LocalDay?
+    /// Boundaries by their row, until `nights` decides which stay.
+    var pending: [Int: Identified<DayBoundary>] = [:]
+    var stretches: [Stretch] = []
+
+    /// A stretch of sleep: its start S, and the rows of its wake and of the beds since the wake
+    /// before.
+    struct Stretch {
+      let start: Date?
+      let wake: Int
+      let beds: [Int]
+    }
 
     init(reading: TextReading, extraction: TextExtraction, context: TextReadingContext, now: Date) {
       self.reading = reading
@@ -166,23 +180,43 @@ public struct TextReading: Hashable, Sendable, Redacted {
         return
       }
       let items = extraction.items
-      // A «встал» beside a «проснулся» is no second boundary: dropped before any check. Only a
-      // wake the owner kept, whose word is in the text and in code's table, counts (PR #120
-      // round 1).
-      let woke = items.indices.contains { index in
-        guard case .wake(let word, _) = items[index],
-          !reading.deleted.contains(reading.itemIDs[index].row),
-          SpokenReaders.boundary(word) == .wake, !SpokenReaders.isRise(word)
-        else { return false }
-        return inText(word)
+      // A «встал» after a «проснулся» with no bed between them is no second boundary: dropped
+      // before any check. Only a wake or bed the owner kept, whose word is in the text and in
+      // code's table, counts (PR #120 round 1).
+      var woke = false
+      var dropped = Set<Int>()
+      for index in items.indices {
+        let word: String
+        switch items[index] {
+        case .activity: continue
+        case .wake(let said, _), .bed(let said, _): word = said
+        }
+        if case .wake = items[index], SpokenReaders.isRise(word) {
+          if woke { dropped.insert(index) }
+          continue
+        }
+        guard !reading.deleted.contains(reading.itemIDs[index].row), inText(word),
+          let said = SpokenReaders.boundary(word)
+        else { continue }
+        woke = said == .wake
       }
-      let kept = items.indices.filter { index in
-        guard woke, case .wake(let word, _) = items[index] else { return true }
-        return !SpokenReaders.isRise(word)
-      }
+      let kept = items.indices.filter { !dropped.contains($0) }
       let located = TextSpans.locate(kept.map { items[$0].spans }, in: reading.text)
       var values = zip(kept, located).map { index, place in
         Self.values(items[index], place)
+      }
+      // A wake's or bed's time the owner corrected: one exact clock time, before D is chosen, so
+      // D, the chain and Sleep follow it. Word problems stay (PR #120 round 1, O4).
+      for (k, index) in kept.enumerated() {
+        if case .activity = items[index] { continue }
+        guard let text = reading.times[reading.itemIDs[index].row] else { continue }
+        values[k].problems.removeAll { $0 == .boundaryWithoutTime }
+        values[k].timeProblems = []
+        values[k].timeFacts = [.edited]
+        values[k].at = TypedTime.clock(text.trimmingCharacters(in: .whitespaces)).map {
+          SpokenClock($0)
+        }
+        if values[k].at == nil { values[k].blockTime(.valueUnread) }
       }
       let given = reading.day ?? textDay(today: today)
       // D and the first clock time's instant (spec :199-200), among the rows the owner kept.
@@ -205,6 +239,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
       chain(
         items: kept.map { items[$0] }, indices: kept, located: located, values: values,
         first: first, firstInstant: firstInstant, day: day, today: today)
+      nights()
     }
 
     /// The day the text names, read by code; a span code cannot read blocks (owner, 2026-12-22).

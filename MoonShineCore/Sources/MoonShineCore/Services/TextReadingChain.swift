@@ -88,16 +88,17 @@ extension TextReading.Walk {
     items: [ExtractedItem], indices: [Int], located: [LocatedItem], values: [Values],
     first: Int?, firstInstant: Date?, day: LocalDay, today: LocalDay
   ) {
-    let rose = indices.count < extraction.items.count
+    var rose = indices.count < extraction.items.count
     var chainEnd: Date?
     var acrossWake = false
-    var afterWake = false
     var segmentDay = day
-    var eveningEnd: Date?
-    var lastEveningTimed = false
-    var anyEvening = false
+    // Since the wake before: the latest end while the last row had clock times, a spoken bed,
+    // and the beds' rows (PR #120 round 1, O5).
+    var timedEnd: Date?
+    var lastTimed = false
+    var anyRow = false
     var bed: Date?
-    var slept = false
+    var beds: [Int] = []
     var previous: DateInterval?
     for k in items.indices {
       let ids = reading.itemIDs[indices[k]]
@@ -145,11 +146,9 @@ extension TextReading.Walk {
           placed.problems.append(.endsAfterNow)
         }
         acrossWake = false
-        if !afterWake {
-          anyEvening = true
-          lastEveningTimed = placed.span != nil
-          if let end = placed.span?.end { eveningEnd = max(eveningEnd ?? end, end) }
-        }
+        anyRow = true
+        lastTimed = placed.span != nil
+        if let end = placed.span?.end { timedEnd = max(timedEnd ?? end, end) }
         append(
           .activity, ids: ids, item: indices[k], spans: located[k].spans, day: rowDay,
           placed: placed, values: value, subject: subject, name: activity.name)
@@ -157,18 +156,20 @@ extension TextReading.Walk {
         let at = instant(value.at, forward: true)
         if value.at != nil, at == nil { value.blockTime(.clockNotOnDay) }
         var facts: [TextRowFact] = []
-        // A rise word that reaches the chain is the text's only wake (PR #120 round 1).
-        if let at, !slept {
-          slept = true
+        // Each wake ends a stretch of sleep, from the later of the last timed end and a bed.
+        if let at {
           if rose { facts.append(.riseNotBoundary) }
+          rose = false
+          let start = [lastTimed ? timedEnd : nil, bed].compactMap { $0 }.max()
           facts += sleep(
-            to: at, from: lastEveningTimed ? eveningEnd : nil, bed: bed, anyEvening: anyEvening,
-            day: segmentDay)
+            to: at, from: start, anyRow: anyRow, day: segmentDay,
+            ids: reading.sleepIDs[indices[k]])
+          stretches.append(Stretch(start: start, wake: rows.count, beds: beds))
         }
         boundary(
           .wake, ids: ids, item: indices[k], spans: located[k].spans, at: at, values: value,
           facts: facts)
-        afterWake = true
+        (timedEnd, lastTimed, anyRow, bed, beds) = (nil, false, false, nil, [])
         acrossWake = at != nil
         chainEnd = at
         previous = nil
@@ -179,12 +180,11 @@ extension TextReading.Walk {
         if value.at != nil, at == nil { value.blockTime(.clockNotOnDay) }
         var facts: [TextRowFact] = []
         if let at {
-          if !afterWake {
-            bed = max(bed ?? at, at)
-            if lastEveningTimed, let eveningEnd, at < eveningEnd { facts.append(.bedBeforeEnd) }
-          }
+          bed = max(bed ?? at, at)
+          if lastTimed, let timedEnd, at < timedEnd { facts.append(.bedBeforeEnd) }
           chainEnd = max(chainEnd ?? at, at)
         }
+        beds.append(rows.count)
         boundary(
           .bed, ids: ids, item: indices[k], spans: located[k].spans, at: at, values: value,
           facts: facts)
@@ -309,24 +309,19 @@ extension TextReading.Walk {
   /// The derived Sleep row from S to the wake, or the fact why there is none (owner, 2026-12-22;
   /// plan revision 2 §4.3). An edited Sleep row keeps its edited time.
   private mutating func sleep(
-    to wake: Date, from end: Date?, bed: Date?, anyEvening: Bool, day: LocalDay
+    to wake: Date, from start: Date?, anyRow: Bool, day: LocalDay, ids: TextReading.RowIDs
   ) -> [TextRowFact] {
-    let ids = reading.sleepIDs
+    // Its own time is never edited: it moves through the evening's last row, a bed or the wake
+    // (owner, PR #120 round 1).
     guard !reading.deleted.contains(ids.row) else { return [] }
-    let start = [end, bed].compactMap { $0 }.max()
-    var placed: Placed
-    if let edited = reading.times[ids.row] {
-      placed = placeEdited(edited, chainEnd: start, forward: false, day: day)
-    } else {
-      guard let start else { return anyEvening ? [.sleepGapUnknown] : [] }
-      let minutes = Int(wake.timeIntervalSince(start) / 60)
-      guard minutes > 0 else { return [.endAfterWake] }
-      guard minutes <= TextReading.maxSleepMinutes else {
-        return [.sleepGapTooLong(minutes: minutes)]
-      }
-      placed = Placed(span: DateInterval(start: start, end: wake), minutes: minutes)
+    guard let start else { return anyRow ? [.sleepGapUnknown] : [] }
+    let minutes = Int(wake.timeIntervalSince(start) / 60)
+    guard minutes > 0 else { return [.endAfterWake] }
+    guard minutes <= TextReading.maxSleepMinutes else {
+      return [.sleepGapTooLong(minutes: minutes)]
     }
-    placed.facts.insert(.derivedSleep, at: 0)
+    var placed = Placed(
+      span: DateInterval(start: start, end: wake), minutes: minutes, facts: [.derivedSleep])
     if let span = placed.span, span.end > now { placed.problems.append(.endsAfterNow) }
     let subject =
       reading.picked[ids.row].map {
@@ -391,10 +386,9 @@ extension TextReading.Walk {
     if let at, at > now { problems.append(.endsAfterNow) }
     if problems.isEmpty, let at, let day {
       do throws(DayBoundaryProblem) {
-        boundaries.append(
-          Identified(
-            try DayBoundary.validated(
-              kind: kind, at: at, timeZone: zone, day: day, source: .dictation), id: ids.boundary))
+        pending[rows.count] = Identified(
+          try DayBoundary.validated(
+            kind: kind, at: at, timeZone: zone, day: day, source: .dictation), id: ids.boundary)
       } catch {
         problems.append(.boundary(error))
       }
@@ -404,6 +398,47 @@ extension TextReading.Walk {
         id: ids.row, kind: kind == .wake ? .wake : .bed, item: item, spans: spans, day: day,
         span: nil, at: at, minutes: nil, subject: nil, candidates: [], problems: problems.once,
         facts: (values.facts + values.timeFacts + facts).once))
+  }
+
+  /// Which wakes and beds are boundaries when the text has several wakes (owner, PR #120 round 1,
+  /// O5). A stretch starting from 06:00 to before 18:00 is a daytime sleep: no boundaries. The
+  /// others with the same bed day are one night: its last wake is the wake, a bed before its first
+  /// stretch the bed, and every earlier wake and the bed after it a night waking. One wake: as
+  /// before.
+  mutating func nights() {
+    defer { boundaries = pending.keys.sorted().compactMap { pending[$0] } }
+    guard stretches.count > 1 else { return }
+    func mark(_ rows: [Int], _ fact: TextRowFact) {
+      for row in rows {
+        pending[row] = nil
+        if !self.rows[row].facts.contains(fact) { self.rows[row].facts.append(fact) }
+      }
+    }
+    var groups: [(key: LocalDay?, stretches: [Stretch])] = []
+    for stretch in stretches {
+      if let start = stretch.start,
+        (6..<18).contains(Calendar.iso8601(in: zone).component(.hour, from: start))
+      {
+        mark(stretch.beds + [stretch.wake], .daytimeSleep)
+        continue
+      }
+      let key = stretch.start.flatMap { DayBoundary.day(for: .bed, at: $0, in: zone) }
+      // With no S, or after a first stretch with none, the night before it.
+      if let last = groups.indices.last,
+        key == nil || groups[last].key == nil || key == groups[last].key
+      {
+        groups[last].stretches.append(stretch)
+        groups[last].key = groups[last].key ?? key
+      } else {
+        groups.append((key, [stretch]))
+      }
+    }
+    for group in groups {
+      for (index, stretch) in group.stretches.enumerated() {
+        if index > 0 { mark(stretch.beds, .nightWaking) }
+        if index < group.stretches.count - 1 { mark([stretch.wake], .nightWaking) }
+      }
+    }
   }
 
   func result() -> TextReadingCheck {

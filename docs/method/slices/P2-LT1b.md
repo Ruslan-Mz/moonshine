@@ -24,18 +24,13 @@ The second of LT1's two PRs (`docs/specs/phase-2-plan.md`, LT1). It follows plan
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 882 | 945   | 63      |
-| round-1 | 917 | 983   | 66      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 882 | 945   | 63      |
+| round-1           | 917 | 983   | 66      |
+| round-1 decisions | 991 | 1059  | 68      |
 
 First head, against `main`: 882 net, 1.49 × the raw estimate of 590. That is over the factored ~726 and under the risky limit (~1050).
-
-The `round-1` head, with round 1's author fixes, is 917 net, 1.55 × the estimate. `main` was brought in before round 1 (`e91e531`, #118), which did not change the count.
-
-- `TextReading.swift` +24 −9: a «встал» is dropped only beside a kept «проснулся» whose word is in the text and the table; the first clock time is chosen among the rows the owner kept; `Redacted` on the internal types.
-- `TextReadingChain.swift` +17 −7: a lone rise word derives Sleep; with no chain end, a clock is placed on D; a pick or a pin is marked `edited`; the Sleep pick is checked against the lines; every row deleted is `nothingToStore`.
-- `TextReadingChecks.swift`, `TextReadingSubjects.swift` and `ActivityLines.swift` (docs): +17 −7.
 
 - `Services/TextReadingChain.swift` 413 (planned with the reading at 270): reading the values, the chain, the spoken and edited times, Sleep, the rows and the boundaries.
 - `Services/TextReading.swift` 236: the public types, the reading's state and the day, D.
@@ -43,6 +38,19 @@ The `round-1` head, with round 1's author fixes, is 917 net, 1.55 × the estimat
 - `Services/TextReadingSubjects.swift` 102 (planned 90).
 - #115's code: `TypedTime.swift` +69 −7 and `AddTimeDraft.swift` +3 −51 (the move and the factory), `ActivityLines.swift` +8 −5 (history counts dictated entries). LT1a's `SpokenReaders.swift` +7 (`isRise`).
 - Not counted: tests (one new file, 30 test functions) and documents. No String Catalog change.
+
+The `round-1` head, with round 1's author fixes, is 917 net, 1.55 × the estimate. `main` was brought in before round 1 (`e91e531`, #118), which did not change the count.
+
+- `TextReading.swift` +24 −9: a «встал» is dropped only beside a kept «проснулся» whose word is in the text and the table; the first clock time is chosen among the rows the owner kept; `Redacted` on the internal types.
+- `TextReadingChain.swift` +17 −7: a lone rise word derives Sleep; with no chain end, a clock is placed on D; a pick or a pin is marked `edited`; the Sleep pick is checked against the lines; every row deleted is `nothingToStore`.
+- `TextReadingChecks.swift`, `TextReadingSubjects.swift` and `ActivityLines.swift` (docs): +17 −7.
+
+The `round-1 decisions` head, with the owner's decisions of round 1 (`Claude outputs/next/pr120-round1.md`), is 991 net, 1.68 × the estimate, still under the risky limit. The decisions added +130 −59:
+
+- O3: the Sleep row's own time is no longer edited (−10).
+- O4: a wake's or bed's time is corrected as one exact clock time, before D is chosen (about +15; `TypedTime.clock` became internal).
+- O5: each wake ends a stretch with its own Sleep row and ids; boundaries are decided at the end (daytime sleep, one night per bed day, night wakings); a «встал» is dropped only with no bed since the «проснулся» (about +70, under the 80-line stop the decisions set).
+- O2 changes tests only: the example text is the architect's invented one.
 
 ## Review
 
@@ -72,7 +80,8 @@ Round 1, headless, on `e91e531`: 33 found, 19 after merging duplicates, with 0 r
 
 Notes:
 
-- **Not red first.** The reading and its tests were written together: 30 tests, of which 29 were green on the first run. The one red test was wrong, not the code: an open «в 6:30» after 14:00 is 18:30 that evening, and the test now says «в 06:30». This breaks CLAUDE.md rule 4 for this slice, and is recorded as it happened.
+- **Not red first.** The reading and its tests were written together: 30 tests, of which 29 were green on the first run. The one red test was wrong, not the code: an open «в 6:30» after 14:00 is 18:30 that evening, and the test now says «в 06:30». This breaks CLAUDE.md rule 4 for this slice, and is recorded as it happened. The owner kept it as a one-time exception (PR #120 round 1, O1); the rule stands for the next slice.
+- **Red first for O3, O4 and O5** (2026-12-23), as the decisions asked: 11 new tests, all 11 red on assertions against the code before the change (the two new facts added first as stubs, so nothing failed to compile). The first red run crashed partway: a red test indexed past the rows it got, so the row-shape checks became `#require`. Then all 51 of the suite were green on the first run after the code.
 - **Choices the plan did not spell out**, named in the PR:
   - a subject of a line the workspace no longer lists blocks the row (`unknownLine`), as in the add-time window;
   - a pinned day moves only a row without clock times, and a row with clock times moves by its time;

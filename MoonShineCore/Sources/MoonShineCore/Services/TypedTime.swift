@@ -101,8 +101,8 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     return .success(.range(start: start, end: end, chained: chained))
   }
 
-  /// `21:40`, `21.40`, `9:05`, `2140`, `905`.
-  private static func clock(_ text: String) -> ClockTime? {
+  /// `21:40`, `21.40`, `9:05`, `2140`, `905`: exact, never a half of the day.
+  static func clock(_ text: String) -> ClockTime? {
     let pieces = text.split(separator: ":", omittingEmptySubsequences: false)
       .flatMap { $0.split(separator: ".", omittingEmptySubsequences: false) }
     let digits: (hour: Substring, minute: Substring)
