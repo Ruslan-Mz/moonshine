@@ -170,7 +170,7 @@ The owner's order, with the architect's two additions: P2-RV right after P2-R2, 
 
 **Naming:** in the repository, the routine slices are written P2-R1, P2-R2, P2-RV, P2-RC and P2-R3. The bare "R1" stays the Quarterly review (`docs/ROADMAP.md:11`; the vault contract's "read from R1").
 
-**The cutover** (owner, 2026-12-20): from 2027-02-01 the owner types his evening into MoonShine; the day comes from aTimeLogger's exports (AT), and the workbook becomes an archive. So AT and LT2b come before LT1, and the add-time window (LT2c) right after LT2b (owner, 2026-12-21; was: … X5 → LT1 → LT2b → LT3 …).
+**The cutover** (owner, 2026-12-20): from 2027-02-01 the owner types his evening into MoonShine; the day comes from aTimeLogger's exports (AT), and the workbook becomes an archive. The owner may move the cutover: the date in force is the one in his mapping files (owner, 2026-12-23, PR #118 round 1). So AT and LT2b come before LT1, and the add-time window (LT2c) right after LT2b (owner, 2026-12-21; was: … X5 → LT1 → LT2b → LT3 …).
 
 X2 → LT2a → X1a → X1b → X3 → X4 → X5 → AT → LT2b → LT2c (the add-time window) → LT1 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → TM4 → TM5 → TM6 → F1 … F5 → P2-RC (cut, 2026-11-01) → P1 (cut, 2026-11-01) → PL → Q; then TR, outside the phase (owner, 2026-11-28, AT 2026-12-20, LT2b and LT2c 2026-12-21; was: X2 → LT1 → LT2 → LT3 → LT4 → AP2 → TM1 → TM2 → DC → TM3 → P2-R1 → P2-R2 → P2-RV → H → X1 → X3 → X4 → X5 → TM4 …).
 

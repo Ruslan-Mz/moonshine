@@ -35,13 +35,13 @@ Inspector 360, shown by default; ⌃⌘I and the toolbar button hide and show it
   - **OmniFocus:** one row per rule of the line's `omnifocus:` binding, folders, then projects, then tags: `Folder Music`, `Project Etudes` with `Open in OmniFocus` when this line has a stored project of that title, `Tag bow`. A rule another line took reads `also claimed by 🎻 Cello — not used here`. With no rule: `not bound · set in the budget note`.
   - **Hours workbook:** the current month's group and item rules for the line, `Group Music` and `Item Bowing in Drills`; or `not bound · set in excel-mapping.yaml in the data folder`; or the workbook's own words for a missing or unreadable mapping file (`WorkbookWords`). Then `This month 14 h 50 min · 18 days` (`no logged time`), and on Live with no workbook chosen, `Workbook not chosen`. No action: Excel does not open at a row.
   - The row's month is the workbook's own minutes and days as stored, whatever the hours ledger counts on a day another source also holds: it describes the source, to check against the sheet (owner, PR #92 round 1).
-  - With `until` in `excel-mapping.yaml`, a secondary line `last day 31 Dec 2026` follows (U-9; owner, 2026-12-22, decision 2).
+  - With `until` in `excel-mapping.yaml`, a secondary line `last day 31 Dec 2031` follows (U-9; owner, 2026-12-22, decision 2).
   - **aTimeLogger** (U-9, Live only; Demo has no exports, so no section):
     - the activities `atimelogger-mapping.yaml` maps to the line, in the file's order, each as `Activity <name>`;
     - or `not bound · set in atimelogger-mapping.yaml in the data folder`, also before the file's first read;
     - or aTimeLogger's own words for a missing or unreadable mapping file (`TimeLogWords`).
     - Then `This month 3 h 20 min · 5 days`: aTimeLogger's own stored minutes and days, as the workbook's row.
-    - While the mapping's `from` is later than the first day of this month, a secondary line `from 1 Jan 2027`.
+    - While the mapping's `from` is later than the first day of this month, a secondary line `from 1 Jan 2032`.
     - With no exports folder chosen, `aTimeLogger folder not chosen`.
     - The dates come from the two mapping files and are written in the app's locale.
   - **Typed entries** (U-9): `This month …` of the typed and dictated entries together (owner, 2026-12-22, decision 1), shown only when the month holds some.

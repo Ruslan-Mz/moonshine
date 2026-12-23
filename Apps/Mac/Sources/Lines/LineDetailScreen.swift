@@ -115,14 +115,14 @@ struct LineDetailScreen: Equatable {
     let month: LoggedTotal?
     let workbookNotChosen: Bool
     /// The workbook's last day, from its mapping file's `until` (U-9; owner, 2026-12-22,
-    /// decision 2): `last day 31 Dec 2026`. Nil without one.
+    /// decision 2): `last day 31 Dec 2031`. Nil without one.
     let workbookUntil: LocalDay?
     /// Nil: no aTimeLogger section (Demo).
     let timeLog: TimeLogRules?
     /// aTimeLogger's own minutes this month; nil when today has no day.
     let timeLogMonth: LoggedTotal?
     let timeLogNotChosen: Bool
-    /// The cutover, while it is later than the first day of this month: `from 1 Jan 2027`.
+    /// The cutover, while it is later than the first day of this month: `from 1 Jan 2032`.
     let timeLogFrom: LocalDay?
     /// The typed and dictated entries' minutes this month; nil without any: no section.
     let typedMonth: LoggedTotal?
@@ -448,8 +448,8 @@ enum LineDetailFormat {
       .joined(separator: " · ")
   }
 
-  /// A mapping file's day, in no zone, in the locale's order: `31 Dec 2026`, `Dec 31, 2026`,
-  /// `31 дек. 2026` (U-9; owner, 2026-12-22, decision 2). The year is a number: a quoted year word
+  /// A mapping file's day, in no zone, in the locale's order: `31 Dec 2031`, `Dec 31, 2031`,
+  /// `31 дек. 2031` (U-9; owner, 2026-12-22, decision 2). The year is a number: a quoted year word
   /// the locale puts after it (`г.`) is left out.
   static func mappingDay(_ day: LocalDay, locale: Locale) -> String {
     let parts = DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)
@@ -464,12 +464,12 @@ enum LineDetailFormat {
     return formatter.string(from: noon)
   }
 
-  /// `last day 31 Dec 2026`: the workbook's `until`.
+  /// `last day 31 Dec 2031`: the workbook's `until`.
   static func lastDay(_ day: LocalDay, locale: Locale) -> String {
     TodayFormat.localized("workbook last day \(mappingDay(day, locale: locale))", locale)
   }
 
-  /// `from 1 Jan 2027`: aTimeLogger's cutover.
+  /// `from 1 Jan 2032`: aTimeLogger's cutover.
   static func cutover(_ day: LocalDay, locale: Locale) -> String {
     TodayFormat.localized("aTimeLogger from \(mappingDay(day, locale: locale))", locale)
   }

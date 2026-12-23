@@ -2036,7 +2036,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Линии одного из занятий aTimeLogger нет в заметке бюджета"
+            "value": "Линии одной из активностей aTimeLogger нет в заметке бюджета"
           }
         }
       }
@@ -2052,7 +2052,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Линии одного из занятий aTimeLogger нет в заметке бюджета — исправьте atimelogger-mapping.yaml или заметку"
+            "value": "Линии одной из активностей aTimeLogger нет в заметке бюджета — исправьте atimelogger-mapping.yaml или заметку"
           }
         }
       }
@@ -4256,7 +4256,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В папке нет экспорта aTimeLogger — экспортируйте в неё всё время и все занятия"
+            "value": "В папке нет экспорта aTimeLogger — экспортируйте в неё всё время и все активности"
           }
         }
       }

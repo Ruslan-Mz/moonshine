@@ -250,7 +250,7 @@ import Testing
   @Test func theWorkbooksLastDayAndATimeLoggersCutoverComeFromTheFiles() throws {
     let violin = Self.line("violin")
     let workspace = Workspace(timeZone: Self.zone, lines: [violin])
-    let until = try Self.day(2026, 12, 31)
+    let until = try Self.day(2031, 12, 31)
     let workbook = try WorkbookMapping.validated(
       markers: WorkbookMarkers(context: "📝", totals: "TOTAL", indicators: ["SIGNALS"]),
       versions: [
@@ -268,9 +268,9 @@ import Testing
       ).sources
     }
     // Today is 30 September 2026.
-    let later = try sources(from: Self.day(2027, 1, 1), workbook: workbook)
+    let later = try sources(from: Self.day(2032, 1, 1), workbook: workbook)
     #expect(later.workbookUntil == until)
-    #expect(later.timeLogFrom == (try Self.day(2027, 1, 1)))
+    #expect(later.timeLogFrom == (try Self.day(2032, 1, 1)))
     #expect(try sources(from: Self.day(2026, 9, 15), workbook: workbook).timeLogFrom != nil)
     // The month's first day, or earlier: the line adds nothing.
     #expect(try sources(from: Self.day(2026, 9, 1), workbook: workbook).timeLogFrom == nil)
@@ -280,18 +280,18 @@ import Testing
   }
 
   @Test func theDatesReadInEachLanguage() throws {
-    let until = try Self.day(2026, 12, 31)
-    let from = try Self.day(2027, 1, 1)
-    #expect(LineDetailFormat.lastDay(until, locale: Self.en) == "last day 31 Dec 2026")
-    #expect(LineDetailFormat.cutover(from, locale: Self.en) == "from 1 Jan 2027")
-    #expect(LineDetailFormat.lastDay(until, locale: Self.ru) == "последний день — 31 дек. 2026")
-    #expect(LineDetailFormat.cutover(from, locale: Self.ru) == "с 1 янв. 2027")
+    let until = try Self.day(2031, 12, 31)
+    let from = try Self.day(2032, 1, 1)
+    #expect(LineDetailFormat.lastDay(until, locale: Self.en) == "last day 31 Dec 2031")
+    #expect(LineDetailFormat.cutover(from, locale: Self.en) == "from 1 Jan 2032")
+    #expect(LineDetailFormat.lastDay(until, locale: Self.ru) == "последний день — 31 дек. 2031")
+    #expect(LineDetailFormat.cutover(from, locale: Self.ru) == "с 1 янв. 2032")
     // The locale's order, and its own punctuation; a year word after the year is left out
     // (PR #118 round 1).
     let day = { (id: String) in LineDetailFormat.mappingDay(until, locale: Locale(identifier: id)) }
-    #expect(day("en_US") == "Dec 31, 2026")
-    #expect(day("ja_JP") == "2026年12月31日")
-    #expect(day("uk_UA").hasSuffix("2026"))
+    #expect(day("en_US") == "Dec 31, 2031")
+    #expect(day("ja_JP") == "2031年12月31日")
+    #expect(day("uk_UA").hasSuffix("2031"))
   }
 
   // MARK: Hours in the progress card
