@@ -117,7 +117,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
   }
 
   /// One row's values, before its time is resolved.
-  struct Values {
+  struct Values: Redacted {
     var problems: [TextRowProblem] = []
     var facts: [TextRowFact] = []
     var timeProblems: [TextRowProblem] = []
@@ -129,7 +129,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
   }
 
   /// One row's place on the clock.
-  struct Placed {
+  struct Placed: Redacted {
     var span: DateInterval?
     var minutes: Int?
     var problems: [TextRowProblem] = []
@@ -137,7 +137,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
   }
 
   /// The reading's pass over the items, in the order the text says them.
-  struct Walk {
+  struct Walk: Redacted {
     let reading: TextReading
     let extraction: TextExtraction
     let context: TextReadingContext
@@ -149,6 +149,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
     var entries: [Identified<TimeEntry>] = []
     var boundaries: [Identified<DayBoundary>] = []
     var day: LocalDay?
+    var today: LocalDay?
 
     init(reading: TextReading, extraction: TextExtraction, context: TextReadingContext, now: Date) {
       self.reading = reading
@@ -165,8 +166,16 @@ public struct TextReading: Hashable, Sendable, Redacted {
         return
       }
       let items = extraction.items
-      // A «встал» beside a «проснулся» is no second boundary: dropped before any check.
-      let woke = items.contains { Self.boundaryWord($0).map { !SpokenReaders.isRise($0) } == true }
+      // A «встал» beside a «проснулся» is no second boundary: dropped before any check. Only a
+      // wake the owner kept, whose word is in the text and in code's table, counts (PR #120
+      // round 1).
+      let woke = items.indices.contains { index in
+        guard case .wake(let word, _) = items[index],
+          !reading.deleted.contains(reading.itemIDs[index].row),
+          SpokenReaders.boundary(word) == .wake, !SpokenReaders.isRise(word)
+        else { return false }
+        return inText(word)
+      }
       let kept = items.indices.filter { index in
         guard woke, case .wake(let word, _) = items[index] else { return true }
         return !SpokenReaders.isRise(word)
@@ -176,8 +185,10 @@ public struct TextReading: Hashable, Sendable, Redacted {
         Self.values(items[index], place)
       }
       let given = reading.day ?? textDay(today: today)
-      // D and the first clock time's instant (spec :199-200).
-      let first = values.indices.first { values[$0].firstClock != nil }
+      // D and the first clock time's instant (spec :199-200), among the rows the owner kept.
+      let first = values.indices.first {
+        values[$0].firstClock != nil && !reading.deleted.contains(reading.itemIDs[kept[$0]].row)
+      }
       var firstInstant: Date?
       if let first, let clock = values[first].firstClock {
         if let resolved = Self.first(clock, given: given, today: today, now: now, zone: zone) {
@@ -189,6 +200,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
         }
       }
       if day == nil { day = given ?? AddTimeDraft.defaultDay(now: now, zone: zone) }
+      self.today = today
       guard let day else { return }
       chain(
         items: kept.map { items[$0] }, indices: kept, located: located, values: values,
@@ -206,8 +218,11 @@ public struct TextReading: Hashable, Sendable, Redacted {
       return read
     }
 
-    private static func boundaryWord(_ item: ExtractedItem) -> String? {
-      if case .wake(let word, _) = item { word } else { nil }
+    private func inText(_ span: String) -> Bool {
+      guard case .found? = TextSpans.locate([[span]], in: reading.text).first?.spans.first else {
+        return false
+      }
+      return true
     }
 
     /// The first clock time's instant (spec :199-200). A clock not open, or settled by a marker or

@@ -24,11 +24,18 @@ The second of LT1's two PRs (`docs/specs/phase-2-plan.md`, LT1). It follows plan
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 882 | 945   | 63      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 882 | 945   | 63      |
+| round-1 | 917 | 983   | 66      |
 
 First head, against `main`: 882 net, 1.49 × the raw estimate of 590. That is over the factored ~726 and under the risky limit (~1050).
+
+The `round-1` head, with round 1's author fixes, is 917 net, 1.55 × the estimate. `main` was brought in before round 1 (`e91e531`, #118), which did not change the count.
+
+- `TextReading.swift` +24 −9: a «встал» is dropped only beside a kept «проснулся» whose word is in the text and the table; the first clock time is chosen among the rows the owner kept; `Redacted` on the internal types.
+- `TextReadingChain.swift` +17 −7: a lone rise word derives Sleep; with no chain end, a clock is placed on D; a pick or a pin is marked `edited`; the Sleep pick is checked against the lines; every row deleted is `nothingToStore`.
+- `TextReadingChecks.swift`, `TextReadingSubjects.swift` and `ActivityLines.swift` (docs): +17 −7.
 
 - `Services/TextReadingChain.swift` 413 (planned with the reading at 270): reading the values, the chain, the spoken and edited times, Sleep, the rows and the boundaries.
 - `Services/TextReading.swift` 236: the public types, the reading's state and the day, D.
@@ -36,6 +43,17 @@ First head, against `main`: 882 net, 1.49 × the raw estimate of 590. That is ov
 - `Services/TextReadingSubjects.swift` 102 (planned 90).
 - #115's code: `TypedTime.swift` +69 −7 and `AddTimeDraft.swift` +3 −51 (the move and the factory), `ActivityLines.swift` +8 −5 (history counts dictated entries). LT1a's `SpokenReaders.swift` +7 (`isRise`).
 - Not counted: tests (one new file, 30 test functions) and documents. No String Catalog change.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 2    | 9      | 8   | 5     |
+
+Round 1, headless, on `e91e531`: 33 found, 19 after merging duplicates, with 0 refuted. One High was confirmed and one was plausible but not reproduced; all 9 Medium were confirmed; the 8 Low were unverified. That is 2.2 confirmed per 100 production lines at the first head (19 / 882).
+
+- Mutation probes found three tests that could not fail: the delete guard, the phone mapping before a candidate, and the privacy check. Each now has a test that fails when the code it covers is broken.
+- The owner's five are in `Claude outputs/next/pr120-owner-findings.md`: rule 4, whether the brief's text is invented, editing Sleep, correcting a boundary's time, and a night waking.
 
 ## Method log
 

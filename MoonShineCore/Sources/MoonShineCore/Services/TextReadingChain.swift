@@ -125,9 +125,11 @@ extension TextReading.Walk {
         let subject = TextReading.subject(
           name: activity.name, candidates: activity.candidates, picked: reading.picked[ids.row],
           context: context)
+        let pinned = placed.span == nil ? reading.pinned[ids.row] : nil
+        if pinned != nil { placed.facts.append(.edited) }
         let rowDay =
           placed.span.flatMap { LocalDay(containing: $0.start, timeZone: zone) }
-          ?? reading.pinned[ids.row] ?? segmentDay
+          ?? pinned ?? segmentDay
         if let span = placed.span {
           // Against the row before: a gap after it, or the time both hold.
           if let previous {
@@ -151,11 +153,12 @@ extension TextReading.Walk {
         append(
           .activity, ids: ids, item: indices[k], spans: located[k].spans, day: rowDay,
           placed: placed, values: value, subject: subject, name: activity.name)
-      case .wake(let word, _):
+      case .wake:
         let at = instant(value.at, forward: true)
         if value.at != nil, at == nil { value.blockTime(.clockNotOnDay) }
         var facts: [TextRowFact] = []
-        if let at, !slept, !SpokenReaders.isRise(word) {
+        // A rise word that reaches the chain is the text's only wake (PR #120 round 1).
+        if let at, !slept {
           slept = true
           if rose { facts.append(.riseNotBoundary) }
           facts += sleep(
@@ -190,12 +193,15 @@ extension TextReading.Walk {
   }
 
   /// A spoken clock's instant: the first clock time's from D (spec :199-200), any other the one
-  /// nearest the chain's end (A2).
+  /// nearest the chain's end (A2); with no chain end yet, on D as the first is (PR #120 round 1).
   private func resolve(
     _ clock: SpokenClock, isFirst: Bool, firstInstant: Date?, chainEnd: Date?, forward: Bool
   ) -> Date? {
     if isFirst { return firstInstant }
-    guard let chainEnd else { return nil }
+    guard let chainEnd else {
+      guard let day, let today else { return nil }
+      return Self.first(clock, given: day, today: today, now: now, zone: zone)?.instant
+    }
     return WallTime.nearest(clock.halves, to: chainEnd, forwardOnly: forward, in: zone)
   }
 
@@ -322,7 +328,10 @@ extension TextReading.Walk {
     }
     placed.facts.insert(.derivedSleep, at: 0)
     if let span = placed.span, span.end > now { placed.problems.append(.endsAfterNow) }
-    let subject = TextSubject(subject: reading.picked[ids.row] ?? .lifeOps(.sleep))
+    let subject =
+      reading.picked[ids.row].map {
+        TextReading.subject(name: "", candidates: [], picked: $0, context: context)
+      } ?? TextSubject(subject: .lifeOps(.sleep))
     let rowDay = placed.span.flatMap { LocalDay(containing: $0.start, timeZone: zone) } ?? day
     append(
       .sleep, ids: ids, item: nil, spans: [], day: rowDay, placed: placed, values: Values(),
@@ -407,7 +416,8 @@ extension TextReading.Walk {
         id: reading.commandID, entries: entries, boundaries: boundaries)
       return TextReadingCheck(day: day, problems: problems, rows: rows, command: command)
     } catch {
-      return TextReadingCheck(day: day, problems: [.list(error)], rows: rows, command: nil)
+      let problem: TextReadingProblem = error == .empty ? .nothingToStore : .list(error)
+      return TextReadingCheck(day: day, problems: [problem], rows: rows, command: nil)
     }
   }
 }

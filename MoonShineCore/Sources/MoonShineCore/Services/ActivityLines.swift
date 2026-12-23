@@ -10,7 +10,8 @@ public enum TimeLogMappingState: Sendable, Redacted {
 
 /// The line an activity's name gives, and the names to complete (`design/screens/add-time.md`
 /// § Fields; brief LT2c, Decided): aTimeLogger's rule for the same name, else the line of the
-/// typed entry with that name stored most recently, else Not mapped.
+/// typed or dictated entry with that name stored most recently (owner, 2026-12-22; LT1b), else
+/// Not mapped. Completions offer typed names only.
 public struct ActivityLines: Sendable, Redacted {
   /// Where a name's line came from.
   public enum Origin: Hashable, Sendable {
@@ -44,11 +45,13 @@ public struct ActivityLines: Sendable, Redacted {
   public let mappingUnreadable: Bool
   private let lines: [LineKey: LineID]
   private let phoneNames: [String]
-  /// Trimmed NFC name → the subject of its newest typed entry, newest first.
+  /// Trimmed NFC names of typed entries, newest first, for completions.
   private let typedNames: [String]
+  /// Trimmed NFC name → the subject of its newest typed or dictated entry.
   private let typedLines: [String: TimeSubject]
 
-  /// `typed` is the stored rows of any source: only typed (`manual`) ones with a name count.
+  /// `typed` is the stored rows of any source: typed (`manual`) and dictated ones with a name count
+  /// for the line, typed ones only for completions.
   /// `phone` is the stored aTimeLogger entries, whose names are their keys' items.
   public init(
     mapping: TimeLogMappingState, lines: [Line], typed: [StoredRow<TimeEntry>],

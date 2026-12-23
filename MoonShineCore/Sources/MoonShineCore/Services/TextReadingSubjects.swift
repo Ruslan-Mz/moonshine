@@ -7,7 +7,7 @@ public enum LinesRead: Sendable, Redacted {
 }
 
 /// A row's line, and what is said about where it came from.
-struct TextSubject {
+struct TextSubject: Redacted {
   var subject: TimeSubject?
   var facts: [TextRowFact] = []
   var problems: [TextRowProblem] = []
@@ -32,7 +32,11 @@ extension TextReading {
       if case .line(let id) = subject, !known.contains(id) { done.problems.append(.unknownLine) }
       return done
     }
-    if let picked { return found(picked) }
+    if let picked {
+      // Marked as the owner's correction, as an edited time is (spec :205).
+      result.facts.append(.edited)
+      return found(picked)
+    }
     guard !context.activities.mappingUnreadable else { return result }
     let resolved = context.activities.line(for: name)
     switch (resolved.origin, resolved.fact) {

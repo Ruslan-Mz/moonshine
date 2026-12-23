@@ -10,7 +10,10 @@ public enum TextReadingProblem: Hashable, Sendable {
   case linesUnreadable
   /// The text names a day code cannot read (owner, 2026-12-22).
   case dayUnread
-  /// A rule of `LogEntries` the reading never breaks; nothing is stored.
+  /// Every row deleted, or none with time: nothing is stored and nothing is wrong.
+  case nothingToStore
+  /// A rule of `LogEntries` the reading does not check itself (more than its 200 entries and
+  /// boundaries, which split rows and Sleep can reach); nothing is stored.
   case list(LogEntriesProblem)
 }
 
@@ -71,7 +74,7 @@ public enum TextRowProblem: Hashable, Sendable {
 /// §4.5).
 public enum TextRowFact: Hashable, Sendable, Redacted {
   case spansOutOfOrder
-  /// A value only the model read (Q19; spec :454).
+  /// A value only the model read (Q19; spec :150).
   case modelRead
   /// The start is the previous row's end.
   case chained
