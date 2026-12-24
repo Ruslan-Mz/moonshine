@@ -93,10 +93,17 @@ public enum TextRowFact: Hashable, Sendable, Redacted {
   case bedBeforeEnd
   /// On the wake: a «встал» beside it is no second boundary (owner, PR #117 round 1).
   case riseNotBoundary
-  /// On a wake before the night's last, and the bed after it: no boundary (PR #120 round 1).
+  /// On a wake before the night's last, and the bed after it: no boundary (PR #120 round 1). A
+  /// night is the stretches with one bed day: of S, else of the wake before, else the day before
+  /// a wake before 18:00 and the wake's own day from 18:00 (round 2).
   case nightWaking
-  /// On the bed and wake of a sleep that starts from 06:00 to before 18:00: no boundaries.
+  /// On the bed and wake of a sleep that starts from 06:00 to before 18:00 and ends on that
+  /// calendar day, said bed or not, one wake in the text or several: no boundaries (PR #120
+  /// round 2).
   case daytimeSleep
+  /// On a bed after the first with its bed day: no boundary; Sleep starts at the last bed (PR #120
+  /// round 2).
+  case laterBed
   case gap(minutes: Int)
   case overlap(minutes: Int)
   case splitsAtMidnight(before: Int, after: Int)

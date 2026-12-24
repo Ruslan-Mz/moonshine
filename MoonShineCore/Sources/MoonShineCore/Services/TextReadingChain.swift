@@ -82,13 +82,12 @@ extension TextReading.Walk {
     return values
   }
 
-  /// The rows in order: each start nearest the chain's end, forward only across a wake (A2); the
-  /// derived Sleep before the first wake (spec LT1b).
+  /// The rows in order: each start nearest the chain's end, forward only across a wake (A2); a
+  /// derived Sleep row before each wake (spec LT1b; PR #120 round 1, O5).
   mutating func chain(
     items: [ExtractedItem], indices: [Int], located: [LocatedItem], values: [Values],
     first: Int?, firstInstant: Date?, day: LocalDay, today: LocalDay
   ) {
-    var rose = indices.count < extraction.items.count
     var chainEnd: Date?
     var acrossWake = false
     var segmentDay = day
@@ -155,16 +154,15 @@ extension TextReading.Walk {
       case .wake:
         let at = instant(value.at, forward: true)
         if value.at != nil, at == nil { value.blockTime(.clockNotOnDay) }
-        var facts: [TextRowFact] = []
-        // Each wake ends a stretch of sleep, from the later of the last timed end and a bed.
+        var facts: [TextRowFact] = risen.contains(indices[k]) ? [.riseNotBoundary] : []
+        // Each wake ends a stretch of sleep, from the later of the last timed end and a bed. A
+        // stretch after an earlier wake with neither has a gap to tell (PR #120 round 2).
         if let at {
-          if rose { facts.append(.riseNotBoundary) }
-          rose = false
           let start = [lastTimed ? timedEnd : nil, bed].compactMap { $0 }.max()
           facts += sleep(
-            to: at, from: start, anyRow: anyRow, day: segmentDay,
+            to: at, from: start, anyRow: anyRow || !stretches.isEmpty, day: segmentDay,
             ids: reading.sleepIDs[indices[k]])
-          stretches.append(Stretch(start: start, wake: rows.count, beds: beds))
+          stretches.append(Stretch(start: start, at: at, wake: rows.count, beds: beds))
         }
         boundary(
           .wake, ids: ids, item: indices[k], spans: located[k].spans, at: at, values: value,
@@ -307,7 +305,7 @@ extension TextReading.Walk {
   }
 
   /// The derived Sleep row from S to the wake, or the fact why there is none (owner, 2026-12-22;
-  /// plan revision 2 §4.3). An edited Sleep row keeps its edited time.
+  /// plan revision 2 §4.3). Its time is never edited (PR #120 round 1, O3).
   private mutating func sleep(
     to wake: Date, from start: Date?, anyRow: Bool, day: LocalDay, ids: TextReading.RowIDs
   ) -> [TextRowFact] {
@@ -400,37 +398,39 @@ extension TextReading.Walk {
         facts: (values.facts + values.timeFacts + facts).once))
   }
 
-  /// Which wakes and beds are boundaries when the text has several wakes (owner, PR #120 round 1,
-  /// O5). A stretch starting from 06:00 to before 18:00 is a daytime sleep: no boundaries. The
-  /// others with the same bed day are one night: its last wake is the wake, a bed before its first
-  /// stretch the bed, and every earlier wake and the bed after it a night waking. One wake: as
-  /// before.
+  /// Which wakes and beds are boundaries (owner, PR #120 rounds 1 and 2). A stretch is judged from
+  /// S, else from the wake before it. Starting from 06:00 to before 18:00 and waking that calendar
+  /// day, it is a daytime sleep: no boundaries. The others with the same bed day (of S or the wake
+  /// before; with neither, the day before a wake before 18:00, else the wake's day) are one night:
+  /// its last wake is the wake, and every earlier wake and the beds after it a night waking. Of the
+  /// beds left with one bed day, only the first is the boundary.
   mutating func nights() {
     defer { boundaries = pending.keys.sorted().compactMap { pending[$0] } }
-    guard stretches.count > 1 else { return }
     func mark(_ rows: [Int], _ fact: TextRowFact) {
       for row in rows {
         pending[row] = nil
         if !self.rows[row].facts.contains(fact) { self.rows[row].facts.append(fact) }
       }
     }
-    var groups: [(key: LocalDay?, stretches: [Stretch])] = []
+    let zone = zone
+    func day(_ date: Date) -> LocalDay? { LocalDay(containing: date, timeZone: zone) }
+    func hour(_ date: Date) -> Int { Calendar.iso8601(in: zone).component(.hour, from: date) }
+    var groups: [(day: LocalDay, stretches: [Stretch])] = []
+    var before: Date?
     for stretch in stretches {
-      if let start = stretch.start,
-        (6..<18).contains(Calendar.iso8601(in: zone).component(.hour, from: start))
-      {
+      defer { before = stretch.at }
+      let start = stretch.start ?? before
+      if let start, (6..<18).contains(hour(start)), day(start) == day(stretch.at) {
         mark(stretch.beds + [stretch.wake], .daytimeSleep)
         continue
       }
-      let key = stretch.start.flatMap { DayBoundary.day(for: .bed, at: $0, in: zone) }
-      // With no S, or after a first stretch with none, the night before it.
-      if let last = groups.indices.last,
-        key == nil || groups[last].key == nil || key == groups[last].key
-      {
+      let own = hour(stretch.at) < 18 ? day(stretch.at)?.previous : day(stretch.at)
+      guard let bedDay = start.flatMap({ DayBoundary.day(for: .bed, at: $0, in: zone) }) ?? own
+      else { continue }
+      if let last = groups.indices.last, groups[last].day == bedDay {
         groups[last].stretches.append(stretch)
-        groups[last].key = groups[last].key ?? key
       } else {
-        groups.append((key, [stretch]))
+        groups.append((bedDay, [stretch]))
       }
     }
     for group in groups {
@@ -438,6 +438,10 @@ extension TextReading.Walk {
         if index > 0 { mark(stretch.beds, .nightWaking) }
         if index < group.stretches.count - 1 { mark([stretch.wake], .nightWaking) }
       }
+    }
+    var bedDays = Set<LocalDay>()
+    for row in pending.keys.sorted() where rows[row].kind == .bed {
+      if let bed = pending[row], !bedDays.insert(bed.value.day).inserted { mark([row], .laterBed) }
     }
   }
 

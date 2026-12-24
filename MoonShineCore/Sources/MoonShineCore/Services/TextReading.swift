@@ -156,11 +156,14 @@ public struct TextReading: Hashable, Sendable, Redacted {
     /// Boundaries by their row, until `nights` decides which stay.
     var pending: [Int: Identified<DayBoundary>] = [:]
     var stretches: [Stretch] = []
+    /// The wakes a dropped «встал» follows, by item (PR #120 round 2, C).
+    var risen = Set<Int>()
 
-    /// A stretch of sleep: its start S, and the rows of its wake and of the beds since the wake
-    /// before.
-    struct Stretch {
+    /// A stretch of sleep: its start S, its wake's instant, and the rows of its wake and of the
+    /// beds since the wake before.
+    struct Stretch: Redacted {
       let start: Date?
+      let at: Date
       let wake: Int
       let beds: [Int]
     }
@@ -183,7 +186,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
       // A «встал» after a «проснулся» with no bed between them is no second boundary: dropped
       // before any check. Only a wake or bed the owner kept, whose word is in the text and in
       // code's table, counts (PR #120 round 1).
-      var woke = false
+      var woke: Int?
       var dropped = Set<Int>()
       for index in items.indices {
         let word: String
@@ -192,13 +195,16 @@ public struct TextReading: Hashable, Sendable, Redacted {
         case .wake(let said, _), .bed(let said, _): word = said
         }
         if case .wake = items[index], SpokenReaders.isRise(word) {
-          if woke { dropped.insert(index) }
+          if let woke {
+            dropped.insert(index)
+            risen.insert(woke)
+          }
           continue
         }
         guard !reading.deleted.contains(reading.itemIDs[index].row), inText(word),
           let said = SpokenReaders.boundary(word)
         else { continue }
-        woke = said == .wake
+        woke = said == .wake ? index : nil
       }
       let kept = items.indices.filter { !dropped.contains($0) }
       let located = TextSpans.locate(kept.map { items[$0].spans }, in: reading.text)
