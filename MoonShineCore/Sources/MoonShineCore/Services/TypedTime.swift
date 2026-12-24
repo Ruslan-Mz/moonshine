@@ -31,8 +31,8 @@ public struct ClockTime: Hashable, Comparable, Sendable, Redacted {
 public enum TypedTime: Hashable, Sendable, Redacted {
   case empty
   case minutes(Int)
-  /// An end before the start is on the next day, at 04:00 at the latest. `chained` when the start
-  /// is the ghost start (`-22:14`).
+  /// An end before the start is on the next day, by the bound the parse was given (04:00, or 12:00
+  /// for sleep and the rows below it). `chained` when the start is the ghost start (`-22:14`).
   case range(start: ClockTime, end: ClockTime, chained: Bool)
   /// `+40`: this many minutes from the ghost start, counted in elapsed time, so a clock change
   /// between them does not change the row's length (PR #115 round 1). The draft resolves the end.
@@ -51,10 +51,16 @@ public enum TypedTime: Hashable, Sendable, Redacted {
   /// A range's end may fall on the next day up to 04:00, the hour "yesterday" ends (owner,
   /// 2026-12-22).
   public static let latestNextDayEnd = 4 * 60
+  /// A Sleep row, and every row below a sleep that crosses midnight, may end the next day up to
+  /// 12:00, so the night is one list (LT2c-3).
+  public static let latestSleepEnd = 12 * 60
 
-  /// The text as typed, and the ghost start: the end of the nearest row above with clock times,
-  /// else of the day's last stored entry.
-  public static func parse(_ text: String, ghost: ClockTime?) -> Result<TypedTime, Refusal> {
+  /// The text as typed, the ghost start (the end of the nearest row above with clock times, else
+  /// of the day's last stored entry), and the latest next-day end, in minutes: no default, so every
+  /// caller chooses the bound.
+  public static func parse(_ text: String, ghost: ClockTime?, nextDayEnd: Int)
+    -> Result<TypedTime, Refusal>
+  {
     let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let first = text.first else { return .success(.empty) }
     let rest = String(text.dropFirst()).trimmingCharacters(in: .whitespaces)
@@ -64,7 +70,7 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     }
     if dashes.contains(first) {
       guard let ghost, let end = clock(rest) else { return .failure(.unreadable) }
-      return validated(range: ghost, end, chained: true)
+      return validated(range: ghost, end, chained: true, nextDayEnd: nextDayEnd)
     }
     if !text.contains(where: dashes.contains), let minutes = duration(text) {
       guard minutes > 0 else { return .failure(.zero) }
@@ -77,7 +83,7 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     guard parts.count == 2, let start = clock(parts[0]), let end = clock(parts[1]) else {
       return .failure(.unreadable)
     }
-    return validated(range: start, end, chained: false)
+    return validated(range: start, end, chained: false, nextDayEnd: nextDayEnd)
   }
 
   private static let dashes: Set<Character> = ["-", "–", "—", "−"]
@@ -90,12 +96,13 @@ public enum TypedTime: Hashable, Sendable, Redacted {
     return .success(.after(minutes: minutes))
   }
 
-  /// A range's bounds, for `parse` and Log by text alike (LT1b, A3).
-  static func validated(range start: ClockTime, _ end: ClockTime, chained: Bool)
+  /// A range's bounds, for `parse` and Log by text alike (LT1b, A3), with the latest next-day end
+  /// in minutes: no default (LT2c-3).
+  static func validated(range start: ClockTime, _ end: ClockTime, chained: Bool, nextDayEnd: Int)
     -> Result<TypedTime, Refusal>
   {
     if end == start { return .failure(.zero) }
-    if end < start, end.minuteOfDay > latestNextDayEnd {
+    if end < start, end.minuteOfDay > nextDayEnd {
       return .failure(.endBeforeStart(start: start, end: end))
     }
     return .success(.range(start: start, end: end, chained: chained))
@@ -179,19 +186,26 @@ public enum TypedTime: Hashable, Sendable, Redacted {
   /// Why a time has no instants on its day.
   public enum SpanProblem: Error, Hashable, Sendable {
     case unreadable
-    /// An end past the next day's 04:00 (`+8h` at 22:00; PR #115 round 1).
+    /// An end past the next day's `until`: 04:00 (`+8h` at 22:00; PR #115 round 1), or 12:00 for
+    /// the night (LT2c-3).
     case endsAfterNextMorning
+    /// A next-morning start with an end before it (LT2c-3).
+    case endBeforeStart(start: ClockTime, end: ClockTime)
   }
 
   /// A time's instants on `day`: nil for minutes. A chained row starts at the ghost's own instant,
-  /// and `+N` ends N elapsed minutes later; every end is at the next day's 04:00 at the latest.
-  /// The add-time window's and Log by text's one rule (LT1b, moved from `AddTimeDraft`).
-  public static func span(_ time: TypedTime, on day: LocalDay, ghost: Date?, in zone: TimeZone)
-    -> Result<DateInterval?, SpanProblem>
-  {
+  /// and `+N` ends N elapsed minutes later; every end is at the next day's `until` (04:00, or
+  /// 12:00 for the night) at the latest. A plain range starting before `nextMorningBefore` is the
+  /// next day's (below a night, or a bed after the evening), and an end before a next-day start is
+  /// the wrong way round (LT2c-3). The add-time window's and Log by text's one rule (LT1b, moved
+  /// from `AddTimeDraft`); both bounds have no default, so every caller chooses them.
+  public static func span(
+    _ time: TypedTime, on day: LocalDay, ghost: Date?, until: Int, nextMorningBefore: Int?,
+    in zone: TimeZone
+  ) -> Result<DateInterval?, SpanProblem> {
     guard
       let nextDay = day.adding(days: 1),
-      let limit = instant(ClockTime(hour: latestNextDayEnd / 60, minute: 0), on: nextDay, in: zone)
+      let limit = instant(ClockTime(hour: until / 60, minute: until % 60), on: nextDay, in: zone)
     else { return .failure(.unreadable) }
     let start: Date
     let end: Date
@@ -206,10 +220,14 @@ public enum TypedTime: Hashable, Sendable, Redacted {
         guard let ghost else { return .failure(.unreadable) }
         start = ghost
       } else {
-        guard let first = instant(from, on: day, in: zone) else { return .failure(.unreadable) }
+        let onDay = from.minuteOfDay < (nextMorningBefore ?? 0) ? nextDay : day
+        guard let first = instant(from, on: onDay, in: zone) else { return .failure(.unreadable) }
         start = first
       }
       let startDay = LocalDay(containing: start, timeZone: zone) ?? day
+      // Only a start after `day`: Log by text's row back before midnight starts the day before and
+      // splits at midnight (PR #121).
+      if to < from, startDay > day { return .failure(.endBeforeStart(start: from, end: to)) }
       guard let endDay = to > from ? startDay : startDay.adding(days: 1),
         let after = instant(to, on: endDay, in: zone, after: start)
       else { return .failure(.unreadable) }
@@ -221,7 +239,7 @@ public enum TypedTime: Hashable, Sendable, Redacted {
 
   /// The first instant the zone's clock shows `time` on `day`, after `after` when given: none in an
   /// hour the clock skips.
-  private static func instant(
+  static func instant(
     _ time: ClockTime?, on day: LocalDay, in zone: TimeZone, after: Date? = nil
   ) -> Date? {
     guard let time, let wall = WallMinute(day: day, hour: time.hour, minute: time.minute) else {

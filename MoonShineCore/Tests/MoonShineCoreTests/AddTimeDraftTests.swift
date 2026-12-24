@@ -404,6 +404,268 @@ import Testing
     #expect(try evening("-04:30").rows[2].refusal == .endsAfterNextMorning)
   }
 
+  // MARK: The night in one list (LT2c-3; the decisions file's invented night)
+
+  static let asleep = LineChoice.chosen(.lifeOps(.sleep))
+
+  /// `22:05–22:50`, `+9`, `+21`, Sleep `-7:05`, then `rows`, checked the next morning.
+  func night(
+    _ rows: [(String, LineChoice, String)] = [], sleep: LineChoice = asleep,
+    before: [(String, LineChoice, String)] = [], now: Date? = nil,
+    mapping: TimeLogMappingState = .absent, stored: [TimeEntry] = []
+  ) throws -> AddTimeCheck {
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let next = try #require(A.day.adding(days: 1))
+    let evening: [(String, LineChoice, String)] = [
+      ("Reading", ai, "22:05–22:50"), ("Dishes", .chosen(.lifeOps(.house)), "+9"),
+      ("Italian", ai, "+21"), ("Sleep", sleep, "-7:05"),
+    ]
+    return try check(
+      before + evening + rows, now: now ?? A.at(9, 0, day: next), stored: stored,
+      mapping: mapping
+    ).1
+  }
+
+  @Test func theNightIsOneList() throws {
+    let next = try #require(A.day.adding(days: 1))
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let checked = try night([("Tea", .chosen(.lifeOps(.food)), "+15"), ("Reading", ai, "+12")])
+    #expect(checked.rows.allSatisfy { $0.refusal == nil })
+    #expect(checked.rows[3].facts.contains(.splitsAtMidnight(before: 40, after: 425)))
+    #expect(checked.rows[4].span == A.span(7, 5, 7, 20, day: next))
+    #expect(checked.rows[4].facts == [.chained(from: A.clock(7, 5), stored: false), .onTheNextDay])
+    #expect(checked.rows[5].span == A.span(7, 20, 7, 32, day: next))
+    let entries = try #require(checked.command?.entries)
+    #expect(entries.count == 7)
+    #expect(entries.suffix(2).allSatisfy { $0.value.day == next })
+  }
+
+  @Test func aNightEndsByNoon() throws {
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let next = try #require(A.day.adding(days: 1))
+    let long = try check(
+      [("Reading", ai, "22:05–22:50"), ("Sleep", Self.asleep, "-12:30")],
+      now: A.at(13, 0, day: next), stored: []
+    ).1
+    #expect(long.rows[1].refusal == .endsAfterNoon(sleep: true))
+    // The span's path as well as the parse's, for both sentences (PR #121 round 1).
+    let chained = try check(
+      [("Reading", ai, "22:05–22:50"), ("Sleep", Self.asleep, "+14h")],
+      now: A.at(13, 0, day: next), stored: []
+    ).1
+    #expect(chained.rows[1].refusal == .endsAfterNoon(sleep: true))
+    let after = try night([
+      ("Tea", .chosen(.lifeOps(.food)), "+6h"), ("Reading", ai, "-05:00"),
+      ("Reading", ai, "23:00–13:00"),
+    ])
+    #expect(after.rows[3].refusal == nil)
+    #expect(after.rows[4].refusal == .endsAfterNoon(sleep: false))
+    #expect(after.rows[5].refusal == .endBeforeStart(start: A.clock(7, 5), end: A.clock(5, 0)))
+    // The wrong way round has no length: no wrap past midnight in the row or the total.
+    #expect(after.rows[5].minutes == nil)
+    #expect(after.rows[6].refusal == .endsAfterNoon(sleep: false))
+  }
+
+  /// PR #121 round 1: the 12:00 cut of a plain range below a night.
+  @Test func aPlainRangeFromNoonIsTheChosenDay() throws {
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let food = LineChoice.chosen(.lifeOps(.food))
+    let next = try #require(A.day.adding(days: 1))
+    let checked = try night(
+      [("Tea", food, "11:59–12:00"), ("Reading", ai, "12:00–12:30")], now: A.at(13, 0, day: next))
+    #expect(checked.rows[4].refusal == nil)
+    #expect(checked.rows[4].span == A.span(11, 59, 12, 0, day: next))
+    #expect(checked.rows[4].facts.contains(.onTheNextDay))
+    #expect(checked.rows[5].refusal == nil)
+    #expect(checked.rows[5].span == A.span(12, 0, 12, 30))
+    #expect(!checked.rows[5].facts.contains(.onTheNextDay))
+  }
+
+  /// Every row that is not Sleep, and not below a night, keeps 04:00.
+  @Test func otherRowsKeepFour() throws {
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let next = try #require(A.day.adding(days: 1))
+    let wrong = try check(
+      [("Reading", ai, "22:05–23:20"), ("Reading", ai, "-7:05")], now: A.at(9, 0, day: next),
+      stored: []
+    ).1
+    #expect(wrong.rows[1].refusal == .endBeforeStart(start: A.clock(23, 20), end: A.clock(7, 5)))
+    // A nap is no night: the evening after it keeps 04:00.
+    let nap = try check(
+      [
+        ("Nap", Self.asleep, "14:00–14:40"), ("Reading", ai, "22:00–22:30"), ("Reading", ai, "+8h"),
+      ],
+      now: A.at(9, 0, day: next), stored: []
+    ).1
+    #expect(nap.rows[0].refusal == nil)
+    #expect(nap.rows[2].refusal == .endsAfterNextMorning)
+    // A sleep that ends at midnight ends on the chosen day: no night (PR #121 round 1).
+    let midnight = try check(
+      [
+        ("Sleep", Self.asleep, "23:00–00:00"), ("Reading", ai, "00:20–00:50"),
+        ("Reading", ai, "+8h"),
+      ],
+      now: A.at(9, 0, day: next), stored: []
+    ).1
+    #expect(midnight.rows[0].refusal == nil)
+    #expect(midnight.rows[1].span == A.span(0, 20, 0, 50))
+    #expect(midnight.rows[2].refusal == .endsAfterNextMorning)
+  }
+
+  /// Decision 2: below a night a plain range starting before 12:00 is the next morning.
+  @Test func aPlainRangeBelowANightIsTheNextMorning() throws {
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let food = LineChoice.chosen(.lifeOps(.food))
+    let next = try #require(A.day.adding(days: 1))
+    let checked = try night(
+      [("Tea", food, "07:05–07:20"), ("Tea", food, "06:00–06:20"), ("Reading", ai, "19:30–20:00")],
+      before: [("Reading", ai, "00:20–00:50")])
+    #expect(checked.rows.allSatisfy { $0.refusal == nil })
+    #expect(checked.rows[0].span == A.span(0, 20, 0, 50))
+    #expect(!checked.rows[0].facts.contains(.onTheNextDay))
+    #expect(checked.rows[5].span == A.span(7, 5, 7, 20, day: next))
+    // It starts at the sleep's own end: the chain (PR #121 round 1).
+    #expect(checked.rows[5].facts == [.chained(from: A.clock(7, 5), stored: false), .onTheNextDay])
+    #expect(checked.rows[6].span == A.span(6, 0, 6, 20, day: next))
+    #expect(checked.rows[6].facts.contains(.onTheNextDay))
+    let sleep = DateInterval(start: A.at(23, 20), end: A.at(7, 5, day: next))
+    #expect(checked.rows[6].facts.contains(overlap(.lifeOps(.sleep), sleep, 20)))
+    #expect(checked.rows[7].span == A.span(19, 30, 20, 0))
+    #expect(checked.rows[7].facts.isEmpty)
+  }
+
+  /// The subject decides, not the name: the line chosen, or the phone app's rule.
+  @Test func theSubjectDecidesTheNight() throws {
+    let unmapped = try night(sleep: .chosen(.unmapped))
+    #expect(
+      unmapped.rows[3].refusal == .endBeforeStart(start: A.clock(23, 20), end: A.clock(7, 5)))
+    #expect(try night().rows[3].refusal == nil)
+    let mapping = try world.mapping([TimeLogRule(activity: "Sleep", target: .lifeOps("sleep"))])
+    #expect(try night(sleep: .fromActivity, mapping: .read(mapping)).rows[3].refusal == nil)
+  }
+
+  @Test func theNightsMorningIsNotInTheFuture() throws {
+    let food = LineChoice.chosen(.lifeOps(.food))
+    let next = try #require(A.day.adding(days: 1))
+    let checked = try night(
+      [("Tea", food, "+15"), ("Tea", food, "+21")], now: A.at(7, 25, day: next))
+    #expect(checked.rows[4].refusal == nil)
+    #expect(checked.rows[5].refusal == .inTheFuture)
+  }
+
+  @Test func theNightsMorningMeetsTheStoredOne() throws {
+    let food = LineChoice.chosen(.lifeOps(.food))
+    let next = try #require(A.day.adding(days: 1))
+    let breakfast = try A.phone(.lifeOps(.food), 7, 10, 7, 30, day: next)
+    let checked = try night([("Tea", food, "+15")], stored: [breakfast])
+    #expect(
+      checked.rows[4].facts.contains(
+        overlap(.lifeOps(.food), A.span(7, 10, 7, 30, day: next), 10, same: true)))
+  }
+
+  /// PR #121 round 1, O1: a bed after midnight. A Sleep row's plain range that starts before 06:00
+  /// is the next morning once the ghost reached 18:00 on the chosen day, or past its midnight; it
+  /// then starts a night.
+  @Test func aBedAfterMidnightIsTheNextMorning() throws {
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let food = LineChoice.chosen(.lifeOps(.food))
+    let next = try #require(A.day.adding(days: 1))
+    let now = A.at(9, 0, day: next)
+    let bed = ("Sleep", Self.asleep, "00:45–07:30")
+    // After a typed evening row; the rows below follow on the next day.
+    let typed = try check(
+      [("Reading", ai, "21:00–22:30"), bed, ("Tea", food, "+15"), ("Tea", food, "08:00–08:10")],
+      now: now, stored: []
+    ).1
+    #expect(typed.rows.allSatisfy { $0.refusal == nil })
+    #expect(typed.rows[1].span == A.span(0, 45, 7, 30, day: next))
+    #expect(typed.rows[1].facts == [.onTheNextDay])
+    #expect(typed.rows[2].span == A.span(7, 30, 7, 45, day: next))
+    #expect(typed.rows[3].span == A.span(8, 0, 8, 10, day: next))
+    #expect(typed.rows[3].facts == [.onTheNextDay])
+    let entries = try #require(typed.command?.entries)
+    #expect(entries.suffix(3).allSatisfy { $0.value.day == next })
+    // After a stored evening only: the list holds the bed alone.
+    let evening = try A.phone(.lifeOps(.food), 20, 0, 21, 0)
+    let alone = try check([bed], now: now, stored: [evening]).1
+    #expect(alone.rows[0].span == A.span(0, 45, 7, 30, day: next))
+    #expect(alone.command?.entries.first?.value.day == next)
+    // After a chained row past midnight.
+    let chained = try check(
+      [("Reading", ai, "22:00–23:40"), ("Reading", ai, "-00:30"), bed], now: now, stored: []
+    ).1
+    #expect(chained.rows[2].span == A.span(0, 45, 7, 30, day: next))
+    // With no ghost the bed is the chosen day's own early morning.
+    let none = try check([bed], now: now, stored: []).1
+    #expect(none.rows[0].span == A.span(0, 45, 7, 30))
+    #expect(none.rows[0].facts.isEmpty)
+  }
+
+  /// O1's bounds: the ghost at 17:59 and at 18:00, a start at 05:59 and at 06:00, and the subject.
+  @Test func aBedAfterMidnightHasExactBounds() throws {
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let food = LineChoice.chosen(.lifeOps(.food))
+    let next = try #require(A.day.adding(days: 1))
+    let now = A.at(9, 0, day: next)
+    func bed(_ time: String, ghost: (Int, Int), subject: LineChoice = Self.asleep) throws
+      -> AddTimeCheck
+    {
+      let stored = try A.phone(.lifeOps(.food), 17, 0, ghost.0, ghost.1)
+      return try check(
+        [("Sleep", subject, time), ("Tea", food, "08:00–08:10")], now: now, stored: [stored]
+      ).1
+    }
+    let early = try bed("00:45–07:30", ghost: (17, 59))
+    #expect(early.rows[0].span == A.span(0, 45, 7, 30))
+    #expect(early.rows[1].span == A.span(8, 0, 8, 10))
+    let late = try bed("00:45–07:30", ghost: (18, 0))
+    #expect(late.rows[0].span == A.span(0, 45, 7, 30, day: next))
+    #expect(late.rows[1].span == A.span(8, 0, 8, 10, day: next))
+    #expect(try bed("05:59–07:30", ghost: (21, 0)).rows[0].span == A.span(5, 59, 7, 30, day: next))
+    // A start at 06:00 or later is a nap of the chosen day, as is a daytime one.
+    #expect(try bed("06:00–07:30", ghost: (21, 0)).rows[0].span == A.span(6, 0, 7, 30))
+    #expect(try bed("13:00–13:30", ghost: (21, 0)).rows[0].span == A.span(13, 0, 13, 30))
+    // The subject decides, never the name.
+    let other = try bed("00:45–01:30", ghost: (21, 0), subject: ai)
+    #expect(other.rows[0].span == A.span(0, 45, 1, 30))
+    #expect(other.rows[0].facts.isEmpty)
+  }
+
+  /// PR #121 round 1, O2: a minutes-only row below a night is stored on the next day.
+  @Test func aMinutesRowBelowANightIsTheNextDay() throws {
+    let food = LineChoice.chosen(.lifeOps(.food))
+    let next = try #require(A.day.adding(days: 1))
+    let checked = try night([("Tea", food, "10"), ("Tea", food, "+15")])
+    #expect(checked.rows.allSatisfy { $0.refusal == nil })
+    #expect(checked.rows[4].span == nil)
+    #expect(checked.rows[4].minutes == 10)
+    #expect(checked.rows[4].facts == [.onTheNextDay])
+    // It does not move the ghost.
+    #expect(checked.rows[5].span == A.span(7, 5, 7, 20, day: next))
+    let entries = try #require(checked.command?.entries)
+    // Four evening rows give five entries: the sleep splits at midnight.
+    #expect(entries.count == 7)
+    let tea = entries[5]
+    #expect(tea.value.minutes == 10)
+    #expect(tea.value.day == next)
+    #expect(tea.value.clock == nil)
+    // Its own day decides the future check.
+    let early = try night([("Tea", food, "10")], now: A.at(23, 30))
+    #expect(early.rows[4].refusal == .inTheFuture)
+  }
+
+  /// O2: after midnight with no Sleep row above, a minutes row stays on the chosen day.
+  @Test func aMinutesRowAfterMidnightIsTheChosenDay() throws {
+    let before = try #require(A.day.previous)
+    let ai = LineChoice.chosen(.line(world.ai.id))
+    let (_, checked) = try check(
+      [("Reading", ai, "23:40-00:20"), ("Tea", .chosen(.lifeOps(.food)), "10")], now: A.at(2, 0),
+      day: before, stored: [])
+    #expect(checked.rows[1].refusal == nil)
+    #expect(checked.rows[1].facts.isEmpty)
+    #expect(checked.command?.entries.last?.value.day == before)
+  }
+
   /// A plain range after midnight is the chosen day's early morning, never the chain.
   @Test func aPlainRangeAfterMidnightIsTheDaysMorning() throws {
     let before = try #require(A.day.previous)
