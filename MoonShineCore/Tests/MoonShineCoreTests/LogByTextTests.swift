@@ -313,8 +313,10 @@ import Testing
   /// A reply that cannot be kept (not UTF-8, or over the reply limit) is still read; its capture
   /// stays `new` (PR #123 round 1).
   @Test func anUnkeepableReplyIsReadAndLeavesTheCaptureUnread() async throws {
-    for text in [Data([0xFF, 0xFE]), Data(repeating: 0x20, count: TextExtraction.maxReplyBytes + 1)]
-    {
+    let unkeepable = [
+      Data([0xFF, 0xFE]), Data(repeating: 0x20, count: TextExtraction.maxReplyBytes + 1),
+    ]
+    for text in unkeepable {
       let store = InMemoryStore()
       let provider = FakeProvider(.success(AIReply(text: text, inputTokens: 1, outputTokens: 1)))
       let outcome = try await flow(store).read(
