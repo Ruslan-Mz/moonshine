@@ -328,7 +328,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     2. In January, after an import: the aTimeLogger section's month has minutes, and its `from` line is gone; the year review of 2027 reads `hours from aTimeLogger · January so far, to …`.
     3. Before January's first import, 2027's caption reads `no hours yet`.
 - [x] **U-10 — a line's week by activity** (plain; ~305 × 1.40 ≈ 427; the actual is in its slice file). Time's Week opens a row into its activities, with their own minutes per day (`design/screens/time.md` § Week, item 11; brief `Claude outputs/next/u10-start.md`, plan revision 2 approved by the owner on 2026-12-24 with `Claude outputs/next/u10-decisions.md`):
-  1. **Open rows** are one set for the app (`@AppStorage`), kept across weeks and restarts.
+  1. **Open rows** are one set for the app (`@AppStorage`), kept across weeks and restarts. In Demo a line's open row does not outlive a relaunch, since Demo makes its lines anew; Live keeps it (owner, PR #124 round 1).
   2. **An activity's inspector** lists only the counted side's entries per day, so it equals the cell.
   3. **Keys:** ⌥→ opens, ⌥← closes.
   4. **Words** as `design/copy.md` § Time strings has them; the RU activity row's VoiceOver label has no preposition.
