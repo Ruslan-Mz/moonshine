@@ -39,6 +39,40 @@ import Testing
     #expect(mapping.target(for: "Tram + walk") == .lifeOps(.transport))
     #expect(mapping.target(for: "Pause") == .ignore)
     #expect(mapping.target(for: "scales") == nil)
+    #expect(mapping.target(for: "Clip feed") == .lifeOps(.leaks))
+    #expect(mapping.alsoWords.map(\.activity) == ["Scales"])
+    #expect(mapping.alsoWords.map(\.words) == [["arpeggios", "warm-up"]])
+  }
+
+  /// LT2c-5: a rule's optional `also`, a list of labels; the bounds are Core's.
+  @Test func aRulesAlsoIsAListOfLabels() throws {
+    let head = "from: 2031-02-01\ntime_zone: Europe/Riga\nactivities:\n"
+    func rule(_ also: String) -> String {
+      head + "  - { activity: Scales, to: violin, also: \(also) }\n"
+    }
+    #expect(try refusal(rule("[drill, \"warm up\"]")) == nil)
+    let block = "  - activity: Scales\n    to: violin\n    also:\n      - drill\n"
+    #expect(try refusal(head + block) == nil)
+    let cases: [(String, TimeLogMappingFileError)] = [
+      (rule("[]"), .invalid(.invalidValue, key: .also)),
+      (rule("drill"), .invalid(.invalidValue, key: .also)),
+      (rule("[drill, [nested]]"), .invalid(.invalidValue, key: .also)),
+      (rule("[\"\"]"), .invalid(.invalidValue, key: .also)),
+      (rule("[\(String(repeating: "a", count: 121))]"), .invalid(.invalidValue, key: .also)),
+      (rule("[{ word: drill }]"), .invalid(.invalidValue, key: .also)),
+      (rule("[drill, Drill]"), .refused(.duplicateAlsoWord)),
+      (
+        rule("[" + (0...20).map { "w\($0)" }.joined(separator: ", ") + "]"),
+        .refused(.tooManyAlsoWords)
+      ),
+    ]
+    for (text, error) in cases { #expect(try refusal(text) == error, "\(text)") }
+  }
+
+  /// The ninth default reads in both mapping files (LT2c-5).
+  @Test func leaksIsADefaultTarget() {
+    #expect(WorkbookMappingFile.target("lifeops/leaks") == .lifeOps(.leaks))
+    #expect(WorkbookMappingFile.target("lifeops/leak") == nil)
   }
 
   @Test func theActivitiesAreOptional() throws {

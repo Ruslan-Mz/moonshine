@@ -291,13 +291,13 @@ import Testing
     let mapping = try TimeLogMapping.validated(
       from: from, timeZone: TestWorld.timeZone,
       rules: [
-        TimeLogRule(activity: "Activity D", target: .line("violin")),
-        TimeLogRule(activity: "Activity B", target: .line("violin")),
-        TimeLogRule(activity: "Activity E", target: .line("cello")),
-        TimeLogRule(activity: "Activity A", target: .lifeOps("sleep")),
-        TimeLogRule(activity: "Activity C", target: .line("violin")),
-        TimeLogRule(activity: "Activity F", target: .ignore),
-        TimeLogRule(activity: "Activity G", target: .line("violin")),
+        TimeLogRule(activity: "Activity D", target: .line("violin"), also: []),
+        TimeLogRule(activity: "Activity B", target: .line("violin"), also: []),
+        TimeLogRule(activity: "Activity E", target: .line("cello"), also: []),
+        TimeLogRule(activity: "Activity A", target: .lifeOps("sleep"), also: []),
+        TimeLogRule(activity: "Activity C", target: .line("violin"), also: []),
+        TimeLogRule(activity: "Activity F", target: .ignore, also: []),
+        TimeLogRule(activity: "Activity G", target: .line("violin"), also: []),
       ])
     #expect(
       mapping.activities(for: "violin") == ["Activity D", "Activity B", "Activity C", "Activity G"])

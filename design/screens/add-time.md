@@ -25,7 +25,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 
 ## Opening
 
-- From Time: the toolbar button `Add time` (icon `clock.badge.plus`; icon only in narrow windows, the label in its tooltip) and **View ▸ Add Time… ⌘L** (accepted, architect 2026-12-21; ⌘L is unused in the app, and the later Log by text opens the same window, so the key stays). `Add time` in the ⌘K palette comes with the palette (S5-3, the usage period).
+- From Time: the toolbar button `Add time` (icon `plus.circle`, architect 2026-12-24, LT2c-5: `clock.badge.plus` drew nothing on the owner's Mac, and a calendar with a plus is Apple's sign for a new event; icon only in narrow windows, the label in its tooltip) and **View ▸ Add Time… ⌘L** (accepted, architect 2026-12-21; ⌘L is unused in the app, and the later Log by text opens the same window, so the key stays). `Add time` in the ⌘K palette comes with the palette (S5-3, the usage period).
 - A **sheet** (accepted, architect 2026-12-21: the evening is one batch of 3–6 rows; a panel is a later option if use shows a need) on the Time window, 720 pt wide (700 at 1100 × 700), about 600 pt high; it fits at 1100 × 700 with Time's inspector shown. LT2c-2 builds it 720 × 600 at every window size, with no `presentationSizing`: 720 fits a window of 1100 (PR #119 round 1). Time stays visible around it.
 - The day: **today**; between 00:00 and 04:00, **yesterday** (accepted as the default, architect 2026-12-21; when wake times exist, P2-R2, the boundary may follow them). `‹ Today · Wed 3 Feb ›` in the sheet's header changes it for the whole list (⌘[ ⌘]); it does not go past today.
 
@@ -33,7 +33,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 
 1. **Header** (48): glyph, `Add time`, the day stepper, its keys.
 2. **The day's stored time** (read-only, on the `band` fill). LT2c-2 builds the one line and the read note; the strip, its legend, ⌘E and the tail come with their slice, LT2c-4, and until then the band holds the line alone, with no empty space kept for them (owner, 2026-12-22).
-   - One line: `Wed 3 Feb so far · 15 entries · imported from the phone at 21:40 · last entry ends 21:34`. "Last entry ends" is where tracking stopped. `imported from the phone at …` comes with AT-b, which stores the import's time; until then the line has no such part. The day's entries without clock times (the workbook's) count in the line and are listed in ⌘E without times; the strip draws only clock times (LT2c plan, 2026-12-22). When some of the day's stored entries cannot be read, the line says so, so a day that did not read never looks empty.
+   - One line: `Wed 3 Feb so far · 15 entries · imported from the phone at 21:40 · last entry ends 21:34`; "so far" only for today, a past day has the date alone (LT2c-5). "Last entry ends" is where tracking stopped. `imported from the phone at …` comes with AT-b, which stores the import's time; until then the line has no such part. The day's entries without clock times (the workbook's) count in the line and are listed in ⌘E without times; the strip draws only clock times (LT2c plan, 2026-12-22). When some of the day's stored entries cannot be read, the line says so, so a day that did not read never looks empty.
    - **Strip**, 00:00–24:00 on the sheet's width (0.47 pt per minute at 720), two lanes: entries on lane 1, an entry that runs in parallel on lane 2 (09:05–09:35 📐 Math under 🚌 Transport). Fill tells the source: `phone` (`loadSegment`), `typed earlier` (`loadSegmentAlt`), `typed now` (dashed accent outline on `selBg`). A gap is hatched (`hatch`) and labelled nowhere: it is a fact, not a reproach. `now 22:40` rule in accent. Emoji on a block of 20 pt or more; every block has its range in a tooltip.
    - Legend, and `Whole day ⌘E`, a popover listing every entry (range · subject · source).
    - **The tail**: the last three stored items, with gaps among them: `19:20–19:45 Food · phone` · `19:45–20:10 no entry · 25 min` · `20:10–21:34 🎻 Violin · phone · last entry · 1 h 24 min`.
@@ -53,7 +53,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 
 ## Fields
 
-- **Activity**: free text, completed from activities used before. **The phone app's activity names first** (they already have lines), then names typed before, most recent first; matching is by prefix, then by word. The list shows each name with its line. `↑↓` choose · `↩` or `Tab` accept · `Esc` keeps what was typed. A name never used before is fine.
+- **Activity**: free text, completed from activities used before. **The phone app's activity names first** (they already have lines), then names typed before, most recent first. A name is found by the first of these that finds it (LT2c-5): it starts with the text; a later word of it does; a word of its rule's `also` in the phone app's mapping does (`atimelogger-contract.md` § Mapping file); a word of it is in a group of common words the text means (a built-in RU and EN table: reading, a walk, sport, food, work, music practice, news, rest, sleep, hygiene, house, transport, study, a language, family, planning; a stem of 4 letters or more matches a word's start, a shorter or English word only whole, the longest entry deciding); its line's name or its Life ops category's name starts with the text or has a word that does. At most eight, the earlier ways first; within each section, the same order. The list shows each name with its line, so the reason it is there can be seen. Only a name found by its own name is chosen before `↑↓`; when every item was found another way, nothing is chosen, and `↩` keeps what was typed. `↑↓` choose · `↩` or `Tab` accept · `Esc` keeps what was typed. Accepting writes the exact name; after a name that brings its line (a line the budget note lists, or a Life ops category) the keyboard goes to Time, else to Line. A name never used before is fine.
 - **Line**: filled from the activity's known line (the phone app's mapping, or the line chosen last time for a typed or dictated name: the one stored most recently, whatever its day; owner, 2026-12-22; dictated since LT1b). LT2c-2 looks for it among the entries Time reads (`LoggedTime.readDays`: at least 365 days back, and from 1 January of last year); a name last typed or dictated before then has no line from history (PR #119 round 1). The mapping is matched by the name exactly as written, as the import matches it; choosing a completion writes the phone app's exact name. When the mapping file is there but cannot be read, the footer says `The phone app’s mapping can’t be read — lines come from what you typed before`; when there is no file, nothing is said. Otherwise `Not mapped`, which is allowed: the entry is kept by the activity's name and counted as tracked (Time's `Not mapped` row, its labels in the inspector, as X5). Typing here completes lines (not nested ones, ADR-0019) and Life ops categories, shown as `House · Life ops`.
 - **Time**, one of:
   - minutes: `40`, `1:20`, `1h20`, `90m` → no clock times (never parallel, ADR-0016);
@@ -70,19 +70,20 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 
 ## Keys
 
-| Key          | Does                                                                 |
-| ------------ | -------------------------------------------------------------------- |
-| ⌘L           | opens the sheet from Time (View ▸ Add Time…)                         |
-| Tab / ⇧Tab   | next / previous field; Tab in the last field goes to a new row       |
-| ↩            | in Time: a new row below; in the completion list: accept             |
-| ↑ ↓          | the completion list; otherwise the same field in the row above/below |
-| →            | in an empty Time field: accept the ghost start                       |
-| ⌘⌫           | delete the row                                                       |
-| ⌘[ ⌘]        | previous / next day for the whole list                               |
-| ⌘E           | the whole day's entries                                              |
-| ⌘↩           | Confirm                                                              |
-| Esc          | closes the completion list; else closes the sheet, keeping the draft |
-| ⌘Z (on Time) | undoes the last confirmation (Edit ▸ Undo Add Time); no Redo         |
+| Key          | Does                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ⌘L           | opens the sheet from Time (View ▸ Add Time…)                                                                                                                                   |
+| Tab / ⇧Tab   | next / previous field; Tab in the last field goes to a new row; with the completion list open, Tab accepts the chosen item                                                     |
+| ↩            | with the completion list open and an item chosen: accept; otherwise, in any field, the next row's Activity, a new row after the last, nothing after an empty last row (LT2c-5) |
+| ⇧↩           | insert an empty row below and go to its Activity; the text stays as typed, the list open or not (LT2c-5)                                                                       |
+| ↑ ↓          | the completion list; otherwise the same field in the row above/below                                                                                                           |
+| →            | in an empty Time field: accept the ghost start                                                                                                                                 |
+| ⌘⌫           | delete the row                                                                                                                                                                 |
+| ⌘[ ⌘]        | previous / next day for the whole list                                                                                                                                         |
+| ⌘E           | the whole day's entries                                                                                                                                                        |
+| ⌘↩           | Confirm                                                                                                                                                                        |
+| Esc          | closes the completion list; else closes the sheet, keeping the draft                                                                                                           |
+| ⌘Z (on Time) | undoes the last confirmation (Edit ▸ Undo Add Time); no Redo                                                                                                                   |
 
 ## States
 
@@ -97,7 +98,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
 - **Twice:** the list carries a confirmation id; a repeated ⌘↩ on an unchanged list (a double press, or the same draft after a failure that did store) stores nothing twice.
 - **A failed store** (the database refused): the sheet stays, the footer says `Couldn’t store the list — nothing was stored. ⌘↩ tries again.`
 - **An earlier list stored after all** (a ⌘↩ that reported a failure but stored, then the list changed; owner, 2026-12-22): ⌘↩ is refused while the earlier list is stored, and the footer says `An earlier ⌘↩ stored this list with other values — nothing was stored now.` with one action, `Undo the earlier list`. After it, ⌘↩ stores the current list under a new confirmation id. If that undo does not go through, nothing is stored and the footer says `Couldn’t undo the earlier list — nothing changed.`
-- **When a reason shows** (owner, PR #119 round 1): the row that has the keyboard (any of its fields, its completion list included) shows no reason and no ring, so nothing nags while it is typed; a row the owner has left shows its own at once, so a wrong time three rows up is seen before ⌘↩. After a refused ⌘↩ every refused row shows its reason, the focused one too, live until that row is fixed; a row added later, or one fixed and refused again, follows the first rule. Facts (`Not mapped`, an overlap, the chain) are not reasons: they show in every row from the start.
+- **When a reason shows** (owner, PR #119 round 1): the row that has the keyboard (any of its fields, its completion list included) shows no reason and no ring, so nothing nags while it is typed; a row the owner has left shows its own at once, so a wrong time three rows up is seen before ⌘↩. After a refused ⌘↩ every refused row shows its reason, the focused one too, live until that row is fixed; a row added later, or one fixed and refused again, follows the first rule. Facts (`Not mapped`, an overlap, the chain) are not reasons: they show in every row from the start, a row still refused (a name with no time yet) included, so `Not mapped` shows while the row is typed. The name's facts (`Not mapped`, ignored in the mapping, a line the budget note doesn't list) wait while the row's completion list is open, so they do not change with every letter: they show once nothing matches, Esc closed the list, or the keyboard is in another field (LT2c-5, decision B).
 - **Refusals** (each is a fact about a row):
 
 | Row              | EN                                                                                                                        | RU                                                                                                                  |

@@ -32,7 +32,9 @@ A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`)
 - **`from`** (`YYYY-MM-DD`, required): the cutover. No day before it is imported.
 - **`time_zone`** (required): the IANA name of the zone the wall times are read in.
 - **`activities`**: up to 500 rules of `activity` and `to`. An `activity` is 1–120 characters, as a workbook label; a longer one refuses the file, so an activity with a longer name can only be Not mapped. Names compare exactly, by Unicode canonical equivalence and without trimming, so quote a name that ends with a space. A name without a rule is Not mapped.
-- **`to`**: a line id of the budget note, `lifeops/<category>` (one of the eight defaults), or `ignore`. `lifeops` alone is refused: an entry on MoonShine's side carries its category (ADR-0016 § Records).
+- **`to`**: a line id of the budget note, `lifeops/<category>` (one of the nine defaults, `leaks` the ninth since LT2c-5), or `ignore`. `lifeops` alone is refused: an entry on MoonShine's side carries its category (ADR-0016 § Records).
+- **`also`** (optional, LT2c-5): the owner's other words for the activity, a list of 1–20 labels of 1–120 characters, no word twice in one rule (compared with case, diacritics and width ignored); the same word in two rules is allowed. Only the add-time window's completion reads it, from a word's first letter; the import and the line lookup never do. Whether Log by text reads it is LT4's question. An empty list, a word that is not a label, or a bound broken refuses the file, as any other problem does.
+- An app older than LT2c-5 reads neither `lifeops/leaks` nor `also`, and calls a file with either invalid as a whole: such a file is written only for an app that has LT2c-5.
 - There are no versions: a changed rule applies to every day still in the exports (ADR-0016, amendment 2026-12-21).
 
 ## From a record to entries

@@ -283,10 +283,11 @@ import Testing
     }
   }
 
-  @Test func theEightLifeOpsDefaultsInOrder() {
+  /// Leaks is the ninth, last (owner, 2026-12-24; LT2c-5).
+  @Test func theNineLifeOpsDefaultsInOrder() {
     #expect(
       LifeCategoryKey.defaults.map(\.rawValue) == [
-        "sleep", "food", "cooking", "hygiene", "house", "transport", "errands", "inbox",
+        "sleep", "food", "cooking", "hygiene", "house", "transport", "errands", "inbox", "leaks",
       ])
   }
 }

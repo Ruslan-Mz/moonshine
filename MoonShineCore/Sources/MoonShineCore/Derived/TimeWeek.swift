@@ -91,7 +91,7 @@ public struct TimeWeek: Sendable {
   /// Foundation, active, maintenance, paused; empty groups left out.
   public let lineGroups: [Group]
   public let removedLines: Row?
-  /// The eight defaults in their order, then other keys by key, then uncategorised; only
+  /// The nine defaults in their order, then other keys by key, then uncategorised; only
   /// categories with time this week.
   public let lifeOps: [Row]
   public let notMapped: Row?
@@ -311,7 +311,7 @@ public struct TimeWeek: Sendable {
     return week
   }
 
-  /// The eight defaults in their order, then other keys by key, then uncategorised.
+  /// The nine defaults in their order, then other keys by key, then uncategorised.
   static func lifeOpsOrder(_ categories: Set<LifeCategoryKey?>) -> [LifeCategoryKey?] {
     let defaults = LifeCategoryKey.defaults
     let others = categories.compactMap { $0 }.filter { !defaults.contains($0) }

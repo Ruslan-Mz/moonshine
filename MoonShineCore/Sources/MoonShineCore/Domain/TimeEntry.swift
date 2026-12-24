@@ -17,10 +17,12 @@ public struct LifeCategoryKey: RawRepresentable, Hashable, Sendable, Expressible
   public static let transport: LifeCategoryKey = "transport"
   public static let errands: LifeCategoryKey = "errands"
   public static let inbox: LifeCategoryKey = "inbox"
+  /// Time that leaked: news, entertainment (owner, 2026-12-22 and 2026-12-24; LT2c-5).
+  public static let leaks: LifeCategoryKey = "leaks"
 
-  /// The eight defaults, in their default order.
+  /// The nine defaults, in their default order.
   public static let defaults: [LifeCategoryKey] = [
-    .sleep, .food, .cooking, .hygiene, .house, .transport, .errands, .inbox,
+    .sleep, .food, .cooking, .hygiene, .house, .transport, .errands, .inbox, .leaks,
   ]
 }
 

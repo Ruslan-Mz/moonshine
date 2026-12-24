@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A field's completion list (`add-time.md` § Fields): the Activity field's names with their
 /// lines, or the Line field's lines and Life ops categories. ↑↓ choose · ↩ accept · Esc keeps
-/// what was typed. `choice` counts across the sections, in order.
+/// what was typed. `choice` counts across the sections, in order; nil when none is chosen yet.
 struct AddTimeCompletionList: View {
   struct Item {
     let name: String
@@ -16,7 +16,7 @@ struct AddTimeCompletionList: View {
   }
 
   let sections: [Section]
-  let choice: Int
+  let choice: Int?
   let hint: Text
   let accept: @MainActor (Int) -> Void
 

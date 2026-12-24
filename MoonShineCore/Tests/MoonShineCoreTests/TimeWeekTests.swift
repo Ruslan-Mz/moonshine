@@ -167,12 +167,15 @@ import Testing
         try workbook(.lifeOps("garden"), 9, 28, 15, item: "Garden"),
         try workbook(.lifeOps(.transport), 9, 28, 50, item: "Transport"),
         try workbook(.lifeOps(.sleep), 9, 28, 420, item: "Sleep"),
+        try workbook(.lifeOps(.leaks), 9, 28, 5, item: "Leaks"),
       ], lines: world.workspace.lines)
+    // Leaks is a default, the last one, so before the other keys (LT2c-5).
     #expect(
       week.lifeOps.map(\.kind) == [
-        .lifeOps(.sleep), .lifeOps(.transport), .lifeOps("garden"), .lifeOps(nil),
+        .lifeOps(.sleep), .lifeOps(.transport), .lifeOps(.leaks), .lifeOps("garden"),
+        .lifeOps(nil),
       ])
-    #expect(week.tracked.first == 495)
+    #expect(week.tracked.first == 500)
   }
 
   @Test func notMappedAddsBothSidesAndCountsInTracked() throws {

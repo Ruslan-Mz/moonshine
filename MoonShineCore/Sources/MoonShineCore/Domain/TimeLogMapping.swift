@@ -1,13 +1,17 @@
 import Foundation
 
-/// An activity's name to a target (`docs/discovery/atimelogger-contract.md` § Mapping file).
+/// An activity's name to a target (`docs/discovery/atimelogger-contract.md` § Mapping file), and
+/// the owner's other words for it, which only the add-time window's completion reads (LT2c-5).
 public struct TimeLogRule: Equatable, Sendable {
   public let activity: String
   public let target: WorkbookTarget
+  public let also: [String]
 
-  public init(activity: String, target: WorkbookTarget) {
+  /// `also` has no default, so the file's reader cannot leave it out (plan-critic, LT2c-5).
+  public init(activity: String, target: WorkbookTarget, also: [String]) {
     self.activity = activity
     self.target = target
+    self.also = also
   }
 }
 
@@ -16,12 +20,17 @@ public enum TimeLogMappingProblem: String, Error, Equatable, Sendable, CaseItera
   case tooManyRules, emptyActivity, duplicateRule
   /// `lifeops` without a category: an entry on MoonShine's side carries one (ADR-0016 § Records).
   case uncategorisedLifeOps
+  /// A rule's `also`: more than `maxAlsoWords`, a word empty or over `maxAlsoCharacters`, or one
+  /// word twice, compared as completion compares them (LT2c-5).
+  case tooManyAlsoWords, invalidAlsoWord, duplicateAlsoWord
 }
 
 /// The owner's mapping of aTimeLogger's activities. Names match exactly as written: Swift compares
 /// them by canonical equivalence, and nothing is trimmed. Built only through `validated`.
 public struct TimeLogMapping: Equatable, Sendable {
   public static let maxRules = 500
+  public static let maxAlsoWords = 20
+  public static let maxAlsoCharacters = 120
 
   /// The cutover: no day before it is imported.
   public let from: LocalDay
@@ -40,6 +49,15 @@ public struct TimeLogMapping: Equatable, Sendable {
     for rule in rules {
       guard !rule.activity.isEmpty else { throw .emptyActivity }
       guard rule.target != .lifeOps(nil) else { throw .uncategorisedLifeOps }
+      guard rule.also.count <= maxAlsoWords else { throw .tooManyAlsoWords }
+      var also = Set<String>()
+      for word in rule.also {
+        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, word.count <= maxAlsoCharacters else { throw .invalidAlsoWord }
+        guard also.insert(ActivityLines.folded(trimmed)).inserted else {
+          throw .duplicateAlsoWord
+        }
+      }
       guard targets.updateValue(rule.target, forKey: rule.activity) == nil else {
         throw .duplicateRule
       }
@@ -57,5 +75,11 @@ public struct TimeLogMapping: Equatable, Sendable {
   /// section.
   public func activities(for key: LineKey) -> [String] {
     rules.filter { $0.target == .line(key) }.map(\.activity)
+  }
+
+  /// Each rule's activity with its `also` words, in the file's order; rules without any are left
+  /// out. Completion only: the import and the line lookup never read them (LT2c-5).
+  public var alsoWords: [(activity: String, words: [String])] {
+    rules.filter { !$0.also.isEmpty }.map { ($0.activity, $0.also) }
   }
 }

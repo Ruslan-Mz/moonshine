@@ -3,8 +3,9 @@
 from: 2031-02-01
 time_zone: Europe/Riga
 activities:
-  - { activity: Scales, to: violin }
+  - { activity: Scales, to: violin, also: [arpeggios, warm-up] }
   - { activity: "Scales ", to: piano }
   - { activity: "Tram + walk", to: lifeops/transport }
   - { activity: Nap, to: lifeops/sleep }
   - { activity: Pause, to: ignore }
+  - { activity: Clip feed, to: lifeops/leaks }

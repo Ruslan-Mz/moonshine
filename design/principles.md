@@ -20,6 +20,9 @@ date: 2026-10-01
 - SF Pro and SF Mono only. No custom fonts.
 - Light and dark from semantic colours. Custom tokens: `tokens.md`.
 - Keyboard first: ⌘1–⌘4 switch views, ⌘K opens the palette, ⌘R refreshes, ↵ opens the selection, ⌘↵ opens it in OmniFocus or Obsidian.
+  - **A shortcut is chosen by its letter or sign, never by where its key is** (owner, 2026-12-24; LT2c-5): no key codes, and no "next to each other on the keyboard" reasoning. The owner types English on a Dvorak layout and Russian too.
+  - **It works with the Russian layout on.** A fact of macOS, in every app (the owner checked, 2026-12-24, on plain Dvorak): with English on, macOS takes a ⌘ shortcut from the key where Dvorak has the letter; with Russian on, from the key where QWERTY has it. So one shortcut lives on two keys. MoonShine declares the character and does not remap it.
+  - **No plain-letter shortcut in a window with text**: a letter or sign always comes with ⌘. `ShortcutDeclarationTests` checks the declarations; which key macOS then uses is the owner's live check.
 
 ## Window layout (as drawn)
 
