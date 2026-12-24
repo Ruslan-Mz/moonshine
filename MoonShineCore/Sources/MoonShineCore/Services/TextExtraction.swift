@@ -128,34 +128,39 @@ public struct TextExtraction: Hashable, Sendable, Redacted {
   }
 
   /// The JSON schema of the reply, which LT3 sends; `decode` reads exactly these keys. It holds
-  /// only keywords Anthropic's structured outputs take: no `maxItems`, no string or number bounds
-  /// (PR #117 round 1). `decode` enforces what the schema cannot say, each as a kind:
+  /// only keywords the providers' structured outputs take: no `maxItems`, no string or number
+  /// bounds (PR #117 round 1). Every property is required, an absent value null, so no model skips
+  /// one; a clock or minutes the model did not read is `""` or `0`. A day has its span only: code
+  /// alone reads it (plan revision 2 § 3.4). At most 16 unions and 24 optional properties
+  /// (`TextExtractionTests`). `decode` enforces what the schema cannot say, each as a kind:
   /// - at most 200 items (`tooManyItems`) and 3 candidates (`tooManyCandidates`);
   /// - spans of 1 to 200 Unicode scalars and keys of 1 to 64, something visible, with no control,
   ///   line break or bidi character (`spanInvalid`);
-  /// - minutes 1 to 1440, a clock `HH:MM` and a day `YYYY-MM-DD` that exist, else that value is
-  ///   out of range for its own row;
+  /// - minutes 1 to 1440 and a clock `HH:MM` that exists, else that value is out of range for its
+  ///   own row;
   /// - at most `maxReplyBytes` in all (`tooLarge`).
   public static let schema = """
-    {"type":"object","additionalProperties":false,"required":["items"],
+    {"type":"object","additionalProperties":false,"required":["items","day"],
      "properties":{
       "items":{"type":"array","minItems":1,"description":"at most 200","items":{"anyOf":[
-       {"type":"object","additionalProperties":false,"required":["kind","name"],"properties":{
-        "kind":{"const":"activity"},"name":{"type":"string"},
+       {"type":"object","additionalProperties":false,
+        "required":["kind","name","then","part","start","end","duration","candidates"],
+        "properties":{
+        "kind":{"type":"string","enum":["activity"]},"name":{"type":"string"},
         "then":{"type":["string","null"]},"part":{"type":["string","null"]},
         "start":{"$ref":"#/$defs/clock"},"end":{"$ref":"#/$defs/clock"},
         "duration":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,
-         "required":["span"],"properties":{"span":{"type":"string"},
-         "value":{"type":["integer","null"]}}}]},
+         "required":["span","value"],"properties":{"span":{"type":"string"},
+         "value":{"type":"integer","description":"minutes, 0 when not read"}}}]},
         "candidates":{"type":"array","description":"at most 3","items":{"type":"string"}}}},
-       {"type":"object","additionalProperties":false,"required":["kind","word"],"properties":{
-        "kind":{"enum":["wake","bed"]},"word":{"type":"string"},"at":{"$ref":"#/$defs/clock"}}}]}},
+       {"type":"object","additionalProperties":false,"required":["kind","word","at"],
+        "properties":{"kind":{"type":"string","enum":["wake","bed"]},"word":{"type":"string"},
+        "at":{"$ref":"#/$defs/clock"}}}]}},
       "day":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,
-       "required":["span"],"properties":{"span":{"type":"string"},
-       "value":{"type":["string","null"],"description":"YYYY-MM-DD"}}}]}},
+       "required":["span"],"properties":{"span":{"type":"string"}}}]}},
      "$defs":{"clock":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,
-      "required":["span"],"properties":{"span":{"type":"string"},
-      "value":{"type":["string","null"],"description":"HH:MM, 24-hour"}}}]}}}
+      "required":["span","value"],"properties":{"span":{"type":"string"},
+      "value":{"type":"string","description":"HH:MM, 24-hour, empty when not read"}}}]}}}
     """
 }
 
@@ -173,22 +178,25 @@ private struct Reply: Decodable {
     while !list.isAtEnd {
       items.append(try Self.item(try list.superDecoder()))
     }
-    value = TextExtraction(items: items, day: try Self.spoken(top, "day", Self.day))
+    value = TextExtraction(items: items, day: try Self.day(top))
   }
 
-  /// `YYYY-MM-DD`; anything else is out of range for the day only.
-  private static func day(_ text: String) -> LocalDay? {
-    let parts = text.split(separator: "-", omittingEmptySubsequences: false)
-    guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
-      parts.allSatisfy(\.isASCIIDigits),
-      let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2])
-    else { return nil }
-    return LocalDay(year: y, month: m, day: d)
+  /// The day's span only: code alone reads a day, so a model value, which an older schema asked
+  /// for, is not read (plan revision 2 § 3.4).
+  private static func day(_ c: KeyedDecodingContainer<Key>) throws -> Spoken<LocalDay>? {
+    guard c.contains(Key("day")), try !c.decodeNil(forKey: Key("day")) else { return nil }
+    let value = try Key.object(try c.superDecoder(forKey: Key("day")), ["span", "value"])
+    return Spoken(span: try span(value.decode(String.self, forKey: Key("span"))))
   }
 
   private static func item(_ decoder: any Decoder) throws -> ExtractedItem {
     let keys = try decoder.container(keyedBy: Key.self)
-    let kind = try keys.decode(String.self, forKey: Key("kind"))
+    // The 5.5-class models do not keep an enum's case (plan revision 2 § 4.3): ASCII only, so no
+    // other letter folds into a kind.
+    let kind = String(
+      try keys.decode(String.self, forKey: Key("kind")).unicodeScalars.map {
+        ("A"..."Z").contains($0) ? Character(Unicode.Scalar($0.value + 32)!) : Character($0)
+      })
     switch kind {
     case "activity":
       let c = try Key.object(
@@ -238,9 +246,8 @@ private struct Reply: Decodable {
     guard c.contains(Key(key)), try !c.decodeNil(forKey: Key(key)) else { return nil }
     let value = try Key.object(try c.superDecoder(forKey: Key(key)), ["span", "value"])
     let words = try span(value.decode(String.self, forKey: Key("span")))
-    guard let text = try value.decodeIfPresent(String.self, forKey: Key("value")) else {
-      return Spoken(span: words)
-    }
+    guard let text = try value.decodeIfPresent(String.self, forKey: Key("value")), !text.isEmpty
+    else { return Spoken(span: words) }
     return Spoken(span: words, model: read(text).map { .value($0) } ?? .outOfRange)
   }
 
@@ -250,9 +257,8 @@ private struct Reply: Decodable {
     let words = try span(value.decode(String.self, forKey: Key("span")))
     // A number `Int` cannot hold (1e20, 30.5) is out of range for this row, not a reply that is
     // no JSON (PR #117 round 1).
-    guard let number = try value.decodeIfPresent(Double.self, forKey: Key("value")) else {
-      return Spoken(span: words)
-    }
+    guard let number = try value.decodeIfPresent(Double.self, forKey: Key("value")), number != 0
+    else { return Spoken(span: words) }
     guard number.rounded() == number, (1...1440).contains(number) else {
       return Spoken(span: words, model: .outOfRange)
     }

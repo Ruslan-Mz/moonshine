@@ -203,6 +203,20 @@ extension SQLiteStore {
         t.add(column: "activity", .text).check(sql: "typeof(activity) IN ('text', 'null')")
       }
     }
+    // Captures (spec LT3, plan revision 2 § 3.6): the owner's text before any model call. Local
+    // only: hard-deleted, never in `changes`, emptied from every backup copy. `seq` keeps the order
+    // stored when two share a millisecond.
+    migrator.registerMigration("v6") { db in
+      try db.create(table: "capture") { t in
+        t.primaryKey("id", .blob).check(sql: "typeof(id) = 'blob' AND length(id) = 16")
+        t.column("seq", .integer).notNull().unique().check(
+          sql: "typeof(seq) = 'integer' AND seq BETWEEN 1 AND 1000000000000000000")
+        t.column("text", .text).notNull()
+        t.column("state", .text).notNull()
+        t.column("recorded_at", .integer).notNull()
+        t.column("interpreted_at", .integer)
+      }
+    }
     return migrator
   }
 }

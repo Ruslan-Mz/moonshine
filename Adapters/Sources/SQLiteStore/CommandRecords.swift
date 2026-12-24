@@ -70,7 +70,7 @@ extension SQLiteStore {
   /// One transaction: any refusal thrown inside the write rolls all of it back.
   public func run(_ command: CommandRun, at now: Date) async throws -> CommandOutcome {
     let at = now.millis
-    return try await writer.write { db in
+    let outcome = try await writer.write { db -> CommandOutcome in
       if let stored = try CommandRecord.stored(command.id, db) {
         guard stored.kind == command.kind, stored.undo == command.undo else {
           throw CommandRefused.idTaken
@@ -86,14 +86,19 @@ extension SQLiteStore {
         } catch is TimeRowProblem {
           throw CommandRefused.unreadable
         }
+        if let capture = command.capture { try CaptureRecords.delete(capture, db) }
         return .alreadyDone
       }
       try Self.applyCommand(command.change, db, at: at)
       let last = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(seq), 0) FROM command") ?? 0
       try CommandRecord(command, seq: last + 1, recordedAt: at).insert(db)
       try Self.log(CommandRecord.databaseTableName, command.id.uuid, "insert", db, at: at)
+      // In the command's transaction: a done command leaves no capture to offer again (§ 3.6).
+      if let capture = command.capture { try CaptureRecords.delete(capture, db) }
       return .done
     }
+    if command.capture != nil { await foldDeletedPages() }
+    return outcome
   }
 
   public func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome {

@@ -17,10 +17,12 @@ struct TextSubject: Redacted {
 extension TextReading {
   /// In order (spec LT1b, Subjects; plan revision 2 §4.4): the owner's pick; the name lookup, whose
   /// `ignore` ends the search; the newest stored entry's line; a line's or category's own name; the
-  /// model's candidates, never before any of these; else Not mapped, kept by name. A lookup or lines
-  /// that do not read give no subject, and the reading-level problem blocks.
+  /// model's candidates, never before any of these, and only keys it was sent; else Not mapped, kept
+  /// by name. A lookup or lines that do not read give no subject, and the reading-level problem
+  /// blocks.
   static func subject(
-    name: String, candidates: [String], picked: TimeSubject?, context: TextReadingContext
+    name: String, candidates: [String], picked: TimeSubject?, context: TextReadingContext,
+    sent: SentToModel
   ) -> TextSubject {
     var result = TextSubject()
     let lines: [Line]
@@ -66,9 +68,12 @@ extension TextReading {
     }
     var proposals: [TimeSubject] = []
     for key in candidates {
+      // A key the model was not sent (a line left out, or none of the workspace's) is unknown.
       let subject: TimeSubject? =
-        lines.first { $0.key.rawValue == key }.map { .line($0.id) }
-        ?? categories.first { $0.key.rawValue == key }.map { .lifeOps($0.key) }
+        sent.keys.contains(key)
+        ? lines.first { $0.key.rawValue == key }.map { .line($0.id) }
+          ?? categories.first { $0.key.rawValue == key }.map { .lifeOps($0.key) }
+        : nil
       guard let subject else {
         if !result.facts.contains(.proposalUnknown) { result.facts.append(.proposalUnknown) }
         continue

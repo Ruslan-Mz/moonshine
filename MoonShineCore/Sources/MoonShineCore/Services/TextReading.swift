@@ -7,7 +7,8 @@ public struct TextReadingContext: Sendable, Redacted {
   /// The workspace's: days are read in it.
   public let zone: TimeZone
   public let lines: LinesRead
-  /// The name lookup with its read state, and history (owner, 2026-12-22: the alias file is LT3's).
+  /// aTimeLogger's name lookup with its read state, and history; no other names file (owner,
+  /// 2026-12-24).
   public let activities: ActivityLines
   /// Life ops category names by key, as the workspace names them.
   public let categoryNames: [LifeCategoryKey: String]
@@ -67,6 +68,10 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public let text: String
   public let extraction: Result<TextExtraction, ExtractionProblem>
   public let commandID: CommandID
+  /// What the model was given: its candidates count only among these keys (plan revision 2 § 3.3).
+  public let sent: SentToModel
+  /// The capture the text came from, deleted with the command (§ 3.6).
+  public let capture: CaptureID?
   let itemIDs: [RowIDs]
   /// Each wake's derived Sleep row's, parallel to `itemIDs` (PR #120 round 1, O5).
   let sleepIDs: [RowIDs]
@@ -78,9 +83,14 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public private(set) var times: [TextRowID: String] = [:]
   public private(set) var picked: [TextRowID: TimeSubject] = [:]
 
-  public init(text: String, extraction: Result<TextExtraction, ExtractionProblem>) {
+  public init(
+    text: String, extraction: Result<TextExtraction, ExtractionProblem>, sent: SentToModel,
+    capture: CaptureID?
+  ) {
     self.text = text
     self.extraction = extraction
+    self.sent = sent
+    self.capture = capture
     commandID = .generate()
     let count = (try? extraction.get().items.count) ?? 0
     itemIDs = (0..<count).map { _ in RowIDs() }
@@ -176,7 +186,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
     }
 
     mutating func run() {
-      if context.activities.mappingUnreadable { problems.append(.aliasFileUnreadable) }
+      if context.activities.mappingUnreadable { problems.append(.mappingUnreadable) }
       if case .unreadable = context.lines { problems.append(.linesUnreadable) }
       guard let today = LocalDay(containing: now, timeZone: zone) else {
         problems.append(.dayUnread)

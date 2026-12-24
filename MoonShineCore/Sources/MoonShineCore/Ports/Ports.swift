@@ -64,6 +64,25 @@ public protocol Store: Sendable {
   func commands(limit: Int) async throws -> [CommandLogItem]
 }
 
+/// The local store's captures (ADR-0013; spec LT3, plan revision 2 § 3.6), beside `Store`: the
+/// stores that keep them conform to both. A capture is hard-deleted, never soft-removed and never
+/// in the `changes` log. `Store.run` deletes the capture its command names, in its transaction.
+public protocol CaptureStore: Sendable {
+  /// Stores `capture` and deletes `replaced` in one transaction, so one text is one capture. The
+  /// same id with the same text writes nothing; the same id with another text throws
+  /// `CaptureRefused.otherText` and writes nothing.
+  func saveCapture(_ capture: Capture, replacing replaced: CaptureID?) async throws
+  /// Marks a capture `interpreted` at `now`; an id no longer stored writes nothing and is no error.
+  func markInterpreted(_ id: CaptureID, at now: Date) async throws
+  /// The newest captures, at most `limit` held to 1…`OpenCaptures.maxListed`, and the count of all.
+  func openCaptures(limit: Int) async throws -> OpenCaptures
+  /// The owner's Discard. An id no longer stored writes nothing.
+  func deleteCapture(_ id: CaptureID) async throws
+  /// Deletes every `interpreted` capture read before `date`; a `new` one is never purged. Returns
+  /// how many it deleted.
+  func purgeCaptures(interpretedBefore date: Date) async throws -> Int
+}
+
 // MARK: - Time rows (spec LT2a)
 
 /// A value with the id its writer gave it: the caller owns the ids, so an undo can name exactly

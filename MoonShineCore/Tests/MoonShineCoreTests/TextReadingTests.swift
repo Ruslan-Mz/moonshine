@@ -356,7 +356,7 @@ import Testing
     let items = [Self.activity("читал", start: "с 20:00", end: "до 21:00")]
     let alias = read(
       "читал с 20:00 до 21:00", items, now: Self.at(22, 40), context: context(mapping: .invalid))
-    #expect(alias.problems == [.aliasFileUnreadable])
+    #expect(alias.problems == [.mappingUnreadable])
     #expect(alias.command == nil)
     let lines = read(
       "читал с 20:00 до 21:00", items, now: Self.at(22, 40), context: context(lines: .unreadable))
@@ -395,6 +395,31 @@ import Testing
     #expect(check.rows[1].subject == .unmapped)
     #expect(check.rows[1].facts.contains(.proposalUnknown))
     #expect(check.rows[1].facts.contains(.notMapped))
+  }
+
+  /// A line left out of the request is never a candidate, though the workspace has it (plan
+  /// revision 2 § 3.3).
+  @Test func aCandidateTheModelWasNotSentIsUnknown() {
+    let items = [Self.activity("читал", start: "с 20:00", end: "до 21:00", candidates: ["ai"])]
+    var keys = A.sentAll.keys
+    keys.remove(world.ai.key.rawValue)
+    let reading = TextReading(
+      text: "читал с 20:00 до 21:00", extraction: .success(TextExtraction(items: items)),
+      sent: SentToModel(keys: keys, names: []), capture: nil)
+    let check = reading.recheck(context(), now: Self.at(22, 40))
+    #expect(check.rows[0].subject == .unmapped)
+    #expect(check.rows[0].facts.contains(.proposalUnknown))
+  }
+
+  /// The command names the capture, so the store deletes it with the command (§ 3.6).
+  @Test func theCommandCarriesTheCapture() throws {
+    let capture = CaptureID.generate()
+    let items = [Self.activity("Italian", start: "с 20:00", end: "до 21:00")]
+    let reading = TextReading(
+      text: "Italian с 20:00 до 21:00", extraction: .success(TextExtraction(items: items)),
+      sent: A.sentAll, capture: capture)
+    let check = reading.recheck(context(), now: Self.at(22, 40))
+    #expect(try #require(check.command).capture == capture)
   }
 
   @Test func twoCandidatesBlockUntilTheOwnerPicks() throws {
@@ -1005,5 +1030,22 @@ import Testing
       [.wake(word: "проснулся", at: nil), .wake(word: "встал", at: nil)], now: Self.at(8, 0))
     try #require(timeless.rows.map(\.kind) == [.wake])
     #expect(timeless.rows[0].facts.contains(.riseNotBoundary))
+  }
+}
+
+extension AddTimeWorld {
+  /// Every line of the world and every default category, and no names.
+  static var sentAll: SentToModel {
+    SentToModel(
+      keys: Set(
+        AddTimeWorld().lines.map(\.key.rawValue) + LifeCategoryKey.defaults.map(\.rawValue)),
+      names: [])
+  }
+}
+
+extension TextReading {
+  /// A reading the model was sent everything for, from no capture.
+  init(text: String, extraction: Result<TextExtraction, ExtractionProblem>) {
+    self.init(text: text, extraction: extraction, sent: AddTimeWorld.sentAll, capture: nil)
   }
 }

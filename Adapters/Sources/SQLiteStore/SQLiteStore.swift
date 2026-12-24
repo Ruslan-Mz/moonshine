@@ -20,10 +20,21 @@ public struct SQLiteStore: Store {
     try self.init(writer: DatabaseQueue(), timeZone: timeZone)
   }
 
+  /// After a capture is deleted: the WAL still holds the pages that held its text until they are
+  /// folded into the file and the WAL is cut to zero bytes. A checkpoint that a read in flight
+  /// keeps from finishing is done by the next one, or at quit (`close`).
+  func foldDeletedPages() async {
+    try? await writer.writeWithoutTransaction { try $0.checkpoint(.truncate) }
+  }
+
   init(writer: any DatabaseWriter, timeZone: TimeZone) throws {
     self.writer = writer
     fallbackTimeZone = timeZone
     try Self.migrator.migrate(writer)
+    // The writer, the one connection that deletes, overwrites what it deletes: a deleted capture's
+    // text must not stay in a free page that a backup copies (plan revision 2 § 3.6). This build's
+    // SQLite keeps it otherwise, as `CaptureStoreSQLiteTests` showed.
+    try writer.writeWithoutTransaction { try $0.execute(sql: "PRAGMA secure_delete = ON") }
   }
 
   /// At quit (S4-4b-2): folds the WAL into the main file and truncates it to zero bytes, then
@@ -149,6 +160,9 @@ public struct SQLiteStore: Store {
         guard try String.fetchOne(db, sql: "PRAGMA journal_mode = DELETE") == "delete" else {
           throw StoreCopyProblem.unfinished
         }
+        // No copy in the owner's folder holds a capture, nor its text in a free page (§ 3.6).
+        try db.execute(sql: "PRAGMA secure_delete = ON")
+        try db.execute(sql: "DELETE FROM \(CaptureRecords.table)")
         guard try String.fetchAll(db, sql: "PRAGMA integrity_check") == ["ok"] else {
           throw StoreCopyProblem.damaged
         }

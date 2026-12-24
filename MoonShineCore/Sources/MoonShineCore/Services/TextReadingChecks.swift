@@ -4,8 +4,8 @@ import Foundation
 /// the reply (spec LT1; plan revision 2 §4.5).
 public enum TextReadingProblem: Hashable, Sendable {
   case extraction(ExtractionProblem)
-  /// The name lookup's file is there and does not read: fail closed (spec :163).
-  case aliasFileUnreadable
+  /// aTimeLogger's mapping file is there and does not read: fail closed (spec :163).
+  case mappingUnreadable
   /// The lines could not be read: never "no lines" (A4).
   case linesUnreadable
   /// The text names a day code cannot read (owner, 2026-12-22).

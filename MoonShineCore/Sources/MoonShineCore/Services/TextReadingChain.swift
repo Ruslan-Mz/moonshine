@@ -124,7 +124,7 @@ extension TextReading.Walk {
         }
         let subject = TextReading.subject(
           name: activity.name, candidates: activity.candidates, picked: reading.picked[ids.row],
-          context: context)
+          context: context, sent: reading.sent)
         let pinned = placed.span == nil ? reading.pinned[ids.row] : nil
         if pinned != nil { placed.facts.append(.edited) }
         let rowDay =
@@ -323,7 +323,8 @@ extension TextReading.Walk {
     if let span = placed.span, span.end > now { placed.problems.append(.endsAfterNow) }
     let subject =
       reading.picked[ids.row].map {
-        TextReading.subject(name: "", candidates: [], picked: $0, context: context)
+        TextReading.subject(
+          name: "", candidates: [], picked: $0, context: context, sent: reading.sent)
       } ?? TextSubject(subject: .lifeOps(.sleep))
     let rowDay = placed.span.flatMap { LocalDay(containing: $0.start, timeZone: zone) } ?? day
     append(
@@ -452,7 +453,8 @@ extension TextReading.Walk {
     }
     do throws(LogEntriesProblem) {
       let command = try LogEntries(
-        id: reading.commandID, entries: entries, boundaries: boundaries)
+        id: reading.commandID, entries: entries, boundaries: boundaries,
+        capture: reading.capture)
       return TextReadingCheck(day: day, problems: problems, rows: rows, command: command)
     } catch {
       let problem: TextReadingProblem = error == .empty ? .nothingToStore : .list(error)

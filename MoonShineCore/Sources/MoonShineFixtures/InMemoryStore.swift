@@ -2,7 +2,7 @@ import Foundation
 import MoonShineCore
 
 /// A `Store` kept in memory, for tests and Demo mode; same retention rule as the SQLite store.
-public actor InMemoryStore: Store {
+public actor InMemoryStore: Store, CaptureStore {
   private var identities = IdentityMap()
   private var current: StoredWorkspace
   private var version = 0
@@ -11,6 +11,8 @@ public actor InMemoryStore: Store {
   private var boundaries: [TimeRow<DayBoundary>] = []
   /// The activity log, in the order written.
   private var commands: [LoggedCommand] = []
+  /// Captures, in the order stored.
+  private var captures: [Capture] = []
 
   /// A time row in the order written, kept after its removal.
   private struct TimeRow<Value: Hashable & Sendable> {
@@ -85,9 +87,11 @@ public actor InMemoryStore: Store {
       guard Self.holds(command.entries, entries), Self.holds(command.boundaries, boundaries) else {
         throw CommandRefused.contentDiffers
       }
+      captures.removeAll { $0.id == command.capture }
       return .alreadyDone
     }
     try applyCommand(command.change, at: now)
+    captures.removeAll { $0.id == command.capture }
     commands.append(
       LoggedCommand(
         id: command.id, kind: command.kind, origin: command.origin, autonomy: command.autonomy,
@@ -110,6 +114,46 @@ public actor InMemoryStore: Store {
 
   public func commands(limit: Int) -> [CommandLogItem] {
     commands.suffix(min(max(limit, 1), 200)).reversed().map(CommandLogItem.read)
+  }
+
+  // MARK: Captures, by `SQLiteStore`'s rules
+
+  public func saveCapture(_ capture: Capture, replacing replaced: CaptureID?) throws {
+    if let stored = captures.first(where: { $0.id == capture.id }) {
+      guard stored.text == capture.text else { throw CaptureRefused.otherText }
+    } else {
+      captures.append(
+        try Capture.validated(
+          id: capture.id, text: capture.text, state: capture.state,
+          recordedAt: Self.milliseconds(capture.recordedAt),
+          interpretedAt: capture.interpretedAt.map(Self.milliseconds)))
+    }
+    if let replaced, replaced != capture.id { captures.removeAll { $0.id == replaced } }
+  }
+
+  public func markInterpreted(_ id: CaptureID, at now: Date) throws {
+    guard let index = captures.firstIndex(where: { $0.id == id }) else { return }
+    let stored = captures[index]
+    captures[index] = try Capture.validated(
+      id: id, text: stored.text, state: .interpreted, recordedAt: stored.recordedAt,
+      interpretedAt: Self.milliseconds(now))
+  }
+
+  public func openCaptures(limit: Int) -> OpenCaptures {
+    let newest = captures.enumerated()
+      .sorted { ($1.element.recordedAt, $1.offset) < ($0.element.recordedAt, $0.offset) }
+      .prefix(min(max(limit, 1), OpenCaptures.maxListed))
+    return OpenCaptures(items: newest.map { .read($0.element) }, total: captures.count)
+  }
+
+  public func deleteCapture(_ id: CaptureID) {
+    captures.removeAll { $0.id == id }
+  }
+
+  public func purgeCaptures(interpretedBefore date: Date) -> Int {
+    let before = captures.count
+    captures.removeAll { $0.state == .interpreted && $0.interpretedAt.map { $0 < date } == true }
+    return before - captures.count
   }
 
   private func applyCommand(_ change: TimeChange, at now: Date) throws(CommandRefused) {
