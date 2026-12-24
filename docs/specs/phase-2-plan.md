@@ -125,7 +125,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 - **Writes:** any write to OmniFocus, the vault or a calendar (CLAUDE.md rule 6). Time entries, measurements, boundaries, routine versions, day marks, plans and captures are MoonShine-native and never written to them; they are written out only as a backup or an export the owner sets up (owner, 2026-12-21, slice BK; until then "never written out").
 - **Not built:**
   - an editor for the routine (ADR-0023: the vault note until the import);
-  - editors for the mapping and alias files (hand-edited YAML in the data folder);
+  - editors for the mapping files (hand-edited YAML in the data folder);
   - native reminders and P2–P4; the Hub and Library slices;
   - capacity exceptions from the workbook's context rows;
   - idle detection, a watch, standalone countdown timers;
@@ -152,7 +152,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
   - Times on the clock are computed by code.
   - A subject comes from aTimeLogger's mapping, then the line of the newest stored entry with that name, marked as from history (owner, 2026-12-22; LT1), then a line or category name, then the activity name the model chose from the owner's names (question 40, LT3d). Only when none matches is the model's proposal used, and it is shown as a proposal (ADR-0013 § Conditions for `auto`, applied to a `confirm` command); LT1 says when one proposal is stored with its mark and when several block.
   - **What guards the data is the owner's confirmation** (owner, 2026-11-01). Every value is a checked span, shown beside its span highlighted in the owner's text; spans out of order against their activities are flagged (`spansOutOfOrder`); nothing is stored without the owner's confirmation. A weaker model costs more corrections, whatever the provider. LT1's checks do not prove that a value belongs to its activity: swapped minutes between two activities pass the span check, and the confirmation is the guard.
-- **Provider-neutral Core** (owner, 2026-11-01): nothing in Core names an AI vendor or a model id; the network API is allowed only in the AI adapter target. LT3 builds both CI checks (LT3, the last bullet).
+- **Provider-neutral Core** (owner, 2026-11-01): nothing in Core names an AI vendor or a model id; the network API is allowed only in the AI adapter target. LT3b builds both CI checks (LT3b, its last bullet).
 - **The endpoint rule** (owner, 2026-11-04; review round 1), for every AI provider (LT3, AP2):
   - The host is parsed from the base URL each time a request is built, never looked up in DNS.
   - Loopback is only the literal `localhost`, an IPv4 literal in `127.0.0.0/8`, or `::1`. Plain HTTP is allowed for loopback only.
@@ -342,7 +342,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - `Measurement` in ARCHITECTURE's shape.
     - Keys that survive duplicates.
     - Retention by day: a day is read only when every file covering it is readable (owner, 2026-11-01). A covered day with steps 0, no sleep rows and no workouts is `notRead(emptyDay)` and deletes nothing: a run on a locked phone looks exactly like that.
-    - Workout labels stored and re-resolved when the alias file changes; an unavailable alias file keeps everything.
+    - Workout labels stored and re-resolved when H's mapping of workout names changes; an unavailable mapping keeps everything.
     - The ledger's Health rule (question 11). It leaves `.unmapped` apart: X2's ledger never reconciles unmapped minutes, so an unmapped workout and unmapped workbook labels on one day both count (owner, 2026-11-29).
     - Settings → Sources → Health; its own 60-minute timer.
 
@@ -424,7 +424,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
 
 - [ ] **P1 — Memos on Today** (risky: parses vault notes; ~400 × 1.49 ≈ 596, two PRs; ADR-0018; cut candidate 2, cut on 2026-11-01). Cut, so Practice lines brings the `moonshine` scanner itself.
 - [ ] **PL — Practice lines** (risky; ~350 × 1.49 ≈ 522, two PRs; ADR-0019). These paths follow nested lines to their parent:
-  - a workbook row, an alias or a Health workout mapped to a nested line is recorded on its parent, with `excelRowMovedToParent` for the workbook (ADR-0019);
+  - a workbook row or a Health workout mapped to a nested line is recorded on its parent, with `excelRowMovedToParent` for the workbook (ADR-0019);
   - the line lists of Log by text, the timer and the routine skip nested lines;
   - `floorOpen` skips nested lines and lines measured by entries.
 - [ ] **Q — Quotas** (risky; ~300 × 1.49 ≈ 447, two PRs; ADR-0020). With it, DC's `quotaTime` is offered.

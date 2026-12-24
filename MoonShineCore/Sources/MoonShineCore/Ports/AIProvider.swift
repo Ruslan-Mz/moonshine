@@ -100,14 +100,4 @@ public enum AIFailure: String, Error, Hashable, Sendable {
   case noReply
   /// Any other network error, status or stop reason.
   case other
-
-  /// True for the kinds found before any call is made.
-  public var isBeforeCall: Bool {
-    switch self {
-    case .noConsent, .mappingUnreadable, .linesUnreadable, .leftOutUnreadable, .leftOutStale,
-      .noKey, .keyUnreadable, .notConfigured, .endpointRefused:
-      true
-    default: false
-    }
-  }
 }

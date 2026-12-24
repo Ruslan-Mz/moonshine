@@ -87,7 +87,7 @@ public actor InMemoryStore: Store, CaptureStore {
       guard Self.holds(command.entries, entries), Self.holds(command.boundaries, boundaries) else {
         throw CommandRefused.contentDiffers
       }
-      captures.removeAll { $0.id == command.capture }
+      // A replay deletes no capture: the one it names was never confirmed by this command.
       return .alreadyDone
     }
     try applyCommand(command.change, at: now)

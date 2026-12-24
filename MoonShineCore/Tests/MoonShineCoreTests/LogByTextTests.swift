@@ -55,7 +55,8 @@ import Testing
     let categories = try #require(user["categories"] as? [[String: String]])
     #expect(categories.map { $0["key"] } == LifeCategoryKey.defaults.map(\.rawValue))
     #expect(categories.first { $0["key"] == "sleep" }?["name"] == "Сон")
-    #expect(sent.keys == A.sentAll.keys)
+    #expect(sent.lineKeys == A.sentAll.lineKeys)
+    #expect(sent.categoryKeys == A.sentAll.categoryKeys)
     #expect(sent.names.isEmpty)
     #expect(request.schema == TextExtraction.schema)
     #expect(request.effort == .low)
@@ -69,8 +70,8 @@ import Testing
     let bytes = request.system + request.user + request.schema
     #expect(!bytes.contains(world.italian.key.rawValue))
     #expect(!bytes.contains(world.italian.name))
-    #expect(!sent.keys.contains(world.italian.key.rawValue))
-    #expect(sent.keys.contains(world.ai.key.rawValue))
+    #expect(!sent.lineKeys.contains(world.italian.key.rawValue))
+    #expect(sent.lineKeys.contains(world.ai.key.rawValue))
   }
 
   @Test func theLeftOutListFailsClosed() {
@@ -85,6 +86,10 @@ import Testing
     let names = (0..<250).map { "name \($0)" }
     let (request, sent) = try build(input(names: names)).get()
     #expect(sent.names == Array(names.prefix(LogByTextRequest.maxNames)))
+    // What is sent can always be kept: a name `KeptReply` refuses is never sent (PR #123 round 1).
+    let tooLong = String(repeating: "n", count: TimeEntry.maxActivityScalars + 1)
+    let (_, filtered) = try build(input(names: ["", "kept name", tooLong])).get()
+    #expect(filtered.names == ["kept name"])
     let user = try #require(
       JSONSerialization.jsonObject(with: Data(request.user.utf8)) as? [String: Any])
     #expect(user["names"] as? [String] == sent.names)
@@ -192,7 +197,7 @@ import Testing
       return
     }
     #expect(reading.capture == id)
-    #expect(!reading.sent.keys.contains(world.italian.key.rawValue))
+    #expect(!reading.sent.lineKeys.contains(world.italian.key.rawValue))
     #expect(await open(store).map(\.state) == [.interpreted])
     // The reply is kept beside its text with what was sent, so it is never paid for twice.
     let kept = try #require(await open(store).first?.reply)
@@ -251,6 +256,97 @@ import Testing
     #expect(await quick.calls == 0)
     #expect(await held.calls == 1)
     #expect(await open(store).count == 1)
+  }
+
+  /// The one-call guard is cleared after every Read: one stopped before the call, one the store
+  /// refused, one that called. The Read after each reaches the provider (PR #123 round 1).
+  @Test func theOneCallGuardIsClearedAfterEveryRead() async throws {
+    let store = InMemoryStore()
+    let flow = flow(store)
+    let provider = FakeProvider(.failure(.timeout))
+    let id = CaptureID.generate()
+    func read(_ text: String, _ id: CaptureID, consent: Bool = true) async throws
+      -> LogByTextOutcome
+    {
+      try await flow.read(
+        text, capture: id, replacing: nil, input: input(), consent: consent,
+        makeProvider: { .success(provider) })
+    }
+    guard case .failed(.noConsent) = try await read(Self.text, id, consent: false) else {
+      Issue.record("not stopped for consent")
+      return
+    }
+    guard case .failed(.timeout) = try await read(Self.text, id) else {
+      Issue.record("busy after a Read stopped before the call")
+      return
+    }
+    await #expect(throws: CaptureRefused.otherText) { try await read("другой текст", id) }
+    guard case .failed(.timeout) = try await read(Self.text, .generate()) else {
+      Issue.record("busy after a Read the store refused")
+      return
+    }
+    guard case .failed(.timeout) = try await read(Self.text, .generate()) else {
+      Issue.record("busy after a Read that called")
+      return
+    }
+    #expect(await provider.calls == 3)
+  }
+
+  /// A paid reply is never thrown away: a store that cannot keep it leaves the reading, and the
+  /// capture stays unread (PR #123 round 1).
+  @Test func aStoreErrorAfterTheCallKeepsTheReading() async throws {
+    let store = MarkFailingStore()
+    let provider = FakeProvider(
+      .success(AIReply(text: Self.reply, inputTokens: 1, outputTokens: 1)))
+    let id = CaptureID.generate()
+    let outcome = try await LogByTextFlow(store: store, now: { A.now }).read(
+      Self.text, capture: id, replacing: nil, input: input(), consent: true,
+      makeProvider: { .success(provider) })
+    guard case .read(let reading) = outcome else {
+      Issue.record("the reading was thrown away")
+      return
+    }
+    #expect(reading.capture == id)
+    #expect(await store.inner.openCaptures(limit: 20).items.map(\.id) == [id])
+  }
+
+  /// A reply that cannot be kept (not UTF-8, or over the reply limit) is still read; its capture
+  /// stays `new` (PR #123 round 1).
+  @Test func anUnkeepableReplyIsReadAndLeavesTheCaptureUnread() async throws {
+    for text in [Data([0xFF, 0xFE]), Data(repeating: 0x20, count: TextExtraction.maxReplyBytes + 1)]
+    {
+      let store = InMemoryStore()
+      let provider = FakeProvider(.success(AIReply(text: text, inputTokens: 1, outputTokens: 1)))
+      let outcome = try await flow(store).read(
+        Self.text, capture: .generate(), replacing: nil, input: input(), consent: true,
+        makeProvider: { .success(provider) })
+      guard case .read = outcome else {
+        Issue.record("not read")
+        continue
+      }
+      #expect(await open(store).map(\.state) == [.new])
+      #expect(await open(store).first?.reply == nil)
+    }
+  }
+}
+
+/// A capture store whose `markInterpreted` fails, as a full disk would.
+actor MarkFailingStore: CaptureStore {
+  struct Failure: Error {}
+  let inner = InMemoryStore()
+
+  func saveCapture(_ capture: Capture, replacing replaced: CaptureID?) async throws {
+    try await inner.saveCapture(capture, replacing: replaced)
+  }
+  func markInterpreted(_ id: CaptureID, at now: Date, reply: KeptReply) async throws {
+    throw Failure()
+  }
+  func openCaptures(limit: Int) async throws -> OpenCaptures {
+    await inner.openCaptures(limit: limit)
+  }
+  func deleteCapture(_ id: CaptureID) async throws { await inner.deleteCapture(id) }
+  func purgeCaptures(interpretedBefore date: Date) async throws -> Int {
+    await inner.purgeCaptures(interpretedBefore: date)
   }
 }
 

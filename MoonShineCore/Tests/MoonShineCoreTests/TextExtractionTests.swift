@@ -96,6 +96,20 @@ import Testing
       ])
   }
 
+  /// The system text teaches `""` for what was not read, so `""` as a span is a span not said:
+  /// `then`, `part` and a clock's or a duration's span read as none, not as a refused reply
+  /// (PR #123 round 1). Whitespace alone and a control character stay refused.
+  @Test func anEmptySpanIsNoSpan() throws {
+    let item = Self.item(
+      #"{"kind":"activity","name":"a","then":"","part":"","#
+        + #""start":{"span":"","value":""},"end":{"span":"","value":"21:00"},"#
+        + #""duration":{"span":"","value":0},"candidates":[]}"#)
+    #expect(try Self.decode(item).get().items == [.activity(ExtractedActivity(name: "a"))])
+    #expect(
+      try Self.decode(Self.item(#"{"kind":"wake","word":"встал","at":{"span":"","value":""}}"#))
+        .get().items == [.wake(word: "встал", at: nil)])
+  }
+
   /// The 5.5-class models do not keep an enum's case (§ 4.3); only ASCII letters fold.
   @Test func aKindIsReadWhateverItsAsciiCase() throws {
     #expect(
@@ -107,6 +121,9 @@ import Testing
         .activity(ExtractedActivity(name: "a"))
       ])
     #expect(Self.decode(Self.item(#"{"kind":"wakе","word":"встал"}"#)) == .failure(.unknownKind))
+    // The Kelvin sign, which Unicode lowercasing turns into "k" (PR #123 round 1).
+    #expect(
+      Self.decode(Self.item(#"{"kind":"wa\u212Ae","word":"встал"}"#)) == .failure(.unknownKind))
   }
 
   /// The earlier models' limits (plan revision 2 § 2): at most 16 properties with a union (`anyOf`
@@ -174,12 +191,12 @@ import Testing
       .spanInvalid
     ),
     // PR #117 round 1: the rule holds for every span, not only the name.
-    (item(#"{"kind":"activity","name":"a","then":""}"#), .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","then":" "}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a","part":"a\u202eb"}"#), .spanInvalid),
-    (item(#"{"kind":"activity","name":"a","start":{"span":""}}"#), .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","start":{"span":" "}}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a","end":{"span":"a\nb"}}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a","duration":{"span":" "}}"#), .spanInvalid),
-    (item(#"{"kind":"wake","word":"встал","at":{"span":""}}"#), .spanInvalid),
+    (item(#"{"kind":"wake","word":"встал","at":{"span":"\t"}}"#), .spanInvalid),
     (#"{"items":[{"kind":"wake","word":"встал"}],"day":{"span":"a\u2066b"}}"#, .spanInvalid),
     (item(#"{"kind":"activity","name":"a","candidates":"core"}"#), .wrongType),
   ]

@@ -214,8 +214,8 @@ private struct Reply: Decodable {
       return .activity(
         ExtractedActivity(
           name: try span(c.decode(String.self, forKey: Key("name"))),
-          then: try c.decodeIfPresent(String.self, forKey: Key("then")).map { try span($0) },
-          part: try c.decodeIfPresent(String.self, forKey: Key("part")).map { try span($0) },
+          then: try optionalSpan(c.decodeIfPresent(String.self, forKey: Key("then"))),
+          part: try optionalSpan(c.decodeIfPresent(String.self, forKey: Key("part"))),
           start: try spoken(c, "start", clock), end: try spoken(c, "end", clock),
           duration: try minutes(c),
           candidates: try candidates.map { try span($0, limit: TextExtraction.maxKeyScalars) }))
@@ -245,7 +245,10 @@ private struct Reply: Decodable {
   {
     guard c.contains(Key(key)), try !c.decodeNil(forKey: Key(key)) else { return nil }
     let value = try Key.object(try c.superDecoder(forKey: Key(key)), ["span", "value"])
-    let words = try span(value.decode(String.self, forKey: Key("span")))
+    // A span not said is no value, whatever reading comes with it: code reads only spans.
+    guard let words = try optionalSpan(value.decode(String.self, forKey: Key("span"))) else {
+      return nil
+    }
     guard let text = try value.decodeIfPresent(String.self, forKey: Key("value")), !text.isEmpty
     else { return Spoken(span: words) }
     return Spoken(span: words, model: read(text).map { .value($0) } ?? .outOfRange)
@@ -254,7 +257,9 @@ private struct Reply: Decodable {
   private static func minutes(_ c: KeyedDecodingContainer<Key>) throws -> Spoken<Int>? {
     guard c.contains(Key("duration")), try !c.decodeNil(forKey: Key("duration")) else { return nil }
     let value = try Key.object(try c.superDecoder(forKey: Key("duration")), ["span", "value"])
-    let words = try span(value.decode(String.self, forKey: Key("span")))
+    guard let words = try optionalSpan(value.decode(String.self, forKey: Key("span"))) else {
+      return nil
+    }
     // A number `Int` cannot hold (1e20, 30.5) is out of range for this row, not a reply that is
     // no JSON (PR #117 round 1).
     guard let number = try value.decodeIfPresent(Double.self, forKey: Key("value")), number != 0
@@ -263,6 +268,14 @@ private struct Reply: Decodable {
       return Spoken(span: words, model: .outOfRange)
     }
     return Spoken(span: words, model: .value(Int(number)))
+  }
+
+  /// A span that may be absent: `nil` and exactly `""` (what the system text teaches for a span not
+  /// said, PR #123 round 1) are none; anything else is a span by `span`'s rule, so whitespace
+  /// alone is still refused.
+  private static func optionalSpan(_ text: String?) throws -> String? {
+    guard let text, !text.isEmpty else { return nil }
+    return try span(text)
   }
 
   /// Something visible, within the limit, with no control, line break or bidi character: the name

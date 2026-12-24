@@ -73,14 +73,15 @@ public struct KeptReply: Hashable, Sendable, Redacted {
   public let sent: SentToModel
 
   /// Refused (`replyInvalid`): an empty text, one over `TextExtraction.maxReplyBytes` or not
-  /// UTF-8; more than `maxKeys` keys, or an empty one or one over `maxKeyScalars`; more than
-  /// `LogByTextRequest.maxNames` names, or an empty one or one over
+  /// UTF-8; more than `maxKeys` line and category keys together, or an empty one or one over
+  /// `maxKeyScalars`; more than `LogByTextRequest.maxNames` names, or an empty one or one over
   /// `TimeEntry.maxActivityScalars`.
   public static func validated(text: Data, sent: SentToModel) throws(CaptureProblem) -> KeptReply {
+    let keys = sent.lineKeys.map { $0 } + sent.categoryKeys.map { $0 }
     guard (1...TextExtraction.maxReplyBytes).contains(text.count),
       String(data: text, encoding: .utf8) != nil,
-      sent.keys.count <= maxKeys,
-      sent.keys.allSatisfy({ (1...maxKeyScalars).contains($0.unicodeScalars.count) }),
+      keys.count <= maxKeys,
+      keys.allSatisfy({ (1...maxKeyScalars).contains($0.unicodeScalars.count) }),
       sent.names.count <= LogByTextRequest.maxNames,
       sent.names.allSatisfy({
         (1...TimeEntry.maxActivityScalars).contains($0.unicodeScalars.count)

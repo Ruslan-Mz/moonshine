@@ -39,8 +39,8 @@ public actor LogByTextFlow {
     self.now = now
   }
 
-  /// Throws `CaptureProblem` for a text the capture refuses, and the store's errors; every other
-  /// failure is an outcome. `replacing` names the capture of the text the owner corrected.
+  /// Throws `CaptureProblem` for a text the capture refuses, and the store's errors before the
+  /// call; every other failure is an outcome. After a reply nothing is thrown. `replacing` names the capture of the text the owner corrected.
   public func read(
     _ text: String, capture id: CaptureID, replacing: CaptureID?, input: LogByTextInput,
     consent: Bool, makeProvider: @Sendable () async -> Result<any AIProvider, AIFailure>
@@ -70,9 +70,10 @@ public actor LogByTextFlow {
     case .failure(let failure): return .failed(failure)
     case .success(let reply):
       // The reply is kept beside its text, so one text is never paid for twice. One that cannot be
-      // kept (not UTF-8, or too large to be read) leaves the capture unread.
+      // kept (not UTF-8, or too large to be read), or a store that fails to keep it, leaves the
+      // capture unread; the paid reading is returned all the same (PR #123 round 1).
       if let kept = try? KeptReply.validated(text: reply.text, sent: sent) {
-        try await store.markInterpreted(id, at: now(), reply: kept)
+        try? await store.markInterpreted(id, at: now(), reply: kept)
       }
       return .read(
         TextReading(

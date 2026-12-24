@@ -416,14 +416,35 @@ import Testing
   /// revision 2 § 3.3).
   @Test func aCandidateTheModelWasNotSentIsUnknown() {
     let items = [Self.activity("читал", start: "с 20:00", end: "до 21:00", candidates: ["ai"])]
-    var keys = A.sentAll.keys
+    var keys = A.sentAll.lineKeys
     keys.remove(world.ai.key.rawValue)
     let reading = TextReading(
       text: "читал с 20:00 до 21:00", extraction: .success(TextExtraction(items: items)),
-      sent: SentToModel(keys: keys, names: []), capture: nil)
+      sent: SentToModel(lineKeys: keys, categoryKeys: A.sentAll.categoryKeys, names: []),
+      capture: nil)
     let check = reading.recheck(context(), now: Self.at(22, 40))
     #expect(check.rows[0].subject == .unmapped)
     #expect(check.rows[0].facts.contains(.proposalUnknown))
+  }
+
+  /// A line left out whose key is also a category's: the candidate is the category that was sent,
+  /// never the line that was not (PR #123 round 1).
+  @Test func aLeftOutLineWithACategorysKeyIsNotProposed() {
+    var world = A()
+    let house = world.world.line("house", emoji: "🧹")
+    let items = [Self.activity("убирал", start: "с 20:00", end: "до 21:00", candidates: ["house"])]
+    let sent = SentToModel(
+      lineKeys: Set(world.lines.filter { $0.id != house.id }.map(\.key.rawValue)),
+      categoryKeys: Set(LifeCategoryKey.defaults.map(\.rawValue)), names: [])
+    let reading = TextReading(
+      text: "убирал с 20:00 до 21:00", extraction: .success(TextExtraction(items: items)),
+      sent: sent, capture: nil)
+    let context = TextReadingContext(
+      zone: A.zone, lines: .read(world.lines),
+      activities: ActivityLines(mapping: .absent, lines: world.lines, typed: [], phone: []))
+    let check = reading.recheck(context, now: Self.at(22, 40))
+    #expect(check.rows[0].subject == .lifeOps(.house))
+    #expect(check.rows[0].subject != .line(house.id))
   }
 
   /// The command names the capture, so the store deletes it with the command (§ 3.6).
@@ -1052,9 +1073,8 @@ extension AddTimeWorld {
   /// Every line of the world and every default category, and no names.
   static var sentAll: SentToModel {
     SentToModel(
-      keys: Set(
-        AddTimeWorld().lines.map(\.key.rawValue) + LifeCategoryKey.defaults.map(\.rawValue)),
-      names: [])
+      lineKeys: Set(AddTimeWorld().lines.map(\.key.rawValue)),
+      categoryKeys: Set(LifeCategoryKey.defaults.map(\.rawValue)), names: [])
   }
 }
 

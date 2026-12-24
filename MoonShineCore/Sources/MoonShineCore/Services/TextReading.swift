@@ -235,7 +235,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
         if values[k].at == nil { values[k].blockTime(.valueUnread) }
       }
       let given = reading.day ?? textDay(today: today)
-      // D and the first clock time's instant (spec :199-200), among the rows the owner kept.
+      // D and the first clock time's instant (spec LT1b, "One text spans two days" and "An open
+      // first clock time"), among the rows the owner kept.
       let first = values.indices.first {
         values[$0].firstClock != nil && !reading.deleted.contains(reading.itemIDs[kept[$0]].row)
       }
@@ -276,7 +277,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
       return true
     }
 
-    /// The first clock time's instant (spec :199-200). A clock not open, or settled by a marker or
+    /// The first clock time's instant (spec LT1b, "An open first clock time"). A clock not open, or settled by a marker or
     /// a part of the day, is on the given day, else on the latest day it is not after now. An open
     /// one takes, with no day given, the latest instant not after now among both halves; with a
     /// day, the later half on it not after now, else the later half.

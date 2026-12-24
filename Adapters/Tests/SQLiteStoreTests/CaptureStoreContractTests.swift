@@ -27,7 +27,8 @@ import Testing
   func reply(_ text: String = #"{"items":[],"day":null}"#) throws -> KeptReply {
     try KeptReply.validated(
       text: Data(text.utf8),
-      sent: SentToModel(keys: ["invented-line", "sleep"], names: ["an invented name"]))
+      sent: SentToModel(
+        lineKeys: ["invented-line"], categoryKeys: ["sleep"], names: ["an invented name"]))
   }
 
   func ids(_ store: any CaptureStore) async throws -> [CaptureID] {
@@ -62,6 +63,27 @@ import Testing
       try await store.saveCapture(try capture("another text", id: first.id), replacing: nil)
     }
     #expect(try await store.openCaptures(limit: 20).items == [.read(first)])
+  }
+
+  /// A second Read of the same text saves a fresh `new` capture under the same id: the stored one,
+  /// read and kept, is not touched (PR #123 round 1).
+  @Test(arguments: StoreKind.allCases)
+  func theSameIdAndTextAgainWritesNothing(kind: StoreKind) async throws {
+    let store = try make(kind)
+    let first = try capture("an invented evening")
+    try await store.saveCapture(first, replacing: nil)
+    try await store.markInterpreted(first.id, at: now.addingTimeInterval(3), reply: try reply())
+    let before = try await store.openCaptures(limit: 20).items
+    try await store.saveCapture(
+      try capture("an invented evening", id: first.id, at: now.addingTimeInterval(60)),
+      replacing: nil)
+    #expect(try await store.openCaptures(limit: 20).items == before)
+    guard case .read(let stored) = before.first else {
+      Issue.record("no capture")
+      return
+    }
+    #expect(stored.state == .interpreted)
+    #expect(stored.recordedAt == now)
   }
 
   @Test(arguments: StoreKind.allCases)
@@ -142,6 +164,21 @@ import Testing
     #expect(try await store.run(command.run, at: now) == .alreadyDone)
     #expect(try await store.undo(command.id, at: now) == .undone)
     #expect(try await ids(store) == [other.id])
+  }
+
+  /// A replay names a capture the stored command never confirmed: it is not deleted (PR #123
+  /// round 1).
+  @Test(arguments: StoreKind.allCases)
+  func aReplayDeletesNoOtherCapture(kind: StoreKind) async throws {
+    let store = try make(kind)
+    let open = try capture("an evening still open")
+    try await store.saveCapture(open, replacing: nil)
+    let command = try command(capture: nil)
+    #expect(try await store.run(command.run, at: now) == .done)
+    let replay = try LogEntries(
+      id: command.id, entries: command.entries, boundaries: [], capture: open.id)
+    #expect(try await store.run(replay.run, at: now) == .alreadyDone)
+    #expect(try await ids(store) == [open.id])
   }
 
   @Test(arguments: StoreKind.allCases)

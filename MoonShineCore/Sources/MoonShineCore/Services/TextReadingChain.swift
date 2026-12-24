@@ -190,7 +190,7 @@ extension TextReading.Walk {
     }
   }
 
-  /// A spoken clock's instant: the first clock time's from D (spec :199-200), any other the one
+  /// A spoken clock's instant: the first clock time's from D (spec LT1b, "One text spans two days"), any other the one
   /// nearest the chain's end (A2); with no chain end yet, on D as the first is (PR #120 round 1).
   private func resolve(
     _ clock: SpokenClock, isFirst: Bool, firstInstant: Date?, chainEnd: Date?, forward: Bool

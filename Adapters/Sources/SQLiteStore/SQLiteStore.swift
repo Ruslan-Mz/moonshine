@@ -21,10 +21,12 @@ public struct SQLiteStore: Store {
   }
 
   /// After a capture is deleted: the WAL still holds the pages that held its text until they are
-  /// folded into the file and the WAL is cut to zero bytes. A checkpoint that a read in flight
-  /// keeps from finishing is done by the next one, or at quit (`close`).
+  /// folded into the file and the WAL is cut to zero bytes. The barrier waits for this store's
+  /// reads in flight, which would make the checkpoint busy (PR #123 round 1). Another process's
+  /// open reader, such as `moonshine-import`'s read-only opens, can still keep it from finishing;
+  /// then the next capture delete or the quit (`close`) does it.
   func foldDeletedPages() async {
-    try? await writer.writeWithoutTransaction { try $0.checkpoint(.truncate) }
+    try? await writer.barrierWriteWithoutTransaction { try $0.checkpoint(.truncate) }
   }
 
   init(writer: any DatabaseWriter, timeZone: TimeZone) throws {
@@ -146,6 +148,13 @@ public struct SQLiteStore: Store {
     let copy = try DatabaseQueue(path: destination)
     defer { try? copy.close() }
     try source.backup(to: copy)
+    // The live check's copy holds no capture, as no backup copy does (PR #123 round 1).
+    try copy.writeWithoutTransaction { db in
+      guard try db.tableExists(CaptureRecords.table) else { return }
+      try db.execute(sql: "PRAGMA secure_delete = ON")
+      try db.execute(sql: "DELETE FROM \(CaptureRecords.table)")
+      try db.checkpoint(.truncate)
+    }
   }
 
   /// This open store copied to a new file at `destination` with SQLite's backup, one state even

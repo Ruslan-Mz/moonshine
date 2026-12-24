@@ -49,7 +49,8 @@ import Testing
   func reply(_ marker: String) throws -> KeptReply {
     try KeptReply.validated(
       text: Data(#"{"items":[],"day":null,"note":"\#(marker)-reply"}"#.utf8),
-      sent: SentToModel(keys: ["\(marker)-key"], names: ["\(marker)-name"]))
+      sent: SentToModel(
+        lineKeys: ["\(marker)-key"], categoryKeys: ["sleep"], names: ["\(marker)-name"]))
   }
 
   /// Neither the text nor any part of its kept reply.
@@ -67,6 +68,28 @@ import Testing
     #expect(try storeFilesHold(text))
     #expect(try storeFilesHold("\(text)-reply"))
     try await store.deleteCapture(capture.id)
+    #expect(try !storeFilesHoldAny(text))
+  }
+
+  /// A read in flight would make the checkpoint busy: the delete waits for it, so the text still
+  /// leaves the WAL (PR #123 round 1).
+  @Test func aDeleteDuringAReadStillLeavesNoText() async throws {
+    let text = marker("busy")
+    let capture = try Capture.new(text: text, at: now)
+    try await store.saveCapture(capture, replacing: nil)
+    let started = AsyncStream<Void>.makeStream()
+    let store = self.store
+    let reading = Task.detached {
+      try await store.writer.read { db in
+        _ = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM capture")
+        started.continuation.yield()
+        Thread.sleep(forTimeInterval: 0.3)
+      }
+    }
+    var events = started.stream.makeAsyncIterator()
+    await events.next()
+    try await store.deleteCapture(capture.id)
+    try await reading.value
     #expect(try !storeFilesHoldAny(text))
   }
 
@@ -115,10 +138,50 @@ import Testing
     #expect(try await store.openCaptures(limit: 20).total == 1)
   }
 
+  /// The live check's copy holds no capture either (PR #123 round 1).
+  @Test func theLiveChecksCopyHoldsNoCapture() async throws {
+    let text = marker("live")
+    let capture = try Capture.new(text: text, at: now)
+    try await store.saveCapture(capture, replacing: nil)
+    try await store.markInterpreted(capture.id, at: now, reply: try reply(text))
+    let copy = root.appending(path: "live-copy.sqlite")
+    try SQLiteStore.copy(
+      readOnlyFrom: DataFolder.appStorePath(in: dataFolder),
+      to: copy.path(percentEncoded: false))
+    for part in [text, "\(text)-reply", "\(text)-key", "\(text)-name"] {
+      #expect(try !Self.holds(copy, part))
+    }
+    #expect(try await store.openCaptures(limit: 20).total == 1)
+  }
+
+  /// A row whose text, state or date does not read names its column (spec LT2a's rule).
+  @Test func aColumnThatDoesNotReadIsNamed() async throws {
+    let damaged: [(column: String, sql: String)] = [
+      ("capture.text", "UPDATE capture SET text = '' WHERE id = ?"),
+      ("capture.state", "UPDATE capture SET state = 'closed' WHERE id = ?"),
+      ("capture.interpreted_at", "UPDATE capture SET interpreted_at = NULL WHERE id = ?"),
+    ]
+    for (column, sql) in damaged {
+      let capture = try Capture.new(text: marker("column"), at: now)
+      try await store.saveCapture(capture, replacing: nil)
+      try await store.markInterpreted(capture.id, at: now, reply: try reply("column"))
+      try await store.writer.write { db in
+        try db.execute(sql: sql, arguments: [capture.id.uuid])
+      }
+      let item = try await store.openCaptures(limit: 20).items.first { $0.id == capture.id }
+      #expect(item == .unreadable(capture.id, .unreadable(column: column)))
+      try await store.deleteCapture(capture.id)
+    }
+  }
+
   /// A reply that does not read names its column and keeps the row's place (spec LT2a's rule).
   @Test(arguments: [
-    "not json", #"{"keys":[],"names":[]}"#, #"{"text":"","keys":[],"names":[]}"#,
-    #"{"text":"x","keys":[""],"names":[]}"#, #"{"text":"x","keys":[],"names":[1]}"#,
+    "not json", #"{"lineKeys":[],"categoryKeys":[],"names":[]}"#,
+    #"{"text":"","lineKeys":[],"categoryKeys":[],"names":[]}"#,
+    #"{"text":"x","lineKeys":[""],"categoryKeys":[],"names":[]}"#,
+    #"{"text":"x","lineKeys":[],"categoryKeys":[],"names":[1]}"#,
+    #"{"text":"x","lineKeys":["a","a"],"categoryKeys":[],"names":[]}"#,
+    #"{"text":"x","lineKeys":[],"categoryKeys":["b","b"],"names":[]}"#,
   ])
   func aReplyThatDoesNotReadIsUnreadable(_ stored: String) async throws {
     let capture = try Capture.new(text: marker("damaged"), at: now)

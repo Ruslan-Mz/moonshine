@@ -35,7 +35,7 @@ extension TextReading {
       return done
     }
     if let picked {
-      // Marked as the owner's correction, as an edited time is (spec :205).
+      // Marked as the owner's correction, as an edited time is (spec LT1b, "A value the owner corrects").
       result.facts.append(.edited)
       return found(picked)
     }
@@ -68,12 +68,14 @@ extension TextReading {
     }
     var proposals: [TimeSubject] = []
     for key in candidates {
-      // A key the model was not sent (a line left out, or none of the workspace's) is unknown.
+      // A key the model was not sent (a line left out, or none of the workspace's) is unknown. A
+      // line is looked up among the line keys sent, a category among the category keys sent, so a
+      // left-out line whose key is also a category's is never the line (PR #123 round 1).
       let subject: TimeSubject? =
-        sent.keys.contains(key)
-        ? lines.first { $0.key.rawValue == key }.map { .line($0.id) }
-          ?? categories.first { $0.key.rawValue == key }.map { .lifeOps($0.key) }
-        : nil
+        (sent.lineKeys.contains(key)
+          ? lines.first { $0.key.rawValue == key }.map { .line($0.id) } : nil)
+        ?? (sent.categoryKeys.contains(key)
+          ? categories.first { $0.key.rawValue == key }.map { .lifeOps($0.key) } : nil)
       guard let subject else {
         if !result.facts.contains(.proposalUnknown) { result.facts.append(.proposalUnknown) }
         continue

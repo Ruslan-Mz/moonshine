@@ -86,7 +86,8 @@ extension SQLiteStore {
         } catch is TimeRowProblem {
           throw CommandRefused.unreadable
         }
-        if let capture = command.capture { try CaptureRecords.delete(capture, db) }
+        // Its capture went with it when it was done; a replay deletes none, since the capture it
+        // names is one the stored command never confirmed (PR #123 round 1).
         return .alreadyDone
       }
       try Self.applyCommand(command.change, db, at: at)
@@ -97,7 +98,7 @@ extension SQLiteStore {
       if let capture = command.capture { try CaptureRecords.delete(capture, db) }
       return .done
     }
-    if command.capture != nil { await foldDeletedPages() }
+    if command.capture != nil, outcome == .done { await foldDeletedPages() }
     return outcome
   }
 

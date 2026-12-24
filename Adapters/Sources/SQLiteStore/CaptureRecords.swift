@@ -50,7 +50,8 @@ enum CaptureRecords {
   /// The `reply` column: the reply's text and what was sent, as one JSON object.
   private struct StoredReply: Codable {
     let text: String
-    let keys: [String]
+    let lineKeys: [String]
+    let categoryKeys: [String]
     let names: [String]
   }
 
@@ -58,17 +59,22 @@ enum CaptureRecords {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     let stored = StoredReply(
-      text: String(decoding: reply.text, as: UTF8.self), keys: reply.sent.keys.sorted(),
-      names: reply.sent.names)
+      text: String(decoding: reply.text, as: UTF8.self), lineKeys: reply.sent.lineKeys.sorted(),
+      categoryKeys: reply.sent.categoryKeys.sorted(), names: reply.sent.names)
     return String(decoding: try encoder.encode(stored), as: UTF8.self)
   }
 
+  /// A key twice in one list is a damaged column, not a set to be made.
   private static func reply(_ json: String) throws(CaptureProblem) -> KeptReply {
     guard let stored = try? JSONDecoder().decode(StoredReply.self, from: Data(json.utf8)),
-      Set(stored.keys).count == stored.keys.count
+      Set(stored.lineKeys).count == stored.lineKeys.count,
+      Set(stored.categoryKeys).count == stored.categoryKeys.count
     else { throw .replyInvalid }
     return try KeptReply.validated(
-      text: Data(stored.text.utf8), sent: SentToModel(keys: Set(stored.keys), names: stored.names))
+      text: Data(stored.text.utf8),
+      sent: SentToModel(
+        lineKeys: Set(stored.lineKeys), categoryKeys: Set(stored.categoryKeys),
+        names: stored.names))
   }
 
   /// Deletes one capture inside the caller's transaction; an id not stored writes nothing.
