@@ -221,6 +221,12 @@ public enum SpokenReaders {
     boundaryWords[Token.split(span).map(\.text).joined(separator: " ")]
   }
 
+  /// A wake word that says getting up, not waking: beside «проснулся» it is no second boundary
+  /// (owner, PR #117 round 1).
+  public static func isRise(_ span: String) -> Bool {
+    riseWords.contains(Token.split(span).map(\.text).joined(separator: " "))
+  }
+
   /// A twelve-hour reading agrees with either half of the model's; the model never picks it. A
   /// time only the model read is open whatever its hour: «около восьми» read as 20:00 or 08:00 is
   /// 8 with both halves (owner, PR #117 round 1; spec LT1a).
@@ -285,6 +291,7 @@ public enum SpokenReaders {
     "лег спать": .bed, "заснул": .bed, "заснула": .bed, "уснул": .bed, "уснула": .bed,
     "отбой": .bed, "went to bed": .bed, "fell asleep": .bed,
   ]
+  private static let riseWords: Set<String> = ["встал", "встала", "подъем", "got up"]
   private static let hourWords: Set<String> = ["час", "часа", "часов", "ч", "o", "clock"]
   private static let prepositions: Set<String> = [
     "в", "во", "с", "со", "до", "к", "около", "at", "from", "to", "until", "till", "by", "since",

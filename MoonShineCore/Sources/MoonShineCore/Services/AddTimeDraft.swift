@@ -343,15 +343,18 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
       ? TypedTime.latestSleepEnd
       : sleep && reachedEvening(ghost, in: context.zone) ? Self.bedBefore : nil
     if timeRefusal == nil {
-      switch span(
-        of: time, ghost: ghost, until: bound, nextMorningBefore: nextMorningBefore, sleep: sleep,
+      switch TypedTime.span(
+        time, on: day, ghost: ghost, until: bound, nextMorningBefore: nextMorningBefore,
         in: context.zone)
       {
-      case .failure(let refusal):
-        timeRefusal = refusal
+      case .failure(.unreadable): timeRefusal = .unreadable
+      case .failure(.endsAfterNextMorning):
+        timeRefusal = noon ? .endsAfterNoon(sleep: sleep) : .endsAfterNextMorning
+      case .failure(.endBeforeStart(let start, let end)):
+        timeRefusal = .endBeforeStart(start: start, end: end)
         // A next-morning range the wrong way round has no length: the parse's wrap past midnight
         // is not what was meant (PR #121 round 1).
-        if case .endBeforeStart = refusal { item.minutes = nil }
+        item.minutes = nil
       case .success(let span?):
         item.span = span
         item.minutes = Int(span.duration / 60)
@@ -425,65 +428,8 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
   /// The ghost at 18:00 or later on the chosen day, or past its midnight (PR #121 round 1).
   private func reachedEvening(_ ghost: Date?, in zone: TimeZone) -> Bool {
     let from = ClockTime(hour: Self.eveningFrom / 60, minute: Self.eveningFrom % 60)
-    guard let ghost, let evening = instant(from, on: day, in: zone) else { return false }
+    guard let ghost, let evening = TypedTime.instant(from, on: day, in: zone) else { return false }
     return ghost >= evening
-  }
-
-  /// A time's instants: nil for minutes. A chained row starts at the ghost's own instant, and `+N`
-  /// ends N elapsed minutes later; every end is at the next day's `until` (04:00, or 12:00) at the
-  /// latest. A plain range starting before `nextMorningBefore` is the next day's (below a night,
-  /// or a bed after the evening), and an end before a next-day start is the wrong way round
-  /// (LT2c-3).
-  private func span(
-    of time: TypedTime, ghost: Date?, until: Int, nextMorningBefore: Int?, sleep: Bool,
-    in zone: TimeZone
-  ) -> Result<DateInterval?, AddTimeRefusal> {
-    guard
-      let nextDay = day.adding(days: 1),
-      let limit = instant(ClockTime(hour: until / 60, minute: until % 60), on: nextDay, in: zone)
-    else { return .failure(.unreadable) }
-    let start: Date
-    let end: Date
-    switch time {
-    case .empty, .minutes: return .success(nil)
-    case .after(let minutes):
-      guard let ghost else { return .failure(.unreadable) }
-      start = ghost
-      end = ghost.addingTimeInterval(Double(minutes) * 60)
-    case .range(let from, let to, let chained):
-      if chained {
-        guard let ghost else { return .failure(.unreadable) }
-        start = ghost
-      } else {
-        let onDay = from.minuteOfDay < (nextMorningBefore ?? 0) ? nextDay : day
-        guard let first = instant(from, on: onDay, in: zone) else { return .failure(.unreadable) }
-        start = first
-      }
-      let startDay = LocalDay(containing: start, timeZone: zone) ?? day
-      if to < from, startDay != day { return .failure(.endBeforeStart(start: from, end: to)) }
-      guard let endDay = to > from ? startDay : startDay.adding(days: 1),
-        let after = instant(to, on: endDay, in: zone, after: start)
-      else { return .failure(.unreadable) }
-      end = after
-    }
-    guard end <= limit else {
-      return .failure(
-        until > TypedTime.latestNextDayEnd ? .endsAfterNoon(sleep: sleep) : .endsAfterNextMorning)
-    }
-    return .success(DateInterval(start: start, end: end))
-  }
-
-  /// The first instant the zone's clock shows `time` on `day`, after `after` when given: none in an
-  /// hour the clock skips.
-  private func instant(
-    _ time: ClockTime?, on day: LocalDay, in zone: TimeZone, after: Date? = nil
-  ) -> Date? {
-    guard let time, let wall = WallMinute(day: day, hour: time.hour, minute: time.minute) else {
-      return nil
-    }
-    return TimeLogClock.instants(wall, in: zone).first { instant in
-      after.map { instant > $0 } ?? true
-    }
   }
 
   /// Each row's largest overlap with a stored block or another typed row.
