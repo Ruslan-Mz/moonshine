@@ -1,5 +1,5 @@
 ---
-slice: P2-LT4-design
+slice: DOCS-LT4-design
 kind: docs
 class: plain
 estimate: n/a
@@ -7,7 +7,7 @@ factor: n/a
 at: 2617b28cf251b917a2854fd85997475fa025e484
 ---
 
-# P2-LT4-design — Log by text's design note and artboards
+# DOCS-LT4-design — Log by text's design note and artboards
 
 The design round for LT4 (`docs/specs/phase-2-plan.md`), accepted by the owner on 2026-12-24. It adds `design/screens/log-by-text.md` and its 18 artboards (`design/mockups/LogText*.dc.html`: nine light, nine `-Dark` wrappers), and the round's sections of `design/copy.md`, `design/demo-data.md` and the screen table of `design/README.md`. Claude Design wrote them; the owner's five answers are written into the note (draft-2): a read text keeps its rows after a restart, ⌘L puts the keyboard in the text field (in the first typed row until Log by text is set up), one list at a time, `○` and quiet as drawn, ⇧⌘↩ for Read. Also: Add time's glyph is LT2c-5's choice, since `clock.badge.plus` is not a system symbol, and ↩ in a row moves to the next row from any field, as in Add time since LT2c-5. Plain: design notes and artboards only, nothing runs. `scripts/guard/plain-rules.mjs` lists `design/**/*.md` but not the `.dc.html` artboards, so `gh-post merge` computes risky by path and the owner merges, as for DOCS-README-2. The note's § What the window needs from Core gains the sixth need that answer 1 brings (reopening a kept reading), which the owner's section D names for LT4a.
 
