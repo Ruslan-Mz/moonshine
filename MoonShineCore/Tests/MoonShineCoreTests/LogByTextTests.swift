@@ -227,15 +227,24 @@ import Testing
         makeProvider: { .success(held) })
     }
     await held.waitForCall()
+    // The second read gets a provider that answers at once, so a missing
+    // guard fails this test instead of waiting on the held call.
+    let secondMade = Counter()
+    let quick = FakeProvider(.failure(.other))
     let second = try await flow.read(
       "другой текст", capture: .generate(), replacing: nil, input: input, consent: true,
-      makeProvider: { .success(held) })
+      makeProvider: {
+        await secondMade.add()
+        return .success(quick)
+      })
+    await held.release()
+    _ = try await first.value
     guard case .busy = second else {
       Issue.record("not busy")
       return
     }
-    await held.release()
-    _ = try await first.value
+    #expect(await secondMade.count == 0)
+    #expect(await quick.calls == 0)
     #expect(await held.calls == 1)
     #expect(await open(store).count == 1)
   }
