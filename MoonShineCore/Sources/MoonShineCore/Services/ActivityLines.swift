@@ -10,7 +10,8 @@ public enum TimeLogMappingState: Sendable, Redacted {
 
 /// The line an activity's name gives, and the names to complete (`design/screens/add-time.md`
 /// § Fields; brief LT2c, Decided): aTimeLogger's rule for the same name, else the line of the
-/// typed entry with that name stored most recently, else Not mapped.
+/// typed or dictated entry with that name stored most recently (owner, 2026-12-22; LT1b), else
+/// Not mapped. Completions offer typed names only.
 public struct ActivityLines: Sendable, Redacted {
   /// Where a name's line came from.
   public enum Origin: Hashable, Sendable {
@@ -44,11 +45,13 @@ public struct ActivityLines: Sendable, Redacted {
   public let mappingUnreadable: Bool
   private let lines: [LineKey: LineID]
   private let phoneNames: [String]
-  /// Trimmed NFC name → the subject of its newest typed entry, newest first.
+  /// Trimmed NFC names of typed entries, newest first, for completions.
   private let typedNames: [String]
+  /// Trimmed NFC name → the subject of its newest typed or dictated entry.
   private let typedLines: [String: TimeSubject]
 
-  /// `typed` is the stored rows of any source: only typed (`manual`) ones with a name count.
+  /// `typed` is the stored rows of any source: typed (`manual`) and dictated ones with a name count
+  /// for the line, typed ones only for completions.
   /// `phone` is the stored aTimeLogger entries, whose names are their keys' items.
   public init(
     mapping: TimeLogMappingState, lines: [Line], typed: [StoredRow<TimeEntry>],
@@ -76,9 +79,12 @@ public struct ActivityLines: Sendable, Redacted {
       phoneNames.append(name)
     }
     self.phoneNames = phoneNames
-    // Typed names by when they were stored, newest first; the later in the read on a tie.
+    // Typed and dictated names by when they were stored, newest first; the later in the read on a
+    // tie. History takes both (owner, 2026-12-22; LT1b); completions only typed ones.
     let newest = typed.enumerated()
-      .filter { $0.element.value.source == .manual && $0.element.value.activity != nil }
+      .filter {
+        [.manual, .dictation].contains($0.element.value.source) && $0.element.value.activity != nil
+      }
       .sorted { ($1.element.recordedAt, $1.offset) < ($0.element.recordedAt, $0.offset) }
       .map(\.element.value)
     var typedNames: [String] = []
@@ -86,9 +92,9 @@ public struct ActivityLines: Sendable, Redacted {
     // The newest entry's line, even one the workspace no longer lists: the draft refuses it as an
     // unknown line rather than taking an older choice (PR #115 round 1).
     for entry in newest {
-      guard let name = entry.activity, typedLines[name] == nil else { continue }
-      typedLines[name] = entry.subject
-      if !seen.contains(name) { typedNames.append(name) }
+      guard let name = entry.activity else { continue }
+      if typedLines[name] == nil { typedLines[name] = entry.subject }
+      if entry.source == .manual, seen.insert(name).inserted { typedNames.append(name) }
     }
     self.typedNames = typedNames
     self.typedLines = typedLines
