@@ -13,6 +13,7 @@ The first of LT3's four PRs (`docs/specs/phase-2-plan.md`, LT3). It follows plan
 
 - **`Capture`** in both stores (`CaptureStore`, a port beside `Store`, so the test fakes of `Store` are unchanged). Stored first on every Read; deleted only by the `LogEntries` command that confirms its reading, in that command's transaction, or by Discard. A corrected text replaces its capture in one transaction. One read and not confirmed is purged after 7 days, when the app opens the store; one never read stays. The open list gives the newest 20 and the count of all.
 - **Deleted text leaves the files.** A byte test showed the text staying in the store's file, its WAL and the backup copy after a delete. Every connection now runs with `secure_delete`, a capture delete is followed by a `TRUNCATE` checkpoint, and a backup copy is emptied of captures before it is placed.
+- **The kept reply** (the owner's decisions on LT4's design, 2026-12-24, § C): one nullable column of `capture`, written when a capture becomes `interpreted`, holds the reply's text with the keys and names sent (`KeptReply`), and `openCaptures` gives it back. The same rules as the text; the byte tests cover it. A reply that cannot be kept (not UTF-8, or over the reply limit) leaves the capture unread.
 - **The `AIProvider` port and `AIFailure`**, provider-neutral.
 - **Log by text's request and Read.** Nothing is sent without consent, nor when the mapping, the lines or the left-out list do not read, nor when a left-out key is stale; the provider is made only after the capture is stored; one call at a time. What was sent travels with the reading (`TextReading.sent`), and a candidate counts only among the keys sent.
 - **The schema for the 5.5-class models** (question 39): every property required, `""` and `0` for no value, a kind read whatever its ASCII case, a day as its span only; 8 unions, 0 optional, pinned by a test.
@@ -27,28 +28,30 @@ The first of LT3's four PRs (`docs/specs/phase-2-plan.md`, LT3). It follows plan
 | Head  | Net | Added | Removed |
 | ----- | --- | ----- | ------- |
 | first | 604 | 653   | 49      |
+| third | 691 | 740   | 49      |
 
-First head, against `main`: 604 net, 0.89 × the raw estimate of 680, under the factored ~965 and the risky limit (~1050).
+First head, against `main`: 604 net, 0.89 × the raw estimate of 680, under the factored ~965 and the risky limit (~1050). The second head (`8cd7550`) changed tests and this file only. The third, the head that goes to review, adds the kept reply (+87): 691 net, 1.02 × the raw estimate, under ~740 raw (the limit ÷ 1.42) and the factored ~965; the reply was not in the estimate.
 
 - Core 465 net, `MoonShineFixtures` included: `Ports/AIProvider.swift` 113, `Domain/Capture.swift` 92, `Services/LogByTextRequest.swift` 87, `Services/LogByTextFlow.swift` 78, `Ports/Ports.swift` +19 (`CaptureStore`), `TextExtraction.swift` +37 −31 (the schema and the decode), the reading's sent keys and capture +30 −13, `CommandBus.swift` and `Command.swift` +12 −3, `InMemoryStore.swift` +45 −1.
 - SQLiteStore 135 net: `CaptureRecords.swift` 102, `Schema.swift` +14 (`v6`), `SQLiteStore.swift` +14 (`secure_delete` on the writer, the checkpoint, the backup), `CommandRecords.swift` +6 −1.
 - The app: `LiveEnvironment.swift` +4 (the purge when the store opens).
-- Not counted: tests (three new files and changes to four) and documents. No String Catalog change.
+- The third head's +87: `Capture.swift` +44 (`KeptReply` and its rules), `CaptureRecords.swift` +37 (the column as JSON, read field by field), `Schema.swift` +1, `LogByTextFlow.swift` +4, `Ports.swift` +1, `InMemoryStore.swift` 0 net.
+- Not counted: tests (four new files and changes to four) and documents. No String Catalog change.
 
 ## Method log
 
-| Column          | Value                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| Date            | 2026-12-24                                                                                 |
-| Agent           | Claude Code (Opus 5.5); subagents: plan-critic (199,232 tokens), web-fetch (44,864 tokens) |
-| Prompts         | 2: "Next: LT3 … Plan first"; "the decisions on your plan are in … then start LT3a"         |
-| Δ lines         | +653 −49 production (604 net); tests and documents beside them                             |
-| Accepted as-is  | n/a                                                                                        |
-| Review findings | n/a                                                                                        |
-| Owner time      | n/a                                                                                        |
-| Wall time       | n/a                                                                                        |
-| Tokens / cost   | subagents 244,096 tokens; session n/a                                                      |
-| Notes           | See below.                                                                                 |
+| Column          | Value                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-24                                                                                                            |
+| Agent           | Claude Code (Opus 5.5); subagents: plan-critic (199,232 tokens), web-fetch (44,864 tokens)                            |
+| Prompts         | 3: "Next: LT3 … Plan first"; "the decisions on your plan are in … then start LT3a"; LT4's design decisions (§ C, § E) |
+| Δ lines         | +740 −49 production (691 net); tests and documents beside them                                                        |
+| Accepted as-is  | n/a                                                                                                                   |
+| Review findings | n/a                                                                                                                   |
+| Owner time      | n/a                                                                                                                   |
+| Wall time       | n/a                                                                                                                   |
+| Tokens / cost   | subagents 244,096 tokens; session n/a                                                                                 |
+| Notes           | See below.                                                                                                            |
 
 Notes:
 
@@ -60,5 +63,7 @@ Notes:
   - _Reading_: a candidate counted though not sent → `aCandidateTheModelWasNotSentIsUnknown`; the capture not passed to the command → `theCommandCarriesTheCapture`; a kind's case not folded → `aKindIsReadWhateverItsAsciiCase`; an empty clock read as a value → `anEmptyClockAndZeroMinutesAreNoValue`; a day's model value refused instead of ignored → `aDaysModelValueIsNotRead`.
   - _Both stores_ (in-memory and SQLite, each broken separately): a replaced capture kept → `aCorrectedTextReplacesItsCapture`; another text under one id accepted → `theSameIdWithAnotherTextIsRefusedAndWritesNothing`; the purge ignoring state or date → `thePurgeRemovesOnlyCapturesReadBeforeTheDate`; a done command keeping its capture → `aDoneCommandDeletesItsCaptureInItsTransaction`; the open list not held to 20 → `theOpenListIsNewestFirstHeldToItsLimitAndCountsAll`; in memory, the capture deleted before a refused command → `aRefusedCommandKeepsItsCapture`, and a deleted id marked as an error → `markingInterpretedKeepsTheTextAndADeletedIdIsNoError`. In SQLite a refused command keeps its capture by the transaction's rollback, which no source line can break apart; the byte tests failed with the SQLite mutations too.
   - The first run found one gap: without the one-call-at-a-time guard the busy test waited forever instead of failing, since the second Read waited on the held provider. The test now gives the second Read its own provider that answers at once and releases the first before it checks, so a missing guard fails it.
+  - The architect saw both guards missing on 2026-12-24 at about 15:05 Riga time (`lt4-design-decisions.md` § E): that was batch 1 in the working tree. Both are back, and each, removed alone, fails its test.
+- **The kept reply, red first** (2026-12-24, the owner's § C). The tests came first: `CaptureTests` (the reply matches the state, and its bounds), the flow's test (the capture keeps the reply and what was sent), the contract (both stores keep it) and the SQLite tests (a damaged or mismatched `reply` column is unreadable by name; the byte tests with the reply's text, a sent key and a sent name as markers). Against stubs that had the API and no rule they failed on 12 issues in Core and 11 in the store, on assertions; the code made them green. Two SQLite tests then expected the column's bare name where the store names it `capture.reply`; the tests were corrected.
 - **Choices the plan did not spell out:** the capture methods are a port of their own (`CaptureStore`), so the eleven test fakes of `Store` are unchanged; `TextReading` carries `sent` and `capture` instead of a separate `SentReading` type; a replay of a done command (`alreadyDone`) deletes its capture too, which can only be a no-op; the system text names no `known` field until LT3d.
 - **Green** at the first head: Core 986 tests in 77 suites; Adapters' SQLiteStore suites 144 tests; lint, the Core import check, the vault-write check, the reference check and Prettier are clean. `secure_delete` is set on the writer connection rather than in a configuration, so the store's two opening calls stay the texts `scripts/check-vault-writes.mjs` allows.

@@ -194,6 +194,10 @@ import Testing
     #expect(reading.capture == id)
     #expect(!reading.sent.keys.contains(world.italian.key.rawValue))
     #expect(await open(store).map(\.state) == [.interpreted])
+    // The reply is kept beside its text with what was sent, so it is never paid for twice.
+    let kept = try #require(await open(store).first?.reply)
+    #expect(kept.text == Self.reply)
+    #expect(kept.sent == reading.sent)
     // "Activity" is read as "activity"; "" is no value.
     let check = reading.recheck(context(), now: now)
     #expect(check.rows.first?.subject == TimeSubject.line(world.ai.id))

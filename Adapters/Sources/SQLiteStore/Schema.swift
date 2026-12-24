@@ -215,6 +215,7 @@ extension SQLiteStore {
         t.column("state", .text).notNull()
         t.column("recorded_at", .integer).notNull()
         t.column("interpreted_at", .integer)
+        t.column("reply", .text)
       }
     }
     return migrator

@@ -72,8 +72,9 @@ public protocol CaptureStore: Sendable {
   /// same id with the same text writes nothing; the same id with another text throws
   /// `CaptureRefused.otherText` and writes nothing.
   func saveCapture(_ capture: Capture, replacing replaced: CaptureID?) async throws
-  /// Marks a capture `interpreted` at `now`; an id no longer stored writes nothing and is no error.
-  func markInterpreted(_ id: CaptureID, at now: Date) async throws
+  /// Marks a capture `interpreted` at `now` and keeps `reply` beside its text; an id no longer
+  /// stored writes nothing and is no error.
+  func markInterpreted(_ id: CaptureID, at now: Date, reply: KeptReply) async throws
   /// The newest captures, at most `limit` held to 1…`OpenCaptures.maxListed`, and the count of all.
   func openCaptures(limit: Int) async throws -> OpenCaptures
   /// The owner's Discard. An id no longer stored writes nothing.

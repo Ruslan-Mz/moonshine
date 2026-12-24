@@ -69,7 +69,11 @@ public actor LogByTextFlow {
     switch await provider.send(request) {
     case .failure(let failure): return .failed(failure)
     case .success(let reply):
-      try await store.markInterpreted(id, at: now())
+      // The reply is kept beside its text, so one text is never paid for twice. One that cannot be
+      // kept (not UTF-8, or too large to be read) leaves the capture unread.
+      if let kept = try? KeptReply.validated(text: reply.text, sent: sent) {
+        try await store.markInterpreted(id, at: now(), reply: kept)
+      }
       return .read(
         TextReading(
           text: text, extraction: TextExtraction.decode(reply.text), sent: sent, capture: id))

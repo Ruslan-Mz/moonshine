@@ -126,17 +126,17 @@ public actor InMemoryStore: Store, CaptureStore {
         try Capture.validated(
           id: capture.id, text: capture.text, state: capture.state,
           recordedAt: Self.milliseconds(capture.recordedAt),
-          interpretedAt: capture.interpretedAt.map(Self.milliseconds)))
+          interpretedAt: capture.interpretedAt.map(Self.milliseconds), reply: capture.reply))
     }
     if let replaced, replaced != capture.id { captures.removeAll { $0.id == replaced } }
   }
 
-  public func markInterpreted(_ id: CaptureID, at now: Date) throws {
+  public func markInterpreted(_ id: CaptureID, at now: Date, reply: KeptReply) throws {
     guard let index = captures.firstIndex(where: { $0.id == id }) else { return }
     let stored = captures[index]
     captures[index] = try Capture.validated(
       id: id, text: stored.text, state: .interpreted, recordedAt: stored.recordedAt,
-      interpretedAt: Self.milliseconds(now))
+      interpretedAt: Self.milliseconds(now), reply: reply)
   }
 
   public func openCaptures(limit: Int) -> OpenCaptures {

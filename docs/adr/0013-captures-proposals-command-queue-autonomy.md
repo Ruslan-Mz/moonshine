@@ -102,7 +102,7 @@ The classes are fixed defaults now. A per-class setting in Settings comes later 
 
 **Amendment (2026-12-24, owner; spec slice LT3, plan `lt3-plan.md` revision 2 § 3.6).** The `Capture` of phase 2, until sync (3b):
 
-- **Local only.** Not change-logged and not synced, against § Entities' "change-logged, synced under ADR-0010"; never in a backup copy (ADR-0002, amendment 2026-12-24). Its states are `new` and `interpreted`; `closed` is not used: a capture whose reading is confirmed is deleted.
+- **Local only.** Not change-logged and not synced, against § Entities' "change-logged, synced under ADR-0010"; never in a backup copy (ADR-0002, amendment 2026-12-24). Its states are `new` and `interpreted`; `closed` is not used: a capture whose reading is confirmed is deleted. An `interpreted` capture keeps the reply it was read with and the keys and names that were sent, under the same rules as its text (owner, 2026-12-24, on LT4's design), so a kept reading is never paid for twice.
 - **Stored first.** Read stores it before consent is checked and before any provider is made, so a call that fails, or never starts, loses nothing; reading it again uses the same capture. A corrected text replaces its capture in one transaction: one text, one capture.
 - **Deleted, row and text,** only by the `LogEntries` command that confirms its reading, in that command's transaction (so a done command leaves no capture to offer again, whatever happens after), or by the owner's Discard. Closing the window deletes nothing. An undo does not bring it back.
 - **Kept** until read or discarded when never read; 7 days from its reading when read and not confirmed, then purged when the app opens the store. A list of open captures always says how many there are.

@@ -23,6 +23,13 @@ import Testing
     try Capture.new(id: id, text: text, at: at ?? now)
   }
 
+  /// An invented reply, with an invented key and name sent.
+  func reply(_ text: String = #"{"items":[],"day":null}"#) throws -> KeptReply {
+    try KeptReply.validated(
+      text: Data(text.utf8),
+      sent: SentToModel(keys: ["invented-line", "sleep"], names: ["an invented name"]))
+  }
+
   func ids(_ store: any CaptureStore) async throws -> [CaptureID] {
     try await store.openCaptures(limit: 20).items.map(\.id)
   }
@@ -68,11 +75,14 @@ import Testing
   }
 
   @Test(arguments: StoreKind.allCases)
-  func markingInterpretedKeepsTheTextAndADeletedIdIsNoError(kind: StoreKind) async throws {
+  func markingInterpretedKeepsTheTextAndItsReplyAndADeletedIdIsNoError(kind: StoreKind)
+    async throws
+  {
     let store = try make(kind)
     let first = try capture("an invented evening")
+    let kept = try reply()
     try await store.saveCapture(first, replacing: nil)
-    try await store.markInterpreted(first.id, at: now.addingTimeInterval(3))
+    try await store.markInterpreted(first.id, at: now.addingTimeInterval(3), reply: kept)
     let read = try await store.openCaptures(limit: 20).items
     guard case .read(let stored) = read.first else {
       Issue.record("no capture")
@@ -81,8 +91,9 @@ import Testing
     #expect(stored.state == .interpreted)
     #expect(stored.text == first.text)
     #expect(stored.interpretedAt == now.addingTimeInterval(3))
+    #expect(stored.reply == kept)
     try await store.deleteCapture(first.id)
-    try await store.markInterpreted(first.id, at: now)
+    try await store.markInterpreted(first.id, at: now, reply: kept)
     try await store.deleteCapture(first.id)
     #expect(try await store.openCaptures(limit: 20).total == 0)
   }
@@ -109,8 +120,9 @@ import Testing
     let old = try capture("read long ago")
     let recent = try capture("read lately")
     for item in [unread, old, recent] { try await store.saveCapture(item, replacing: nil) }
-    try await store.markInterpreted(old.id, at: now)
-    try await store.markInterpreted(recent.id, at: now.addingTimeInterval(Capture.keptAfterReading))
+    try await store.markInterpreted(old.id, at: now, reply: try reply())
+    try await store.markInterpreted(
+      recent.id, at: now.addingTimeInterval(Capture.keptAfterReading), reply: try reply())
     let purged = try await store.purgeCaptures(
       interpretedBefore: now.addingTimeInterval(Capture.keptAfterReading))
     #expect(purged == 1)

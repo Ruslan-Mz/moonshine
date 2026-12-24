@@ -27,13 +27,48 @@ enum CaptureRecords {
     let state: Capture.State = try columns.known("state")
     let recordedAt: Int64 = try columns.required("recorded_at")
     let interpretedAt: Int64? = try columns.optional("interpreted_at")
+    let replyJSON: String? = try columns.optional("reply")
+    // A reply that does not read, or one that does not match the state, names its own column.
+    guard (state == .interpreted) == (replyJSON != nil) else {
+      throw .unreadable(column: columns.name("reply"))
+    }
+    let reply: KeptReply?
+    do throws(CaptureProblem) {
+      reply = try replyJSON.map(Self.reply)
+    } catch {
+      throw .unreadable(column: columns.name("reply"))
+    }
     do throws(CaptureProblem) {
       return try Capture.validated(
         id: id, text: text, state: state, recordedAt: Date(millis: recordedAt),
-        interpretedAt: interpretedAt.map(Date.init(millis:)))
+        interpretedAt: interpretedAt.map(Date.init(millis:)), reply: reply)
     } catch {
       throw .unreadable(column: columns.name(error == .textInvalid ? "text" : "interpreted_at"))
     }
+  }
+
+  /// The `reply` column: the reply's text and what was sent, as one JSON object.
+  private struct StoredReply: Codable {
+    let text: String
+    let keys: [String]
+    let names: [String]
+  }
+
+  static func json(_ reply: KeptReply) throws -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    let stored = StoredReply(
+      text: String(decoding: reply.text, as: UTF8.self), keys: reply.sent.keys.sorted(),
+      names: reply.sent.names)
+    return String(decoding: try encoder.encode(stored), as: UTF8.self)
+  }
+
+  private static func reply(_ json: String) throws(CaptureProblem) -> KeptReply {
+    guard let stored = try? JSONDecoder().decode(StoredReply.self, from: Data(json.utf8)),
+      Set(stored.keys).count == stored.keys.count
+    else { throw .replyInvalid }
+    return try KeptReply.validated(
+      text: Data(stored.text.utf8), sent: SentToModel(keys: Set(stored.keys), names: stored.names))
   }
 
   /// Deletes one capture inside the caller's transaction; an id not stored writes nothing.
@@ -53,12 +88,13 @@ extension SQLiteStore: CaptureStore {
         let seq = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(seq), 0) FROM capture") ?? 0
         try db.execute(
           sql: """
-            INSERT INTO capture (id, seq, text, state, recorded_at, interpreted_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO capture (id, seq, text, state, recorded_at, interpreted_at, reply)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
           arguments: [
             capture.id.uuid, seq + 1, capture.text, capture.state.rawValue,
             capture.recordedAt.millis, capture.interpretedAt?.millis,
+            try capture.reply.map(CaptureRecords.json),
           ])
       }
       if let replaced, replaced != capture.id { try CaptureRecords.delete(replaced, db) }
@@ -66,11 +102,12 @@ extension SQLiteStore: CaptureStore {
     if replaced != nil { await foldDeletedPages() }
   }
 
-  public func markInterpreted(_ id: CaptureID, at now: Date) async throws {
+  public func markInterpreted(_ id: CaptureID, at now: Date, reply: KeptReply) async throws {
+    let json = try CaptureRecords.json(reply)
     try await writer.write { db in
       try db.execute(
-        sql: "UPDATE capture SET state = ?, interpreted_at = ? WHERE id = ?",
-        arguments: [Capture.State.interpreted.rawValue, now.millis, id.uuid])
+        sql: "UPDATE capture SET state = ?, interpreted_at = ?, reply = ? WHERE id = ?",
+        arguments: [Capture.State.interpreted.rawValue, now.millis, json, id.uuid])
     }
   }
 
