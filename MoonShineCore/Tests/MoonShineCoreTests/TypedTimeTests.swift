@@ -9,9 +9,22 @@ import Testing
   static func t(_ h: Int, _ m: Int) -> ClockTime { ClockTime(hour: h, minute: m)! }
   static let ghost = t(21, 34)
 
-  static func parse(_ text: String, ghost: ClockTime? = nil) -> Result<TypedTime, TypedTime.Refusal>
-  {
-    TypedTime.parse(text, ghost: ghost)
+  static func parse(
+    _ text: String, ghost: ClockTime? = nil, nextDayEnd: Int = TypedTime.latestNextDayEnd
+  ) -> Result<TypedTime, TypedTime.Refusal> {
+    TypedTime.parse(text, ghost: ghost, nextDayEnd: nextDayEnd)
+  }
+
+  /// LT2c-3: with the sleep bound an end before the start may fall up to 12:00 the next day.
+  @Test func theSleepBoundReachesNoon() {
+    let night = TypedTime.range(start: Self.t(23, 20), end: Self.t(7, 5), chained: false)
+    #expect(Self.parse("23:20–07:05", nextDayEnd: TypedTime.latestSleepEnd) == .success(night))
+    #expect(
+      Self.parse("23:20–07:05")
+        == .failure(.endBeforeStart(start: Self.t(23, 20), end: Self.t(7, 5))))
+    #expect(
+      Self.parse("23:20–12:30", nextDayEnd: TypedTime.latestSleepEnd)
+        == .failure(.endBeforeStart(start: Self.t(23, 20), end: Self.t(12, 30))))
   }
 
   @Test func aClockTimeIsAMinuteOfTheDay() {

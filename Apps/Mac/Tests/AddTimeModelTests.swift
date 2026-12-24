@@ -379,6 +379,13 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(AddTimeLineText.choice("", lines: [], locale) == .fromActivity)
     #expect(AddTimeLineText.choice("guitar", lines: [], locale) == .unknown("guitar"))
     #expect(AddTimeLineText.choice("Not mapped", lines: [], locale) == .chosen(.unmapped))
+    // LT2c-3: past 12:00, a Sleep row and a row below a night have their own sentences.
+    func past(_ sleep: Bool) -> String {
+      AddTimeWords.refusal(
+        .endsAfterNoon(sleep: sleep), time: "", line: .fromActivity, now: Date(), .gmt, locale)
+    }
+    #expect(past(true) == "This sleep ends after 12:00 the next day.")
+    #expect(past(false) == "This row ends after 12:00 the next day.")
   }
 
   /// An unknown line quotes only what was typed; a line chosen before and gone since says so.

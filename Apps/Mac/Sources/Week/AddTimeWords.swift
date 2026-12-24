@@ -149,6 +149,10 @@ enum AddTimeWords {
     case .overADay: return localized("This row is longer than a day.", locale)
     case .endsAfterNextMorning:
       return localized("This row ends after 04:00 the next morning.", locale)
+    case .endsAfterNoon(let sleep):
+      return sleep
+        ? localized("This sleep ends after 12:00 the next day.", locale)
+        : localized("This row ends after 12:00 the next day.", locale)
     case .noActivity: return localized("This row has time but no activity.", locale)
     case .unknownLine:
       // Only text the owner typed is quoted; a line chosen before and gone since is not typed.
