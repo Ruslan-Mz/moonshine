@@ -332,7 +332,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   2. **An activity's inspector** lists only the counted side's entries per day, so it equals the cell.
   3. **Keys:** ⌥→ opens, ⌥← closes.
   4. **Words** as `design/copy.md` § Time strings has them; the RU activity row's VoiceOver label has no preposition.
-  - The rule is Core's (`TimeWeek.parts`), over columns of days, so U-11 can call it with ranges.
+  - The rule is Core's (`TimeWeek.parts`), over columns of days, so Line detail can later show the same activities over 8 weeks and over a month (the brief's next step, not yet specced).
   - [ ] **The owner's live check after the merge**, in EN and RU:
     1. A line with several workbook items opens on the chevron and with ⌥→; its activities add up to the row on every day.
     2. In January, on a day with aTimeLogger's minutes, the row's activities are aTimeLogger's only, and the workbook's items of that day are not among them.

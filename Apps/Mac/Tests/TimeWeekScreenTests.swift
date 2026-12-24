@@ -292,6 +292,10 @@ import Testing
       TimeTableRow.disclosing(proofs, open: false, rows: rows, stored: stored))
     #expect(closing.chosen == row)
     #expect(!closing.open.contains(.line(math)))
+    // PR #124 round 1: ⌥← on the open row itself closes it and keeps the choice.
+    let onRow = try #require(TimeTableRow.disclosing(row, open: false, rows: rows, stored: stored))
+    #expect(!onRow.open.contains(.line(math)))
+    #expect(onRow.chosen == row)
     // ⌥→ on an activity, or on a row with one activity, does nothing.
     #expect(TimeTableRow.disclosing(proofs, open: true, rows: rows, stored: stored) == nil)
     let scales = TimeCell(row: TimeRowID(kind: .line(violin)), column: 0)
@@ -315,6 +319,10 @@ import Testing
         == TimeCell(row: TimeRowID(kind: .line(math)), column: 7))
     let gone = TimeCell(row: TimeRowID(kind: .lifeOps(.sleep)), column: 1)
     #expect(TimeTableRow.fallback(gone, in: closed) == gone)
+    // PR #124 round 1: an activity still shown keeps its choice, so the inspector can show it.
+    let open = TimeTableRow.rows(
+      screen.table, Self.en, open: OpenTimeRows(text: "").setting(.line(math), open: true))
+    #expect(TimeTableRow.fallback(drills, in: open) == drills)
   }
 
   @Test func anActivitysInspectorNamesItAndListsOnlyItsItems() throws {

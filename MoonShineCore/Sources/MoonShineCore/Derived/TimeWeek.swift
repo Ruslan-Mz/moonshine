@@ -266,10 +266,10 @@ public struct TimeWeek: Sendable {
     ) { matches($0, kind) }
   }
 
-  /// U-10's rule over columns of days (U-11 gives it ranges): per column, the matching entries
-  /// whose side the ledger counts on their unit, summed by name. A line's or Life ops' parts so
-  /// add up to its shown figure, and Not mapped's, each side its own unit, to both sides. A name
-  /// with no counted minute is left out.
+  /// U-10's rule over columns of days (Line detail's weeks and month can give it ranges): per
+  /// column, the matching entries whose side the ledger counts on their unit, summed by name. A
+  /// line's or Life ops' parts so add up to its shown figure, and Not mapped's, each side its own
+  /// unit, to both sides. A name with no counted minute is left out.
   static func parts(
     columns: [Set<LocalDay>], entries: [TimeEntry], ledger: HoursLedger,
     matching: (TimeSubject) -> Bool
