@@ -5,6 +5,22 @@ snapshots/
 # The sandbox template has placeholders only (CLAUDE.md → Commands).
 !.claude/settings.local.example.json
 deny-list.txt
+# The owner's own files (rule 5; P-CL, PR #122 round 1): the hours workbook, the store and its
+# backup copies (StoreCopies.swift), time-entry and aTimeLogger CSV exports, the mapping files.
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*mapping*.yaml
+*mapping*.yml
+# Only the invented fixtures come back, never all of fixtures/: *.local.* stays ignored there.
+!/fixtures/**/*.csv
+!/fixtures/**/mapping.yaml
+/fixtures/**/*.local.*
 
 # Xcode / SwiftPM
 *.xcodeproj/
