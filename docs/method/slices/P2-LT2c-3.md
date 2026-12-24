@@ -38,6 +38,8 @@ First head, against `e582c49`: 40 net, 0.73 × the raw estimate of 55.
 
 The `round-1` head, with round 1's author fixes and the owner's decisions, is 70 net: 1.27 × the raw estimate of 55, within the factored ~77. Against the reviewed head `8098951`: `AddTimeDraft.swift` +46 −16, of which +14 −9 are the author fixes (no length for a next-morning range the wrong way round; the chain fact from the ghost's own instant) and the rest the owner's O1 (a bed after midnight starts a night) and O2 (a minutes row below a night is the next day's). Tests: `AddTimeDraftTests.swift` +144 −2 (the 12:00 cut, a sleep ending at midnight, both sentences on both paths; O1 and O2 in four tests), `AddTimeModelTests.swift` +7. Catalog: one RU value (O4).
 
+After `main` (#120) came in, the PR's own diff against `main` is 87 net (+131 −44): the night's bounds moved into `TypedTime.span` with the merge, and Log by text passes 04:00. Then one fix the architect found in the checkout (PR #121, 2026-12-24): `TypedTime.span` refused a next-morning end before the start for any start not on `day`, so a Log by text row going back before midnight from the first clock time (a start on the day before D) was refused, where #120 had split it at midnight. Only a start after `day` is refused now; `TextReadingTests.aRowBackBeforeMidnightStartsTheDayBefore` failed on its three assertions first. +3 −2 production, no review round.
+
 ## Review
 
 | Round | Mode | High | Medium | Low | Owner |

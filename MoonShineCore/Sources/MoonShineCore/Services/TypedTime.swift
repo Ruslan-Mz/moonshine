@@ -225,7 +225,9 @@ public enum TypedTime: Hashable, Sendable, Redacted {
         start = first
       }
       let startDay = LocalDay(containing: start, timeZone: zone) ?? day
-      if to < from, startDay != day { return .failure(.endBeforeStart(start: from, end: to)) }
+      // Only a start after `day`: Log by text's row back before midnight starts the day before and
+      // splits at midnight (PR #121).
+      if to < from, startDay > day { return .failure(.endBeforeStart(start: from, end: to)) }
       guard let endDay = to > from ? startDay : startDay.adding(days: 1),
         let after = instant(to, on: endDay, in: zone, after: start)
       else { return .failure(.unreadable) }
