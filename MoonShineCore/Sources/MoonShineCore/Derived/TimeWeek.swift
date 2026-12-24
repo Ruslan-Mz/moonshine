@@ -278,7 +278,7 @@ public struct TimeWeek: Sendable {
     for (index, days) in columns.enumerated() {
       for day in days { column[day] = index }
     }
-    let empty = [Int?](repeating: nil, count: columns.count)
+    let empty = Array(repeating: Int?.none, count: columns.count)
     var sums: [Part.Name: [Int?]] = [:]
     for entry in entries where matching(entry.subject) && counts(entry, in: ledger) {
       guard let index = column[entry.day] else { continue }
