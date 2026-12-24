@@ -205,6 +205,137 @@ import Testing
     #expect(totals == ["Tracked", "By the clock", "In parallel", "Intervals"])
   }
 
+  // MARK: Activities (U-10)
+
+  /// Week 40 with 📐 Math's two workbook items (Proofs 1:30, Drills 0:45 on Monday) and 🎻's one;
+  /// Demo's clock day, Thu 1 Oct.
+  static func activitiesScreen() throws -> (Screen, math: Line, violin: Line) {
+    var workspace = Workspace(timeZone: TimeZone(identifier: "Europe/Moscow")!)
+    let math = Self.line()
+    let violin = Line(
+      id: .generate(), refs: [], key: "violin", name: "Violin", emoji: "🎻", block: "Music",
+      state: .active, budgetHoursPerWeek: 3, parentLink: nil, taskRules: LineTaskRules())
+    workspace.lines = [math, violin]
+    let monday = try #require(LocalDay(year: 2026, month: 9, day: 28))
+    func item(_ line: Line, _ name: String, _ minutes: Int) throws -> TimeEntry {
+      try TimeEntry.validated(
+        day: monday, clock: nil, minutes: minutes, subject: .line(line.id), source: .excel,
+        sourceKey: SourceKey.workbook(day: monday, section: nil, group: "Study", item: name))
+    }
+    let entries = [
+      try item(math, "Proofs", 90), try item(math, "Drills", 45), try item(violin, "Scales", 30),
+    ]
+    let now = try #require(
+      Calendar.iso8601(in: workspace.timeZone).date(
+        from: DateComponents(year: 2026, month: 10, day: 1, hour: 12)))
+    let overview = Overview(workspace: workspace, now: now, logged: LoggedTime(entries: entries))
+    return (Screen(overview, week: nil, unreadable: false), math, violin)
+  }
+
+  @Test func openRowsKeepInternalKeysOnePerLineSorted() throws {
+    let (_, math, _) = try Self.activitiesScreen()
+    let open = OpenTimeRows(text: "").setting(.notMapped, open: true)
+      .setting(.lifeOps(.food), open: true).setting(.lifeOps(nil), open: true)
+      .setting(.line(math), open: true).setting(.removedLines, open: true)
+    #expect(
+      open.text
+        == ["line:\(math.id.uuid.uuidString)", "lifeOps:", "lifeOps:food", "notMapped"].sorted()
+        .joined(separator: "\n"))
+    #expect(OpenTimeRows(text: open.text) == open)
+    #expect(OpenTimeRows.key(.removedLines) == nil)
+    #expect(!open.setting(.lifeOps(.food), open: false).contains(.lifeOps(.food)))
+  }
+
+  /// Decision 1 and plan finding 1: a key of a line the workspace lacks, or of a row with one
+  /// activity this week, stays when another row opens.
+  @Test func aKeyStaysWhenItsLineIsMissingOrHasOneActivity() throws {
+    let (screen, math, violin) = try Self.activitiesScreen()
+    let gone = "line:\(LineID.generate().uuid.uuidString)"
+    let stored = OpenTimeRows(text: gone).setting(.line(violin), open: true)
+    let rows = TimeTableRow.rows(screen.table, Self.en, open: stored)
+    #expect(rows.allSatisfy { if case .part = $0.kind { false } else { true } })
+    let after = stored.setting(.line(math), open: true)
+    #expect(after.keys.contains(gone))
+    #expect(after.contains(.line(violin)))
+  }
+
+  @Test func anOpenRowShowsItsActivitiesAndAOneActivityRowNone() throws {
+    let (screen, math, violin) = try Self.activitiesScreen()
+    let closed = TimeTableRow.rows(screen.table, Self.en)
+    let mathRow = try #require(closed.first { $0.rowID == TimeRowID(kind: .line(math)) })
+    #expect(mathRow.expandable && !mathRow.isOpen)
+    #expect(closed.first { $0.rowID == TimeRowID(kind: .line(violin)) }?.expandable == false)
+    let open = OpenTimeRows(text: "").setting(.line(math), open: true)
+      .setting(.line(violin), open: true)
+    let rows = TimeTableRow.rows(screen.table, Self.en, open: open)
+    let ids = rows.compactMap(\.rowID)
+    let index = try #require(ids.firstIndex(of: TimeRowID(kind: .line(math))))
+    #expect(
+      Array(ids[index...].prefix(3)) == [
+        TimeRowID(kind: .line(math)), TimeRowID(kind: .line(math), part: .named("Proofs")),
+        TimeRowID(kind: .line(math), part: .named("Drills")),
+      ])
+    #expect(!ids.contains(TimeRowID(kind: .line(violin), part: .named("Scales"))))
+    #expect(rows.first { $0.rowID == TimeRowID(kind: .line(math)) }?.isOpen == true)
+  }
+
+  @Test func theArrowsMoveOverActivitiesAndOptionLeftChoosesTheRow() throws {
+    let (screen, math, violin) = try Self.activitiesScreen()
+    let stored = OpenTimeRows(text: "").setting(.line(math), open: true)
+    let rows = TimeTableRow.rows(screen.table, Self.en, open: stored)
+    let row = TimeCell(row: TimeRowID(kind: .line(math)), column: 2)
+    let proofs = TimeCell(row: TimeRowID(kind: .line(math), part: .named("Proofs")), column: 2)
+    #expect(TimeTableRow.moved(row, rows: 1, in: rows) == proofs)
+    #expect(TimeTableRow.moved(proofs, rows: -1, in: rows) == row)
+    // ⌥← on an activity closes its row and chooses it, in the same column.
+    let closing = try #require(
+      TimeTableRow.disclosing(proofs, open: false, rows: rows, stored: stored))
+    #expect(closing.chosen == row)
+    #expect(!closing.open.contains(.line(math)))
+    // ⌥→ on an activity, or on a row with one activity, does nothing.
+    #expect(TimeTableRow.disclosing(proofs, open: true, rows: rows, stored: stored) == nil)
+    let scales = TimeCell(row: TimeRowID(kind: .line(violin)), column: 0)
+    #expect(TimeTableRow.disclosing(scales, open: true, rows: rows, stored: stored) == nil)
+    // ⌥→ on the closed row opens it and keeps the choice.
+    let closedRows = TimeTableRow.rows(screen.table, Self.en)
+    let opening = try #require(
+      TimeTableRow.disclosing(row, open: true, rows: closedRows, stored: OpenTimeRows(text: "")))
+    #expect(opening.open.contains(.line(math)))
+    #expect(opening.chosen == row)
+  }
+
+  /// Plan finding 5: a chosen activity whose row closed falls back to the row; a row keeps its
+  /// choice as before.
+  @Test func aChosenActivityThatLeavesFallsBackToItsRow() throws {
+    let (screen, math, _) = try Self.activitiesScreen()
+    let closed = TimeTableRow.rows(screen.table, Self.en)
+    let drills = TimeCell(row: TimeRowID(kind: .line(math), part: .named("Drills")), column: 7)
+    #expect(
+      TimeTableRow.fallback(drills, in: closed)
+        == TimeCell(row: TimeRowID(kind: .line(math)), column: 7))
+    let gone = TimeCell(row: TimeRowID(kind: .lifeOps(.sleep)), column: 1)
+    #expect(TimeTableRow.fallback(gone, in: closed) == gone)
+  }
+
+  @Test func anActivitysInspectorNamesItAndListsOnlyItsItems() throws {
+    let (screen, math, _) = try Self.activitiesScreen()
+    let monday = try #require(screen.columns.first)
+    let id = TimeRowID(kind: .line(math), part: .named("Drills"))
+    #expect(
+      screen.detailTitle(.line(math), monday, Self.en, part: id.part)
+        == "📐 Math › Drills · Mon 28 Sep")
+    #expect(
+      screen.detailTitle(.line(math), nil, Self.ru, part: .unnamed)
+        == "📐 Math › Без названия · Неделя 40")
+    let detail = try #require(screen.detail(id, monday))
+    #expect(detail.groups.flatMap(\.items).map(\.name) == ["Drills"])
+    #expect(Screen.sources(detail, Self.en) == ["45 min · workbook"])
+    let whole = try #require(screen.detail(TimeRowID(kind: .line(math)), monday))
+    #expect(whole.groups.flatMap(\.items).map(\.name) == ["Proofs", "Drills"])
+    #expect(Screen.partLabel(.named("Drills"), of: .line(math), Self.en) == "Drills, in 📐 Math")
+    #expect(Screen.partLabel(.named("Drills"), of: .line(math), Self.ru) == "Drills, 📐 Math")
+  }
+
   @Test func aTwoSourcesCellsSentenceHasNoChoice() throws {
     var workspace = Workspace(timeZone: TimeZone(identifier: "Europe/Moscow")!)
     let ai = Self.line()
