@@ -27,15 +27,14 @@ The first of LT3's four PRs (`docs/specs/phase-2-plan.md`, LT3). It follows plan
 
 | Head  | Net | Added | Removed |
 | ----- | --- | ----- | ------- |
-| first | 604 | 653   | 49      |
-| third | 691 | 740   | 49      |
+| first | 691 | 740   | 49      |
 
-First head, against `main`: 604 net, 0.89 × the raw estimate of 680, under the factored ~965 and the risky limit (~1050). The second head (`8cd7550`) changed tests and this file only. The third, the head that goes to review, adds the kept reply (+87): 691 net, 1.02 × the raw estimate, under ~740 raw (the limit ÷ 1.42) and the factored ~965; the reply was not in the estimate.
+The first head, the one that goes to review, against `main`: 691 net, 1.02 × the raw estimate of 680, under ~740 raw (the risky limit ÷ 1.42) and the factored ~965. Before review it grew twice: the PR opened at 604 net (+653 −49, `b570f2c`), `8cd7550` changed tests and this file only, and the kept reply added +87; the reply was not in the estimate.
 
 - Core 465 net, `MoonShineFixtures` included: `Ports/AIProvider.swift` 113, `Domain/Capture.swift` 92, `Services/LogByTextRequest.swift` 87, `Services/LogByTextFlow.swift` 78, `Ports/Ports.swift` +19 (`CaptureStore`), `TextExtraction.swift` +37 −31 (the schema and the decode), the reading's sent keys and capture +30 −13, `CommandBus.swift` and `Command.swift` +12 −3, `InMemoryStore.swift` +45 −1.
 - SQLiteStore 135 net: `CaptureRecords.swift` 102, `Schema.swift` +14 (`v6`), `SQLiteStore.swift` +14 (`secure_delete` on the writer, the checkpoint, the backup), `CommandRecords.swift` +6 −1.
 - The app: `LiveEnvironment.swift` +4 (the purge when the store opens).
-- The third head's +87: `Capture.swift` +44 (`KeptReply` and its rules), `CaptureRecords.swift` +37 (the column as JSON, read field by field), `Schema.swift` +1, `LogByTextFlow.swift` +4, `Ports.swift` +1, `InMemoryStore.swift` 0 net.
+- The bullets above count the PR as it opened; the kept reply's +87: `Capture.swift` +44 (`KeptReply` and its rules), `CaptureRecords.swift` +37 (the column as JSON, read field by field), `Schema.swift` +1, `LogByTextFlow.swift` +4, `Ports.swift` +1, `InMemoryStore.swift` 0 net.
 - Not counted: tests (four new files and changes to four) and documents. No String Catalog change.
 
 ## Method log
