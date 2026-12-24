@@ -80,7 +80,7 @@ public enum AddTimeFact: Hashable, Sendable, Redacted {
   case overlap(AddTimeOverlap)
   case splitsAtMidnight(before: Int, after: Int)
   /// A row stored on the next day: chained after midnight (owner, PR #115 round 1), or a plain
-  /// range below a night (LT2c-3).
+  /// range or a minutes row below a night (LT2c-3), or a bed after the evening (PR #121 round 1).
   case onTheNextDay
 }
 
@@ -264,6 +264,11 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
 
   /// The subject that may run past the next morning (LT2c-3): never the activity's name.
   private static let sleep = TimeSubject.lifeOps(.sleep)
+  /// A bed after midnight (PR #121 round 1): once the ghost reached 18:00 on the chosen day, a
+  /// Sleep row's plain range starting before 06:00 is the next morning, as a bed before 06:00
+  /// belongs to the day before (`DayBoundary.day`).
+  private static let eveningFrom = 18 * 60
+  private static let bedBefore = 6 * 60
 
   /// One row while the draft is checked.
   private struct Checked {
@@ -331,9 +336,16 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     case .failure(.overADay): timeRefusal = .overADay
     case .success(let typed): time = typed
     }
+    // Below a night, a plain range before 12:00 is the next morning; a bed after the evening, one
+    // before 06:00 (PR #121 round 1).
+    let nextMorningBefore =
+      belowNight
+      ? TypedTime.latestSleepEnd
+      : sleep && reachedEvening(ghost, in: context.zone) ? Self.bedBefore : nil
     if timeRefusal == nil {
       switch span(
-        of: time, ghost: ghost, until: bound, morning: belowNight, sleep: sleep, in: context.zone)
+        of: time, ghost: ghost, until: bound, nextMorningBefore: nextMorningBefore, sleep: sleep,
+        in: context.zone)
       {
       case .failure(let refusal):
         timeRefusal = refusal
@@ -350,10 +362,13 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     if let timeRefusal { return refused(timeRefusal) }
     guard let subject = item.subject else { return refused(.unknownLine) }
     if case .line(let id) = subject, !known.contains(id) { return refused(.unknownLine) }
+    // A minutes row below a night is the next morning's (PR #121 round 1); its own day decides
+    // the future.
+    guard let rowDay = belowNight ? day.adding(days: 1) : day else { return refused(.unreadable) }
     let today = LocalDay(containing: now, timeZone: context.zone)
     if let span = item.span {
       guard span.end <= now else { return refused(.inTheFuture) }
-    } else if let today, day > today {
+    } else if let today, rowDay > today {
       return refused(.inTheFuture)
     }
     do throws(TimeEntryProblem) {
@@ -361,9 +376,10 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
         item.entries = [
           Identified(
             try TimeEntry.validated(
-              day: day, clock: nil, minutes: minutes, subject: subject, source: .manual,
+              day: rowDay, clock: nil, minutes: minutes, subject: subject, source: .manual,
               activity: row.activity), id: row.entryID)
         ]
+        if rowDay != day { facts.append(.onTheNextDay) }
       }
       if let span = item.span {
         let parts = TimeLogClock.days(of: span, in: context.zone)
@@ -406,12 +422,21 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     }
   }
 
+  /// The ghost at 18:00 or later on the chosen day, or past its midnight (PR #121 round 1).
+  private func reachedEvening(_ ghost: Date?, in zone: TimeZone) -> Bool {
+    let from = ClockTime(hour: Self.eveningFrom / 60, minute: Self.eveningFrom % 60)
+    guard let ghost, let evening = instant(from, on: day, in: zone) else { return false }
+    return ghost >= evening
+  }
+
   /// A time's instants: nil for minutes. A chained row starts at the ghost's own instant, and `+N`
   /// ends N elapsed minutes later; every end is at the next day's `until` (04:00, or 12:00) at the
-  /// latest. In the `morning` below a night, a plain range starting before 12:00 is the next
-  /// day's, and an end before a next-day start is the wrong way round (LT2c-3).
+  /// latest. A plain range starting before `nextMorningBefore` is the next day's (below a night,
+  /// or a bed after the evening), and an end before a next-day start is the wrong way round
+  /// (LT2c-3).
   private func span(
-    of time: TypedTime, ghost: Date?, until: Int, morning: Bool, sleep: Bool, in zone: TimeZone
+    of time: TypedTime, ghost: Date?, until: Int, nextMorningBefore: Int?, sleep: Bool,
+    in zone: TimeZone
   ) -> Result<DateInterval?, AddTimeRefusal> {
     guard
       let nextDay = day.adding(days: 1),
@@ -430,7 +455,7 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
         guard let ghost else { return .failure(.unreadable) }
         start = ghost
       } else {
-        let onDay = morning && from.minuteOfDay < TypedTime.latestSleepEnd ? nextDay : day
+        let onDay = from.minuteOfDay < (nextMorningBefore ?? 0) ? nextDay : day
         guard let first = instant(from, on: onDay, in: zone) else { return .failure(.unreadable) }
         start = first
       }
