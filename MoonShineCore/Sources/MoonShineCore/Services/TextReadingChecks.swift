@@ -62,6 +62,8 @@ public enum TextRowProblem: Hashable, Sendable {
     switch problem {
     case .unreadable: .clockNotOnDay
     case .endsAfterNextMorning: .endsAfterNextMorning
+    // A start after the day with an end before it: a chained row after midnight (LT2c-3).
+    case .endBeforeStart: .endBeforeStart
     }
   }
 

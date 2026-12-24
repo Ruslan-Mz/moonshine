@@ -231,6 +231,21 @@ import Testing
     #expect(afterMidnight.rows[1].facts.contains(.gap(minutes: 20)))
   }
 
+  /// A row that goes back before midnight from the first clock time starts on the day before D,
+  /// and splits at midnight; only a start after D is refused (PR #121, the architect).
+  @Test func aRowBackBeforeMidnightStartsTheDayBefore() {
+    let check = read(
+      "гулял с 0:40 до 1:10, а до этого читал с 23:15 до 0:30",
+      [
+        Self.activity("гулял", start: "с 0:40", end: "до 1:10"),
+        Self.activity("читал", start: "с 23:15", end: "до 0:30"),
+      ], now: Self.n(2, 0))
+    #expect(check.day == Self.next)
+    #expect(check.rows[1].problems.isEmpty)
+    #expect(check.rows[1].span == DateInterval(start: Self.at(23, 15), end: Self.n(0, 30)))
+    #expect(check.rows[1].facts.contains(.splitsAtMidnight(before: 45, after: 30)))
+  }
+
   @Test func theTimeRulesOfTheAddTimeWindowHold() {
     func problems(_ text: String, _ item: ExtractedItem) -> [TextRowProblem] {
       let check = read(text, [item], now: Self.at(23, 50))

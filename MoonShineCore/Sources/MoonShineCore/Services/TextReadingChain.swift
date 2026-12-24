@@ -241,7 +241,9 @@ extension TextReading.Walk {
         return placed
       }
       return finish(
-        TypedTime.validated(range: startClock, endClock, chained: true), ghost: start, day: day,
+        TypedTime.validated(
+          range: startClock, endClock, chained: true, nextDayEnd: TypedTime.latestNextDayEnd),
+        ghost: start, day: day,
         placed)
     }
     guard let minutes = value.duration else {
@@ -256,7 +258,10 @@ extension TextReading.Walk {
     -> Placed
   {
     var placed = Placed(facts: [.edited])
-    switch TypedTime.parse(text, ghost: chainEnd.flatMap { ClockTime(of: $0, in: zone) }) {
+    switch TypedTime.parse(
+      text, ghost: chainEnd.flatMap { ClockTime(of: $0, in: zone) },
+      nextDayEnd: TypedTime.latestNextDayEnd)
+    {
     case .failure(let refusal):
       placed.problems.append(.of(refusal))
       return placed
@@ -293,7 +298,11 @@ extension TextReading.Walk {
     switch time {
     case .failure(let refusal): placed.problems.append(.of(refusal))
     case .success(let typed):
-      switch TypedTime.span(typed, on: day, ghost: ghost, in: zone) {
+      // Log by text keeps 04:00: its sleep is derived, never a typed night (LT2c-3).
+      switch TypedTime.span(
+        typed, on: day, ghost: ghost, until: TypedTime.latestNextDayEnd, nextMorningBefore: nil,
+        in: zone)
+      {
       case .failure(let problem): placed.problems.append(.of(problem))
       case .success(let span?):
         placed.span = span
