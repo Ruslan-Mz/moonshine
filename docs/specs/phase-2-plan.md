@@ -457,7 +457,7 @@ Next if the timebox review needs more: 3. Q (300), then PL (350), to after the p
 
 ## Pending design rounds (each before its slice)
 
-- **Before LT4:** the Log by text window: the text field, the confirm list, every problem LT1 defines, the wake and bed rows; copy in EN and RU.
+- **Before LT4:** the Log by text window: the text field, the confirm list, every problem LT1 defines, the wake and bed rows; copy in EN and RU. Done 2026-12-24 (`design/screens/log-by-text.md`).
 - **Before DC:** the checkpoint notification (one or two items, `Not today`, `Later`), the card, the in-app "turn it off?" row, Settings → Checkpoints; copy under the tone rule.
 - **Before P2-RV:** the routine week table (states as facts: `6:52 · 22 min after 6:30`, `30 of 45 min`, no time, no data), ghost blocks on the day rail, ladder suggestions and the "revise" fact, the away toggle; copy in EN and RU; no "skipped" or "missed" in either.
 - **Before X5:** the week table with workbook and Health entries: Not mapped, the unmapped list. Done 2026-12-12 (`design/screens/time.md` § Week, "Decided for X5").

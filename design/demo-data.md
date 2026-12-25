@@ -342,3 +342,54 @@ Invented for `AddTime*`: the evening of **Wed 3 Feb 2027, 22:40**, week 5 (Mon 1
 **Mon 1 and Tue 2** (phone and typed): Mon 🧘 2:05 · 💪 0:45 · 🎻 1:10 · 📐 0:40 · 🤖 5:10 · 🔬 1:30 · 👨‍👩‍👧 0:40 · Sleep 7:00 · Food 1:25 · Cooking 0:35 · Hygiene 0:25 · House 0:20 · Transport 1:00 · Inbox 0:15; Tracked 23:00 · by the clock 21:50 · in parallel 0:25 · intervals 22. Tue 🧘 1:50 · 💪 0:50 · 🎻 1:10 · 🇮🇹 0:30 · 📐 0:35 · 🤖 5:00 · 🔬 1:40 · 👨‍👩‍👧 1:10 · Sleep 6:40 · Food 1:30 · Cooking 0:40 · Hygiene 0:25 · Transport 1:25 · Inbox 0:20 · Not mapped 0:20; Tracked 24:05 · by the clock 22:50 · in parallel 0:15 · intervals 24. By the clock = Tracked − minutes-only entries − in parallel (Mon 45 min, Tue 1 h without clock times).
 
 **Week so far:** before Confirm Tracked 68 h 44 min · by the clock 65 h 49 min · in parallel 1 h 10 min; after, 70 h 59 min · 66 h 44 min · 1 h 25 min.
+
+## Log by text (draft-2)
+
+Invented for `LogText*`, two nights after the Add time evening, in the same week 5 (Mon 1 – Sun 7 Feb 2027). Mon, Tue and Wed stand as in § Add time, Wed after Confirm.
+
+**Stored from the phone, with clock times:**
+
+- **Thu 4** (12 entries, imported Fri at 09:12, last entry ends 19:05): 00:00–06:45 Sleep · 06:45–07:05 Hygiene · 07:05–08:30 🧘 · 08:30–08:55 Food · 08:55–09:35 Transport · 09:35–12:50 🤖 · 12:50–13:25 Food · 13:25–15:40 🤖 · 15:40–17:00 🔬 · 17:00–17:40 Transport · 17:40–18:25 💪 · 18:25–19:05 📐. Tracked and by the clock 19:05.
+- **Fri 5** (9 entries, imported Sat at 09:05, last entry ends 20:30): 08:15–08:55 Transport · 08:55–12:10 🤖 · 12:10–12:45 Food · 12:45–15:30 🔬 · 15:30–16:10 Transport · 16:10–17:25 🎻 · 17:25–18:10 Cooking · 18:10–18:40 Food · 18:40–20:30 👨‍👩‍👧. Tracked and by the clock 12:15.
+- **Sat 6** (8 entries, last entry ends 19:30): 09:50–11:20 👨‍👩‍👧 · 11:20–12:05 House · 12:05–12:50 Food · 13:30–15:00 📐 · 15:00–16:20 🎻 · 16:20–17:10 💪 · 17:10–18:45 👨‍👩‍👧 · 18:45–19:30 Food. Tracked and by the clock 9:00.
+
+**Week so far** (tracked · by the clock · in parallel): on Fri 90 h 4 min · 85 h 49 min · 1 h 25 min; on Sat 102 h 19 min · 98 h 4 min · 1 h 25 min; on Sun 111 h 19 min · 107 h 4 min · 1 h 25 min.
+
+**Text A**, written Fri 5 Feb at 09:20 (`LogText`, `-Reading`, `-Rows`, `-Setup`):
+
+- EN: "February 4, phone in the drawer. From 7:20 to 20:10 I made a risotto with far too much saffron, then supper together, 35 minutes. Then the Dante episode until 22:00, and breath counting from 22:10 to 22:30. Went to bed at 22:30. The radiators ticked all night long. Woke up at 6:40, long tones for 25 minutes, and frost ferns on the kitchen window the whole time."
+- RU: «4 февраля, телефон в ящике. С 7:20 до 20:10 варил ризотто, шафрана вышло с избытком, потом ужинали вместе, 35 минут. Потом выпуск про Данте до 22:00, а с 22:10 до 22:30 счёт дыхания. Лёг в 22:30. Всю ночь тикали батареи. Проснулся в 6:40, 25 минут долгие ноты, и всё это время ледяные папоротники на кухонном окне.»
+
+| Row             | Line or boundary                        | Time        | Length     | Mark                                   |
+| --------------- | --------------------------------------- | ----------- | ---------- | -------------------------------------- |
+| risotto         | Cooking · Life ops (from history)       | 19:20–20:10 | 50 min     | ○ the half of the day assumed          |
+| supper together | Food · Life ops, or 👨‍👩‍👧 Family           | 20:10–20:45 | 35 min     | ● two lines fit                        |
+| Italian podcast | 🇮🇹 Italian                              | 20:45–22:00 | 1 h 15 min | ○ a known name for "the Dante episode" |
+| breath counting | 🧘 Core practice (from history)         | 22:10–22:30 | 20 min     | after `no entry · 10 min`              |
+| Went to bed     | Thursday's bedtime                      | 22:30       |            |                                        |
+| Sleep           | derived; 1 h 30 min Thu, 6 h 40 min Fri | 22:30–06:40 | 8 h 10 min |                                        |
+| Woke up         | Friday's wake                           | 06:40       |            |                                        |
+| long tones      | 🎻 Violin                               | 06:40–07:05 | 25 min     |                                        |
+
+Eight rows, 11 h 35 min; stored as 7 entries (Sleep is two) and 2 boundaries. "The radiators ticked all night long." gives no row.
+
+**Text B**, written Sat 6 Feb at 09:31, when the provider was busy (`LogText-Failed`), and read on Sun 7 Feb (`LogText-Night`):
+
+- EN: "February 5. From 21:10 to 22:20 quartet parts with pencil marks for every bowing. Went to bed at 22:50. Woke up at 2:40, the atlas of islands for 30 minutes, went to bed again at 3:20. Woke up at 6:55 and sat with the breath for 20 minutes."
+- RU: «5 февраля. С 21:10 до 22:20 партии квартета, карандашом отметил каждый штрих. Лёг в 22:50. Проснулся в 2:40, полчаса атлас островов, снова лёг в 3:20. Проснулся в 6:55 и 20 минут сидел с дыханием.»
+
+| Row                  | Line or boundary                        | Time        | Length     | Mark                             |
+| -------------------- | --------------------------------------- | ----------- | ---------- | -------------------------------- |
+| quartet parts        | 🎻 Violin                               | 21:10–22:20 | 1 h 10 min |                                  |
+| Went to bed          | Friday's bedtime                        | 22:50       |            | after `no entry · 30 min`        |
+| Sleep                | derived; 1 h 10 min Fri, 2 h 40 min Sat | 22:50–02:40 | 3 h 50 min | chosen on the artboard           |
+| Woke up              | in the night, not stored                | 02:40       |            |                                  |
+| the atlas of islands | Not mapped                              | 02:40–03:10 | 30 min     |                                  |
+| Went to bed          | back to bed, not stored                 | 03:20       |            | after `no entry · 10 min`        |
+| Sleep                | derived                                 | 03:20–06:55 | 3 h 35 min |                                  |
+| Woke up              | Saturday's wake                         | 06:55       |            |                                  |
+| sat with the breath  | 🧘 Core practice                        | 06:55–07:15 | 20 min     | ○ line proposed by the assistant |
+
+Nine rows, 9 h 25 min.
+
+**Kept texts on Sun 7 Feb** (`LogText-Kept`): text A, 8 rows, 1 to answer, kept 5 more days (to Fri 12 Feb, 09:20); text B, not read yet.
