@@ -336,7 +336,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   - [ ] **The owner's live check after the merge**, in EN and RU:
     1. A line with several workbook items opens on the chevron and with ⌥→; its activities add up to the row on every day.
     2. In January, on a day with aTimeLogger's minutes, the row's activities are aTimeLogger's only, and the workbook's items of that day are not among them.
-    3. Open a row, go to another week and back, quit and relaunch: the row is still open.
+    3. Open a row, go to another week and back, quit and relaunch: the row is still open (in Live; in Demo a line's row closes, entry 1).
     4. Choose an activity, press ⌥←: the row closes and stays chosen; the inspector shows the row.
 
 ## Acceptance
