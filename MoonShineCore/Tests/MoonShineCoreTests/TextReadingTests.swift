@@ -358,6 +358,26 @@ import Testing
     #expect(noTime.rows[0].problems == [.boundaryWithoutTime])
   }
 
+  /// An empty name or word blocks its own row only, and is never searched for in the text (PR
+  /// #123, the architect's finding before the merge).
+  @Test func anEmptyNameOrWordBlocksItsRowOnly() {
+    let check = read(
+      "с 9:00 до 10:00, потом обед 30 минут, в 23:00",
+      [
+        Self.activity("", start: "с 9:00", end: "до 10:00"),
+        Self.activity("обед", then: "потом", duration: "30 минут"),
+        .bed(word: "", at: Self.clock("в 23:00")),
+      ], now: Self.n(8, 0))
+    #expect(check.problems.isEmpty)
+    #expect(check.rows.map(\.kind) == [.activity, .activity, .bed])
+    #expect(check.rows[0].problems == [.nameNotStorable])
+    #expect(check.rows[0].spans.first == .some(nil))
+    #expect(check.rows[1].problems.isEmpty)
+    #expect(check.rows[2].problems == [.boundaryWordUnread])
+    #expect(check.rows[2].spans.first == .some(nil))
+    #expect(check.command == nil)
+  }
+
   @Test func aRiseWithoutAWakeIsTheWake() {
     let check = read(
       "встал в 7:00", [.wake(word: "встал", at: Self.clock("в 7:00"))], now: Self.at(8, 0))
@@ -371,7 +391,7 @@ import Testing
     let items = [Self.activity("читал", start: "с 20:00", end: "до 21:00")]
     let alias = read(
       "читал с 20:00 до 21:00", items, now: Self.at(22, 40), context: context(mapping: .invalid))
-    #expect(alias.problems == [.aliasFileUnreadable])
+    #expect(alias.problems == [.mappingUnreadable])
     #expect(alias.command == nil)
     let lines = read(
       "читал с 20:00 до 21:00", items, now: Self.at(22, 40), context: context(lines: .unreadable))
@@ -410,6 +430,52 @@ import Testing
     #expect(check.rows[1].subject == .unmapped)
     #expect(check.rows[1].facts.contains(.proposalUnknown))
     #expect(check.rows[1].facts.contains(.notMapped))
+  }
+
+  /// A line left out of the request is never a candidate, though the workspace has it (plan
+  /// revision 2 § 3.3).
+  @Test func aCandidateTheModelWasNotSentIsUnknown() {
+    let items = [Self.activity("читал", start: "с 20:00", end: "до 21:00", candidates: ["ai"])]
+    var keys = A.sentAll.lineKeys
+    keys.remove(world.ai.key.rawValue)
+    let reading = TextReading(
+      text: "читал с 20:00 до 21:00", extraction: .success(TextExtraction(items: items)),
+      sent: SentToModel(lineKeys: keys, categoryKeys: A.sentAll.categoryKeys, names: []),
+      capture: nil)
+    let check = reading.recheck(context(), now: Self.at(22, 40))
+    #expect(check.rows[0].subject == .unmapped)
+    #expect(check.rows[0].facts.contains(.proposalUnknown))
+  }
+
+  /// A line left out whose key is also a category's: the candidate is the category that was sent,
+  /// never the line that was not (PR #123 round 1).
+  @Test func aLeftOutLineWithACategorysKeyIsNotProposed() {
+    var world = A()
+    let house = world.world.line("house", emoji: "🧹")
+    let items = [Self.activity("убирал", start: "с 20:00", end: "до 21:00", candidates: ["house"])]
+    let sent = SentToModel(
+      lineKeys: Set(world.lines.filter { $0.id != house.id }.map(\.key.rawValue)),
+      categoryKeys: Set(LifeCategoryKey.defaults.map(\.rawValue)), names: [])
+    let reading = TextReading(
+      text: "убирал с 20:00 до 21:00", extraction: .success(TextExtraction(items: items)),
+      sent: sent, capture: nil)
+    let context = TextReadingContext(
+      zone: A.zone, lines: .read(world.lines),
+      activities: ActivityLines(mapping: .absent, lines: world.lines, typed: [], phone: []))
+    let check = reading.recheck(context, now: Self.at(22, 40))
+    #expect(check.rows[0].subject == .lifeOps(.house))
+    #expect(check.rows[0].subject != .line(house.id))
+  }
+
+  /// The command names the capture, so the store deletes it with the command (§ 3.6).
+  @Test func theCommandCarriesTheCapture() throws {
+    let capture = CaptureID.generate()
+    let items = [Self.activity("Italian", start: "с 20:00", end: "до 21:00")]
+    let reading = TextReading(
+      text: "Italian с 20:00 до 21:00", extraction: .success(TextExtraction(items: items)),
+      sent: A.sentAll, capture: capture)
+    let check = reading.recheck(context(), now: Self.at(22, 40))
+    #expect(try #require(check.command).capture == capture)
   }
 
   @Test func twoCandidatesBlockUntilTheOwnerPicks() throws {
@@ -1020,5 +1086,21 @@ import Testing
       [.wake(word: "проснулся", at: nil), .wake(word: "встал", at: nil)], now: Self.at(8, 0))
     try #require(timeless.rows.map(\.kind) == [.wake])
     #expect(timeless.rows[0].facts.contains(.riseNotBoundary))
+  }
+}
+
+extension AddTimeWorld {
+  /// Every line of the world and every default category, and no names.
+  static var sentAll: SentToModel {
+    SentToModel(
+      lineKeys: Set(AddTimeWorld().lines.map(\.key.rawValue)),
+      categoryKeys: Set(LifeCategoryKey.defaults.map(\.rawValue)), names: [])
+  }
+}
+
+extension TextReading {
+  /// A reading the model was sent everything for, from no capture.
+  init(text: String, extraction: Result<TextExtraction, ExtractionProblem>) {
+    self.init(text: text, extraction: extraction, sent: AddTimeWorld.sentAll, capture: nil)
   }
 }

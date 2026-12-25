@@ -80,7 +80,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 3. **Log by text** (owner, 2026-11-01), the first model-backed feature (and the first native capture until 2026-12-21: the add-time window comes before it).
    - The owner dictates (macOS dictation) or pastes a sentence about what he did.
    - The model only extracts, as literal spans: activities; start, duration or end; "then" links.
-   - Code computes the times from the anchor and the local date, maps activities through the owner's alias file (which file holds his spoken names is decided at LT3) and the lines of the names he stored before, and checks overlaps and gaps.
+   - Code computes the times from the anchor and the local date, maps activities through aTimeLogger's mapping and the lines of the names he stored before (no other file of spoken names: owner, 2026-12-24, at LT3's planning), and checks overlaps and gaps.
    - The owner confirms a list with inline edits: one `confirm` command (ADR-0013) with undo, source `dictation`.
    - **Provider and model are configurable** (owner, 2026-11-01; ADR-0005, amendment 2026-11-01): other users will want other models. The `AIProvider` port is provider-neutral, Settings → Assistant keeps a model per feature, and LT3 ships the Claude adapter, AP2 an OpenAI-compatible one (§ Decided, Q8).
 4. **The `CommandBus` and the activity log with undo** for native writes (ADR-0013), from LT2b. The ROADMAP's first native slice was My take until this spec, then Log by text; since 2026-12-21 it is LT2b with the add-time window. My take is cut from phase 2.
@@ -125,7 +125,7 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
 - **Writes:** any write to OmniFocus, the vault or a calendar (CLAUDE.md rule 6). Time entries, measurements, boundaries, routine versions, day marks, plans and captures are MoonShine-native and never written to them; they are written out only as a backup or an export the owner sets up (owner, 2026-12-21, slice BK; until then "never written out").
 - **Not built:**
   - an editor for the routine (ADR-0023: the vault note until the import);
-  - editors for the mapping and alias files (hand-edited YAML in the data folder);
+  - editors for the mapping files (hand-edited YAML in the data folder);
   - native reminders and P2–P4; the Hub and Library slices;
   - capacity exceptions from the workbook's context rows;
   - idle detection, a watch, standalone countdown timers;
@@ -142,16 +142,17 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
   - a month sheet or a Health day that cannot be read, or that is absent from a read, keeps its rows;
   - a read with a skipped row removes nothing of that month or day, except the workbook's stored entries after its `until`, which any read of their month removes unless the month is left alone (owner, 2026-12-21, AT);
   - only a clean read removes what it no longer has;
-  - a mapping or alias file that cannot be read leaves its import unavailable (an absent alias file is an empty mapping: § Precedence below);
+  - a mapping file that cannot be read leaves its import unavailable (an absent one is an empty mapping: § Precedence below);
   - a row the read recognises and ignores on purpose (the workbook's context and indicator rows, X3) is not a skipped row; nor is a derived formula cell of an item row, which X1b skips on purpose and counts as `derivedCells` (owner, 2026-11-29; `docs/discovery/excel-contract.md`, the amendment of 2026-11-29);
   - a routine block without tracking evidence is "no data", never "no time".
 - **The model never supplies a time or a target on its own.**
-  - Every value it returns is a span of the text, checked by code.
+  - A time or a duration it returns is always a span of the text, checked by code. A day is read by code alone: the model gives only its span (owner, 2026-12-24; LT3).
+  - A line, a category or an activity name may be a choice from a closed list code sent (owner, 2026-12-24; LT3): code checks it against what it sent, the row shows it as a proposal, and the owner's ⌘↩ confirms it. Nothing the model chooses is outside that list.
   - A value only the model could read is shown as such (question 19); a day only the model could read blocks (owner, 2026-12-22; LT1).
   - Times on the clock are computed by code.
-  - A subject comes from the alias file, then the line of the newest stored entry with that name, marked as from history (owner, 2026-12-22; LT1), then a line or category name. Only when none matches is the model's proposal used, and it is shown as a proposal (ADR-0013 § Conditions for `auto`, applied to a `confirm` command); LT1 says when one proposal is stored with its mark and when several block.
+  - A subject comes from aTimeLogger's mapping, then the line of the newest stored entry with that name, marked as from history (owner, 2026-12-22; LT1), then a line or category name, then the activity name the model chose from the owner's names (question 40, LT3d). Only when none matches is the model's proposal used, and it is shown as a proposal (ADR-0013 § Conditions for `auto`, applied to a `confirm` command); LT1 says when one proposal is stored with its mark and when several block.
   - **What guards the data is the owner's confirmation** (owner, 2026-11-01). Every value is a checked span, shown beside its span highlighted in the owner's text; spans out of order against their activities are flagged (`spansOutOfOrder`); nothing is stored without the owner's confirmation. A weaker model costs more corrections, whatever the provider. LT1's checks do not prove that a value belongs to its activity: swapped minutes between two activities pass the span check, and the confirmation is the guard.
-- **Provider-neutral Core** (owner, 2026-11-01): nothing in Core names an AI vendor or a model id; the network API is allowed only in the AI adapter target. LT3 builds both CI checks (LT3, the last bullet).
+- **Provider-neutral Core** (owner, 2026-11-01): nothing in Core names an AI vendor or a model id; the network API is allowed only in the AI adapter target. LT3b builds both CI checks (LT3b, its last bullet).
 - **The endpoint rule** (owner, 2026-11-04; review round 1), for every AI provider (LT3, AP2):
   - The host is parsed from the base URL each time a request is built, never looked up in DNS.
   - Loopback is only the literal `localhost`, an IPv4 literal in `127.0.0.0/8`, or `::1`. Plain HTTP is allowed for loopback only.
@@ -159,8 +160,8 @@ What the ROADMAP's phase-2 row asks for (`docs/ROADMAP.md:9`), the Time reconcil
   - Every other host must use HTTPS and is labelled with its host name.
   - Every provider, local ones included, asks the same one-time consent when it is configured. There is no consent per request.
 - **Precedence** (owner, 2026-11-04; review round 1):
-  - **Mapping:** an alias overrides the line mapping, and the line mapping overrides the category default.
-  - **The alias file:** an absent file is an empty mapping. A file that exists but cannot be read or parsed fails closed: nothing that needs it is imported, and the problem is shown to the owner.
+  - **Mapping:** the line mapping overrides the category default. H plans its own mapping of workout names (owner, 2026-12-24: no alias file for spoken names).
+  - **A mapping file:** an absent file is an empty mapping. A file that exists but cannot be read or parsed fails closed: nothing that needs it is imported, and the problem is shown to the owner.
   - **Two wakes on one day:** the wake confirmed most recently wins; the earlier one stays stored and reachable through undo. The same holds for two beds.
 - **Logs, problems, live checks and PRs** carry kinds and counts only: no label, mapping key, sheet name, month, date, dictated word, block name, workout name, step count, id or entry (CLAUDE.md rule 5; `docs/discovery/excel-contract.md` header). Health data is the most sensitive of these. One exception (owner, 2026-12-05): X4's live check prints line keys, in the owner's own terminal only, like `vault --paths` (X4a).
 
@@ -243,22 +244,35 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - after an earlier ⌘↩ that stored although it reported a failure, ⌘↩ is refused while that list is stored, and the footer offers "Undo the earlier list"; then the list is stored under new ids;
     - typed clock times are read in the workspace's zone; "the line last chosen" is the one stored most recently, whatever its day;
     - no Redo; the 3-s highlight of changed cells comes later.
-- [ ] **LT3 — The model call** (risky: the assistant, network, a secret, outside data; ~265 × 1.49 ≈ 395 before the configurability of Q8, re-sized and likely split at its planning; the cut and the eval command may change then, the configurability may not).
-  - `Capture`: the text as dictated, stored on the Mac before any network call, with its table and its acceptance line (from LT2b; owner, 2026-12-21; about 75 raw lines more).
-  - The `AIProvider` port in Core (`docs/ARCHITECTURE.md:24`), provider-neutral: a request with a JSON-schema output, and a typed reply. Nothing in Core names a vendor.
-  - A Claude adapter over `POST /v1/messages` with URLSession (there is no official Swift SDK), with a JSON-schema output (`output_config.format`; for the cheaper model, open question 39). The only adapter this slice ships.
-  - **Settings → Assistant** lists the providers and keeps a model id per feature: Log by text now; checkpoints L2 and the routine assistant in phase 4. Each provider has its own key in the Mac's Keychain (not synchronizable) and its own consent text; consent for cloud AI is off by default. The endpoint rule applies (§ Rules this phase adds). What is sent per question 7.
-  - **Default models** per question 8: `claude-opus-5-5` at low effort, with `claude-haiku-5-5` as the cheaper choice. LT3 runs them on an eval of about 20 invented dictations (accuracy against cost) and records the result in its PR; if they don't do well, the default changes.
-  - **The eval set and `moonshine-import eval-dictation --provider … --model …`** (counts only) run against any configured model, so a user can check his choice.
-  - The alias file reader: bounded YAML with the vault's pre-parse guards. It also maps Health workout names, from H.
-  - **Two CI checks**, added by this slice and run in CI beside `scripts/check-core-imports.sh`:
-    - the network check fails on a network API outside the AI adapter target: at least `URLSession`, `URLRequest`, `import Network`, CFNetwork and the `contentsOf:` initialisers of `Data` and `String`; LT3's plan fixes the list. A `Process` is outside it (the OmniFocus adapter starts `osascript`) and is left to review;
-    - the vendor check fails on an AI vendor's name or a model id in `MoonShineCore`.
+- [ ] **LT3 — The model call** (risky: the assistant, network, a secret, outside data). Planned on 2026-12-24 (`Claude outputs/next/lt3-plan.md` revision 2, with the owner's decisions): four PRs, each risky and reviewed `deep`, at the size factor 1.42 (~2040 raw, ~2900 factored, against ~395 before the configurability of Q8). The configurability did not change.
+  - [x] **LT3a — The capture and the port** (~680 raw, ~965 factored).
+    - `Capture`: the text as given, stored on the Mac before any network call, `new` then `interpreted`. Local only: hard-deleted, never in `changes`, never synced in phase 2, and emptied from every backup copy; SQLite overwrites what it deletes (`secure_delete`) and folds the WAL after a capture delete, so the text leaves the files. Deleted only by the command that confirms its reading (in that command's transaction, so a done command leaves no capture to offer again) or by the owner's Discard (LT4); closing the window deletes nothing. A corrected text replaces its capture in one transaction. One never read stays until read or discarded; one read and not confirmed stays 7 days, purged when the app opens the store. The open list gives the newest 20 and the count of all (ADR-0013 and ADR-0002, amendments 2026-12-24).
+    - The reply is kept beside its text when the capture becomes `interpreted` (one nullable column), with the keys and names that were sent, so a kept reading is built again with no second call (LT4's design, owner 2026-12-24). The same rules as the text: local only, deleted with it, emptied from a backup copy, never logged. A reply that cannot be kept (not UTF-8, or over the reply limit) leaves the capture unread.
+    - The `AIProvider` port in Core (`docs/ARCHITECTURE.md:24`), provider-neutral: a request with a JSON-schema output, a typed reply, and failures as kinds (the plan's § 3.5).
+    - Log by text's request and Read: the capture is stored first; nothing is sent without consent, or when the mapping, the lines or the list of lines left out do not read, or when a line left out is no longer in the budget note; the provider is made only then; one call at a time. What was sent travels with the reading: a candidate counts only among the keys sent.
+    - The reply's schema for the 5.5-class models (question 39): every property required, a kind read whatever its ASCII case, a day as its span only, at most 16 unions and 24 optional properties.
+  - [ ] **LT3b — The Claude adapter and the CI checks** (~485 raw, ~690 factored).
+    - A Claude adapter over `POST /v1/messages` with URLSession (there is no official Swift SDK), with a JSON-schema output (`output_config.format`): redirects refused, every status, network error and stop reason a kind. The only adapter this slice ships.
+    - The endpoint rule in Core (§ Rules this phase adds).
+    - **Two CI checks**, run in CI beside `scripts/check-core-imports.sh`:
+      - the network check fails on a network API outside the AI adapter target, tests included: `URLSession`, `URLRequest`, `Network`, CFNetwork, WebKit, every `NW…` type, sockets, and every `contentsOf:` initialiser; the plan's § 5 fixes the list. A `Process` is outside it (the OmniFocus adapter starts `osascript`) and is left to review;
+      - the vendor check fails on an AI vendor's name or a model id in `MoonShineCore`.
+  - [ ] **LT3c — The Keychain and the eval** (~390 raw, ~555 factored).
+    - The key in the Mac's Keychain (not synchronizable), read as saved, none or can't read, saved by update; never in an argument, an environment variable, a log or a file.
+    - **The eval set and `moonshine-import eval-dictation --provider … --model …`** (counts only) run against any configured model, so a user can check his choice. About 20 invented dictations, in Russian and English. The estimate and the worst case are printed before any paid run.
+    - **Default models** per question 8: `claude-opus-5-5` at low effort, with `claude-haiku-5-5` as the cheaper choice and `claude-opus-5-6` measured beside them. The owner runs the eval once per model and its result goes in the PR; the default is what it says, accuracy first, then cost.
+  - [ ] **LT3d — Settings → Assistant and the names** (~485 raw, ~690 factored).
+    - **Settings → Assistant** lists the providers and keeps a model id per feature: Log by text now; checkpoints L2 and the routine assistant in phase 4. Each provider has its own key and its own consent text; consent for cloud AI is off by default. The consent says what the provider does with the text (how long it keeps it, whether it trains on it), from its current pages, linked. The endpoint rule applies (§ Rules this phase adds). What is sent per question 7.
+    - "Leave out of the model" per line; the owner's text is always sent whole, and Settings says so.
+    - Question 40: the owner's activity names, under their own switch.
+    - Demo never builds a provider.
 - [ ] **LT4 — Log by text window** (plain; ~360 × 1.49 ≈ 536). **First usable slice.** It needs a design round.
   - A text field (system dictation works in it) and `Read`.
   - The list with inline edits, which go through LT1's `recheck`.
   - `Confirm` (⌘↩), undo (⌘Z).
-  - For an activity with no alias, the YAML line to add.
+  - An activity with no line gets its line in the window, and history keeps it (owner, 2026-12-24).
+  - A capture read and not confirmed is offered again with the time it has left, and Discard deletes it.
+  - After ⌘Z the window still has the text while the app runs, since the confirmed capture is gone (owner, 2026-12-24).
 - [ ] **AP2 — An OpenAI-compatible provider** (owner, 2026-11-01; risky: the assistant, network, a secret; ~120 × 1.49 ≈ 179, sized at its planning). Right after LT4.
   - An adapter for the OpenAI-compatible chat API with a configurable base URL, in the AI adapter target, behind the same `AIProvider` port. It also covers local servers such as Ollama or LM Studio. The endpoint rule applies (§ Rules this phase adds).
   - Its own key in the Keychain and its own consent text in Settings → Assistant.
@@ -328,7 +342,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - `Measurement` in ARCHITECTURE's shape.
     - Keys that survive duplicates.
     - Retention by day: a day is read only when every file covering it is readable (owner, 2026-11-01). A covered day with steps 0, no sleep rows and no workouts is `notRead(emptyDay)` and deletes nothing: a run on a locked phone looks exactly like that.
-    - Workout labels stored and re-resolved when the alias file changes; an unavailable alias file keeps everything.
+    - Workout labels stored and re-resolved when H's mapping of workout names changes; an unavailable mapping keeps everything.
     - The ledger's Health rule (question 11). It leaves `.unmapped` apart: X2's ledger never reconciles unmapped minutes, so an unmapped workout and unmapped workbook labels on one day both count (owner, 2026-11-29).
     - Settings → Sources → Health; its own 60-minute timer.
 
@@ -410,7 +424,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
 
 - [ ] **P1 — Memos on Today** (risky: parses vault notes; ~400 × 1.49 ≈ 596, two PRs; ADR-0018; cut candidate 2, cut on 2026-11-01). Cut, so Practice lines brings the `moonshine` scanner itself.
 - [ ] **PL — Practice lines** (risky; ~350 × 1.49 ≈ 522, two PRs; ADR-0019). These paths follow nested lines to their parent:
-  - a workbook row, an alias or a Health workout mapped to a nested line is recorded on its parent, with `excelRowMovedToParent` for the workbook (ADR-0019);
+  - a workbook row or a Health workout mapped to a nested line is recorded on its parent, with `excelRowMovedToParent` for the workbook (ADR-0019);
   - the line lists of Log by text, the timer and the routine skip nested lines;
   - `floorOpen` skips nested lines and lines measured by entries.
 - [ ] **Q — Quotas** (risky; ~300 × 1.49 ≈ 447, two PRs; ADR-0020). With it, DC's `quotaTime` is offered.
@@ -538,8 +552,8 @@ The 36 questions below are accepted as proposed, with these exceptions:
 
 37. **A session kind on time entries** (retrieval, reading, struggle; owner, 2026-11-01). Two of the owner's principles need it (ADR-0024 § The data-rule catalogue: `retrieval_share`, `hard_block_reading_share`). Should the timer and the dictation capture it? It could be a field on `TimeEntry`, a tag, or left out. Decided at TM1's planning, and left out of X2. Dictation does not capture it in phase 2, so LT1a's extraction schema stays as planned (owner, 2026-11-01).
 38. **HealthKit in 3b** (owner, 2026-11-01). In 3b the iPhone app reads HealthKit, and its records sync to the Mac. That makes Health the first source imported on a device other than the Mac, against ADR-0010's "the Mac is the only importer". An open item for 3b's planning, with an ADR-0010 amendment then; the Health bridge stays until it is decided.
-39. **`output_config.format` for the Haiku model** (review round 1, 2026-11-04). The default model ids match Anthropic's current model list; whether the cheaper one takes the JSON-schema output field is checked when the assistant's provider slices are planned (LT3, AP2). If it does not, its default changes.
-40. **The owner's activity names for the model** (owner, 2026-12-22; LT1's planning). Q7 sends the line and category keys and names only. Should Log by text also send the activity names the owner uses (the aTimeLogger mapping's, the typed ones), so the model's candidates match his words? Decided at LT3's planning, with the file that holds the spoken names (LT1, § Slices).
+39. **`output_config.format` for the Haiku model** (review round 1, 2026-11-04). The default model ids match Anthropic's current model list; whether the cheaper one takes the JSON-schema output field is checked when the assistant's provider slices are planned (LT3, AP2). If it does not, its default changes. **Answered at LT3's planning (2026-12-24): yes**, `output_config.format` needs no beta header and `claude-haiku-5-5` is supported (Anthropic's structured outputs page); on the 5.5-class models an enum's case is not guaranteed and optional properties can be skipped, which LT3a's schema allows for.
+40. **The owner's activity names for the model** (owner, 2026-12-22; LT1's planning). Q7 sends the line and category keys and names only. Should Log by text also send the activity names the owner uses (the aTimeLogger mapping's, the typed ones), so the model's candidates match his words? Decided at LT3's planning, with the file that holds the spoken names (LT1, § Slices). **Decided (owner, 2026-12-24): yes**, under their own switch, named in the consent; only names that have a line or a category, at most 200, most used first; the model may return one of them, which code checks, and the entry stores that name, shown beside the owner's word, which he can keep instead (LT3d). No file of spoken names.
 
 ## The questions of revision 2, with their proposals
 
@@ -551,7 +565,7 @@ All decided on 2026-11-01 as proposed, except as § Decided says.
 4. **Checkpoint kinds** — proposed: all six (with `routineBlockOpen`), each with its own switch; `workShare` only once the owner sets its share (ADR-0022, question 2).
 5. **What L2 may send to the model** — proposed: the delivered checkpoint's facts and the line names, under consent (ADR-0022, question 3). ADR-0024 adds the principle corpus.
 6. **Checkpoint daily limit** — proposed: 3, settable 0–3; from 3b one limit across devices (ADR-0022, question 4).
-7. **What Log by text sends to the model** — proposed: the dictated text, and the keys and names of the lines (not nested) and of the Life ops categories; nothing else.
+7. **What Log by text sends to the model** — proposed: the dictated text, and the keys and names of the lines (not nested) and of the Life ops categories; nothing else. Amended at LT3's planning (owner, 2026-12-24): a line the owner leaves out of the model is not sent, its key nor its name; with the names switch on, the owner's activity names that have a line or a category, at most 200 (question 40). No date.
 8. **Which model** (changed: § Decided) — proposed: the Claude API, with the key in the Mac's Keychain; `claude-opus-5-5` at low effort, with `claude-haiku-5-5` as the owner's cheaper choice.
 9. **Wake and bed on days without Health data** — proposed:
    - a dictated wake or bed is a day boundary;
