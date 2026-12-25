@@ -29,7 +29,7 @@ The record of the plan (`docs/specs/phase-2-plan.md` → BH), from plan `Claude 
 
 The first head against `main`: 370 net, 0.92 × the raw estimate of 402.
 
-- Core 196 net, `MoonShineFixtures` included: `Domain/PlanHistory.swift` 137, `Ports/Ports.swift` +19 −4 (`SleepRead`, `VaultSnapshot.sleep`), `Services/Importer.swift` +15 −1, `Domain/Entities.swift` +6 −1 (`Workspace.planRead`), `InMemoryStore.swift` +18 −1, `DemoVault.swift` +3 −1.
+- Core 190 net (196 before round 1, a sum error), `MoonShineFixtures` included: `Domain/PlanHistory.swift` 137, `Ports/Ports.swift` +19 −4 (`SleepRead`, `VaultSnapshot.sleep`), `Services/Importer.swift` +15 −1, `Domain/Entities.swift` +6 −1 (`Workspace.planRead`), `InMemoryStore.swift` +18 −1, `DemoVault.swift` +3 −1.
 - Adapters 180 net: `SQLiteStore/PlanRecords.swift` 119, `Schema.swift` +29 (`v7`), `SQLiteStore.swift` +3, `ObsidianAdapter/ObsidianVault.swift` +20 −3, `BudgetNote.swift` +12.
 - Not counted: tests (four new files, `sleep:` added at nine snapshot call sites, the migration lists and the report's golden list) and documents. No String Catalog change.
 

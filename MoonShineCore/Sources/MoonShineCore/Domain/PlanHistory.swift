@@ -29,6 +29,16 @@ public struct PlanContent: Hashable, Sendable, Redacted {
     self.lines = lines
     self.sleepHoursPerDay = sleepHoursPerDay
   }
+
+  /// Budget 0…168, floor 0…24, sleep above 0 and at most 24 (vault contract §1).
+  var isInRange: Bool {
+    func within(_ value: Double?, _ range: ClosedRange<Double>) -> Bool {
+      value.map(range.contains) ?? true
+    }
+    return lines.allSatisfy {
+      within($0.budgetHoursPerWeek, 0...168) && within($0.floorHoursPerDay, 0...24)
+    } && within(sleepHoursPerDay, 0...24) && sleepHoursPerDay != 0
+  }
 }
 
 /// The plan from `day` on, until the next record.
@@ -55,7 +65,7 @@ public struct PlanRead: Hashable, Sendable, Redacted {
 }
 
 /// The records a store holds, as it read them.
-public struct StoredPlans: Sendable {
+public struct StoredPlans: Sendable, Redacted {
   /// The days that read back, oldest first.
   public let records: [PlanRecord]
   /// The newest day stored, whether it read back or not.
@@ -73,7 +83,7 @@ public struct StoredPlans: Sendable {
 }
 
 /// The plan on one day.
-public enum PlanOnDay: Equatable, Sendable {
+public enum PlanOnDay: Equatable, Sendable, Redacted {
   /// The day is before the first record, which holds from `first`.
   case beforeFirst(first: LocalDay)
   case plan(PlanRecord)
@@ -82,7 +92,7 @@ public enum PlanOnDay: Equatable, Sendable {
 }
 
 /// What a commit does to the stored records.
-public enum PlanChange: Equatable, Sendable {
+public enum PlanChange: Equatable, Sendable, Redacted {
   case nothing
   /// Replaces that day's record, if there is one.
   case record(PlanRecord)
@@ -112,6 +122,9 @@ public enum PlanHistory {
       case .hours(let hours): hours
       }
     let content = PlanContent(lines: read.lines, sleepHoursPerDay: sleep)
+    // The vault contract's ranges, which the store also enforces: a value outside them from any
+    // reader writes nothing, so the import commits in both stores alike (round 1).
+    guard content.isInRange else { return .nothing }
     if let newest, newest.day == last, newest.content == content { return .nothing }
     if last == day {
       let before = stored.records.filter { $0.day < day }.max { $0.day < $1.day }

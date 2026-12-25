@@ -116,6 +116,31 @@ import Testing
     #expect(try await store.identityMap().version == 2)
   }
 
+  // 28a (round 1): each read-back check, with the schema's checks off, leaves its day out.
+  @Test func aRowOutOfRangeLeavesItsDayOutAndNamesNoValue() async throws {
+    let damages = [
+      "UPDATE plan_day SET sleep_h_day = 0", "UPDATE plan_day SET sleep_h_day = 24.5",
+      "UPDATE plan_day SET sleep_h_day = 'x'", "UPDATE plan_line SET budget_h_week = 168.5",
+      "UPDATE plan_line SET budget_h_week = -1", "UPDATE plan_line SET floor_h_day = 24.5",
+      "UPDATE plan_line SET floor_h_day = -0.5", "UPDATE plan_line SET floor_h_day = 'x'",
+      "UPDATE plan_line SET line_id = X'00112233445566778899AABBCCDDEE'",
+      "UPDATE plan_line SET line_id = 'harp'", "UPDATE plan_line SET state = 'planted-7f3a'",
+    ]
+    for damage in damages {
+      let store = try SQLiteStore(timeZone: .gmt)
+      try await commit(store, read(), at: now)
+      try await store.writer.writeWithoutTransaction { db in
+        try db.execute(sql: "PRAGMA ignore_check_constraints = ON")
+        try db.execute(sql: damage)
+        try db.execute(sql: "PRAGMA ignore_check_constraints = OFF")
+      }
+      let stored = try await store.storedPlans()
+      #expect(stored.records.isEmpty, "\(damage)")
+      #expect(stored.unreadable == 1, "\(damage)")
+      #expect(stored.newestDay == day, "\(damage)")
+    }
+  }
+
   // 29
   @Test func aBackupCopyHoldsThePlan() async throws {
     let root = FileManager.default.temporaryDirectory.appending(path: "plan-\(UUID().uuidString)")

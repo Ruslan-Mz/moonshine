@@ -71,6 +71,8 @@ import Testing
       // Missing, rejected or ambiguous: the lines are unavailable and no note is named.
       Self.vault(.unavailable, budgetNote: nil),
       Self.vault(.read(Self.six, complete: false)),
+      // Complete lines with no budget note named: the guard's own condition, alone (round 1).
+      Self.vault(.read(Self.six, complete: true), budgetNote: nil),
     ]
     for vault in reads {
       var world = World()

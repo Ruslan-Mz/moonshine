@@ -207,13 +207,46 @@ import Testing
 
   // 15
   @Test func aPlanPrintsNoValue() {
-    let record = Self.record(Self.day(1, 4), [Self.line(Self.harp, budget: 37, floor: 4.25)])
-    for printed in [
-      String(describing: record), String(reflecting: record), String(describing: record.content),
-      String(describing: Self.read()), String(describing: Self.line(Self.harp, budget: 37)),
-    ] {
-      #expect(!printed.contains("37") && !printed.contains("4.25") && !printed.contains("2027"))
+    // Every value planted where only that type holds it: the sleep in the content and the read,
+    // the day in the record, the change, the answer and the stored list.
+    let lines = [Self.line(Self.harp, budget: 37, floor: 4.25)]
+    let record = Self.record(Self.day(1, 4), lines, sleep: 13.25)
+    let stored = StoredPlans(records: [record], newestDay: Self.day(1, 4), unreadable: 0)
+    let values: [Any] = [
+      record, record.content, Self.read(lines, sleep: .hours(13.25)), SleepRead.hours(13.25),
+      lines[0], PlanChange.record(record), PlanChange.removeDay(Self.day(1, 4)),
+      PlanOnDay.plan(record), PlanOnDay.beforeFirst(first: Self.day(1, 4)), stored,
+    ]
+    for value in values {
+      for printed in [String(describing: value), String(reflecting: value)] {
+        for planted in ["37", "4.25", "13.25", "2027"] {
+          #expect(!printed.contains(planted), "\(type(of: value))")
+        }
+      }
     }
+  }
+
+  // 31
+  @Test func aValueOutOfItsRangeWritesNothing() {
+    let stored = Self.stored([Self.record(Self.day(1, 4))])
+    let reads = [
+      Self.read([Self.line(Self.harp, budget: 168.5)]),
+      Self.read([Self.line(Self.harp, budget: -1)]),
+      Self.read([Self.line(Self.harp, floor: 24.5)]),
+      Self.read([Self.line(Self.harp, floor: -0.5)]),
+      Self.read([Self.line(Self.harp, budget: .nan)]),
+      Self.read(sleep: .hours(0)),
+      Self.read(sleep: .hours(25)),
+      Self.read(sleep: .hours(.infinity)),
+    ]
+    for read in reads {
+      #expect(PlanHistory.change(for: read, on: Self.day(1, 9), stored: stored) == .nothing)
+    }
+    // The edges are values.
+    let edges = Self.read([Self.line(Self.harp, budget: 168, floor: 24)], sleep: .hours(24))
+    #expect(PlanHistory.change(for: edges, on: Self.day(1, 9), stored: stored) != .nothing)
+    let zeros = Self.read([Self.line(Self.harp, budget: 0, floor: 0)])
+    #expect(PlanHistory.change(for: zeros, on: Self.day(1, 9), stored: stored) != .nothing)
   }
 
   // 26

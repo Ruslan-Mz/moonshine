@@ -11,8 +11,9 @@ import Testing
   /// 2031-03-04 at 22:30 UTC: already 2031-03-05 in Tokyo.
   let now = Date(timeIntervalSince1970: 1_930_429_800)
   var nextDay: Date { now.addingTimeInterval(86_400) }
-  let harp = LineID(uuid: UUID(uuidString: "00000000-0000-7000-8000-000000000011")!)
-  let chess = LineID(uuid: UUID(uuidString: "00000000-0000-7000-8000-000000000012")!)
+  /// The plan lists harp first; its id sorts after chess's, so a read by id cannot pass (round 1).
+  let harp = LineID(uuid: UUID(uuidString: "00000000-0000-7000-8000-000000000012")!)
+  let chess = LineID(uuid: UUID(uuidString: "00000000-0000-7000-8000-000000000011")!)
 
   func make(_ kind: StoreKind, timeZone: TimeZone = .gmt) throws -> any Store & PlanStore {
     switch kind {

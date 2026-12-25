@@ -409,7 +409,7 @@ public struct VaultSnapshot: Equatable, Sendable {
 }
 
 /// What a read says about the budget note's `sleep_h_day` (BH).
-public enum SleepRead: Hashable, Sendable {
+public enum SleepRead: Hashable, Sendable, Redacted {
   /// Not seen (no budget note read) or invalid: the last recorded sleep stays.
   case kept
   /// The budget note was read and has no `sleep_h_day`: as slept.
