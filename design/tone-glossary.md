@@ -55,6 +55,7 @@ Exception everywhere: the "due" word is allowed only for a real external due dat
 
 - The four direction words are the owner's own vocabulary; the app shows them as they are and adds nothing ("only", "just", "unfortunately").
 - Names decided by the owner (3 Oct 2026): `My take` / «Мой взгляд»; `Leap · Rise · Steady · Dip` / «Рывок · Подъём · Ровно · Спуск». Rise and Dip replace Forward / «Вперёд» and Back / «Назад».
+- `Leaks` / «Утечки», the ninth default Life ops category, is the owner's own word for news and entertainment (owner, 2026-12-22 and 2026-12-24; LT2c-5, PR #126 round 1). Like `Dip`, it is the owner's choice, not a judgement by the app: a plain category name with no warning styling, and the app never writes it into a sentence about the owner's time (no "time leaked"). He may rename it in Settings → Time.
 - `Dip` / «Спуск» is not on the banned list: it is a word the owner chooses about his own week, not a judgement by the app. It gets no warning styling. Words the app must not substitute for it: EN regress, worse, declined · RU откат, регресс, хуже · LV regress, sliktāk · IT regresso, peggio · DE Rückschritt, schlechter.
 - RU: the feature is «Мой взгляд», not «Моя оценка» — «оценка» is reserved for estimates (`copy.md`).
 - IT: the banned phrase is "sei indietro"; make sure the CI grep matches the phrase, not the word "indietro" on its own.

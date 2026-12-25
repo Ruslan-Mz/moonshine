@@ -16,7 +16,7 @@ import Testing
 
   static let mapping = try! TimeLogMapping.validated(
     from: LocalDay(year: 2031, month: 2, day: 1)!, timeZone: riga,
-    rules: [TimeLogRule(activity: "Dishes", target: .lifeOps("house"))])
+    rules: [TimeLogRule(activity: "Dishes", target: .lifeOps("house"), also: [])])
 
   static func record(_ hour: Int, _ minutes: Int) -> TimeLogRecord {
     TimeLogRecord(

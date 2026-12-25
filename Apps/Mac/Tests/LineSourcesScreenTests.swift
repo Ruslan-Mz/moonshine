@@ -189,9 +189,9 @@ import Testing
     let mapping = try Self.timeLogMapping(
       from: Self.day(2026, 1, 1),
       [
-        TimeLogRule(activity: "Activity C", target: .line("violin")),
-        TimeLogRule(activity: "Activity D", target: .line("cello")),
-        TimeLogRule(activity: "Activity A", target: .line("violin")),
+        TimeLogRule(activity: "Activity C", target: .line("violin"), also: []),
+        TimeLogRule(activity: "Activity D", target: .line("cello"), also: []),
+        TimeLogRule(activity: "Activity A", target: .line("violin"), also: []),
       ])
     let sources = try Self.screen(violin, workspace, workbook: Self.source(.success(mapping)))
       .sources
@@ -205,7 +205,8 @@ import Testing
     let violin = Self.line("violin")
     let workspace = Workspace(timeZone: Self.zone, lines: [violin])
     let other = try Self.timeLogMapping(
-      from: Self.day(2026, 1, 1), [TimeLogRule(activity: "Activity D", target: .line("cello"))])
+      from: Self.day(2026, 1, 1),
+      [TimeLogRule(activity: "Activity D", target: .line("cello"), also: [])])
     func sources(_ source: LineDetailScreen.WorkbookSource) throws -> LineDetailScreen.Sources {
       try Self.screen(violin, workspace, workbook: source).sources
     }

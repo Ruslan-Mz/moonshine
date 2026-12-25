@@ -12,11 +12,11 @@ import Testing
   let mapping = try! TimeLogMapping.validated(
     from: LocalDay(year: 2031, month: 2, day: 1)!, timeZone: riga,
     rules: [
-      TimeLogRule(activity: "Scales", target: .line("violin")),
-      TimeLogRule(activity: "Nap", target: .lifeOps(.sleep)),
-      TimeLogRule(activity: "Tram", target: .lifeOps(.transport)),
-      TimeLogRule(activity: "Pause", target: .ignore),
-      TimeLogRule(activity: "Etudes", target: .line("gone")),
+      TimeLogRule(activity: "Scales", target: .line("violin"), also: []),
+      TimeLogRule(activity: "Nap", target: .lifeOps(.sleep), also: []),
+      TimeLogRule(activity: "Tram", target: .lifeOps(.transport), also: []),
+      TimeLogRule(activity: "Pause", target: .ignore, also: []),
+      TimeLogRule(activity: "Etudes", target: .line("gone"), also: []),
     ])
 
   func day(_ month: Int, _ day: Int) -> LocalDay { LocalDay(year: 2031, month: month, day: day)! }
@@ -399,18 +399,73 @@ import Testing
         return error
       }
     }
-    #expect(refusal([TimeLogRule(activity: "", target: .ignore)]) == .emptyActivity)
+    #expect(refusal([TimeLogRule(activity: "", target: .ignore, also: [])]) == .emptyActivity)
     #expect(
-      refusal([TimeLogRule(activity: "Nap", target: .lifeOps(nil))]) == .uncategorisedLifeOps)
+      refusal([TimeLogRule(activity: "Nap", target: .lifeOps(nil), also: [])])
+        == .uncategorisedLifeOps)
     #expect(
       refusal([
-        TimeLogRule(activity: "\u{E9}tude", target: .ignore),
-        TimeLogRule(activity: "e\u{301}tude", target: .line("violin")),
+        TimeLogRule(activity: "\u{E9}tude", target: .ignore, also: []),
+        TimeLogRule(activity: "e\u{301}tude", target: .line("violin"), also: []),
       ]) == .duplicateRule)
     let many = (0...TimeLogMapping.maxRules).map {
-      TimeLogRule(activity: "Activity \($0)", target: .ignore)
+      TimeLogRule(activity: "Activity \($0)", target: .ignore, also: [])
     }
     #expect(refusal(many) == .tooManyRules)
     #expect(refusal(Array(many.dropLast())) == nil)
+  }
+
+  /// A rule's `also` (LT2c-5): at most 20 words, each 1–120 characters; the same word in two
+  /// rules is allowed.
+  @Test func aMappingBoundsEachRulesAlsoWords() {
+    func refusal(_ also: [String], twice: Bool = false) -> TimeLogMappingProblem? {
+      var rules = [TimeLogRule(activity: "Scales", target: .ignore, also: also)]
+      if twice { rules.append(TimeLogRule(activity: "Etudes", target: .ignore, also: also)) }
+      do {
+        _ = try TimeLogMapping.validated(from: day(2, 1), timeZone: Self.riga, rules: rules)
+        return nil
+      } catch {
+        return error
+      }
+    }
+    let twenty = (1...TimeLogMapping.maxAlsoWords).map { "word \($0)" }
+    #expect(refusal(twenty) == nil)
+    #expect(refusal(twenty + ["one more"]) == .tooManyAlsoWords)
+    #expect(refusal([""]) == .invalidAlsoWord)
+    #expect(refusal(["   "]) == .invalidAlsoWord)
+    #expect(refusal([String(repeating: "a", count: 120)]) == nil)
+    #expect(refusal([String(repeating: "a", count: 121)]) == .invalidAlsoWord)
+    // A repeat is dropped, not refused; the count is of the words as written (PR #126 round 1,
+    // owner).
+    #expect(refusal(["Practice", "practice"]) == nil)
+    #expect(refusal(twenty + ["word 1"]) == .tooManyAlsoWords)
+    #expect(refusal(["practice"], twice: true) == nil)
+  }
+
+  /// A word that folds to an earlier one, trimmed, is dropped; the first stays as written (PR #126
+  /// round 1, owner).
+  @Test func aRepeatedAlsoWordIsDropped() throws {
+    let mapping = try TimeLogMapping.validated(
+      from: day(2, 1), timeZone: Self.riga,
+      rules: [
+        TimeLogRule(
+          activity: "Scales", target: .ignore,
+          also: [
+            "Drill", "drill", "\u{E9}tude", "E\u{301}TUDE", " drill ", "бой", "бои", "всё", "все",
+          ])
+      ])
+    #expect(mapping.alsoWords.map(\.words) == [["Drill", "\u{E9}tude", "бой", "всё"]])
+  }
+
+  @Test func aMappingListsTheAlsoWordsInItsOrder() throws {
+    let mapping = try TimeLogMapping.validated(
+      from: day(2, 1), timeZone: Self.riga,
+      rules: [
+        TimeLogRule(activity: "Scales", target: .ignore, also: ["drill", "warm-up"]),
+        TimeLogRule(activity: "Pause", target: .ignore, also: []),
+        TimeLogRule(activity: "Etudes", target: .ignore, also: ["drill"]),
+      ])
+    #expect(mapping.alsoWords.map(\.activity) == ["Scales", "Etudes"])
+    #expect(mapping.alsoWords.map(\.words) == [["drill", "warm-up"], ["drill"]])
   }
 }
