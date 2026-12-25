@@ -93,7 +93,7 @@ import Testing
     #expect(try await store.lastCommittedImport()?.trigger == .timer)
     #expect(try await store.timeEntries(in: tuesday...tuesday) == TimeRows(rows: []))
     let applied = try await queue.read { try SQLiteStore.migrator.appliedIdentifiers($0) }
-    #expect(applied == ["v1", "v2", "v3", "v4", "v5"])
+    #expect(applied == ["v1", "v2", "v3", "v4", "v5", "v6"])
     try await store.apply(TimeChange(insertedEntries: [Identified(try dictated())]), at: now)
     #expect(try await store.timeEntries(in: tuesday...tuesday).rows.count == 1)
   }

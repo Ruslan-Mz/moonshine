@@ -14,13 +14,16 @@ struct TimeWeekView: View {
   @State private var chosen: TimeCell?
   /// Shown by default; ⌃⌘I hides it (`InspectorCommands`).
   @SceneStorage("time.inspectorShown") private var inspectorShown = true
+  /// The rows whose activities show (U-10): one set for the app, kept across weeks and restarts
+  /// (decision 1), changed only when the owner opens or closes a row.
+  @AppStorage("time.openRows") private var openRows = ""
   @Environment(\.locale) private var locale
 
   var body: some View {
     let screen = TimeWeekScreen(overview, week: shown, unreadable: unreadable)
     let stepper = WeekStepper(navigation: screen.navigation, shown: $shown)
-    let rows = TimeTableRow.rows(screen.table, locale)
-    TimeWeekTable(screen: screen, rows: rows, chosen: $chosen)
+    let rows = TimeTableRow.rows(screen.table, locale, open: OpenTimeRows(text: openRows))
+    TimeWeekTable(screen: screen, rows: rows, chosen: $chosen, openRows: $openRows)
       .navigationTitle(Text("Time"))
       .navigationSubtitle(Text(verbatim: screen.subtitle(locale)))
       .toolbar {
@@ -47,13 +50,14 @@ struct TimeWeekView: View {
       }
       .modifier(AddTimeHost(addTime: addTime, zone: overview.workspace.timeZone))
       .inspector(isPresented: $inspectorShown) {
-        TimeInspector(screen: screen, rows: rows, chosen: chosen)
+        TimeInspector(screen: screen, rows: rows, chosen: TimeTableRow.fallback(chosen, in: rows))
           .inspectorColumnWidth(
             min: TimeColumns.inspectorMinimum, ideal: TimeColumns.inspectorIdeal)
       }
       .focusedSceneValue(\.weekStepper, stepper)
       .onAppear { stepper.hold() }
       .onChange(of: shown) { chosen = nil }
+      .onChange(of: rows.compactMap(\.rowID)) { chosen = TimeTableRow.fallback(chosen, in: rows) }
   }
 }
 
@@ -86,7 +90,7 @@ private struct AddTimeHost: ViewModifier {
     Button {
       present()
     } label: {
-      Label("Add time", systemImage: "clock.badge.plus")
+      Label("Add time", systemImage: "plus.circle")
     }
     .help(Text("Add time (⌘L)"))
     .disabled(addTime == nil)
@@ -122,12 +126,56 @@ private struct AddTimeHost: ViewModifier {
   }
 }
 
+/// A row a cell can stand on: a table row by what it counts, or one of its activities (U-10).
+struct TimeRowID: Hashable {
+  let kind: TimeWeek.Row.Kind
+  var part: TimeWeek.Part.Name? = nil
+}
+
 /// A chosen cell: a row by what it counts, so an import that adds or removes a row never moves
 /// the choice to another (PR #97 round 1), and a column, 0…6 the days, 7 the week.
 struct TimeCell: Hashable {
   static let weekColumn = 7
-  let row: TimeWeek.Row.Kind
+  let row: TimeRowID
   let column: Int
+}
+
+/// The rows whose activities show, as `@AppStorage` keeps them: one key per line, sorted (U-10).
+/// Never trimmed: Demo, or a workspace still loading, cannot drop the owner's Live choices.
+struct OpenTimeRows: Equatable {
+  let keys: Set<String>
+
+  init(text: String) {
+    keys = Set(text.split(separator: "\n").map(String.init))
+  }
+
+  private init(keys: Set<String>) {
+    self.keys = keys
+  }
+
+  var text: String { keys.sorted().joined(separator: "\n") }
+
+  func contains(_ kind: TimeWeek.Row.Kind) -> Bool {
+    Self.key(kind).map(keys.contains) ?? false
+  }
+
+  func setting(_ kind: TimeWeek.Row.Kind, open: Bool) -> OpenTimeRows {
+    guard let key = Self.key(kind) else { return self }
+    var keys = keys
+    if open { keys.insert(key) } else { keys.remove(key) }
+    return OpenTimeRows(keys: keys)
+  }
+
+  /// Internal ids only: `line:<id>`, `lifeOps:<key>` (`lifeOps:` for Uncategorised),
+  /// `notMapped`; removed lines have no activities.
+  static func key(_ kind: TimeWeek.Row.Kind) -> String? {
+    switch kind {
+    case .line(let line): "line:\(line.id.uuid.uuidString)"
+    case .lifeOps(let category): "lifeOps:\(category?.rawValue ?? "")"
+    case .notMapped: "notMapped"
+    case .removedLines: nil
+    }
+  }
 }
 
 /// One row of the drawn table, by its position.
@@ -135,29 +183,59 @@ struct TimeTableRow: Identifiable {
   enum Kind {
     case header(String)
     case data(TimeWeek.Row)
+    /// One activity of an open row (U-10).
+    case part(TimeWeek.Row.Kind, TimeWeek.Part)
     case total(String, [String], String)
   }
 
   let id: Int
   let kind: Kind
+  /// A data row with two or more activities this week.
+  var expandable = false
+  var isOpen = false
 
   var data: TimeWeek.Row? {
     if case .data(let row) = kind { row } else { nil }
   }
 
-  /// The tiers, then Life ops and Not mapped, then the totals the week has.
-  static func rows(_ table: TimeWeek, _ locale: Locale) -> [TimeTableRow] {
+  /// The row a cell of it stands on; nil for headers and totals.
+  var rowID: TimeRowID? {
+    switch kind {
+    case .data(let row): TimeRowID(kind: row.kind)
+    case .part(let parent, let part): TimeRowID(kind: parent, part: part.name)
+    case .header, .total: nil
+    }
+  }
+
+  /// The tiers, then Life ops and Not mapped, then the totals the week has; under an open row
+  /// with two or more activities, its activities.
+  static func rows(
+    _ table: TimeWeek, _ locale: Locale, open: OpenTimeRows = OpenTimeRows(text: "")
+  ) -> [TimeTableRow] {
+    var drawn: [TimeTableRow] = []
+    func add(_ kind: Kind, expandable: Bool = false, isOpen: Bool = false) {
+      drawn.append(
+        TimeTableRow(id: drawn.count, kind: kind, expandable: expandable, isOpen: isOpen))
+    }
+    func data(_ row: TimeWeek.Row) {
+      let parts = table.parts(row.kind)
+      let expandable = parts.count > 1
+      let isOpen = expandable && open.contains(row.kind)
+      add(.data(row), expandable: expandable, isOpen: isOpen)
+      guard isOpen else { return }
+      for part in parts { add(.part(row.kind, part)) }
+    }
     var kinds: [Kind] = []
     for group in table.lineGroups {
-      kinds.append(.header(tier(group.kind, locale)))
-      kinds += group.rows.map(Kind.data)
+      add(.header(tier(group.kind, locale)))
+      for row in group.rows { data(row) }
     }
-    if let removed = table.removedLines { kinds.append(.data(removed)) }
+    if let removed = table.removedLines { data(removed) }
     if !table.lifeOps.isEmpty {
-      kinds.append(.header(TodayFormat.localized("Life ops", locale)))
-      kinds += table.lifeOps.map(Kind.data)
+      add(.header(TodayFormat.localized("Life ops", locale)))
+      for row in table.lifeOps { data(row) }
     }
-    if let notMapped = table.notMapped { kinds.append(.data(notMapped)) }
+    if let notMapped = table.notMapped { data(notMapped) }
     kinds.append(
       .total(
         TodayFormat.localized("Tracked", locale), table.tracked.map(TimeWeekScreen.cell),
@@ -176,7 +254,58 @@ struct TimeTableRow: Identifiable {
           TodayFormat.localized("Intervals", locale),
           table.clock.map { $0.map { "\($0.intervals)" } ?? "" }, "\(week.intervals)"))
     }
-    return kinds.enumerated().map { TimeTableRow(id: $0.offset, kind: $0.element) }
+    for kind in kinds { add(kind) }
+    return drawn
+  }
+
+  /// ↑↓: the next row up or down, activities included, in the same column; the first or last
+  /// row with no choice.
+  static func moved(_ chosen: TimeCell?, rows delta: Int, in rows: [TimeTableRow]) -> TimeCell? {
+    let selectable = rows.compactMap(\.rowID)
+    guard !selectable.isEmpty else { return chosen }
+    let column = chosen?.column ?? 0
+    guard let current = chosen.flatMap({ selectable.firstIndex(of: $0.row) }) else {
+      let first = delta > 0 ? selectable.first : selectable.last
+      return first.map { TimeCell(row: $0, column: column) }
+    }
+    let next = min(max(current + delta, 0), selectable.count - 1)
+    return TimeCell(row: selectable[next], column: column)
+  }
+
+  /// ←→: the next column in the same row; with no choice, the first row.
+  static func moved(_ chosen: TimeCell?, columns delta: Int, in rows: [TimeTableRow])
+    -> TimeCell?
+  {
+    guard let current = chosen else { return moved(nil, rows: 1, in: rows) }
+    let column = min(max(current.column + delta, 0), TimeCell.weekColumn)
+    return TimeCell(row: current.row, column: column)
+  }
+
+  /// A chosen activity the table no longer shows (its row closed, an import left the row one
+  /// activity, U-10): the choice moves to its row, same column. Rows keep their choice as before.
+  static func fallback(_ chosen: TimeCell?, in rows: [TimeTableRow]) -> TimeCell? {
+    guard let chosen, chosen.row.part != nil,
+      !rows.contains(where: { $0.rowID == chosen.row })
+    else { return chosen }
+    return TimeCell(row: TimeRowID(kind: chosen.row.kind), column: chosen.column)
+  }
+
+  /// ⌥→ opens the chosen row's activities and ⌥← closes them; on an activity, ⌥← closes its row
+  /// and chooses it. Nil when the key does nothing: no choice, a row with fewer than two
+  /// activities, or ⌥→ on an activity.
+  static func disclosing(
+    _ chosen: TimeCell?, open: Bool, rows: [TimeTableRow], stored: OpenTimeRows
+  ) -> (open: OpenTimeRows, chosen: TimeCell)? {
+    guard let chosen else { return nil }
+    let parent = TimeRowID(kind: chosen.row.kind)
+    if chosen.row.part != nil {
+      guard !open else { return nil }
+      return (
+        stored.setting(chosen.row.kind, open: false), TimeCell(row: parent, column: chosen.column)
+      )
+    }
+    guard rows.contains(where: { $0.rowID == parent && $0.expandable }) else { return nil }
+    return (stored.setting(chosen.row.kind, open: open), chosen)
   }
 
   /// Lines' tier names; paused lines are "on purpose" (CLAUDE.md rule 8).
@@ -200,6 +329,10 @@ struct TimeColumns {
   static let full = TimeColumns(line: 184, day: 64, week: 92, budget: 140)
   static let narrow = TimeColumns(line: 140, day: 52, week: 80, budget: 90)
   static let rowHeight: CGFloat = 22
+  /// The chevron's room at the start of every data row (U-10).
+  static let disclosure: CGFloat = 14
+  /// An activity's name, under its row's.
+  static let partIndent: CGFloat = 16
   /// The table's padding on each side.
   static let padding: CGFloat = 16
   static let inspectorMinimum: CGFloat = 260
@@ -217,6 +350,7 @@ private struct TimeWeekTable: View {
   let screen: TimeWeekScreen
   let rows: [TimeTableRow]
   @Binding var chosen: TimeCell?
+  @Binding var openRows: String
   @Environment(\.locale) private var locale
   @FocusState private var focused: Bool
 
@@ -242,7 +376,7 @@ private struct TimeWeekTable: View {
           .padding(TimeColumns.padding)
         }
         .onChange(of: chosen) { _, cell in
-          if let cell { vertical.scrollTo(cell.row) }
+          if let cell { vertical.scrollTo(AnyHashable(cell.row)) }
         }
       }
     }
@@ -253,11 +387,18 @@ private struct TimeWeekTable: View {
     .onAppear { focused = true }
     .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
       guard !press.modifiers.contains(.command) else { return .ignored }
+      // ⌥→ ⌥← open and close a row's activities; ⌥ with an arrow never moves a cell (U-10).
+      if press.modifiers.contains(.option) {
+        if press.key == .leftArrow || press.key == .rightArrow {
+          disclose(open: press.key == .rightArrow)
+        }
+        return .handled
+      }
       switch press.key {
-      case .upArrow: move(rows: -1)
-      case .downArrow: move(rows: 1)
-      case .leftArrow: move(columns: -1)
-      default: move(columns: 1)
+      case .upArrow: chosen = TimeTableRow.moved(chosen, rows: -1, in: rows)
+      case .downArrow: chosen = TimeTableRow.moved(chosen, rows: 1, in: rows)
+      case .leftArrow: chosen = TimeTableRow.moved(chosen, columns: -1, in: rows)
+      default: chosen = TimeTableRow.moved(chosen, columns: 1, in: rows)
       }
       return .handled
     }
@@ -271,16 +412,54 @@ private struct TimeWeekTable: View {
         Group {
           switch row.kind {
           case .header(let name): Text(verbatim: name).font(.caption.weight(.semibold))
-          case .data(let data): Text(verbatim: TimeWeekScreen.name(data.kind, locale))
+          case .data(let data):
+            HStack(spacing: 0) {
+              disclosure(row, data.kind)
+              Text(verbatim: TimeWeekScreen.name(data.kind, locale))
+            }
+          case .part(let parent, let part):
+            Text(verbatim: TimeWeekScreen.partName(part.name, locale))
+              .foregroundStyle(.secondary)
+              .padding(.leading, TimeColumns.disclosure + TimeColumns.partIndent)
+              .accessibilityLabel(
+                Text(verbatim: TimeWeekScreen.partLabel(part.name, of: parent, locale)))
           case .total(let name, _, _): Text(verbatim: name).fontWeight(.medium)
           }
         }
         .lineLimit(1)
         .truncationMode(.tail)
         .frame(width: columns.line, height: TimeColumns.rowHeight, alignment: .leading)
-        .id(row.data.map { AnyHashable($0.kind) } ?? AnyHashable(row.id))
+        .id(row.rowID.map { AnyHashable($0) } ?? AnyHashable(row.id))
       }
     }
+  }
+
+  /// The chevron of a row with two or more activities; the same room on every other data row.
+  @ViewBuilder private func disclosure(_ row: TimeTableRow, _ kind: TimeWeek.Row.Kind) -> some View
+  {
+    if row.expandable {
+      Button {
+        openRows = OpenTimeRows(text: openRows).setting(kind, open: !row.isOpen).text
+      } label: {
+        Image(systemName: row.isOpen ? "chevron.down" : "chevron.right")
+          .font(.system(size: 10))
+          .frame(width: TimeColumns.disclosure, height: TimeColumns.rowHeight)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .foregroundStyle(.secondary)
+      .accessibilityLabel(row.isOpen ? Text("Hide activities") : Text("Show activities"))
+    } else {
+      Color.clear.frame(width: TimeColumns.disclosure, height: TimeColumns.rowHeight)
+    }
+  }
+
+  private func disclose(open: Bool) {
+    let stored = OpenTimeRows(text: openRows)
+    guard let result = TimeTableRow.disclosing(chosen, open: open, rows: rows, stored: stored)
+    else { return }
+    openRows = result.open.text
+    chosen = result.chosen
   }
 
   private func cells(_ columns: TimeColumns) -> some View {
@@ -301,6 +480,7 @@ private struct TimeWeekTable: View {
           switch row.kind {
           case .header: Color.clear.frame(height: TimeColumns.rowHeight)
           case .data(let data): dataCells(data, columns)
+          case .part(let parent, let part): partCells(parent, part, columns)
           case .total(_, let days, let week):
             ForEach(Array(days.enumerated()), id: \.offset) { index, text in
               cell(Text(verbatim: text), width: columns.day, today: isToday(index))
@@ -308,7 +488,7 @@ private struct TimeWeekTable: View {
             cell(Text(verbatim: week), width: columns.week, today: false)
           }
         }
-        .fontWeight(row.data == nil ? .medium : .regular)
+        .fontWeight(row.rowID == nil ? .medium : .regular)
       }
     }
     .monospacedDigit()
@@ -316,7 +496,7 @@ private struct TimeWeekTable: View {
 
   @ViewBuilder
   private func dataCells(_ data: TimeWeek.Row, _ columns: TimeColumns) -> some View {
-    let id = data.kind
+    let id = TimeRowID(kind: data.kind)
     ForEach(Array(data.days.enumerated()), id: \.offset) { index, minutes in
       cell(
         Text(verbatim: TimeWeekScreen.cell(minutes)), width: columns.day, today: isToday(index),
@@ -337,6 +517,32 @@ private struct TimeWeekTable: View {
       .truncationMode(.tail)
       .help(Text(verbatim: budget))
       .frame(width: columns.budget, height: TimeColumns.rowHeight, alignment: .leading)
+      .padding(.leading, 12)
+  }
+
+  /// An activity's cells: its figures in the secondary colour, no two-sources mark (the row
+  /// carries it) and no budget.
+  @ViewBuilder
+  private func partCells(
+    _ parent: TimeWeek.Row.Kind, _ part: TimeWeek.Part, _ columns: TimeColumns
+  ) -> some View {
+    let id = TimeRowID(kind: parent, part: part.name)
+    ForEach(Array(part.days.enumerated()), id: \.offset) { index, minutes in
+      cell(
+        Text(verbatim: TimeWeekScreen.cell(minutes)), width: columns.day, today: isToday(index),
+        chosen: chosen == TimeCell(row: id, column: index)
+      )
+      .foregroundStyle(.secondary)
+      .onTapGesture { choose(TimeCell(row: id, column: index)) }
+    }
+    cell(
+      Text(verbatim: TimeWeekScreen.length(part.week, locale)), width: columns.week, today: false,
+      chosen: chosen == TimeCell(row: id, column: TimeCell.weekColumn)
+    )
+    .foregroundStyle(.secondary)
+    .onTapGesture { choose(TimeCell(row: id, column: TimeCell.weekColumn)) }
+    Color.clear
+      .frame(width: columns.budget, height: TimeColumns.rowHeight)
       .padding(.leading, 12)
   }
 
@@ -411,24 +617,6 @@ private struct TimeWeekTable: View {
     focused = true
   }
 
-  private func move(rows delta: Int) {
-    let selectable = rows.compactMap { $0.data?.kind }
-    guard !selectable.isEmpty else { return }
-    let column = chosen?.column ?? 0
-    guard let current = chosen.flatMap({ selectable.firstIndex(of: $0.row) }) else {
-      let first = delta > 0 ? selectable.first : selectable.last
-      chosen = first.map { TimeCell(row: $0, column: column) }
-      return
-    }
-    let next = min(max(current + delta, 0), selectable.count - 1)
-    chosen = TimeCell(row: selectable[next], column: column)
-  }
-
-  private func move(columns delta: Int) {
-    guard let current = chosen else { return move(rows: 1) }
-    let column = min(max(current.column + delta, 0), TimeCell.weekColumn)
-    chosen = TimeCell(row: current.row, column: column)
-  }
 }
 
 /// The inspector (300): the chosen cell's sides and the workbook's items, or the week's
@@ -443,7 +631,7 @@ private struct TimeInspector: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
         content
-        Text("↑↓←→ cell · ⌘← ⌘→ week")
+        Text("↑↓←→ cell · ⌥→ ⌥← activities · ⌘← ⌘→ week")
           .font(.caption)
           .foregroundStyle(.tertiary)
       }
@@ -453,11 +641,12 @@ private struct TimeInspector: View {
   }
 
   @ViewBuilder private var content: some View {
-    if let chosen, let row = rows.lazy.compactMap(\.data).first(where: { $0.kind == chosen.row }) {
+    if let chosen, rows.contains(where: { $0.rowID == chosen.row }) {
       let column =
         screen.columns.indices.contains(chosen.column) ? screen.columns[chosen.column] : nil
-      Text(verbatim: screen.detailTitle(row.kind, column, locale)).font(.headline)
-      if let detail = screen.table.detail(row.kind, day: column?.day) {
+      Text(verbatim: screen.detailTitle(chosen.row.kind, column, locale, part: chosen.row.part))
+        .font(.headline)
+      if let detail = screen.detail(chosen.row, column) {
         cell(detail)
       } else {
         Text("No hours in this cell.").foregroundStyle(.secondary)

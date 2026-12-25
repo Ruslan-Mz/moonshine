@@ -7,7 +7,8 @@ public struct TextReadingContext: Sendable, Redacted {
   /// The workspace's: days are read in it.
   public let zone: TimeZone
   public let lines: LinesRead
-  /// The name lookup with its read state, and history (owner, 2026-12-22: the alias file is LT3's).
+  /// aTimeLogger's name lookup with its read state, and history; no other names file (owner,
+  /// 2026-12-24).
   public let activities: ActivityLines
   /// Life ops category names by key, as the workspace names them.
   public let categoryNames: [LifeCategoryKey: String]
@@ -67,6 +68,10 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public let text: String
   public let extraction: Result<TextExtraction, ExtractionProblem>
   public let commandID: CommandID
+  /// What the model was given: its candidates count only among these keys (plan revision 2 § 3.3).
+  public let sent: SentToModel
+  /// The capture the text came from, deleted with the command (§ 3.6).
+  public let capture: CaptureID?
   let itemIDs: [RowIDs]
   /// Each wake's derived Sleep row's, parallel to `itemIDs` (PR #120 round 1, O5).
   let sleepIDs: [RowIDs]
@@ -78,9 +83,14 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public private(set) var times: [TextRowID: String] = [:]
   public private(set) var picked: [TextRowID: TimeSubject] = [:]
 
-  public init(text: String, extraction: Result<TextExtraction, ExtractionProblem>) {
+  public init(
+    text: String, extraction: Result<TextExtraction, ExtractionProblem>, sent: SentToModel,
+    capture: CaptureID?
+  ) {
     self.text = text
     self.extraction = extraction
+    self.sent = sent
+    self.capture = capture
     commandID = .generate()
     let count = (try? extraction.get().items.count) ?? 0
     itemIDs = (0..<count).map { _ in RowIDs() }
@@ -176,7 +186,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
     }
 
     mutating func run() {
-      if context.activities.mappingUnreadable { problems.append(.aliasFileUnreadable) }
+      if context.activities.mappingUnreadable { problems.append(.mappingUnreadable) }
       if case .unreadable = context.lines { problems.append(.linesUnreadable) }
       guard let today = LocalDay(containing: now, timeZone: zone) else {
         problems.append(.dayUnread)
@@ -225,7 +235,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
         if values[k].at == nil { values[k].blockTime(.valueUnread) }
       }
       let given = reading.day ?? textDay(today: today)
-      // D and the first clock time's instant (spec :199-200), among the rows the owner kept.
+      // D and the first clock time's instant (spec LT1b, "One text spans two days" and "An open
+      // first clock time"), among the rows the owner kept.
       let first = values.indices.first {
         values[$0].firstClock != nil && !reading.deleted.contains(reading.itemIDs[kept[$0]].row)
       }
@@ -260,13 +271,13 @@ public struct TextReading: Hashable, Sendable, Redacted {
     }
 
     private func inText(_ span: String) -> Bool {
-      guard case .found? = TextSpans.locate([[span]], in: reading.text).first?.spans.first else {
-        return false
-      }
+      guard !span.isEmpty,
+        case .found? = TextSpans.locate([[span]], in: reading.text).first?.spans.first
+      else { return false }
       return true
     }
 
-    /// The first clock time's instant (spec :199-200). A clock not open, or settled by a marker or
+    /// The first clock time's instant (spec LT1b, "An open first clock time"). A clock not open, or settled by a marker or
     /// a part of the day, is on the given day, else on the latest day it is not after now. An open
     /// one takes, with no day given, the latest instant not after now among both halves; with a
     /// day, the later half on it not after now, else the later half.

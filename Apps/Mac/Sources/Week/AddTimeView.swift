@@ -9,10 +9,14 @@ struct AddTimeView: View {
   @FocusState private var focus: AddTimeFocus?
   /// The completion list closed with Esc for this row, until its text changes.
   @State private var dismissed: AddTimeRowID?
-  @State private var choice = 0
+  /// ↑↓'s choice in the open list; nil until then, so the list's default holds.
+  @State private var choice: Int?
 
   static let width: CGFloat = 720
   static let height: CGFloat = 600
+  /// The footer's keys (`design/copy.md` § Add time; LT2c-5).
+  private static let keysHint: LocalizedStringKey =
+    "↩ next row · ⇧↩ insert row · Tab next field · ⌘⌫ delete row · +40 = 40 min from the start"
 
   var body: some View {
     let check = model.check
@@ -34,13 +38,16 @@ struct AddTimeView: View {
     .frame(width: Self.width, height: Self.height)
     .onAppear { focus = model.draft?.rows.first.map { AddTimeFocus(row: $0.id, field: .activity) } }
     .onChange(of: model.footer) { _, footer in focusRefused(footer) }
+    // ↑↓'s choice belongs to one field's list: another field, or another row, starts with the
+    // list's default again (PR #126 round 1).
+    .onChange(of: focus) { choice = nil }
   }
 
   // MARK: Header
 
   private var header: some View {
     HStack(spacing: 10) {
-      Image(systemName: "clock.badge.plus").foregroundStyle(.secondary)
+      Image(systemName: "plus.circle").foregroundStyle(.secondary)
       Text("Add time").font(.headline)
       Spacer()
       Button {
@@ -74,7 +81,8 @@ struct AddTimeView: View {
   /// tail and ⌘E come with LT2c-4 (owner, 2026-12-22).
   private func summary(_ stored: AddTimeDay) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text(verbatim: AddTimeWords.summary(stored, locale)).font(.callout).monospacedDigit()
+      Text(verbatim: AddTimeWords.summary(stored, today: model.today, locale)).font(.callout)
+        .monospacedDigit()
       if let note = AddTimeWords.readNote(stored.readState, locale) {
         Text(verbatim: note).font(.caption).fontWeight(.medium)
       }
@@ -119,7 +127,7 @@ struct AddTimeView: View {
       ZStack(alignment: .topLeading) {
         Color.clear
         AddTimeCompletionList(
-          sections: open.sections, choice: choice, hint: open.hint, accept: open.accept
+          sections: open.sections, choice: open.selected, hint: open.hint, accept: open.accept
         )
         .alignmentGuide(.leading) { _ in -field.minX }
         .alignmentGuide(.top) { list in
@@ -152,9 +160,9 @@ struct AddTimeView: View {
           Text("The phone app’s mapping can’t be read — lines come from what you typed before")
             .font(.caption).foregroundStyle(.secondary)
         }
-        Text("Tab next field · ↩ new row · ⌘⌫ delete row · +40 = 40 min from the start")
+        Text(Self.keysHint)
           .font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
-          .help(Text("Tab next field · ↩ new row · ⌘⌫ delete row · +40 = 40 min from the start"))
+          .help(Text(Self.keysHint))
       }
       Spacer()
       if model.footer == .earlierListStored || model.footer == .earlierNotUndone {
@@ -192,6 +200,53 @@ struct AddTimeFocus: Hashable {
   static func isBackspace(_ key: KeyEquivalent) -> Bool {
     key == .delete || key.character == "\u{7F}"
   }
+
+  /// Where plain ↩ sends the keyboard when no completion is chosen (LT2c-5 brief § 2).
+  enum Return: Equatable {
+    /// The row at this index, its Activity.
+    case row(Int)
+    /// A new row after the last.
+    case newRow
+    /// Nothing: the last row is empty.
+    case stay
+  }
+
+  /// The next row's Activity, from any field; from the last row a new row, unless it is empty.
+  static func afterReturn(index: Int, count: Int, lastIsEmpty: Bool) -> Return {
+    if index + 1 < count { return .row(index + 1) }
+    return lastIsEmpty ? .stay : .newRow
+  }
+
+  /// After an activity is accepted: Time when it brings its line (a Life ops category, or a line
+  /// the workspace lists), else Line (plan revision 2, author 7).
+  static func afterAccept(_ subject: TimeSubject, lines: [Line]) -> Field {
+    switch subject {
+    case .lifeOps: .time
+    case .line(let id): lines.contains { $0.id == id } ? .time : .line
+    case .unmapped: .line
+    }
+  }
+
+  /// The completion chosen before ↑↓: the first found by its own name, else the first found by
+  /// the owner's own `also` word; none when every one is a guess, so ↩ never writes a guessed
+  /// name over a new one (plan revision 2; PR #126 round 1, owner).
+  static func preselected(_ found: [ActivityLines.Found]) -> Int? {
+    found.firstIndex(of: .byName) ?? found.firstIndex(of: .byAlsoWord)
+  }
+
+  /// The modifiers a key press means: Caps Lock and the numeric pad are states, not keys, so ⇧↩
+  /// and Tab work with them on (PR #126 round 1).
+  static func keys(_ modifiers: EventModifiers) -> EventModifiers {
+    modifiers.subtracting([.capsLock, .numericPad])
+  }
+
+  /// The name's facts, which wait while the row's completion list is open (owner, 2026-12-24).
+  static func isNameFact(_ fact: AddTimeFact) -> Bool {
+    switch fact {
+    case .notMapped, .ignoredByMapping, .mappingLineMissing: true
+    default: false
+    }
+  }
 }
 
 /// A field's open completion list, handed up to the rows' grid, which draws it above them all.
@@ -199,6 +254,7 @@ struct AddTimeOpenList {
   let anchor: Anchor<CGRect>
   let upward: Bool
   let sections: [AddTimeCompletionList.Section]
+  let selected: Int?
   let hint: Text
   let accept: @MainActor (Int) -> Void
 }
@@ -219,19 +275,36 @@ private struct AddTimeRowView: View {
   let context: AddTimeContext
   var focus: FocusState<AddTimeFocus?>.Binding
   @Binding var dismissed: AddTimeRowID?
-  @Binding var choice: Int
+  @Binding var choice: Int?
   @Environment(\.locale) private var locale
 
   private func isFocused(_ field: AddTimeFocus.Field) -> Bool {
     focus.wrappedValue == AddTimeFocus(row: row.id, field: field) && dismissed != row.id
   }
 
-  /// The phone app's names first, then names typed before, in the list's order.
+  /// The phone app's names first, then names typed before, in Core's order (LT2c-5).
   private var completions: [ActivityLines.Completion] {
     guard isFocused(.activity) else { return [] }
-    let all = context.activities.completions(for: row.activity)
-    return all.filter(\.fromPhone) + all.filter { !$0.fromPhone }
+    return context.activities.completions(for: row.activity, categoryNames: categoryNames)
   }
+
+  /// Life ops categories by the names this window shows, so typing one lists its activities.
+  private var categoryNames: [LifeCategoryKey: String] {
+    Dictionary(
+      LifeCategoryKey.defaults.map { ($0, TimeWeekScreen.category($0, locale)) },
+      uniquingKeysWith: { first, _ in first })
+  }
+
+  /// The list's chosen item: ↑↓'s, else the field's default (the first name match; the Line
+  /// field's first item); nil when nothing is chosen.
+  private func selected(_ field: AddTimeFocus.Field) -> Int? {
+    let count = listCount(field)
+    guard count > 0 else { return nil }
+    if let choice { return min(choice, count - 1) }
+    return field == .activity ? AddTimeFocus.preselected(completions.map(\.found)) : 0
+  }
+
+  private var isActivityListOpen: Bool { isFocused(.activity) && !completions.isEmpty }
 
   /// Lines and Life ops categories for a Line text that names none yet.
   private var lineMatches: [TimeSubject] {
@@ -278,8 +351,11 @@ private struct AddTimeRowView: View {
     }
     let hint = Text("↑↓ choose · ↩ or Tab accept · Esc keep “\(typed)”")
     let upward = index >= 3
+    let selected = selected(field)
     return {
-      AddTimeOpenList(anchor: $0, upward: upward, sections: sections, hint: hint, accept: accept)
+      AddTimeOpenList(
+        anchor: $0, upward: upward, sections: sections, selected: selected, hint: hint,
+        accept: accept)
     }
   }
 
@@ -288,13 +364,13 @@ private struct AddTimeRowView: View {
       field(.activity, text: row.activity, width: 220) { text in
         model.edit(row.id) { $0.activity = text }
         dismissed = nil
-        choice = 0
+        choice = nil
       }
       .anchorPreference(key: AddTimeListKey.self, value: .bounds, transform: openList(.activity))
       field(.line, text: lineText, width: 200, prompt: linePrompt) { text in
         model.edit(row.id) { $0.line = AddTimeLineText.choice(text, lines: context.lines, locale) }
         dismissed = nil
-        choice = 0
+        choice = nil
       }
       .anchorPreference(key: AddTimeListKey.self, value: .bounds, transform: openList(.line))
       field(.time, text: row.time, width: 150, prompt: ghostPrompt) { text in
@@ -345,7 +421,10 @@ private struct AddTimeRowView: View {
         refusal, time: row.time, line: row.line, now: model.now, context.zone, locale)
       return ("ⓘ " + text, true)
     }
-    let facts = checked.facts.map {
+    // The name's facts wait while its list is open, so they do not change with every letter.
+    let shown =
+      isActivityListOpen ? checked.facts.filter { !AddTimeFocus.isNameFact($0) } : checked.facts
+    let facts = shown.map {
       AddTimeWords.fact(
         $0, activity: row.activity, day: model.draft?.day ?? context.stored.day,
         lines: context.lines, context.zone, locale)
@@ -359,7 +438,8 @@ private struct AddTimeRowView: View {
       $0.line = .fromActivity
     }
     dismissed = row.id
-    focus.wrappedValue = AddTimeFocus(row: row.id, field: .line)
+    focus.wrappedValue = AddTimeFocus(
+      row: row.id, field: AddTimeFocus.afterAccept(completion.subject, lines: context.lines))
   }
 
   private func acceptLine(_ subject: TimeSubject) {
@@ -395,17 +475,27 @@ private struct AddTimeRowView: View {
       }
       .focused(focus, equals: key)
       .onKeyPress(phases: .down) { press in keyPress(press, field: field, text: text) }
-      .onSubmit {
-        if field == .activity, let first = completions.dropFirst(choice).first {
-          accept(first)
-        } else if field == .line, let first = lineMatches.dropFirst(choice).first {
-          acceptLine(first)
-        } else if field == .time {
-          if let next = model.insertRow(after: row.id) {
-            focus.wrappedValue = AddTimeFocus(row: next, field: .activity)
-          }
-        }
+      .onSubmit { submit(field) }
+  }
+
+  /// ↩ (LT2c-5 brief § 2): accepts the list's chosen item; with no list, or nothing chosen in
+  /// it, the next row's Activity, a new row after the last, nothing after an empty last row.
+  private func submit(_ field: AddTimeFocus.Field) {
+    if let at = selected(field) {
+      if field == .activity { accept(completions[at]) } else { acceptLine(lineMatches[at]) }
+      return
+    }
+    let rows = model.draft?.rows ?? []
+    switch AddTimeFocus.afterReturn(index: index, count: rows.count, lastIsEmpty: row.isEmpty) {
+    case .row(let next):
+      focus.wrappedValue = AddTimeFocus(row: rows[next].id, field: .activity)
+    case .newRow:
+      if let next = model.insertRow(after: row.id) {
+        focus.wrappedValue = AddTimeFocus(row: next, field: .activity)
       }
+    case .stay:
+      break
+    }
   }
 
   private func keyPress(_ press: KeyPress, field: AddTimeFocus.Field, text: String)
@@ -422,9 +512,17 @@ private struct AddTimeRowView: View {
       return .handled
     case .escape where listCount(field) > 0:
       dismissed = row.id
+      choice = nil
       return .handled
-    case .tab where press.modifiers.isEmpty && listCount(field) > 0:
-      let at = min(choice, listCount(field) - 1)
+    // ⇧↩ inserts a row below and keeps the text as typed, the list open or not; handled here so
+    // `onSubmit` does not run as well (plan revision 2, author 9).
+    case .return where AddTimeFocus.keys(press.modifiers) == [.shift]:
+      if let next = model.insertRow(after: row.id) {
+        focus.wrappedValue = AddTimeFocus(row: next, field: .activity)
+      }
+      return .handled
+    case .tab where AddTimeFocus.keys(press.modifiers).isEmpty && selected(field) != nil:
+      guard let at = selected(field) else { return .ignored }
       if field == .activity { accept(completions[at]) } else { acceptLine(lineMatches[at]) }
       return .handled
     case .rightArrow where field == .time && text.isEmpty && checked?.ghost != nil:
@@ -439,7 +537,8 @@ private struct AddTimeRowView: View {
       let delta = press.key == .upArrow ? -1 : 1
       let count = listCount(field)
       if count > 0 {
-        choice = min(max(choice + delta, 0), count - 1)
+        // From nothing chosen, ↓ and ↑ both start at the first item.
+        choice = min(max((selected(field) ?? -1) + delta, 0), count - 1)
         return .handled
       }
       guard rows.indices.contains(index + delta) else { return .ignored }

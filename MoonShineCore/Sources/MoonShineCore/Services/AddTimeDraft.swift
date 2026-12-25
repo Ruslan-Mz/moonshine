@@ -309,6 +309,10 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     case .fromActivity: item.subject = nil
     }
     if item.subject == .unmapped, !facts.contains(.ignoredByMapping) { facts.append(.notMapped) }
+    // A refused row still says what its name's line is, so Not mapped shows while it is typed
+    // (LT2c-5 brief § 5); the time's facts wait for a time that reads. A row with no name says
+    // nothing of one (PR #126 round 1).
+    item.facts = named ? facts : []
     // The subject decides the bound, so choosing Sleep after the time is typed checks it again.
     let sleep = item.subject == Self.sleep
     let noon = sleep || belowNight

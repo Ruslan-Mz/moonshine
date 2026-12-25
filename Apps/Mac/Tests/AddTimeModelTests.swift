@@ -315,7 +315,9 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(shown(addTime))
     // The typed names come from the newer read too: the completion offers the stored one.
     addTime.open(undoManager: nil)
-    #expect(addTime.context?.activities.completions(for: "Dish").map(\.name) == ["Dishes"])
+    #expect(
+      addTime.context?.activities.completions(for: "Dish", categoryNames: [:]).map(\.name)
+        == ["Dishes"])
   }
 
   /// The day reads as partly read only for rows of that day, or of no known day, that did not
@@ -363,6 +365,57 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(AddTimeFocus.field(for: .nameNotStorable) == .activity)
     #expect(AddTimeFocus.field(for: .unknownLine) == .line)
     #expect(AddTimeFocus.field(for: .noTime) == .time)
+  }
+
+  /// LT2c-5 brief § 2: ↩ goes to the next row's Activity from any field, adds a row after the
+  /// last, and does nothing after an empty last row.
+  @Test func returnGoesToTheNextRow() {
+    #expect(AddTimeFocus.afterReturn(index: 0, count: 3, lastIsEmpty: false) == .row(1))
+    #expect(AddTimeFocus.afterReturn(index: 1, count: 3, lastIsEmpty: true) == .row(2))
+    #expect(AddTimeFocus.afterReturn(index: 2, count: 3, lastIsEmpty: false) == .newRow)
+    #expect(AddTimeFocus.afterReturn(index: 2, count: 3, lastIsEmpty: true) == .stay)
+    #expect(AddTimeFocus.afterReturn(index: 0, count: 1, lastIsEmpty: true) == .stay)
+  }
+
+  /// An accepted activity that brings its line goes to Time; one with none, or with a line the
+  /// workspace no longer lists, to Line (plan revision 2, author 7).
+  @Test func acceptingAnActivityGoesToTimeWhenItsLineIsKnown() {
+    let line = Line(
+      id: LineID(uuid: UUID()), refs: [], key: "violin", name: "Violin", emoji: nil, block: "",
+      state: .active, budgetHoursPerWeek: nil, parentLink: nil, taskRules: LineTaskRules())
+    #expect(AddTimeFocus.afterAccept(.line(line.id), lines: [line]) == .time)
+    #expect(AddTimeFocus.afterAccept(.lifeOps(.house), lines: []) == .time)
+    #expect(AddTimeFocus.afterAccept(.line(LineID(uuid: UUID())), lines: [line]) == .line)
+    #expect(AddTimeFocus.afterAccept(.unmapped, lines: [line]) == .line)
+  }
+
+  /// Chosen before ↑↓: the first name match, else the first match by the owner's own `also`
+  /// word; a guess (a word group, a line's name) never, so ↩ keeps a new name (PR #126 round 1,
+  /// owner). The name's facts wait while the list is open (owner, 2026-12-24).
+  @Test func onlyANameOrAnAlsoMatchIsChosenAtFirst() {
+    #expect(AddTimeFocus.preselected([.byGuess, .byAlsoWord, .byGuess]) == 1)
+    #expect(AddTimeFocus.preselected([.byAlsoWord, .byGuess, .byName]) == 2)
+    #expect(AddTimeFocus.preselected([.byGuess, .byGuess]) == nil)
+    #expect(AddTimeFocus.preselected([]) == nil)
+    #expect(AddTimeFocus.isNameFact(.notMapped))
+    #expect(AddTimeFocus.isNameFact(.ignoredByMapping))
+    #expect(AddTimeFocus.isNameFact(.mappingLineMissing))
+    #expect(!AddTimeFocus.isNameFact(.onTheNextDay))
+  }
+
+  /// "so far" only for today (LT2c-5 brief § 4), in both languages; Leaks is named.
+  @Test func soFarIsOnlyForToday() throws {
+    let day = try #require(LocalDay(year: 2026, month: 12, day: 21))
+    let stored = AddTimeDay(day: day, zone: .gmt, entries: [], readState: .read)
+    let en = Locale(identifier: "en")
+    let ru = Locale(identifier: "ru")
+    let date = AddTimeWords.day(day, .gmt, en)
+    #expect(AddTimeWords.summary(stored, today: day, en).hasPrefix("\(date) so far ·"))
+    #expect(AddTimeWords.summary(stored, today: day.adding(days: 2), en).hasPrefix("\(date) ·"))
+    #expect(AddTimeWords.summary(stored, today: day, ru).contains("пока"))
+    #expect(!AddTimeWords.summary(stored, today: day.adding(days: 2), ru).contains("пока"))
+    #expect(TimeWeekScreen.category(.leaks, en) == "Leaks")
+    #expect(TimeWeekScreen.category(.leaks, ru) == "Утечки")
   }
 
   @Test func theWordsSayWhatTheRowLacks() {

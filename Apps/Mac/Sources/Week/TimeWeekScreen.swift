@@ -176,14 +176,41 @@ struct TimeWeekScreen {
     case .transport: TodayFormat.localized("Transport", locale)
     case .errands: TodayFormat.localized("Errands", locale)
     case .inbox: TodayFormat.localized("Inbox", locale)
+    case .leaks: TodayFormat.localized("Leaks", locale)
     default: key.rawValue
     }
   }
 
   // MARK: Inspector
 
-  /// `🤖 AI/ML · Mon 28 Sep`, or `🤖 AI/ML · Week 40` for the Week column.
-  func detailTitle(_ kind: TimeWeek.Row.Kind, _ column: Column?, _ locale: Locale) -> String {
+  /// An activity's name; `Unnamed` for entries with none (U-10).
+  static func partName(_ name: TimeWeek.Part.Name, _ locale: Locale) -> String {
+    switch name {
+    case .named(let text): text
+    case .unnamed: TodayFormat.localized("Unnamed", locale)
+    }
+  }
+
+  /// An activity row's VoiceOver label: `Paper reading, in 🤖 AI/ML`.
+  static func partLabel(
+    _ name: TimeWeek.Part.Name, of kind: TimeWeek.Row.Kind, _ locale: Locale
+  ) -> String {
+    let part = partName(name, locale)
+    let row = self.name(kind, locale)
+    return TodayFormat.localized("\(part), in \(row)", locale)
+  }
+
+  /// The chosen cell's detail: an activity's holds only its own entries (U-10, decision 2).
+  func detail(_ row: TimeRowID, _ column: Column?) -> TimeWeek.Detail? {
+    table.detail(row.kind, day: column?.day, part: row.part)
+  }
+
+  /// `🤖 AI/ML · Mon 28 Sep`, or `🤖 AI/ML · Week 40` for the Week column; an activity's
+  /// `🤖 AI/ML › Paper reading · Mon 28 Sep`.
+  func detailTitle(
+    _ kind: TimeWeek.Row.Kind, _ column: Column?, _ locale: Locale,
+    part: TimeWeek.Part.Name? = nil
+  ) -> String {
     let when: String
     if let column {
       let style = Date.FormatStyle(
@@ -193,7 +220,9 @@ struct TimeWeekScreen {
     } else {
       when = TodayFormat.localized("Week \(week.week)", locale)
     }
-    return "\(Self.name(kind, locale)) · \(when)"
+    let name = Self.name(kind, locale)
+    let row = part.map { "\(name) › \(Self.partName($0, locale))" } ?? name
+    return "\(row) · \(when)"
   }
 
   /// `5 h 40 min · workbook`, a side per part; both sides when the cell has two.

@@ -529,6 +529,22 @@
         }
       }
     },
+    "%@, in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, in %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%@. Contains %@.": {
       "localizations": {
         "en": {
@@ -3557,6 +3573,22 @@
         }
       }
     },
+    "Hide activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide activities"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть активности"
+          }
+        }
+      }
+    },
     "Horizon": {
       "localizations": {
         "en": {
@@ -3841,6 +3873,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Последнее: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Leaks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaks"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утечки"
           }
         }
       }
@@ -6185,6 +6233,22 @@
         }
       }
     },
+    "Show activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show activities"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать активности"
+          }
+        }
+      }
+    },
     "Show All Flagged Tasks": {
       "localizations": {
         "en": {
@@ -6533,22 +6597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Следующий шаг"
-          }
-        }
-      }
-    },
-    "Tab next field · ↩ new row · ⌘⌫ delete row · +40 = 40 min from the start": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tab next field · ↩ new row · ⌘⌫ delete row · +40 = 40 min from the start"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tab следующее поле · ↩ новая строка · ⌘⌫ удалить строку · +40 = 40 мин от начала"
           }
         }
       }
@@ -7469,6 +7517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отменить ⌘Z"
+          }
+        }
+      }
+    },
+    "Unnamed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unnamed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без названия"
           }
         }
       }
@@ -10477,18 +10541,18 @@
         }
       }
     },
-    "↑↓←→ cell · ⌘← ⌘→ week": {
+    "↑↓←→ cell · ⌥→ ⌥← activities · ⌘← ⌘→ week": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "↑↓←→ cell · ⌘← ⌘→ week"
+            "value": "↑↓←→ cell · ⌥→ ⌥← activities · ⌘← ⌘→ week"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "↑↓←→ ячейка · ⌘← ⌘→ неделя"
+            "value": "↑↓←→ ячейка · ⌥→ ⌥← активности · ⌘← ⌘→ неделя"
           }
         }
       }
@@ -10505,6 +10569,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "↑↓←→ ячейка · esc заметка года · ⌘← ⌘→ год"
+          }
+        }
+      }
+    },
+    "↩ next row · ⇧↩ insert row · Tab next field · ⌘⌫ delete row · +40 = 40 min from the start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ next row · ⇧↩ insert row · Tab next field · ⌘⌫ delete row · +40 = 40 min from the start"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ следующая строка · ⇧↩ вставить строку · Tab следующее поле · ⌘⌫ удалить строку · +40 = 40 мин от начала"
           }
         }
       }

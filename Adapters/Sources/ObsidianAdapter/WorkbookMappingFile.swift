@@ -155,7 +155,7 @@ public enum WorkbookMappingFile {
     return labels.count == items.count ? labels : nil
   }
 
-  /// `ignore`, `lifeops`, `lifeops/<one of the eight default categories>`, or a line id.
+  /// `ignore`, `lifeops`, `lifeops/<one of the nine default categories>`, or a line id.
   static func target(_ text: String) -> WorkbookTarget? {
     if text == "ignore" { return .ignore }
     if text == "lifeops" { return .lifeOps(nil) }

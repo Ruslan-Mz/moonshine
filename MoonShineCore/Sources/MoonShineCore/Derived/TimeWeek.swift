@@ -85,13 +85,30 @@ public struct TimeWeek: Sendable {
     public var difference: Int? { native.flatMap { native in workbook.map { abs(native - $0) } } }
   }
 
+  /// One activity's minutes in a row (U-10; `design/screens/time.md` § Week, item 11): an
+  /// aTimeLogger activity, a workbook item or a typed name. A row's parts always add up to it.
+  /// Printed as its type only.
+  public struct Part: Hashable, Sendable, Redacted {
+    public enum Name: Hashable, Sendable, Redacted {
+      case named(String)
+      /// A native entry with no name, or a name that is blank once trimmed.
+      case unnamed
+    }
+
+    public let name: Name
+    /// One per day (per column in `parts(columns:…)`); nil is empty, as `Row.days`.
+    public let days: [Int?]
+    /// Nil when no day has minutes: such a part is never returned.
+    public let week: Int?
+  }
+
   /// Monday to Sunday.
   public let days: [LocalDay]
   public let tolerance: Int
   /// Foundation, active, maintenance, paused; empty groups left out.
   public let lineGroups: [Group]
   public let removedLines: Row?
-  /// The eight defaults in their order, then other keys by key, then uncategorised; only
+  /// The nine defaults in their order, then other keys by key, then uncategorised; only
   /// categories with time this week.
   public let lifeOps: [Row]
   public let notMapped: Row?
@@ -198,16 +215,27 @@ public struct TimeWeek: Sendable {
   /// The cell of `kind` on `day`, or its week when `day` is nil; nil when it has no minutes.
   /// Two sources are a day's pair, so the week's detail never carries them: its sums mix days
   /// with one side and days with both (PR #97 round 1).
-  public func detail(_ kind: Row.Kind, day: LocalDay?) -> Detail? {
+  /// With `part`, only that activity's entries on the side each day counts, so the detail equals
+  /// the part's cell (U-10, decision 2), and no pair: the row carries it.
+  public func detail(_ kind: Row.Kind, day: LocalDay?, part: Part.Name? = nil) -> Detail? {
     let chosen = entries.filter { entry in
       (day == nil || entry.day == day) && matches(entry.subject, kind)
+        && part.map { Self.partName(entry) == $0 && Self.counts(entry, in: ledger) } ?? true
     }
     guard !chosen.isEmpty else { return nil }
     let nativeEntries = chosen.filter { $0.source.side == .native }
     let native = Self.sum(nativeEntries.map { Optional($0.minutes) })
     var named: [String: Int] = [:]
     for entry in nativeEntries {
-      guard let name = entry.sourceKey?.item ?? entry.activity else { continue }
+      let name: String?
+      if part == nil {
+        name = entry.sourceKey?.item ?? entry.activity
+      } else if case .named(let key) = Self.partName(entry) {
+        name = key
+      } else {
+        name = nil
+      }
+      guard let name else { continue }
       named[name] = Self.add(named[name], entry.minutes)
     }
     let nativeItems = named.map { Item(name: $0.key, minutes: $0.value) }
@@ -215,7 +243,8 @@ public struct TimeWeek: Sendable {
     let workbook = chosen.filter { $0.source.side == .workbook }
     // Every row's mark comes from the ledger's cells, Life ops and removed lines included.
     let twoSources =
-      day.map { day in
+      part == nil
+      && day.map { day in
         ledger.cells.contains { unit, cell in
           unit.day == day && cell.twoSources && matches(unit.subject, kind)
         }
@@ -226,6 +255,65 @@ public struct TimeWeek: Sendable {
       twoSources: twoSources, nativeItems: nativeItems,
       hasTimeLogItems: nativeEntries.contains { $0.source == .atimelogger }, groups: groups,
       manySections: Set(groups.map(\.section)).count > 1)
+  }
+
+  /// The row's activities, most minutes first, then by name, unnamed last (U-10). Removed lines
+  /// mix lines, so they have none.
+  public func parts(_ kind: Row.Kind) -> [Part] {
+    if case .removedLines = kind { return [] }
+    return Self.parts(
+      columns: days.map { [$0] }, entries: entries, ledger: ledger
+    ) { matches($0, kind) }
+  }
+
+  /// U-10's rule over columns of days (Line detail's weeks and month can give it ranges): per
+  /// column, the matching entries whose side the ledger counts on their unit, summed by name. A
+  /// line's or Life ops' parts so add up to its shown figure, and Not mapped's, each side its own
+  /// unit, to both sides. A name with no counted minute is left out.
+  static func parts(
+    columns: [Set<LocalDay>], entries: [TimeEntry], ledger: HoursLedger,
+    matching: (TimeSubject) -> Bool
+  ) -> [Part] {
+    var column: [LocalDay: Int] = [:]
+    for (index, days) in columns.enumerated() {
+      for day in days { column[day] = index }
+    }
+    let empty = Array(repeating: Int?.none, count: columns.count)
+    var sums: [Part.Name: [Int?]] = [:]
+    for entry in entries where matching(entry.subject) && counts(entry, in: ledger) {
+      guard let index = column[entry.day] else { continue }
+      let name = partName(entry)
+      var values = sums[name] ?? empty
+      values[index] = add(values[index], entry.minutes)
+      sums[name] = values
+    }
+    let parts = sums.map { Part(name: $0.key, days: $0.value, week: sum($0.value)) }
+      .filter { $0.week != nil }
+    return parts.sorted { first, second in
+      switch (first.name, second.name) {
+      case (.unnamed, _): false
+      case (_, .unnamed): true
+      case (.named(let one), .named(let other)):
+        (second.week ?? 0, one) < (first.week ?? 0, other)
+      }
+    }
+  }
+
+  /// The entry's side is the one its ledger unit counts.
+  static func counts(_ entry: TimeEntry, in ledger: HoursLedger) -> Bool {
+    let side = entry.source.side
+    let unit = HoursLedger.Unit(
+      day: entry.day, subject: entry.subject, side: entry.subject == .unmapped ? side : nil)
+    return ledger.cells[unit]?.countedSide == side
+  }
+
+  /// The workbook's item or the native name, trimmed and in NFC: aTimeLogger keeps a trailing
+  /// space, which would otherwise split one activity (`SourceKey.atimelogger`).
+  static func partName(_ entry: TimeEntry) -> Part.Name {
+    let name = (entry.sourceKey?.item ?? entry.activity)?
+      .trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+    guard let name, !name.isEmpty else { return .unnamed }
+    return .named(name)
   }
 
   private func matches(_ subject: TimeSubject, _ kind: Row.Kind) -> Bool {
@@ -311,7 +399,7 @@ public struct TimeWeek: Sendable {
     return week
   }
 
-  /// The eight defaults in their order, then other keys by key, then uncategorised.
+  /// The nine defaults in their order, then other keys by key, then uncategorised.
   static func lifeOpsOrder(_ categories: Set<LifeCategoryKey?>) -> [LifeCategoryKey?] {
     let defaults = LifeCategoryKey.defaults
     let others = categories.compactMap { $0 }.filter { !defaults.contains($0) }

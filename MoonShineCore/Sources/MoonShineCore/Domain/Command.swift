@@ -49,10 +49,13 @@ public struct CommandRun: Hashable, Sendable {
   public let autonomy: CommandAutonomy
   public let entries: [Identified<TimeEntry>]
   public let boundaries: [Identified<DayBoundary>]
+  /// The capture this command confirms: the store deletes it in the command's transaction, so a
+  /// done command leaves none to offer again (plan revision 2 § 3.6). Not part of the undo.
+  public let capture: CaptureID?
 
   init(
     id: CommandID, kind: CommandKind, origin: CommandOrigin, autonomy: CommandAutonomy,
-    entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>]
+    entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>], capture: CaptureID?
   ) {
     self.id = id
     self.kind = kind
@@ -60,6 +63,7 @@ public struct CommandRun: Hashable, Sendable {
     self.autonomy = autonomy
     self.entries = entries
     self.boundaries = boundaries
+    self.capture = capture
   }
 
   public var change: TimeChange {
