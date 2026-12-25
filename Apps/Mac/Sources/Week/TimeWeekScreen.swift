@@ -176,6 +176,7 @@ struct TimeWeekScreen {
     case .transport: TodayFormat.localized("Transport", locale)
     case .errands: TodayFormat.localized("Errands", locale)
     case .inbox: TodayFormat.localized("Inbox", locale)
+    case .leaks: TodayFormat.localized("Leaks", locale)
     default: key.rawValue
     }
   }

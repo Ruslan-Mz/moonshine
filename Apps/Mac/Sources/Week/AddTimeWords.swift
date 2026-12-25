@@ -42,12 +42,14 @@ enum AddTimeWords {
     minutes > 0 ? ActivityWords.length(minutes, locale) : localized("\(0) min", locale)
   }
 
-  /// `Wed 3 Feb so far · 15 entries · last entry ends 21:34 · 2 without clock times · 45 min`.
-  /// `imported from the phone at …` waits for the import's time (AT-b).
-  static func summary(_ stored: AddTimeDay, _ locale: Locale) -> String {
+  /// `Wed 3 Feb so far · 15 entries · last entry ends 21:34 · 2 without clock times · 45 min`;
+  /// "so far" only for today, a past day is over (LT2c-5). `imported from the phone at …` waits
+  /// for the import's time (AT-b).
+  static func summary(_ stored: AddTimeDay, today: LocalDay?, _ locale: Locale) -> String {
     let date = day(stored.day, stored.zone, locale)
     var parts = [
-      localized("\(date) so far", locale), localized("\(stored.entryCount) entries", locale),
+      stored.day == today ? localized("\(date) so far", locale) : date,
+      localized("\(stored.entryCount) entries", locale),
     ]
     if let end = stored.lastEnd {
       parts.append(localized("last entry ends \(clock(end, stored.zone))", locale))

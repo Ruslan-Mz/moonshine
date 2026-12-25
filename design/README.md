@@ -289,7 +289,7 @@ Also: `components.md` § Time components, § Reminders strip, § Period componen
 1. **The Mac palette lives in the menu bar** (a `MenuBarExtra` popover, system-wide `⌃⌥T`), not in a window section or only in ⌘K: a switch must not cost an app switch, and the running time already lives in the menu bar (ADR-0016). ⌘K keeps `Start timer: …`.
 2. **One start affordance and one shortcut:** ▶ at the trailing edge of the row's name cell (hover, selection), ⌘T on the selection, ⌥ for alongside; on task rows, line headers, Lines rows, Line detail rows, Day-rail events and timed tasks, a memo's "before" card, the calendar suggestion. The running subject shows a pill with its elapsed time.
 3. **The day balance is in both places:** the first card of Today's rail and the bottom of the popover (and the Time view's strip). At 15:00 it states the day since waking (work · everything else · not tracked), each floor or day portion as a distance, and the next free stretch with one suggested start. No percentages, no colour for work, no judgement word.
-4. **Life ops categories** (Sleep, Food, Cooking, Hygiene, House, Transport, Errands, Inbox) are timer subjects under Life ops, never lines and never budgeted. Sleep is built in: its end is where "today so far" starts.
+4. **Life ops categories** (Sleep, Food, Cooking, Hygiene, House, Transport, Errands, Inbox, and Leaks since LT2c-5) are timer subjects under Life ops, never lines and never budgeted. Sleep is built in: its end is where "today so far" starts.
 5. **Short switches** are drawn as one cluster block with a count (3+ intervals under 20 min, gaps under 5 min), listed and edited in the inspector, summed in the week table with an `Intervals` row. No focus score.
 6. **iPhone:** four fixed Lock Screen places (stable for the thumb) and one changing place in the Live Activity (back to the previous activity, or the calendar suggestion); a tap switches; for 8 s the Live Activity offers `Keep running` and `Undo`, Undo away from where the thumb was.
 7. **Lines (S4-2):** a floor on a line that is not foundation is `floor 20 min/day` under its `4 h / week`; the `This period` column (practice targets, quota chips) is phase 2 and absent in S4-2.
@@ -318,7 +318,7 @@ Owner:
 - **O2.** Work = the lines checked in Settings → Time, asked once on the first open of the timer.
 - **O3.** "Today so far" starts at the end of the night's Sleep; without one, at the day window's start.
 - **O4.** The Time view takes ⌘6; ⌘5 stays reserved for Plan.
-- **O5.** Eight default Life ops categories, editable; paused lines get no palette tile.
+- **O5.** Eight default Life ops categories, editable (nine since LT2c-5, 2026-12-24); paused lines get no palette tile.
 - **O6.** The Lines `This period` column stays hidden until phase 2.
 - **Lock Screen and titles.** While "Show titles on the Lock Screen" is off, a Lock Screen place holds only a line or a Life ops category; a pinned project or task can be a place only with titles on. Project titles are hidden on the Lock Screen like event and task titles (`screens/iphone-widgets.md` § Privacy, `copy.md`).
 - **Nudge values.** Global defaults in Settings → Time, with optional per-line overrides in the budget note (`break_after_min`, `check_after_h`), as ADR-0016 makes both per line (vault contract v0.6).

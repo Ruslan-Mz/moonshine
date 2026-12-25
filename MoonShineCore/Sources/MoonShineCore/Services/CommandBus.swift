@@ -23,9 +23,13 @@ public struct LogEntries: Hashable, Sendable {
   public let id: CommandID
   public let entries: [Identified<TimeEntry>]
   public let boundaries: [Identified<DayBoundary>]
+  /// The capture a Log by text reading came from, deleted with the command (plan revision 2
+  /// § 3.6); nil for typed rows.
+  public let capture: CaptureID?
 
   public init(
-    id: CommandID, entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>]
+    id: CommandID, entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>],
+    capture: CaptureID? = nil
   ) throws(LogEntriesProblem) {
     guard !entries.isEmpty || !boundaries.isEmpty else { throw .empty }
     guard entries.count + boundaries.count <= Self.maxRows else { throw .tooMany }
@@ -40,6 +44,7 @@ public struct LogEntries: Hashable, Sendable {
     self.id = id
     self.entries = entries
     self.boundaries = boundaries
+    self.capture = capture
   }
 
   /// What the store runs. Always the owner's: the assistant's needs the spans of the utterance
@@ -47,7 +52,7 @@ public struct LogEntries: Hashable, Sendable {
   public var run: CommandRun {
     CommandRun(
       id: id, kind: .logEntries, origin: .owner, autonomy: .confirm, entries: entries,
-      boundaries: boundaries)
+      boundaries: boundaries, capture: capture)
   }
 }
 

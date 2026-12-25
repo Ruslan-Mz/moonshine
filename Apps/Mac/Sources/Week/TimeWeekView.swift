@@ -90,7 +90,7 @@ private struct AddTimeHost: ViewModifier {
     Button {
       present()
     } label: {
-      Label("Add time", systemImage: "clock.badge.plus")
+      Label("Add time", systemImage: "plus.circle")
     }
     .help(Text("Add time (⌘L)"))
     .disabled(addTime == nil)

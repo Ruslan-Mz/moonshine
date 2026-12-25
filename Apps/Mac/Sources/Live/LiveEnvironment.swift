@@ -21,6 +21,10 @@ extension AppEnvironment {
       let folder = try? DataFolder.create(base: base),
       let store = try? SQLiteStore(path: DataFolder.appStorePath(in: folder))
     else { return nil }
+    // Captures read and not confirmed for a week go; one never read stays (plan revision 2
+    // § 3.6). A purge that fails is tried again at the next open.
+    let cutoff = Date().addingTimeInterval(-Capture.keptAfterReading)
+    Task { _ = try? await store.purgeCaptures(interpretedBefore: cutoff) }
     let mapping = LiveMapping(
       Result { () throws(MappingFileError) in
         try MappingFile.read(file: DataFolder.mappingFile(in: folder))
