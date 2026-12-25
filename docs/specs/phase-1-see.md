@@ -327,6 +327,17 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     1. Now (December): Line detail of a line mapped in both files shows the workbook section with `last day` and the `until` of your `excel-mapping.yaml`, and the aTimeLogger section with its activities and `from` and the `from` of your `atimelogger-mapping.yaml`, while that day is later than the month's first.
     2. In January, after an import: the aTimeLogger section's month has minutes, and its `from` line is gone; the year review of 2027 reads `hours from aTimeLogger · January so far, to …`.
     3. Before January's first import, 2027's caption reads `no hours yet`.
+- [x] **U-10 — a line's week by activity** (plain; ~305 × 1.40 ≈ 427; the actual is in its slice file). Time's Week opens a row into its activities, with their own minutes per day (`design/screens/time.md` § Week, item 11; brief `Claude outputs/next/u10-start.md`, plan revision 2 approved by the owner on 2026-12-24 with `Claude outputs/next/u10-decisions.md`):
+  1. **Open rows** are one set for the app (`@AppStorage`), kept across weeks and restarts. In Demo a line's open row does not outlive a relaunch, since Demo makes its lines anew; Live keeps it (owner, PR #124 round 1).
+  2. **An activity's inspector** lists only the counted side's entries per day, so it equals the cell.
+  3. **Keys:** ⌥→ opens, ⌥← closes.
+  4. **Words** as `design/copy.md` § Time strings has them; the RU activity row's VoiceOver label has no preposition.
+  - The rule is Core's (`TimeWeek.parts`), over columns of days, so Line detail can later show the same activities over 8 weeks and over a month (the brief's next step, not yet specced).
+  - [ ] **The owner's live check after the merge**, in EN and RU:
+    1. A line with several workbook items opens on the chevron and with ⌥→; its activities add up to the row on every day.
+    2. In January, on a day with aTimeLogger's minutes, the row's activities are aTimeLogger's only, and the workbook's items of that day are not among them.
+    3. Open a row, go to another week and back, quit and relaunch: the row is still open (in Live; in Demo a line's row closes, entry 1).
+    4. Choose an activity, press ⌥←: the row closes and stays chosen; the inspector shows the row.
 
 ## Acceptance
 
