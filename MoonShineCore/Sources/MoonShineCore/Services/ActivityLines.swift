@@ -47,8 +47,12 @@ public struct ActivityLines: Sendable, Redacted {
   private let mapping: TimeLogMapping?
   public let mappingUnreadable: Bool
   private let lines: [LineKey: LineID]
-  /// The workspace's lines by id, for completing by a line's name (LT2c-5).
+  /// The workspace's lines' names by id, folded, for completing by a line's name (LT2c-5).
   private let lineNames: [LineID: String]
+  /// Each rule's `also` words, trimmed and folded once per read (PR #126 round 1).
+  private let alsoWords: [(activity: String, words: [String])]
+  /// Each offered name folded once per read.
+  private let foldedNames: [String: String]
   private let phoneNames: [String]
   /// Trimmed NFC names of typed entries, newest first, for completions.
   private let typedNames: [String]
@@ -76,7 +80,8 @@ public struct ActivityLines: Sendable, Redacted {
       mappingUnreadable = true
     }
     self.lines = Dictionary(lines.map { ($0.key, $0.id) }, uniquingKeysWith: { first, _ in first })
-    lineNames = Dictionary(lines.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    lineNames = Dictionary(
+      lines.map { ($0.id, Self.folded($0.name)) }, uniquingKeysWith: { first, _ in first })
     // aTimeLogger's names: the rules' first, then those only the stored entries hold; none that
     // a typed entry would refuse (PR #115 round 1).
     var phoneNames: [String] = []
@@ -108,13 +113,22 @@ public struct ActivityLines: Sendable, Redacted {
     self.typedLines = typedLines
     // Once per read, not per keystroke.
     var nameGroups: [String: Set<Int>] = [:]
+    var foldedNames: [String: String] = [:]
     for name in phoneNames + typedNames {
-      let words = Self.words(Self.folded(name))
-      nameGroups[name] = words.reduce(into: Set<Int>()) {
+      let folded = Self.folded(name)
+      foldedNames[name] = folded
+      nameGroups[name] = Self.words(folded).reduce(into: Set<Int>()) {
         $0.formUnion(ActivityWordGroups.groups(word: $1))
       }
     }
     self.nameGroups = nameGroups
+    self.foldedNames = foldedNames
+    alsoWords = (self.mapping?.alsoWords ?? []).map { rule in
+      let words = rule.words.map {
+        Self.folded($0.trimmingCharacters(in: .whitespacesAndNewlines))
+      }
+      return (rule.activity, words)
+    }
   }
 
   /// The line of a name as typed. The phone app's rule is matched as written, then trimmed, by
@@ -154,19 +168,15 @@ public struct ActivityLines: Sendable, Redacted {
     let query = Self.folded(text.trimmingCharacters(in: .whitespacesAndNewlines))
     guard !query.isEmpty else { return [] }
     let also = Set(
-      (mapping?.alsoWords ?? []).filter { rule in
-        rule.words.contains {
-          Self.starts(Self.folded($0.trimmingCharacters(in: .whitespacesAndNewlines)), query)
-        }
-      }.map(\.activity))
+      alsoWords.filter { rule in rule.words.contains { Self.starts($0, query) } }.map(\.activity))
     let groups = ActivityWordGroups.groups(typed: query)
-    let lineSubjects = lineNames.filter { Self.starts(Self.folded($0.value), query) }
+    let lineSubjects = lineNames.filter { Self.starts($0.value, query) }
       .map { TimeSubject.line($0.key) }
     let categorySubjects = categoryNames.filter { Self.starts(Self.folded($0.value), query) }
       .map { TimeSubject.lifeOps($0.key) }
     let subjects = Set(lineSubjects + categorySubjects)
     func tier(_ name: String) -> Int? {
-      let folded = Self.folded(name)
+      let folded = foldedNames[name] ?? Self.folded(name)
       if folded.hasPrefix(query) { return 0 }
       if Self.words(folded).dropFirst().contains(where: { $0.hasPrefix(query) }) { return 1 }
       if also.contains(name) { return 2 }

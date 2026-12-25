@@ -258,9 +258,9 @@ import Testing
     #expect(names(lines, "чи").isEmpty)
   }
 
-  /// Change A: a short word matches only whole, so `run` is not `Runner`, and the longest entry
-  /// decides, so `workout` is sport and not work.
-  @Test func shortWordsMatchWholeAndTheLongestEntryDecides() throws {
+  /// Owner, 2026-12-24: a short or English word matches only whole, so `run` is not `Runner`, and
+  /// `workout` is sport and not work.
+  @Test func shortAndEnglishWordsMatchOnlyWhole() throws {
     let typed = [
       stored(try A.typed(.line(world.ai.id), name: "Evening run"), at: 0),
       stored(try A.typed(.line(world.ai.id), name: "Runner beans"), at: 10),
@@ -287,6 +287,43 @@ import Testing
     #expect(names(lines, "учёба") == ["Лекция онлайн"])
     #expect(names(lines, "учеба") == ["Лекция онлайн"])
     #expect(names(lines, "английский") == ["Испанский вечер"])
+  }
+
+  /// PR #126 round 1: while a word is still being typed, a group with an entry that starts with it
+  /// is meant; the name here has no line, category or `also` word that matches.
+  @Test func aWordStillBeingTypedFindsItsGroup() throws {
+    let typed = [stored(try A.typed(.unmapped, name: "Прогулка"), at: 0)]
+    let lines = lines(typed: typed)
+    #expect(names(lines, "walki") == ["Прогулка"])
+    #expect(names(lines, "strol") == ["Прогулка"])
+    #expect(names(lines, "wa").isEmpty)
+  }
+
+  /// PR #126 round 1: a word group comes before a line's name, in one source.
+  @Test func aWordGroupComesBeforeALinesName() throws {
+    let walk = Line(
+      id: .generate(), refs: [], key: "walk", name: "Walk", emoji: nil, block: "Creative",
+      state: .active, budgetHoursPerWeek: nil, parentLink: nil, taskRules: LineTaskRules())
+    // Morning pages is newer, so only the tiers put Прогулка first.
+    let typed = [
+      stored(try A.typed(.line(walk.id), name: "Morning pages"), at: 10),
+      stored(try A.typed(.unmapped, name: "Прогулка"), at: 0),
+    ]
+    let lines = ActivityLines(
+      mapping: .absent, lines: world.lines + [walk], typed: typed, phone: [])
+    // `walk` means the walk group (Прогулка) and names the line Walk (Morning pages').
+    #expect(names(lines, "walk") == ["Прогулка", "Morning pages"])
+  }
+
+  /// PR #126 round 1: at the limit, a phone name keeps its place over a typed one of the same tier.
+  @Test func aPhoneNameWinsATieAtTheLimit() throws {
+    let mapping = try world.mapping(
+      (0..<8).map { TimeLogRule(activity: "Talk \($0)", target: .lifeOps(.house), also: []) })
+    let typed = [stored(try A.typed(.line(world.ai.id), name: "Talk typed"), at: 0)]
+    let completions = lines(.read(mapping), typed: typed).completions(
+      for: "talk", categoryNames: Self.categories)
+    #expect(completions.count == ActivityLines.maxCompletions)
+    #expect(completions.map(\.fromPhone) == Array(repeating: true, count: 8))
   }
 
   @Test func everyStemHasFourLettersAndTheGroupsAreSixteen() {

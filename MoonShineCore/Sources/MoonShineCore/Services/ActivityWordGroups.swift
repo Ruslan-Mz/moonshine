@@ -60,7 +60,7 @@ enum ActivityWordGroups {
       stems: ["отдых", "фильм", "кино", "сериал", "развлеч", "ютуб"],
       words: [
         "rest", "relax", "relaxing", "film", "films", "movie", "movies", "series", "show",
-        "shows", "game", "games", "gaming", "youtube", "tv", "игра", "игры", "игру", "игре",
+        "shows", "game", "games", "gaming", "youtube", "television", "игра", "игры", "игру", "игре",
         "игрой", "игр", "играть", "играл",
       ]),
     // Sleep.
@@ -110,7 +110,7 @@ enum ActivityWordGroups {
       stems: ["планир", "обзор", "ревью", "дневник", "рефлекс"],
       words: [
         "planning", "plan", "plans", "review", "weekly", "retro", "retrospective", "journal",
-        "journaling", "diary", "план", "плана", "планы", "итоги",
+        "journaling", "diary", "план", "плана", "планы", "планов", "планам", "планах", "итоги",
       ]),
   ]
 
@@ -128,22 +128,21 @@ enum ActivityWordGroups {
   /// The fewest letters a typed text needs to mean a group.
   static let minimumTyped = 3
 
-  /// The groups a typed text means (folded): a stem it starts with or a whole word it equals, the
-  /// longest of them deciding; else every group with an entry that starts with it.
+  /// The groups a typed text means (folded): those of a stem it starts with or a whole word it
+  /// equals; while a word is still being typed (none of those), every group with an entry that
+  /// starts with it.
   static func groups(typed text: String) -> Set<Int> {
     guard text.count >= minimumTyped else { return [] }
-    let held = entries.stems.filter { text.hasPrefix($0.0) } + entries.words.filter { $0.0 == text }
-    if let longest = held.map(\.0.count).max() {
-      return Set(held.filter { $0.0.count == longest }.map(\.1))
-    }
+    let held = groups(word: text)
+    if !held.isEmpty { return held }
     return Set((entries.stems + entries.words).filter { $0.0.hasPrefix(text) }.map(\.1))
   }
 
-  /// The groups a name's word (folded) belongs to: the longest stem it starts with or a whole word
+  /// The groups a name's word (folded) belongs to: those of a stem it starts with or a whole word
   /// it equals.
   static func groups(word: String) -> Set<Int> {
-    let held = entries.stems.filter { word.hasPrefix($0.0) } + entries.words.filter { $0.0 == word }
-    guard let longest = held.map(\.0.count).max() else { return [] }
-    return Set(held.filter { $0.0.count == longest }.map(\.1))
+    let stems = entries.stems.filter { word.hasPrefix($0.0) }
+    let words = entries.words.filter { $0.0 == word }
+    return Set((stems + words).map(\.1))
   }
 }

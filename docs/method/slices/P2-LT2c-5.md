@@ -47,6 +47,24 @@ First head, against `2617b28`: 333 net, 1.11 × the raw estimate of 300.
 - **String Catalog**, counted apart (owner, 2026-10-20): `Localizable.xcstrings` +32 −16. Two keys added (`Leaks`, the new keys hint) and the old hint removed, by hand with the Edit tool at their sorted places.
 - Not counted: tests (Core, adapters and app), the fixture `fixtures/timelog/mapping.yaml`, documents.
 
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 5      | 17  | 4     |
+
+Round 1, headless, on `ac1c01d`: 24 found, 22 after merging two duplicates. All 5 Medium were sent to verification and confirmed, three of them by mutation probes. 7 kept per 100 production lines at the first head (22 / 333).
+
+- **The author's:**
+  - one ↑↓ choice was shared by every row and field, so a stale index could write a name over a new one when a row was revisited (reset when the focus changes, and on Esc);
+  - three ordering and fallback rules had no test (the fallback while a word is typed, the word group before the line name, phone first on a tie at the limit);
+  - Lows: Caps Lock in ⇧↩ and Tab, a nameless row's `Not mapped`, folding per keystroke, the contract's trim, docs that still said eight categories, and the dead "longest entry" filter, which the round's probe showed never changes a result and which is removed.
+- **The owner's four** (`Claude outputs/next/pr126-owner-findings.md`):
+  - O1, ↩ with only word matches listed;
+  - O2, й and ё in the `also` repeat check;
+  - O3, `Leaks` and the tone rule;
+  - O4, an emoji for Leaks.
+
 ## Method log
 
 | Column          | Value                                                                     |

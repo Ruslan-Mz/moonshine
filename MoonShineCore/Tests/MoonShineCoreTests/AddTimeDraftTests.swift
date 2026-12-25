@@ -133,6 +133,10 @@ import Testing
     #expect(checked.rows[1].facts == [.ignoredByMapping])
     #expect(checked.rows[2].facts == [.mappingLineMissing, .notMapped])
     #expect(checked.rows[3].facts == [])
+    // PR #126 round 1: a row with no name says nothing of a name.
+    let (_, nameless) = try check([("", .chosen(.unmapped), "20")])
+    #expect(nameless.rows[0].refusal == .noActivity)
+    #expect(nameless.rows[0].facts == [])
   }
 
   @Test func aChainStartsAtTheLastStoredEntry() throws {

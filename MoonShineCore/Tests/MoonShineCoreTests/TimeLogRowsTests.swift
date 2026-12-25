@@ -437,6 +437,8 @@ import Testing
     #expect(refusal([String(repeating: "a", count: 121)]) == .invalidAlsoWord)
     #expect(refusal(["Practice", "practice"]) == .duplicateAlsoWord)
     #expect(refusal(["\u{E9}tude", "E\u{301}TUDE"]) == .duplicateAlsoWord)
+    // Compared trimmed (PR #126 round 1).
+    #expect(refusal(["drill", " drill "]) == .duplicateAlsoWord)
     #expect(refusal(["practice"], twice: true) == nil)
   }
 

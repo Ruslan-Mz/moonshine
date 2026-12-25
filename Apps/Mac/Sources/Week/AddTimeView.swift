@@ -38,6 +38,9 @@ struct AddTimeView: View {
     .frame(width: Self.width, height: Self.height)
     .onAppear { focus = model.draft?.rows.first.map { AddTimeFocus(row: $0.id, field: .activity) } }
     .onChange(of: model.footer) { _, footer in focusRefused(footer) }
+    // ↑↓'s choice belongs to one field's list: another field, or another row, starts with the
+    // list's default again (PR #126 round 1).
+    .onChange(of: focus) { choice = nil }
   }
 
   // MARK: Header
@@ -230,7 +233,13 @@ struct AddTimeFocus: Hashable {
     byName.firstIndex(of: true)
   }
 
-  /// The name's facts, which wait while the row's completion list is open (decision B).
+  /// The modifiers a key press means: Caps Lock and the numeric pad are states, not keys, so ⇧↩
+  /// and Tab work with them on (PR #126 round 1).
+  static func keys(_ modifiers: EventModifiers) -> EventModifiers {
+    modifiers.subtracting([.capsLock, .numericPad])
+  }
+
+  /// The name's facts, which wait while the row's completion list is open (owner, 2026-12-24).
   static func isNameFact(_ fact: AddTimeFact) -> Bool {
     switch fact {
     case .notMapped, .ignoredByMapping, .mappingLineMissing: true
@@ -502,15 +511,16 @@ private struct AddTimeRowView: View {
       return .handled
     case .escape where listCount(field) > 0:
       dismissed = row.id
+      choice = nil
       return .handled
     // ⇧↩ inserts a row below and keeps the text as typed, the list open or not; handled here so
     // `onSubmit` does not run as well (plan revision 2, author 9).
-    case .return where press.modifiers == [.shift]:
+    case .return where AddTimeFocus.keys(press.modifiers) == [.shift]:
       if let next = model.insertRow(after: row.id) {
         focus.wrappedValue = AddTimeFocus(row: next, field: .activity)
       }
       return .handled
-    case .tab where press.modifiers.isEmpty && selected(field) != nil:
+    case .tab where AddTimeFocus.keys(press.modifiers).isEmpty && selected(field) != nil:
       guard let at = selected(field) else { return .ignored }
       if field == .activity { accept(completions[at]) } else { acceptLine(lineMatches[at]) }
       return .handled

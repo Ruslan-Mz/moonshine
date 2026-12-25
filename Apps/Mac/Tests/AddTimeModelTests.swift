@@ -390,7 +390,7 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
   }
 
   /// Only a name match is chosen before ↑↓, so ↩ never writes a word match over a new name; the
-  /// name's facts wait while the list is open (decision B).
+  /// name's facts wait while the list is open (owner, 2026-12-24).
   @Test func onlyANameMatchIsChosenAtFirst() {
     #expect(AddTimeFocus.preselected(byName: [false, true, true]) == 1)
     #expect(AddTimeFocus.preselected(byName: [false, false]) == nil)
