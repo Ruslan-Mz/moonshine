@@ -49,7 +49,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Add time):
    - refusal: `ⓘ This row has no minutes. Type minutes (25) or a time (22:14–22:40).` in primary text, medium weight; the field gets a 1.5 pt primary-text ring. No red, no amber. When it shows: § Confirm, undo, refusals.
 4. **Footer**: the summary (`4 rows · 1 h 50 min · 2 with clock times`), the keys hint, `Cancel Esc`, `Confirm ⌘↩`.
 
-**Room for Log by text** (later): a text field and `Read` between the day's stored time and the rows (one 56 pt band). The rows, their facts and Confirm stay as they are; the sheet grows by that band.
+**Log by text** is drawn in `log-by-text.md` (2026-12-24), which replaces the earlier room for it here: the text and its rows share this sheet at the same size.
 
 ## Fields
 

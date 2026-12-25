@@ -24,6 +24,8 @@ The owner keeps his evenings and early mornings without the phone. In the mornin
 
 Each artboard has a `-Dark` twin. Every name, text and number is invented (`demo-data.md` § Log by text).
 
+It relies on LT3a (PR #123): the capture and its kept reply, `LogByTextFlow`, `AIFailure`, the 7 days of a read text and the newest 20, and the spec's LT4 without a YAML line to add. This note merges after it.
+
 ## The idea in five lines
 
 1. **A right row is words, not a form.** Read rows have no boxes until one has the keyboard. Eight right rows look like eight lines of a note.
@@ -91,13 +93,13 @@ For the night drawn in `LogText-Rows` the whole path is: ⌘L, ⌘V, ⇧⌘↩, 
 | ↩              | in the text field: a new line; in a row, from any of its fields: the next row            |
 | as in Add time | ⌘L · Tab ⇧Tab · ↑ ↓ · ⌘⌫ · ⌘[ ⌘] · ⌘E · ⌘↩ · Esc · ⌘Z on Time                            |
 
-- ↩ in a row works as in Add time since LT2c-5: the next row from any field.
+- ↩ in a row goes to the next row, from any of its fields. This is the rule LT2c-5 brings to Add time (the owner, 2026-12-24); until it lands, `add-time.md` still says ↩ adds a row.
 - Return, arrows and Delete are the same keys on Dvorak, on QWERTY and in Russian. The one new letter is **E**, set by letter (`keyboardShortcut("e", …)`), never by key code; it is checked live on Dvorak and with the Russian layout on.
 - **⇧⌘↩ and ⌘↩ are a pair, and a slip costs nothing.** ⌘↩ before Read stores nothing and says `Nothing to store yet — ⇧⌘↩ reads the text.` ⇧⌘↩ after Read does nothing while the text is unchanged, so no second paid call is made by mistake.
 
 ## States
 
-1. **Before Read** (`LogText`). Until the first Read, the line under the field is a full sentence: `Read sends the whole text, and the names of your lines and Life ops categories, to api.anthropic.com. What it keeps: Settings → Assistant.` Afterwards it is `to api.anthropic.com`. For a server on this Mac, both use the label of the endpoint rule (`docs/specs/phase-2-plan.md`). With activity names switched on in Settings, the sentence names them too. Over 4,000 characters Read is off: `4,312 characters · one reading takes up to 4,000`.
+1. **Before Read** (`LogText`). Until the first Read, the line under the field is a full sentence: `Read sends the whole text, and the names of your lines and Life ops categories, to api.anthropic.com. What it keeps: Settings → Assistant.` Afterwards it is `to api.anthropic.com`. For a server on this Mac, both use the label of the endpoint rule (`docs/specs/phase-2-plan.md`). With activity names switched on in Settings, the sentence names them too. Over 4,000 characters Read is off: `4,312 characters · one reading takes up to 4,000`. The count is Core's (`TextExtraction.maxTextScalars`, in Unicode scalars), so the window and Core never disagree; a text Core refuses otherwise (`CaptureProblem.textInvalid`: nothing visible, a control character) keeps Read off with `This text can’t be read: remove the control characters, or type something.` · RU `Этот текст нельзя прочитать: удалите управляющие символы или напишите что-нибудь.`
 2. **Reading** (`LogText-Reading`). The text dims and is read-only, the button says `Reading…`, the line says `Usually a few seconds. Closing the window keeps the text.` No progress bar: nothing to measure. If the window is closed, the answer is kept with its text.
 3. **Rows** (`LogText-Rows`, `LogText-Night`).
 4. **No reading** (`LogText-Failed`). The message stands where the privacy line was, the action where Read was. The text stays in the field, editable. Typing rows by hand is one Tab away.
@@ -113,7 +115,7 @@ The text is kept in every case. The button is the only accent on the sheet, and 
 | --------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | offline                                 | `No network. Nothing was sent; the text is kept on this Mac.`                   | `Нет сети. Ничего не отправлено, текст сохранён на этом Mac.`                                                                                                              | Read again    |
 | rateLimited, overloaded                 | `The provider is busy. Nothing was read; the text is kept on this Mac.`         | `Провайдер занят. Ничего не прочитано, текст сохранён на этом Mac.`                                                                                                        | Read again    |
-| timeout                                 | `No answer in two minutes. The text is kept on this Mac.`                       | `За две минуты ответа не было. Текст сохранён на этом Mac.`                                                                                                                | Read again    |
+| timeout                                 | `No answer in time. The text is kept on this Mac.`                              | `Ответа вовремя не было. Текст сохранён на этом Mac.`                                                                                                                      | Read again    |
 | serverError, noReply, rejected, other   | `The provider couldn’t answer. The text is kept on this Mac.`                   | `Провайдер не смог ответить. Текст сохранён на этом Mac.`                                                                                                                  | Read again    |
 | any `ExtractionProblem` of the reply    | `The answer couldn’t be used. The text is kept on this Mac.`                    | `Ответ не удалось использовать. Текст сохранён на этом Mac.`                                                                                                               | Read again    |
 | insecure, redirected                    | `The connection to api.anthropic.com couldn’t be trusted, so it was closed.`    | `Соединению с api.anthropic.com нельзя доверять, оно закрыто.`                                                                                                             | Read again    |
@@ -134,7 +136,7 @@ The text is kept in every case. The button is the only accent on the sheet, and 
 - On opening with kept texts, they are a list where the text would be: the first words, when it was written, what it waits for. Two lines each, the oldest night first, at most three shown, then the list scrolls; more than 20 say `20 newest of 23`.
 - The keyboard is on the first. `↩` opens it, `⌘⌫` discards it, Tab goes to the empty text field, and **⌘V from anywhere in the list starts a new text.** The list never stands in the way of a new note.
 - A discarded text stays in the list as `Discarded · Undo ⌘Z` until the window closes; only then is it deleted.
-- What each says: `8 rows, 1 to answer · kept 5 more days` · `read Fri 5 Feb · kept 5 more days` (after a restart opening it shows its rows again, from the reading kept beside the text; the owner's corrections are not kept, and the marks show again, so the row says nothing about it) · `not read yet · kept until you read or discard it`. On the last day: `kept until 09:20 today`.
+- What each says: `8 rows, 1 to answer · kept 5 more days` · `read Fri 5 Feb · kept 5 more days` (after a restart opening it shows its rows again, from the reading kept beside the text; the owner's corrections are not kept, and the marks show again, so the row says nothing about it) · `not read yet · kept until you read or discard it`. On the last day: `kept until 09:20 today`. A read text past its 7 days is left out of the list when the window opens, though the store deletes it only at its next opening; LT4 filters by `interpretedAt`.
 - After ⌘↩ the others wait for the next opening. Discarding one never touches stored time.
 
 ## Facts, EN and RU
@@ -189,11 +191,15 @@ Each is `●`: the ring on the field, the words in primary text, medium weight, 
 | endsAfterNow, zero, endBeforeStart, overADay, endsAfterNextMorning, unknownLine, nameNotStorable | Add time's refusals                                                                                       | отказы окна «Добавить время»                                                                                            |
 | entry, boundary (any other)                                                                      | `This row can’t be stored as it is. Change it, or delete it.`                                             | `Эту строку нельзя сохранить в таком виде. Измените её или удалите.`                                                    |
 
-| For the whole list (`TextReadingProblem`) | EN                                                                                                         | RU                                                        |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| dayUnread                                 | in the day band, with the ring on the stepper: `“on Candlemas” can’t be read as a day. Set it with ⌘[ ⌘].` | `«на Сретение» не читается как день. Задайте его: ⌘[ ⌘].` |
-| nothingToStore                            | `The text has nothing with a time.` · Edit Text                                                            | `В тексте нет ничего со временем.` · Изменить текст       |
-| list (more than 200)                      | Add time's words                                                                                           | слова окна «Добавить время»                               |
+| For the whole list (`TextReadingProblem`) | EN                                                                                                                    | RU                                                                                             |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| dayUnread                                 | in the day band, with the ring on the stepper: `“on Candlemas” can’t be read as a day. Set it with ⌘[ ⌘].`            | `«на Сретение» не читается как день. Задайте его: ⌘[ ⌘].`                                      |
+| nothingToStore                            | `The text has nothing with a time.` · Edit Text                                                                       | `В тексте нет ничего со временем.` · Изменить текст                                            |
+| list (more than 200)                      | Add time's words                                                                                                      | слова окна «Добавить время»                                                                    |
+| mappingUnreadable, after Read             | in the footer, Confirm off: `The phone app’s mapping can’t be read now, so nothing can be stored. The rows are kept.` | `Сопоставление телефона сейчас не читается, поэтому сохранить ничего нельзя. Строки остаются.` |
+| linesUnreadable, after Read               | in the footer, Confirm off: `The budget note can’t be read now, so nothing can be stored. The rows are kept.`         | `Заметка бюджета сейчас не читается, поэтому сохранить ничего нельзя. Строки остаются.`        |
+
+Before Read the same two kinds stop the call (§ What to do next, by kind); after Read they come from a recheck, when a file changes under rows already shown, and say so in the footer until it reads again.
 
 ## Privacy
 
