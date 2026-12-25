@@ -52,6 +52,8 @@ extension TextReading.Walk {
     }
     switch item {
     case .activity(let activity):
+      // An empty name is no name to store (PR #123, before the merge).
+      if activity.name.isEmpty { values.block(.nameNotStorable) }
       _ = found(0)
       _ = found(1)
       let part = activity.part.flatMap { found(2) ? SpokenReaders.part($0) : nil }
@@ -70,7 +72,9 @@ extension TextReading.Walk {
     case .wake(let word, let at), .bed(let word, let at):
       let kind: SpokenBoundary
       if case .wake = item { kind = .wake } else { kind = .bed }
-      if found(0) {
+      if word.isEmpty {
+        values.block(.boundaryWordUnread)
+      } else if found(0) {
         switch SpokenReaders.boundary(word) {
         case nil: values.block(.boundaryWordUnread)
         case let said? where said != kind: values.block(.boundaryWordMismatch)

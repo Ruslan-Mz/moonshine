@@ -271,9 +271,9 @@ public struct TextReading: Hashable, Sendable, Redacted {
     }
 
     private func inText(_ span: String) -> Bool {
-      guard case .found? = TextSpans.locate([[span]], in: reading.text).first?.spans.first else {
-        return false
-      }
+      guard !span.isEmpty,
+        case .found? = TextSpans.locate([[span]], in: reading.text).first?.spans.first
+      else { return false }
       return true
     }
 

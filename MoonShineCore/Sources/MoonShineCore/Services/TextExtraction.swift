@@ -72,11 +72,14 @@ public enum ExtractedItem: Hashable, Sendable, Redacted {
   case wake(word: String, at: Spoken<ClockTime>?)
   case bed(word: String, at: Spoken<ClockTime>?)
 
-  /// The spans `TextSpans` locates, the item's own words first.
+  /// The spans `TextSpans` locates, the item's own words first; an empty name or word is none,
+  /// never searched for.
   public var spans: [String?] {
+    func said(_ words: String) -> String? { words.isEmpty ? nil : words }
     switch self {
-    case .activity(let a): [a.name, a.then, a.part, a.start?.span, a.end?.span, a.duration?.span]
-    case .wake(let word, let at), .bed(let word, let at): [word, at?.span]
+    case .activity(let a):
+      return [said(a.name), a.then, a.part, a.start?.span, a.end?.span, a.duration?.span]
+    case .wake(let word, let at), .bed(let word, let at): return [said(word), at?.span]
     }
   }
 }
@@ -135,7 +138,8 @@ public struct TextExtraction: Hashable, Sendable, Redacted {
   /// (`TextExtractionTests`). `decode` enforces what the schema cannot say, each as a kind:
   /// - at most 200 items (`tooManyItems`) and 3 candidates (`tooManyCandidates`);
   /// - spans of 1 to 200 Unicode scalars and keys of 1 to 64, something visible, with no control,
-  ///   line break or bidi character (`spanInvalid`);
+  ///   line break or bidi character (`spanInvalid`); exactly `""` is none for an optional span, a
+  ///   day and a candidate, and a name or a word that blocks its own row (PR #123);
   /// - minutes 1 to 1440 and a clock `HH:MM` that exists, else that value is out of range for its
   ///   own row;
   /// - at most `maxReplyBytes` in all (`tooLarge`).
@@ -186,7 +190,8 @@ private struct Reply: Decodable {
   private static func day(_ c: KeyedDecodingContainer<Key>) throws -> Spoken<LocalDay>? {
     guard c.contains(Key("day")), try !c.decodeNil(forKey: Key("day")) else { return nil }
     let value = try Key.object(try c.superDecoder(forKey: Key("day")), ["span", "value"])
-    return Spoken(span: try span(value.decode(String.self, forKey: Key("span"))))
+    // `""` is no day said (PR #123, before the merge).
+    return try optionalSpan(value.decode(String.self, forKey: Key("span"))).map { Spoken(span: $0) }
   }
 
   private static func item(_ decoder: any Decoder) throws -> ExtractedItem {
@@ -211,17 +216,22 @@ private struct Reply: Decodable {
         }
         while !list.isAtEnd { candidates.append(try list.decode(String.self)) }
       }
+      // An empty name blocks its own row in the reading; an empty candidate is left out (PR #123,
+      // before the merge).
       return .activity(
         ExtractedActivity(
-          name: try span(c.decode(String.self, forKey: Key("name"))),
+          name: try words(c.decode(String.self, forKey: Key("name"))),
           then: try optionalSpan(c.decodeIfPresent(String.self, forKey: Key("then"))),
           part: try optionalSpan(c.decodeIfPresent(String.self, forKey: Key("part"))),
           start: try spoken(c, "start", clock), end: try spoken(c, "end", clock),
           duration: try minutes(c),
-          candidates: try candidates.map { try span($0, limit: TextExtraction.maxKeyScalars) }))
+          candidates: try candidates.filter { !$0.isEmpty }.map {
+            try span($0, limit: TextExtraction.maxKeyScalars)
+          }))
     case "wake", "bed":
       let c = try Key.object(decoder, ["kind", "word", "at"])
-      let word = try span(c.decode(String.self, forKey: Key("word")))
+      // An empty word blocks its own row in the reading.
+      let word = try words(c.decode(String.self, forKey: Key("word")))
       let at = try spoken(c, "at", clock)
       return kind == "wake" ? .wake(word: word, at: at) : .bed(word: word, at: at)
     default: throw ExtractionProblem.unknownKind
@@ -276,6 +286,12 @@ private struct Reply: Decodable {
   private static func optionalSpan(_ text: String?) throws -> String? {
     guard let text, !text.isEmpty else { return nil }
     return try span(text)
+  }
+
+  /// A name or a boundary's word: exactly `""` is kept as `""`, which blocks its own row in the
+  /// reading and is never located; anything else is a span by `span`'s rule.
+  private static func words(_ text: String) throws -> String {
+    text.isEmpty ? text : try span(text)
   }
 
   /// Something visible, within the limit, with no control, line break or bidi character: the name

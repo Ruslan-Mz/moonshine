@@ -106,6 +106,8 @@ The classes are fixed defaults now. A per-class setting in Settings comes later 
 - **Stored first.** Read stores it before consent is checked and before any provider is made, so a call that fails, or never starts, loses nothing; reading it again uses the same capture. A corrected text replaces its capture in one transaction: one text, one capture.
 - **Deleted, row and text,** only by the `LogEntries` command that confirms its reading, in that command's transaction (so a done command leaves no capture to offer again, whatever happens after), or by the owner's Discard. Closing the window deletes nothing. An undo does not bring it back.
 - **Kept** until read or discarded when never read; 7 days from its reading when read and not confirmed, then purged when the app opens the store. A list of open captures always says how many there are.
+- **Its port.** Captures are read and written through `CaptureStore`, a facet of the store port of ARCHITECTURE.md kept as its own protocol, which `SQLiteStore` and `InMemoryStore` both conform to; the confirming `LogEntries` deletes its capture through `Store.run`, in its own transaction (owner, 2026-12-25, PR #123 round 1).
+- **What the app cannot reach.** The system's own backups are accepted: Time Machine, and APFS local snapshots of the data folder's volume, may hold a capture's text from before its delete, until the system removes them. The app neither reads nor thins them (owner, 2026-12-25, PR #123 round 1; ADR-0002, amendment 2026-12-24; `docs/setup/backup.md`).
 
 ### Where the assistant runs
 

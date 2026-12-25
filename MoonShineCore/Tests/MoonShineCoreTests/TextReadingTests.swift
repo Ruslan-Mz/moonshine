@@ -358,6 +358,26 @@ import Testing
     #expect(noTime.rows[0].problems == [.boundaryWithoutTime])
   }
 
+  /// An empty name or word blocks its own row only, and is never searched for in the text (PR
+  /// #123, the architect's finding before the merge).
+  @Test func anEmptyNameOrWordBlocksItsRowOnly() {
+    let check = read(
+      "с 9:00 до 10:00, потом обед 30 минут, в 23:00",
+      [
+        Self.activity("", start: "с 9:00", end: "до 10:00"),
+        Self.activity("обед", then: "потом", duration: "30 минут"),
+        .bed(word: "", at: Self.clock("в 23:00")),
+      ], now: Self.n(8, 0))
+    #expect(check.problems.isEmpty)
+    #expect(check.rows.map(\.kind) == [.activity, .activity, .bed])
+    #expect(check.rows[0].problems == [.nameNotStorable])
+    #expect(check.rows[0].spans.first == .some(nil))
+    #expect(check.rows[1].problems.isEmpty)
+    #expect(check.rows[2].problems == [.boundaryWordUnread])
+    #expect(check.rows[2].spans.first == .some(nil))
+    #expect(check.command == nil)
+  }
+
   @Test func aRiseWithoutAWakeIsTheWake() {
     let check = read(
       "встал в 7:00", [.wake(word: "встал", at: Self.clock("в 7:00"))], now: Self.at(8, 0))

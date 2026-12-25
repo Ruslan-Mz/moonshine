@@ -110,6 +110,39 @@ import Testing
         .get().items == [.wake(word: "встал", at: nil)])
   }
 
+  /// `""` where the reply must give words (a name, a boundary's word, a day's span, a candidate) is
+  /// read too, never a refused reply: a name or a word blocks its own row in the reading, a day is
+  /// none, a candidate is left out (PR #123, the architect's finding before the merge).
+  @Test func anEmptyNameWordDayOrCandidateIsReadNotRefused() {
+    let named = Self.item(#"{"kind":"activity","name":"","duration":{"span":"час","value":60}}"#)
+    #expect(
+      Self.decode(named)
+        == .success(
+          TextExtraction(items: [
+            .activity(
+              ExtractedActivity(name: "", duration: Spoken(span: "час", model: .value(60))))
+          ])))
+    #expect(
+      Self.decode(Self.item(#"{"kind":"bed","word":"","at":null}"#))
+        == .success(TextExtraction(items: [.bed(word: "", at: nil)])))
+    #expect(
+      Self.decode(#"{"items":[\#(Self.wake)],"day":{"span":""}}"#)
+        == .success(TextExtraction(items: [.wake(word: "встал", at: nil)])))
+    #expect(
+      Self.decode(Self.item(#"{"kind":"activity","name":"a","candidates":["","core",""]}"#))
+        == .success(
+          TextExtraction(items: [.activity(ExtractedActivity(name: "a", candidates: ["core"]))])))
+  }
+
+  /// Whitespace alone or a control character in a name or a word is still a refused reply.
+  @Test(arguments: [
+    #"{"kind":"activity","name":" "}"#, #"{"kind":"activity","name":"a\u0001"}"#,
+    #"{"kind":"wake","word":"  "}"#, #"{"kind":"activity","name":"a","candidates":[" "]}"#,
+  ])
+  func aBlankOrControlNameStillRefusesTheReply(_ item: String) {
+    #expect(Self.decode(Self.item(item)) == .failure(.spanInvalid))
+  }
+
   /// The 5.5-class models do not keep an enum's case (§ 4.3); only ASCII letters fold.
   @Test func aKindIsReadWhateverItsAsciiCase() throws {
     #expect(
@@ -174,13 +207,13 @@ import Testing
     ),
     // Owner, PR #117 round 1: a boundary carries the word that says it.
     (item(#"{"kind":"wake","at":{"span":"в 6"}}"#), .missingField),
-    (item(#"{"kind":"bed","word":""}"#), .spanInvalid),
+    // An empty word blocks its row only (PR #123, before the merge); a blank one is refused.
+    (item(#"{"kind":"bed","word":" "}"#), .spanInvalid),
     (item(#"{"kind":"bed","word":"лёг","note":"x"}"#), .unknownField),
     (
       item(#"{"kind":"activity","name":"a","duration":{"span":"8 минут","value":"8"}}"#), .wrongType
     ),
     (item(#"{"kind":"activity","name":"a","candidates":["a","b","c","d"]}"#), .tooManyCandidates),
-    (item(#"{"kind":"activity","name":""}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"   "}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a\nb"}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a\u202eb"}"#), .spanInvalid),
