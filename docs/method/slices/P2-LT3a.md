@@ -25,10 +25,11 @@ The first of LT3's four PRs (`docs/specs/phase-2-plan.md`, LT3). It follows plan
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 691 | 740   | 49      |
-| round-1 | 728 | 785   | 57      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 691 | 740   | 49      |
+| round-1           | 728 | 785   | 57      |
+| round-1 decisions | 748 | 816   | 68      |
 
 The first head, the one that goes to review, against `main`: 691 net, 1.02 × the raw estimate of 680, under ~740 raw (the risky limit ÷ 1.42) and the factored ~965. Before review it grew twice: the PR opened at 604 net (+653 −49, `b570f2c`), `8cd7550` changed tests and this file only, and the kept reply added +87; the reply was not in the estimate.
 
@@ -38,6 +39,7 @@ The first head, the one that goes to review, against `main`: 691 net, 1.02 × th
 - The bullets above count the PR as it opened; the kept reply's +87: `Capture.swift` +44 (`KeptReply` and its rules), `CaptureRecords.swift` +37 (the column as JSON, read field by field), `Schema.swift` +1, `LogByTextFlow.swift` +4, `Ports.swift` +1, `InMemoryStore.swift` 0 net.
 - Not counted: tests (four new files and changes to four) and documents. No String Catalog change.
 - Round 1's fixes, `e70033e` to the round-1 head: +90 −53 production (+37 net), 728 net against `main`, still under ~740 raw.
+- The owner's decisions on round 1 and the architect's finding, the round-1 head to `ec81eeb`: +34 −14 production (+20 net); 748 net against `main` after `main` was merged in (#124, not part of this PR's change). That is 8 over ~740 raw, within the ~1100 stop; review fixes may take a PR over the limit (Pull requests, "Sizing a slice").
 
 ## Review
 
@@ -46,6 +48,8 @@ The first head, the one that goes to review, against `main`: 691 net, 1.02 × th
 | 1     | deep | 0    | 9      | 17  | 3     |
 
 Round 1 (headless, `deep`, at `e70033e`): 37 found across eight lenses, 27 after merging; 12 High or Medium to verifiers, 11 confirmed (2 lowered to Low), 1 refuted. Confirmed author Mediums, all fixed: the checkpoint after a capture delete was busy under a read in flight and dropped its error, so the text stayed in the WAL (reproduced); a left-out line whose key is also a category's was proposed; an empty span refused a whole paid reply; a store error after the call threw the reading away; no test for the one-call guard's reset, for the `interpretedAt` half of the state rule, for "the same id and text writes nothing" after a reading, or for `isBeforeCall` (removed: no caller). Owner findings: rule 4's exception, `CaptureStore` named in no ADR, and system backups of a live capture (`Claude outputs/next/pr123-owner-findings.md`). No High, so no round 2 by the rounds table.
+
+The owner's decisions (`Claude outputs/next/pr123-round1.md`, 2026-12-25): rule 4's exception kept; `CaptureStore` kept as its own protocol and named in ARCHITECTURE.md and ADR-0013; the system's backups accepted and Time Machine and APFS local snapshots named in ADR-0013, ADR-0002 and `docs/setup/backup.md`. The architect's own finding, fixed before the merge: an empty name, boundary word, day or candidate still refused the whole paid reply. Now an empty name blocks its row (`nameNotStorable`), an empty word blocks its row (`boundaryWordUnread`), neither is located in the text, an empty day is none and an empty candidate is left out; whitespace alone and control characters stay refused; the system text says a name and a word are always the text's. No round 2; the architect reads `pr123-fix-2.diff`, then the owner merges.
 
 ## Method log
 
@@ -76,4 +80,6 @@ Notes:
 - **The kept reply, red first** (2026-12-24, the owner's § C). The tests came first: `CaptureTests` (the reply matches the state, and its bounds), the flow's test (the capture keeps the reply and what was sent), the contract (both stores keep it) and the SQLite tests (a damaged or mismatched `reply` column is unreadable by name; the byte tests with the reply's text, a sent key and a sent name as markers). Against stubs that had the API and no rule they failed on 12 issues in Core and 11 in the store, on assertions; the code made them green. Two SQLite tests then expected the column's bare name where the store names it `capture.reply`; the tests were corrected.
 - **Choices the plan did not spell out:** the capture methods are a port of their own (`CaptureStore`), so the eleven test fakes of `Store` are unchanged; `TextReading` carries `sent` and `capture` instead of a separate `SentReading` type; a replay of a done command (`alreadyDone`) deleted the capture it named, which was wrong: a replay naming another open capture deleted it (round 1), and since then a replay deletes none; the system text names no `known` field until LT3d.
 - **Round 1's fixes, red first.** Their tests came before the code. Against the code as reviewed (with only `SentToModel`'s fields split, the old union kept) they failed on 5 issues in Core (the empty span, the store error after the call, the names `build` must leave out, the left-out line with a category's key) and 7 in the store (the replay, the live check's copy, and the delete during a read in flight: the marker stayed in the WAL). The tests that pin behaviour the code already had were each shown failing with their rule broken in the sources (by a script in the session scratchpad, restored with `git checkout`): the guard's reset removed → `theOneCallGuardIsClearedAfterEveryRead`; the `interpretedAt` half removed → `anInterpretedCaptureHasItsReplyAndANewOneHasNone` and, in SQLite, `aColumnThatDoesNotReadIsNamed`; a Unicode `lowercased()` for the kind → `aKindIsReadWhateverItsAsciiCase` (the Kelvin sign); the in-memory store overwriting a matching text → `theSameIdAndTextAgainWritesNothing`; the UTF-8 check removed → `aKeptReplyIsBounded` and `anUnkeepableReplyIsReadAndLeavesTheCaptureUnread`; a key limit off by one → `aKeptReplyIsBounded` (accepted at the limit); the duplicate category key check removed → `aReplyThatDoesNotReadIsUnreadable`.
+- **The architect's finding, red first** (2026-12-25). Four tests came before the code: the decode of an empty name, word, day and candidate (one expectation each, so each failed on its own with `spanInvalid`), the reading of an empty name and word (4 issues: `spanNotInText` where `nameNotStorable` and `boundaryWordUnread` belong, and the empty texts located), and blank or control names still refused (green before and after: the rule they pin is unchanged). Two cases of `aReplyOfAnotherShapeIsRefused` pinned the old rule (an empty name or word refused); they became a blank word, still refused.
+- **Green** after the decisions, on the merged head: Core 1022 tests in 78 suites; Adapters' SQLiteStore suites 151 tests and every other suite. Lint, the Core import check, the vault-write check, the reference check and Prettier are clean.
 - **Green** after round 1: Core 1007 tests in 78 suites; Adapters' SQLiteStore suites 151 tests and every other suite. At the first head: Core 986 tests in 77 suites; SQLiteStore 144 tests. Lint, the Core import check, the vault-write check, the reference check and Prettier are clean. `secure_delete` is set on the writer connection rather than in a configuration, so the store's two opening calls stay the texts `scripts/check-vault-writes.mjs` allows.
