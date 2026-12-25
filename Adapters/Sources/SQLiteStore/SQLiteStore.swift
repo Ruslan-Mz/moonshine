@@ -88,6 +88,9 @@ public struct SQLiteStore: Store {
       try Self.sync(merged.projects, as: ProjectRecord.self, db, at: at)
       try Self.sync(merged.tasks, as: TaskRecord.self, db, at: at)
       try WorkspaceRecord(merged, committedAt: at, version: version + 1).save(db)
+      if let plan = workspace.planRead {
+        try PlanRecords.commit(plan, timeZone: workspace.timeZone, now: now, db)
+      }
       // Read the clocks last: only this insert and the transaction's commit fall outside.
       if let run { try ImportRecord(run.finished(counts: ImportCounts(workspace))).insert(db) }
     }

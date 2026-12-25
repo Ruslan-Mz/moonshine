@@ -82,6 +82,18 @@ enum BudgetNote {
     return (.kept, [issue(.invalidValue, path: note.path, line: node.line, key: activeLinesKey)])
   }
 
+  static let sleepKey = "sleep_h_day"
+
+  /// The budget note's `sleep_h_day` (BH, contract v0.9): hours a night, above 0 and at most 24.
+  /// Absent or null is none; anything else is `invalidValue` and the last recorded sleep stays.
+  static func sleep(_ note: ScannedNote) -> (read: SleepRead, issues: [ImportIssue]) {
+    guard let node = note.frontmatter[sleepKey], node.value != .null else { return (.none, []) }
+    if let text = node.scalar, let hours = Fields.number(text, max: 24), hours > 0 {
+      return (.hours(hours), [])
+    }
+    return (.kept, [issue(.invalidValue, path: note.path, line: node.line, key: sleepKey)])
+  }
+
   /// At most three ASCII digits; no sign, point or exponent.
   private static func digits(_ node: FrontNode?) -> Int? {
     guard let text = node?.scalar, (1...3).contains(text.utf8.count),

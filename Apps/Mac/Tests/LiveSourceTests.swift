@@ -352,7 +352,7 @@ actor ShrinkingVault: NoteProvider {
         ? .unavailable
         : .read(full.lines.read.filter { !dropped.contains($0.key) }, complete: true),
       artifacts: full.artifacts, notes: full.notes, issues: full.issues, unread: full.unread,
-      budgetNote: full.budgetNote)
+      budgetNote: full.budgetNote, sleep: full.sleep)
   }
 }
 

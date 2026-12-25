@@ -218,6 +218,35 @@ extension SQLiteStore {
         t.column("reply", .text)
       }
     }
+    // The record of the plan (BH): one row per day it changed, and its lines in order. Kept in every
+    // backup copy, never in `changes` (owner, 2026-12-25). `v4`'s checks on the day; a number is
+    // REAL in its range or null.
+    migrator.registerMigration("v7") { db in
+      func hours(_ column: String, max: Int, above: Bool = false) -> String {
+        "typeof(\(column)) = 'null' OR (typeof(\(column)) = 'real' AND \(column) "
+          + (above ? "> 0" : ">= 0") + " AND \(column) <= \(max))"
+      }
+      try db.create(table: "plan_day") { t in
+        t.primaryKey("day", .text).check(
+          sql: """
+            typeof(day) = 'text' AND day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+            AND date(day) IS day AND day >= '0001-01-01'
+            """)
+        t.column("sleep_h_day", .double).check(sql: hours("sleep_h_day", max: 24, above: true))
+        t.column("recorded_at", .integer).notNull().check(sql: "typeof(recorded_at) = 'integer'")
+      }
+      try db.create(table: "plan_line") { t in
+        t.column("day", .text).notNull().references("plan_day", onDelete: .cascade)
+        t.column("line_id", .blob).notNull().check(
+          sql: "typeof(line_id) = 'blob' AND length(line_id) = 16")
+        t.column("ordinal", .integer).notNull().check(sql: "typeof(ordinal) = 'integer'")
+        t.column("state", .text).notNull().check(
+          sql: "state IN ('active', 'maintenance', 'paused')")
+        t.column("budget_h_week", .double).check(sql: hours("budget_h_week", max: 168))
+        t.column("floor_h_day", .double).check(sql: hours("floor_h_day", max: 24))
+        t.primaryKey(["day", "line_id"])
+      }
+    }
     return migrator
   }
 }

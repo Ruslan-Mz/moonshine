@@ -178,7 +178,21 @@ public struct Importer: Sendable {
       // Only a read that found exactly one marked note says which it is (U-4); a moved marker
       // re-points it, and any other read keeps what was stored.
       budgetNoteID: vault.budgetNote.map { noteByPath[$0] } ?? stored.budgetNoteID,
-      activeLines: Self.activeLines(vault.activeLines, stored: stored.activeLines))
+      activeLines: Self.activeLines(vault.activeLines, stored: stored.activeLines),
+      planRead: Self.planRead(vault: vault, lines: lines))
+  }
+
+  /// The record of the plan (BH) takes only a clean read of the budget note, and the lines as
+  /// this import stores them: under a held removal, the held lines as stored, in stored order
+  /// (owner, 2026-12-25, `bh-decisions.md` 1).
+  static func planRead(vault: VaultSnapshot, lines: [Line]) -> PlanRead? {
+    guard vault.isRead, vault.budgetNote != nil, vault.lines.isComplete else { return nil }
+    return PlanRead(
+      lines: lines.map {
+        LinePlan(
+          lineID: $0.id, state: $0.state, budgetHoursPerWeek: $0.budgetHoursPerWeek,
+          floorHoursPerDay: $0.floorHoursPerDay)
+      }, sleep: vault.sleep)
   }
 
   /// The budget note read without `active_lines` clears the rule; one not read, or an invalid

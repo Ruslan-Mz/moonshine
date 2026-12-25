@@ -29,7 +29,7 @@ import Testing
       SourceNote(
         path: "Years/Artifacts_2026.md", title: "Artifacts 2026", type: "year_artifacts",
         scale: .year)
-    ], unread: .nothing, budgetNote: nil)
+    ], unread: .nothing, budgetNote: nil, sleep: .kept)
 
   func snapshot(
     _ tasks: [SourceTask], projects: [SourceProject] = [],
