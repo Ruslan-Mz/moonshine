@@ -23,15 +23,25 @@ The record of the plan (`docs/specs/phase-2-plan.md` → BH), from plan `Claude 
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 370 | 381   | 11      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 370 | 381   | 11      |
+| round-1 | 383 | 394   | 11      |
 
 The first head against `main`: 370 net, 0.92 × the raw estimate of 402.
 
 - Core 190 net (196 before round 1, a sum error), `MoonShineFixtures` included: `Domain/PlanHistory.swift` 137, `Ports/Ports.swift` +19 −4 (`SleepRead`, `VaultSnapshot.sleep`), `Services/Importer.swift` +15 −1, `Domain/Entities.swift` +6 −1 (`Workspace.planRead`), `InMemoryStore.swift` +18 −1, `DemoVault.swift` +3 −1.
 - Adapters 180 net: `SQLiteStore/PlanRecords.swift` 119, `Schema.swift` +29 (`v7`), `SQLiteStore.swift` +3, `ObsidianAdapter/ObsidianVault.swift` +20 −3, `BudgetNote.swift` +12.
 - Not counted: tests (four new files, `sleep:` added at nine snapshot call sites, the migration lists and the report's golden list) and documents. No String Catalog change.
+- Round 1's fixes, `e181242` to `f03163b`: +17 −4 production (`Redacted` on four types, the range guard in `PlanHistory`), 383 net against `main`.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 3      | 8   | 1     |
+
+Round 1 (headless, `deep`, at `e181242`): 14 found across eight lenses, 11 after merging; 4 Mediums to two verifiers, all confirmed, one lowered to Low and made the owner finding. Confirmed author Mediums, all fixed: no store test pinned the line order (the two test ids sorted in plan order); nothing tested the read-back range checks or the 16-byte id; `aPlanPrintsNoValue` could not fail for `PlanContent` or `PlanRead`. The owner finding: a day covered by an unreadable record answers with the earlier record's plan, as valid (`Claude outputs/next/pr128-owner-findings.md`). The author Lows, all taken: the held-removal sentence narrowed to more than three lines; L-3, L-1b and rule 8 named as follow-ups in the spec; the ADR amendment says the plan rows are hard-deleted too; Core's net count corrected; `Redacted` on `PlanChange`, `PlanOnDay`, `StoredPlans` and `SleepRead`; an out-of-range value from any reader writes no record, so both stores keep the import alike; test 16 gained complete lines with no budget note. No High, so no round 2 by the rounds table.
 
 ## Method log
 
@@ -42,7 +52,7 @@ The first head against `main`: 370 net, 0.92 × the raw estimate of 402.
 | Prompts         | 2: "Next is BH … Plan now; code once #123 is in main"; "#123 is in main … approved with bh-decisions.md" |
 | Δ lines         | +381 −11 production (370 net); tests and documents beside them                                           |
 | Accepted as-is  | n/a                                                                                                      |
-| Review findings | n/a                                                                                                      |
+| Review findings | round 1: 3 Medium, 8 Low (1 owner)                                                                       |
 | Owner time      | n/a                                                                                                      |
 | Wall time       | n/a                                                                                                      |
 | Tokens / cost   | subagents 196,363 tokens; session n/a                                                                    |
@@ -59,4 +69,6 @@ Notes:
   - _Batch 4_: an invalid sleep recorded as none → `anInvalidSleepKeepsTheNewestRecordsSleepAndOnTheFirstRecordIsNone`; "equal writes nothing" without checking that the newest stored day is the newest readable one → `aDamagedNewestDayIsRewrittenTodayOrFollowedByANewDay`; SQLite writing the record in a transaction of its own before the import's → `aFailedCommitWritesNoRecord`.
   - Not pinned at the store: SQLite's count of a damaged day as the newest day. `PlanHistory`'s tests 7 and 8 pin the rule it feeds; a store test of a damaged day later than today would pin the count too.
 - **Edits by script** (CLAUDE.md, File changes): the `VaultSnapshot` change in `Ports.swift` and the rename of `PlanHistory.write` to `change(for:)` (the vault-write check reads `write(` and `remove(` as file calls) were made by scripts in the session scratchpad; one `sed -i` on a test file, against the rule, before I went back to the Edit tool.
+- **Round 1's fixes, red first.** The two new Core tests came before the code: `aPlanPrintsNoValue` (every plan type, with a sleep and a day planted where only that type holds them) and `aValueOutOfItsRangeWritesNothing` failed on 8 issues each, on assertions. The tests that pin behaviour the code already had were each shown failing with their rule broken in the sources (a scratchpad script, restored with `git checkout`): the store reading lines by id instead of by position → both contract tests; the read-back range checks removed → `aRowOutOfRangeLeavesItsDayOutAndNamesNoValue` (its six numeric cases); the budget-note condition removed from the Importer's guard → `aReadThatIsNotCleanCarriesNoPlan`. Two of its conditions cannot be shown failing alone: `vault.isRead`, since a snapshot not read always has unavailable lines, and the 16-byte check on `line_id`, since a shorter blob does not read as a UUID either.
+- **Green** at the round-1 head, `main` merged in: Core 1059 tests in 80 suites; every Adapters suite (SQLiteStore 208). Lint and every check clean.
 - **Green** at the first head: Core 1042 tests in 80 suites; every Adapters suite (SQLiteStore 206 tests in 15 suites); the app, 473 tests through `xcbuild test`. Lint, the Core import check, the vault-write check, the reference check and Prettier are clean.
