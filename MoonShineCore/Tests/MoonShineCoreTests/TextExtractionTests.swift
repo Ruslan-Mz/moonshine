@@ -48,8 +48,7 @@ import Testing
             .wake(
               word: "проснулся", at: Spoken(span: "в 6:40", model: .value(Self.clock(6, 40)))),
           ],
-          day: Spoken(
-            span: "вчера", model: .value(LocalDay(year: 2027, month: 2, day: 2)!))))
+          day: Spoken(span: "вчера")))
   }
 
   @Test func aBoundaryWithoutItsTimeIsStillAnItem() throws {
@@ -64,7 +63,6 @@ import Testing
     #"{"kind":"activity","name":"a","end":{"span":"до 24:00","value":"24:00"}}"#,
     #"{"kind":"activity","name":"a","end":{"span":"до 7","value":"7"}}"#,
     #"{"kind":"activity","name":"a","end":{"span":"до 7:60","value":"7:60"}}"#,
-    #"{"kind":"activity","name":"a","duration":{"span":"0 минут","value":0}}"#,
     #"{"kind":"activity","name":"a","duration":{"span":"много","value":1441}}"#,
   ])
   func aValueOutOfRangeStaysWithItsRow(_ item: String) throws {
@@ -76,9 +74,120 @@ import Testing
     #expect(activity.end?.model == .outOfRange || activity.duration?.model == .outOfRange)
   }
 
-  @Test func aDayOutOfRangeStaysWithTheDay() throws {
-    let json = #"{"items":[\#(Self.wake)],"day":{"span":"30.02","value":"2027-02-30"}}"#
-    #expect(try Self.decode(json).get().day == Spoken(span: "30.02", model: .outOfRange))
+  /// Code alone reads a day (plan revision 2 § 3.4): a model value an older schema asked for is
+  /// not read, whatever it says.
+  @Test(arguments: ["2027-02-30", "2027-02-02", "2027-+2-+3"])
+  func aDaysModelValueIsNotRead(_ value: String) throws {
+    let json = #"{"items":[\#(Self.wake)],"day":{"span":"вчера","value":"\#(value)"}}"#
+    #expect(try Self.decode(json).get().day == Spoken(span: "вчера"))
+  }
+
+  /// Every property is required, so a value the model did not read is `""` or `0` (§ 4.3).
+  @Test func anEmptyClockAndZeroMinutesAreNoValue() throws {
+    let item = Self.item(
+      #"{"kind":"activity","name":"a","then":null,"part":null,"#
+        + #""start":{"span":"в восемь","value":""},"end":null,"#
+        + #""duration":{"span":"немного","value":0},"candidates":[]}"#)
+    #expect(
+      try Self.decode(item).get().items == [
+        .activity(
+          ExtractedActivity(
+            name: "a", start: Spoken(span: "в восемь"), duration: Spoken(span: "немного")))
+      ])
+  }
+
+  /// The system text teaches `""` for what was not read, so `""` as a span is a span not said:
+  /// `then`, `part` and a clock's or a duration's span read as none, not as a refused reply
+  /// (PR #123 round 1). Whitespace alone and a control character stay refused.
+  @Test func anEmptySpanIsNoSpan() throws {
+    let item = Self.item(
+      #"{"kind":"activity","name":"a","then":"","part":"","#
+        + #""start":{"span":"","value":""},"end":{"span":"","value":"21:00"},"#
+        + #""duration":{"span":"","value":0},"candidates":[]}"#)
+    #expect(try Self.decode(item).get().items == [.activity(ExtractedActivity(name: "a"))])
+    #expect(
+      try Self.decode(Self.item(#"{"kind":"wake","word":"встал","at":{"span":"","value":""}}"#))
+        .get().items == [.wake(word: "встал", at: nil)])
+  }
+
+  /// `""` where the reply must give words (a name, a boundary's word, a day's span, a candidate) is
+  /// read too, never a refused reply: a name or a word blocks its own row in the reading, a day is
+  /// none, a candidate is left out (PR #123, the architect's finding before the merge).
+  @Test func anEmptyNameWordDayOrCandidateIsReadNotRefused() {
+    let named = Self.item(#"{"kind":"activity","name":"","duration":{"span":"час","value":60}}"#)
+    #expect(
+      Self.decode(named)
+        == .success(
+          TextExtraction(items: [
+            .activity(
+              ExtractedActivity(name: "", duration: Spoken(span: "час", model: .value(60))))
+          ])))
+    #expect(
+      Self.decode(Self.item(#"{"kind":"bed","word":"","at":null}"#))
+        == .success(TextExtraction(items: [.bed(word: "", at: nil)])))
+    #expect(
+      Self.decode(#"{"items":[\#(Self.wake)],"day":{"span":""}}"#)
+        == .success(TextExtraction(items: [.wake(word: "встал", at: nil)])))
+    #expect(
+      Self.decode(Self.item(#"{"kind":"activity","name":"a","candidates":["","core",""]}"#))
+        == .success(
+          TextExtraction(items: [.activity(ExtractedActivity(name: "a", candidates: ["core"]))])))
+  }
+
+  /// Whitespace alone or a control character in a name or a word is still a refused reply.
+  @Test(arguments: [
+    #"{"kind":"activity","name":" "}"#, #"{"kind":"activity","name":"a\u0001"}"#,
+    #"{"kind":"wake","word":"  "}"#, #"{"kind":"activity","name":"a","candidates":[" "]}"#,
+  ])
+  func aBlankOrControlNameStillRefusesTheReply(_ item: String) {
+    #expect(Self.decode(Self.item(item)) == .failure(.spanInvalid))
+  }
+
+  /// The 5.5-class models do not keep an enum's case (§ 4.3); only ASCII letters fold.
+  @Test func aKindIsReadWhateverItsAsciiCase() throws {
+    #expect(
+      try Self.decode(Self.item(#"{"kind":"WAKE","word":"встал"}"#)).get().items == [
+        .wake(word: "встал", at: nil)
+      ])
+    #expect(
+      try Self.decode(Self.item(#"{"kind":"Activity","name":"a"}"#)).get().items == [
+        .activity(ExtractedActivity(name: "a"))
+      ])
+    #expect(Self.decode(Self.item(#"{"kind":"wakе","word":"встал"}"#)) == .failure(.unknownKind))
+    // The Kelvin sign, which Unicode lowercasing turns into "k" (PR #123 round 1).
+    #expect(
+      Self.decode(Self.item(#"{"kind":"wa\u212Ae","word":"встал"}"#)) == .failure(.unknownKind))
+  }
+
+  /// The earlier models' limits (plan revision 2 § 2): at most 16 properties with a union (`anyOf`
+  /// or a type array) and 24 optional ones, each `$ref` counted where it is used.
+  @Test func theSchemaStaysWithinTheUnionAndOptionalLimits() throws {
+    let schema = try #require(
+      JSONSerialization.jsonObject(with: Data(TextExtraction.schema.utf8)) as? [String: Any])
+    let defs = try #require(schema["$defs"] as? [String: Any])
+    var unions = 0
+    var optional = 0
+    func walk(_ value: Any) {
+      guard var object = value as? [String: Any] else {
+        (value as? [Any])?.forEach(walk)
+        return
+      }
+      if let ref = object["$ref"] as? String, let name = ref.split(separator: "/").last,
+        let target = defs[String(name)] as? [String: Any]
+      {
+        object = target
+      }
+      if object["anyOf"] != nil || object["type"] is [Any] { unions += 1 }
+      if let properties = object["properties"] as? [String: Any] {
+        let required = Set(object["required"] as? [String] ?? [])
+        optional += properties.keys.filter { !required.contains($0) }.count
+      }
+      for (key, child) in object where key != "$defs" { walk(child) }
+    }
+    walk(schema)
+    #expect(unions == 8)
+    #expect(unions <= 16)
+    #expect(optional == 0)
   }
 
   static let refusals: [(String, ExtractionProblem)] = [
@@ -98,13 +207,13 @@ import Testing
     ),
     // Owner, PR #117 round 1: a boundary carries the word that says it.
     (item(#"{"kind":"wake","at":{"span":"в 6"}}"#), .missingField),
-    (item(#"{"kind":"bed","word":""}"#), .spanInvalid),
+    // An empty word blocks its row only (PR #123, before the merge); a blank one is refused.
+    (item(#"{"kind":"bed","word":" "}"#), .spanInvalid),
     (item(#"{"kind":"bed","word":"лёг","note":"x"}"#), .unknownField),
     (
       item(#"{"kind":"activity","name":"a","duration":{"span":"8 минут","value":"8"}}"#), .wrongType
     ),
     (item(#"{"kind":"activity","name":"a","candidates":["a","b","c","d"]}"#), .tooManyCandidates),
-    (item(#"{"kind":"activity","name":""}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"   "}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a\nb"}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a\u202eb"}"#), .spanInvalid),
@@ -115,12 +224,12 @@ import Testing
       .spanInvalid
     ),
     // PR #117 round 1: the rule holds for every span, not only the name.
-    (item(#"{"kind":"activity","name":"a","then":""}"#), .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","then":" "}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a","part":"a\u202eb"}"#), .spanInvalid),
-    (item(#"{"kind":"activity","name":"a","start":{"span":""}}"#), .spanInvalid),
+    (item(#"{"kind":"activity","name":"a","start":{"span":" "}}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a","end":{"span":"a\nb"}}"#), .spanInvalid),
     (item(#"{"kind":"activity","name":"a","duration":{"span":" "}}"#), .spanInvalid),
-    (item(#"{"kind":"wake","word":"встал","at":{"span":""}}"#), .spanInvalid),
+    (item(#"{"kind":"wake","word":"встал","at":{"span":"\t"}}"#), .spanInvalid),
     (#"{"items":[{"kind":"wake","word":"встал"}],"day":{"span":"a\u2066b"}}"#, .spanInvalid),
     (item(#"{"kind":"activity","name":"a","candidates":"core"}"#), .wrongType),
   ]
@@ -163,12 +272,6 @@ import Testing
       decoded.items == [
         .activity(ExtractedActivity(name: "a", duration: Spoken(span: "долго", model: .outOfRange)))
       ])
-  }
-
-  /// PR #117 round 1: a sign is no digit.
-  @Test func aDayWithASignIsOutOfRange() throws {
-    let json = #"{"items":[\#(Self.wake)],"day":{"span":"вчера","value":"2027-+2-+3"}}"#
-    #expect(try Self.decode(json).get().day == Spoken(span: "вчера", model: .outOfRange))
   }
 
   @Test func aReplyOverItsBytesIsRefusedUnread() {
@@ -238,7 +341,7 @@ import Testing
       ])
   }
 
-  /// PR #117 round 1: Anthropic's structured outputs refuse array bounds beyond `minItems` 0 or 1,
+  /// PR #117 round 1: the providers' structured outputs refuse array bounds beyond `minItems` 0 or 1,
   /// and string and number bounds; `decode` enforces them instead.
   @Test func theSchemaHoldsOnlyKeywordsTheModelTakes() throws {
     let schema = try JSONSerialization.jsonObject(with: Data(TextExtraction.schema.utf8))

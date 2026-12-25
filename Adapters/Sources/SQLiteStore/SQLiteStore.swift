@@ -20,10 +20,23 @@ public struct SQLiteStore: Store {
     try self.init(writer: DatabaseQueue(), timeZone: timeZone)
   }
 
+  /// After a capture is deleted: the WAL still holds the pages that held its text until they are
+  /// folded into the file and the WAL is cut to zero bytes. The barrier waits for this store's
+  /// reads in flight, which would make the checkpoint busy (PR #123 round 1). Another process's
+  /// open reader, such as `moonshine-import`'s read-only opens, can still keep it from finishing;
+  /// then the next capture delete or the quit (`close`) does it.
+  func foldDeletedPages() async {
+    try? await writer.barrierWriteWithoutTransaction { try $0.checkpoint(.truncate) }
+  }
+
   init(writer: any DatabaseWriter, timeZone: TimeZone) throws {
     self.writer = writer
     fallbackTimeZone = timeZone
     try Self.migrator.migrate(writer)
+    // The writer, the one connection that deletes, overwrites what it deletes: a deleted capture's
+    // text must not stay in a free page that a backup copies (plan revision 2 § 3.6). This build's
+    // SQLite keeps it otherwise, as `CaptureStoreSQLiteTests` showed.
+    try writer.writeWithoutTransaction { try $0.execute(sql: "PRAGMA secure_delete = ON") }
   }
 
   /// At quit (S4-4b-2): folds the WAL into the main file and truncates it to zero bytes, then
@@ -135,6 +148,13 @@ public struct SQLiteStore: Store {
     let copy = try DatabaseQueue(path: destination)
     defer { try? copy.close() }
     try source.backup(to: copy)
+    // The live check's copy holds no capture, as no backup copy does (PR #123 round 1).
+    try copy.writeWithoutTransaction { db in
+      guard try db.tableExists(CaptureRecords.table) else { return }
+      try db.execute(sql: "PRAGMA secure_delete = ON")
+      try db.execute(sql: "DELETE FROM \(CaptureRecords.table)")
+      try db.checkpoint(.truncate)
+    }
   }
 
   /// This open store copied to a new file at `destination` with SQLite's backup, one state even
@@ -149,6 +169,9 @@ public struct SQLiteStore: Store {
         guard try String.fetchOne(db, sql: "PRAGMA journal_mode = DELETE") == "delete" else {
           throw StoreCopyProblem.unfinished
         }
+        // No copy in the owner's folder holds a capture, nor its text in a free page (§ 3.6).
+        try db.execute(sql: "PRAGMA secure_delete = ON")
+        try db.execute(sql: "DELETE FROM \(CaptureRecords.table)")
         guard try String.fetchAll(db, sql: "PRAGMA integrity_check") == ["ok"] else {
           throw StoreCopyProblem.damaged
         }

@@ -4,8 +4,8 @@ import Foundation
 /// the reply (spec LT1; plan revision 2 §4.5).
 public enum TextReadingProblem: Hashable, Sendable {
   case extraction(ExtractionProblem)
-  /// The name lookup's file is there and does not read: fail closed (spec :163).
-  case aliasFileUnreadable
+  /// aTimeLogger's mapping file is there and does not read: fail closed (spec § Precedence, "Mapping").
+  case mappingUnreadable
   /// The lines could not be read: never "no lines" (A4).
   case linesUnreadable
   /// The text names a day code cannot read (owner, 2026-12-22).
@@ -76,7 +76,7 @@ public enum TextRowProblem: Hashable, Sendable {
 /// §4.5).
 public enum TextRowFact: Hashable, Sendable, Redacted {
   case spansOutOfOrder
-  /// A value only the model read (Q19; spec :150).
+  /// A value only the model read (Q19; spec § Rules, "The model never supplies a time").
   case modelRead
   /// The start is the previous row's end.
   case chained

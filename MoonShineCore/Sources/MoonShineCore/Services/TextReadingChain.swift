@@ -52,6 +52,8 @@ extension TextReading.Walk {
     }
     switch item {
     case .activity(let activity):
+      // An empty name is no name to store (PR #123, before the merge).
+      if activity.name.isEmpty { values.block(.nameNotStorable) }
       _ = found(0)
       _ = found(1)
       let part = activity.part.flatMap { found(2) ? SpokenReaders.part($0) : nil }
@@ -70,7 +72,9 @@ extension TextReading.Walk {
     case .wake(let word, let at), .bed(let word, let at):
       let kind: SpokenBoundary
       if case .wake = item { kind = .wake } else { kind = .bed }
-      if found(0) {
+      if word.isEmpty {
+        values.block(.boundaryWordUnread)
+      } else if found(0) {
         switch SpokenReaders.boundary(word) {
         case nil: values.block(.boundaryWordUnread)
         case let said? where said != kind: values.block(.boundaryWordMismatch)
@@ -124,7 +128,7 @@ extension TextReading.Walk {
         }
         let subject = TextReading.subject(
           name: activity.name, candidates: activity.candidates, picked: reading.picked[ids.row],
-          context: context)
+          context: context, sent: reading.sent)
         let pinned = placed.span == nil ? reading.pinned[ids.row] : nil
         if pinned != nil { placed.facts.append(.edited) }
         let rowDay =
@@ -190,7 +194,7 @@ extension TextReading.Walk {
     }
   }
 
-  /// A spoken clock's instant: the first clock time's from D (spec :199-200), any other the one
+  /// A spoken clock's instant: the first clock time's from D (spec LT1b, "One text spans two days"), any other the one
   /// nearest the chain's end (A2); with no chain end yet, on D as the first is (PR #120 round 1).
   private func resolve(
     _ clock: SpokenClock, isFirst: Bool, firstInstant: Date?, chainEnd: Date?, forward: Bool
@@ -332,7 +336,8 @@ extension TextReading.Walk {
     if let span = placed.span, span.end > now { placed.problems.append(.endsAfterNow) }
     let subject =
       reading.picked[ids.row].map {
-        TextReading.subject(name: "", candidates: [], picked: $0, context: context)
+        TextReading.subject(
+          name: "", candidates: [], picked: $0, context: context, sent: reading.sent)
       } ?? TextSubject(subject: .lifeOps(.sleep))
     let rowDay = placed.span.flatMap { LocalDay(containing: $0.start, timeZone: zone) } ?? day
     append(
@@ -461,7 +466,8 @@ extension TextReading.Walk {
     }
     do throws(LogEntriesProblem) {
       let command = try LogEntries(
-        id: reading.commandID, entries: entries, boundaries: boundaries)
+        id: reading.commandID, entries: entries, boundaries: boundaries,
+        capture: reading.capture)
       return TextReadingCheck(day: day, problems: problems, rows: rows, command: command)
     } catch {
       let problem: TextReadingProblem = error == .empty ? .nothingToStore : .list(error)
