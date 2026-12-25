@@ -209,7 +209,8 @@ import Testing
         "Прогулка",
       ])
     #expect(completions.map(\.fromPhone) == [true, true, true, false, false, false])
-    #expect(completions.map(\.byName) == [true, false, false, true, true, false])
+    #expect(
+      completions.map(\.found) == [.byName, .byAlsoWord, .byGuess, .byName, .byName, .byGuess])
   }
 
   /// Names found by their own name are never cut for later tiers.
@@ -223,7 +224,7 @@ import Testing
       for: "sketch", categoryNames: Self.categories)
     #expect(completions.count == ActivityLines.maxCompletions)
     #expect(completions.last?.name == "Sketchbook")
-    #expect(completions.last?.byName == true)
+    #expect(completions.last?.found == .byName)
   }
 
   /// A word of `also` matches from its first letter, as names do (decision 6).

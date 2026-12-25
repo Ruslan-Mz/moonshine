@@ -389,12 +389,14 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(AddTimeFocus.afterAccept(.unmapped, lines: [line]) == .line)
   }
 
-  /// Only a name match is chosen before ↑↓, so ↩ never writes a word match over a new name; the
-  /// name's facts wait while the list is open (owner, 2026-12-24).
-  @Test func onlyANameMatchIsChosenAtFirst() {
-    #expect(AddTimeFocus.preselected(byName: [false, true, true]) == 1)
-    #expect(AddTimeFocus.preselected(byName: [false, false]) == nil)
-    #expect(AddTimeFocus.preselected(byName: []) == nil)
+  /// Chosen before ↑↓: the first name match, else the first match by the owner's own `also`
+  /// word; a guess (a word group, a line's name) never, so ↩ keeps a new name (PR #126 round 1,
+  /// owner). The name's facts wait while the list is open (owner, 2026-12-24).
+  @Test func onlyANameOrAnAlsoMatchIsChosenAtFirst() {
+    #expect(AddTimeFocus.preselected([.byGuess, .byAlsoWord, .byGuess]) == 1)
+    #expect(AddTimeFocus.preselected([.byAlsoWord, .byGuess, .byName]) == 2)
+    #expect(AddTimeFocus.preselected([.byGuess, .byGuess]) == nil)
+    #expect(AddTimeFocus.preselected([]) == nil)
     #expect(AddTimeFocus.isNameFact(.notMapped))
     #expect(AddTimeFocus.isNameFact(.ignoredByMapping))
     #expect(AddTimeFocus.isNameFact(.mappingLineMissing))

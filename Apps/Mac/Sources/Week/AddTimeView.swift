@@ -227,10 +227,11 @@ struct AddTimeFocus: Hashable {
     }
   }
 
-  /// The completion chosen before ↑↓: the first found by its own name; none when every one was
-  /// found by a word, so ↩ never writes another name over a new one (plan revision 2).
-  static func preselected(byName: [Bool]) -> Int? {
-    byName.firstIndex(of: true)
+  /// The completion chosen before ↑↓: the first found by its own name, else the first found by
+  /// the owner's own `also` word; none when every one is a guess, so ↩ never writes a guessed
+  /// name over a new one (plan revision 2; PR #126 round 1, owner).
+  static func preselected(_ found: [ActivityLines.Found]) -> Int? {
+    found.firstIndex(of: .byName) ?? found.firstIndex(of: .byAlsoWord)
   }
 
   /// The modifiers a key press means: Caps Lock and the numeric pad are states, not keys, so ⇧↩
@@ -300,7 +301,7 @@ private struct AddTimeRowView: View {
     let count = listCount(field)
     guard count > 0 else { return nil }
     if let choice { return min(choice, count - 1) }
-    return field == .activity ? AddTimeFocus.preselected(byName: completions.map(\.byName)) : 0
+    return field == .activity ? AddTimeFocus.preselected(completions.map(\.found)) : 0
   }
 
   private var isActivityListOpen: Bool { isFocused(.activity) && !completions.isEmpty }

@@ -17,7 +17,8 @@ public struct LifeCategoryKey: RawRepresentable, Hashable, Sendable, Expressible
   public static let transport: LifeCategoryKey = "transport"
   public static let errands: LifeCategoryKey = "errands"
   public static let inbox: LifeCategoryKey = "inbox"
-  /// Time that leaked: news, entertainment (owner, 2026-12-22 and 2026-12-24; LT2c-5).
+  /// News and entertainment, under the owner's own word for them (owner, 2026-12-22 and
+  /// 2026-12-24; LT2c-5; `design/tone-glossary.md`).
   public static let leaks: LifeCategoryKey = "leaks"
 
   /// The nine defaults, in their default order.

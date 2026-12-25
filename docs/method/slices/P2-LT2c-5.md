@@ -64,6 +64,12 @@ Round 1, headless, on `ac1c01d`: 24 found, 22 after merging two duplicates. All 
   - O2, й and ё in the `also` repeat check;
   - O3, `Leaks` and the tone rule;
   - O4, an emoji for Leaks.
+- **The owner's decisions** (`Claude outputs/next/pr126-round1.md`, architect on the owner's behalf, 2026-12-25):
+  - O1, fix: as built, except that a match by the owner's own `also` word is chosen too. `Completion.found` (`byName`, `byAlsoWord`, `byGuess`) replaces `byName`. Before ↑↓ the first name match is chosen, else the first `also` match. A word group or a line's name is never chosen;
+  - O2, fix: a repeated `also` word is dropped and the first kept as written. `duplicateAlsoWord` is gone; the other bounds stay strict, and the count of 20 is taken over the words as written;
+  - O3, keep: `tone-glossary.md` records `Leaks` beside `Dip`, and Core's comment no longer says "leaked";
+  - O4, fix: 📺 in the design documents only (`timer-mac.md`, `demo-data.md`).
+- No round 2 (no High; rounds table). The architect reads `Claude outputs/next/pr126-fix-2.diff`.
 
 ## Method log
 
@@ -86,4 +92,5 @@ Notes:
 - **Adapters.** The tests for `also` and `lifeops/leaks` were written before the parser change and pass after it (all adapter suites green). They were not run red first.
 - **App, red first.** The symbol test ran once with `clock.badge.plus` back in the toolbar. On the owner's Mac AppKit gives no image for it: `everySymbolNameGivesAnImage` failed on that one name, the only failure among 475 app tests. With `plus.circle` the app tests pass (below). The other new app tests were written before their code and were not run red first.
 - **LT2c-4 paused** (owner, 2026-12-24). Its plan is kept outside the repository, never critiqued: its critic run was stopped when LT2c-5's brief came.
+- **The decisions, red first** (2026-12-25): `found` was stubbed to the old two values, `validated` kept refusing a repeat, and `preselected` returned nil. Then the Core order test failed on `byAlsoWord`, both `also` repeat tests failed on their assertions (a refusal, `.duplicateAlsoWord`), and the app's pre-selection test failed on its two choosing cases. These were the only failures among 1001 Core and 475 app tests. The adapter's repeat case was changed with the Core rule and not run red on its own.
 - **Mechanical edits:** `TimeLogRule(…)` in the tests gained `also: []`, and `completions(for:)` gained `categoryNames:`. A script in the session scratchpad matched the calls' parentheses; Edit could not make 50 such changes uniquely.

@@ -20,9 +20,10 @@ public enum TimeLogMappingProblem: String, Error, Equatable, Sendable, CaseItera
   case tooManyRules, emptyActivity, duplicateRule
   /// `lifeops` without a category: an entry on MoonShine's side carries one (ADR-0016 § Records).
   case uncategorisedLifeOps
-  /// A rule's `also`: more than `maxAlsoWords`, a word empty or over `maxAlsoCharacters`, or one
-  /// word twice, compared as completion compares them (LT2c-5).
-  case tooManyAlsoWords, invalidAlsoWord, duplicateAlsoWord
+  /// A rule's `also`: more than `maxAlsoWords` as written, or a word empty or over
+  /// `maxAlsoCharacters` (LT2c-5). A repeated word is dropped, not refused (PR #126 round 1,
+  /// owner).
+  case tooManyAlsoWords, invalidAlsoWord
 }
 
 /// The owner's mapping of aTimeLogger's activities. Names match exactly as written: Swift compares
@@ -46,23 +47,26 @@ public struct TimeLogMapping: Equatable, Sendable {
   {
     guard rules.count <= maxRules else { throw .tooManyRules }
     var targets: [String: WorkbookTarget] = [:]
+    var kept: [TimeLogRule] = []
     for rule in rules {
       guard !rule.activity.isEmpty else { throw .emptyActivity }
       guard rule.target != .lifeOps(nil) else { throw .uncategorisedLifeOps }
       guard rule.also.count <= maxAlsoWords else { throw .tooManyAlsoWords }
-      var also = Set<String>()
+      var seen = Set<String>()
+      var also: [String] = []
       for word in rule.also {
         let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, word.count <= maxAlsoCharacters else { throw .invalidAlsoWord }
-        guard also.insert(ActivityLines.folded(trimmed)).inserted else {
-          throw .duplicateAlsoWord
-        }
+        // Compared as completion compares them: a word that folds to an earlier one is dropped,
+        // and the first stays as written (PR #126 round 1, owner).
+        if seen.insert(ActivityLines.folded(trimmed)).inserted { also.append(word) }
       }
       guard targets.updateValue(rule.target, forKey: rule.activity) == nil else {
         throw .duplicateRule
       }
+      kept.append(TimeLogRule(activity: rule.activity, target: rule.target, also: also))
     }
-    return TimeLogMapping(from: from, timeZone: timeZone, targets: targets, rules: rules)
+    return TimeLogMapping(from: from, timeZone: timeZone, targets: targets, rules: kept)
   }
 
   /// Nil when no rule names the activity: its time is Not mapped.

@@ -415,8 +415,8 @@ import Testing
     #expect(refusal(Array(many.dropLast())) == nil)
   }
 
-  /// A rule's `also` (LT2c-5): at most 20 words, each 1–120 characters, none twice in the rule as
-  /// completion compares them; the same word in two rules is allowed.
+  /// A rule's `also` (LT2c-5): at most 20 words, each 1–120 characters; the same word in two
+  /// rules is allowed.
   @Test func aMappingBoundsEachRulesAlsoWords() {
     func refusal(_ also: [String], twice: Bool = false) -> TimeLogMappingProblem? {
       var rules = [TimeLogRule(activity: "Scales", target: .ignore, also: also)]
@@ -435,11 +435,26 @@ import Testing
     #expect(refusal(["   "]) == .invalidAlsoWord)
     #expect(refusal([String(repeating: "a", count: 120)]) == nil)
     #expect(refusal([String(repeating: "a", count: 121)]) == .invalidAlsoWord)
-    #expect(refusal(["Practice", "practice"]) == .duplicateAlsoWord)
-    #expect(refusal(["\u{E9}tude", "E\u{301}TUDE"]) == .duplicateAlsoWord)
-    // Compared trimmed (PR #126 round 1).
-    #expect(refusal(["drill", " drill "]) == .duplicateAlsoWord)
+    // A repeat is dropped, not refused; the count is of the words as written (PR #126 round 1,
+    // owner).
+    #expect(refusal(["Practice", "practice"]) == nil)
+    #expect(refusal(twenty + ["word 1"]) == .tooManyAlsoWords)
     #expect(refusal(["practice"], twice: true) == nil)
+  }
+
+  /// A word that folds to an earlier one, trimmed, is dropped; the first stays as written (PR #126
+  /// round 1, owner).
+  @Test func aRepeatedAlsoWordIsDropped() throws {
+    let mapping = try TimeLogMapping.validated(
+      from: day(2, 1), timeZone: Self.riga,
+      rules: [
+        TimeLogRule(
+          activity: "Scales", target: .ignore,
+          also: [
+            "Drill", "drill", "\u{E9}tude", "E\u{301}TUDE", " drill ", "бой", "бои", "всё", "все",
+          ])
+      ])
+    #expect(mapping.alsoWords.map(\.words) == [["Drill", "\u{E9}tude", "бой", "всё"]])
   }
 
   @Test func aMappingListsTheAlsoWordsInItsOrder() throws {

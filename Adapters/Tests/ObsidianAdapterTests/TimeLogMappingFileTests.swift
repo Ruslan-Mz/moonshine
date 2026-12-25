@@ -51,6 +51,8 @@ import Testing
       head + "  - { activity: Scales, to: violin, also: \(also) }\n"
     }
     #expect(try refusal(rule("[drill, \"warm up\"]")) == nil)
+    // A repeat is dropped, not refused (PR #126 round 1, owner).
+    #expect(try refusal(rule("[drill, Drill]")) == nil)
     let block = "  - activity: Scales\n    to: violin\n    also:\n      - drill\n"
     #expect(try refusal(head + block) == nil)
     let cases: [(String, TimeLogMappingFileError)] = [
@@ -60,7 +62,6 @@ import Testing
       (rule("[\"\"]"), .invalid(.invalidValue, key: .also)),
       (rule("[\(String(repeating: "a", count: 121))]"), .invalid(.invalidValue, key: .also)),
       (rule("[{ word: drill }]"), .invalid(.invalidValue, key: .also)),
-      (rule("[drill, Drill]"), .refused(.duplicateAlsoWord)),
       (
         rule("[" + (0...20).map { "w\($0)" }.joined(separator: ", ") + "]"),
         .refused(.tooManyAlsoWords)

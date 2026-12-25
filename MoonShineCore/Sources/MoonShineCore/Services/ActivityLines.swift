@@ -37,9 +37,20 @@ public struct ActivityLines: Sendable, Redacted {
     public let name: String
     public let subject: TimeSubject
     public let fromPhone: Bool
-    /// Found by its own name (it starts with the text, or a word of it does), not by an `also`
-    /// word, a word group or its line's name: only such a completion is chosen before ↑↓.
-    public let byName: Bool
+    /// What found it: only a completion found by its own name, or by the owner's own `also`
+    /// word, is chosen before ↑↓ (PR #126 round 1, owner).
+    public let found: Found
+  }
+
+  /// What found a completion. The owner wrote his `also` words himself to mean that activity;
+  /// a word group and a line's or category's name are guesses (PR #126 round 1, owner).
+  public enum Found: Hashable, Sendable {
+    /// The name starts with the text, or a later word of it does.
+    case byName
+    /// A word of the rule's `also` does.
+    case byAlsoWord
+    /// A word group, or its line's or category's name.
+    case byGuess
   }
 
   public static let maxCompletions = 8
@@ -193,7 +204,7 @@ public struct ActivityLines: Sendable, Redacted {
     return shown.map {
       Completion(
         name: $0.name, subject: line(for: $0.name).subject, fromPhone: $0.fromPhone,
-        byName: $0.tier <= 1)
+        found: $0.tier <= 1 ? .byName : $0.tier == 2 ? .byAlsoWord : .byGuess)
     }
   }
 
