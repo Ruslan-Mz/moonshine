@@ -1,12 +1,14 @@
 ---
 title: Week
-status: draft-2
+status: replaced in part by week-2
 date: 2026-10-01
 slice: S5
 artboards: [mockups/Week.dc.html, mockups/Week-Dark.dc.html]
 ---
 
 # Week (draft-2)
+
+The layout, the SwiftUI notes, the acceptance list and the calendar's layout are replaced by [[week-2]] (2026-12-24). What stays here: § Data, § Calendar's rules, § Weekly review mode and § My take, which wait for their phase.
 
 ## Layout
 
@@ -21,7 +23,7 @@ Toolbar: `Week 40`, subtitle `28 September – 4 October 2026 · ISO week`; ‹ 
 - Placement: effective planned ?? defer ?? due. Each task appears once. Placed tasks are open leaf tasks (not the parent of another available or blocked task), available or blocked with an effective defer date after now, outside on-hold projects: the rule of Estimated this week on Lines (`docs/specs/phase-1-see.md` → S4-2a, S5; owner, 2026-11-12 and 2026-11-13).
 - Past days show completed tasks (checked, **dimmed**) and tasks still open from that day (resolved open question, draft-2).
 - Day headers (owner, 2026-11-27): a past day `5 done`; today `6 done · ≈ …` (Demo's Thursday has Today's six done; the mockup draws `3 done`); a future day `≈ 2 h 50 min`; a zero term is left out. Today's `≈ …` sums the open tasks placed on today only, while Today's subtitle also counts From earlier, so the two estimates differ by design: neither is to be changed to match the other. Its `N done` is Today's done count.
-- No plan: available tasks in **active** lines with no planned, defer or due date (mirrors the "Без плана" perspective), by the placement rule above, so leaf tasks only and none of an on-hold project (owner, 2026-11-27).
+- No plan: available tasks in **active** lines with no planned, defer or due date (mirrors the "Без плана" perspective), by the placement rule above, so leaf tasks only and none of an on-hold project (owner, 2026-11-27). **Replaced 2026-12-24** (owner, `week-2.md` § Data): a task whose defer date has passed and that has no other date goes to No plan too, since otherwise it stands on no day and in no list.
 - Strip: per line, the shown week's rhythm and progress vs the mean of the known weeks among the previous 4 ISO weeks, hidden when none is known; a future week has no count and the mean before the current week (§ Layout, Line strip; Stats service; owner, 2026-11-28).
 - Tasks with the reminder tag (ADR-0017, S4 bridge) are in no day column, no tray and no strip count (`today.md` § Reminders).
 

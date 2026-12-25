@@ -393,3 +393,159 @@ Eight rows, 11 h 35 min; stored as 7 entries (Sleep is two) and 2 boundaries. "T
 Nine rows, 9 h 25 min.
 
 **Kept texts on Sun 7 Feb** (`LogText-Kept`): text A, 8 rows, 1 to answer, kept 5 more days (to Fri 12 Feb, 09:20); text B, not read yet.
+
+## Settings with the Assistant (draft-2)
+
+- **Data** (`SettingsData*`): Live over Time on Sun 7 Feb 2027 (§ Log by text's week). OmniFocus `last full import 4.0 s`, `groups found: 4 of 6`; vault `Fieldnotes`; exports `Timer exports`; the workbook is the one with a problem, `Workbook only in the cloud`.
+- **Assistant, set up:** consent on and key saved 5 February 2027; `claude-opus-5-5`, Low; 11 lines, 👨‍👩‍👧 Family and 🧘 Core practice left out, so 9 go; 8 Life ops categories; 34 activity names.
+- **Assistant, to look at:** the key can't be read; `calligraphy`, left out, is no longer in the budget note, so 10 lines are left, 👨‍👩‍👧 is left out and 9 go.
+- **The sheet, a stress sample, not Demo data** (25 lines, six groups): Foundation: 🧘 Core practice ✓, 💪 Calisthenics, 🫁 Breathwork, 🥾 Long walks · Profession: 🤖 AI/ML, 🔬 Research, 🗂️ Archive index, 🧾 Grant papers ✓, 🛰️ Orbit models · Creative: 🎻 Violin, 🎹 Piano, ✒️ Calligraphy, 🪵 Woodcut, 🎭 Puppet theatre · Languages: 🇮🇹 Italian, 🇯🇵 Japanese, 🇬🇪 Georgian, 🏛️ Latin · Science: 📐 Math, 🔭 Astronomy, 🌿 Herbarium · Life: 👨‍👩‍👧 Family ✓, 🌱 Allotment, 🐝 Beehives, 🏹 Archery. ✓ = left out.
+- **Later (AP2):** a server at `http://localhost:8127/v1`, model `orchard-14b`, consent on since 9 February 2027.
+- Real and dated, not invented: the host `api.anthropic.com`, the model id, and the facts "Kept there" and "Training", read on 24 December 2026.
+
+## Week, drawn again (stress sample)
+
+Invented for `Week2*`. Not Demo's data: Demo has 11 lines and 8 tasks without a plan and shows the same screen with less. This sample exists to be too much: 24 lines, a day with twenty tasks, 134 tasks without a plan, two names that do not fit, one of them Russian. Every total below is computed from the rows.
+
+**Now:** Thursday 25 February 2027, 16:20, week 8 (Mon 22 – Sun 28). `Week2-Next`: Sunday 28 February, 19:30, looking at week 9 (Mon 1 – Sun 7 March). Averages are over weeks 4–7 in both.
+
+**Lines** (hours `h:mm`; `·` = none):
+
+| Line                          | Tier        | Mon  | Tue  | Wed  | Thu so far | Sessions | Tasks | avg hours | avg sessions | avg tasks | No plan |
+| ----------------------------- | ----------- | ---- | ---- | ---- | ---------- | -------- | ----- | --------- | ------------ | --------- | ------- |
+| 🧘 Core practice              | foundation  | 1:35 | 1:30 | 1:20 | 1:25       | 6        | ·     | 11:40     | 12.5         | ·         | 2       |
+| 💪 Calisthenics               | foundation  | 0:40 | ·    | 0:45 | ·          | 2        | ·     | 2:50      | 3.0          | 0.5       | 3       |
+| 🫁 Breathwork                 | foundation  | ·    | 0:15 | ·    | 0:10       | 2        | ·     | 0:45      | 4.0          | ·         | ·       |
+| 🥾 Long walks                 | foundation  | ·    | ·    | ·    | ·          | ·        | ·     | 2:10      | 1.0          | ·         | 2       |
+| 🤖 AI/ML                      | active      | 3:55 | 3:10 | 4:10 | 2:50       | ·        | 1     | 22:30     | ·            | 3.5       | 21      |
+| 🔬 Research                   | active      | 1:00 | 1:25 | ·    | 0:45       | ·        | 1     | 5:15      | ·            | 1.5       | 12      |
+| 🗂️ Archive index              | active      | 0:45 | ·    | 0:30 | ·          | ·        | 1     | 2:00      | ·            | 2.0       | 14      |
+| 🧾 Grant papers               | active      | ·    | 0:50 | ·    | 0:35       | ·        | 1     | 1:10      | ·            | 1.0       | 4       |
+| 🛰️ Orbit models               | active      | ·    | ·    | ·    | ·          | ·        | ·     | 1:35      | ·            | 0.8       | 9       |
+| 🎻 Violin                     | active      | 0:35 | 0:30 | 0:25 | ·          | 3        | ·     | 4:20      | 5.5          | 1.0       | 11      |
+| 🪵 Woodcut and small editions | active      | ·    | ·    | 1:10 | ·          | ·        | 1     | 1:30      | ·            | 1.0       | 7       |
+| 🎭 Puppet theatre             | active      | ·    | 0:40 | ·    | ·          | ·        | ·     | 2:00      | ·            | 1.5       | 8       |
+| 🇮🇹 Italian                    | active      | ·    | 0:20 | ·    | ·          | 1        | ·     | 1:05      | 3.0          | 0.5       | 6       |
+| 🇯🇵 Japanese                   | active      | ·    | ·    | ·    | ·          | 2        | ·     | ·         | 5.0          | ·         | 9       |
+| 🇬🇪 Georgian                   | active      | ·    | ·    | ·    | ·          | ·        | ·     | 0:50      | 1.5          | 0.5       | 5       |
+| 📐 Math                       | active      | ·    | 0:55 | ·    | ·          | ·        | 1     | 2:25      | ·            | 1.5       | 8       |
+| 🔭 Astronomy                  | active      | ·    | ·    | ·    | ·          | ·        | 1     | 0:30      | ·            | 0.5       | 4       |
+| 👨‍👩‍👧 Family                     | active      | 0:45 | ·    | 0:40 | ·          | 2        | ·     | 6:30      | 5.5          | 1.0       | 6       |
+| 🌱 Огород и библиотека семян  | active      | ·    | ·    | ·    | ·          | ·        | 1     | 0:40      | 3.5          | 1.5       | 3       |
+| 🎹 Piano                      | maintenance | ·    | ·    | ·    | ·          | ·        | ·     | 0:20      | 1.0          | ·         | ·       |
+| 🏛️ Latin                      | maintenance | ·    | ·    | ·    | ·          | ·        | ·     | 0:35      | 1.0          | 0.5       | ·       |
+| 🌿 Herbarium and field notes  | maintenance | ·    | ·    | ·    | ·          | ·        | ·     | ·         | ·            | 0.5       | ·       |
+| 🐝 Beehives                   | maintenance | ·    | ·    | ·    | ·          | ·        | ·     | ·         | ·            | 0.5       | ·       |
+| 🏹 Archery                    | maintenance | ·    | ·    | ·    | ·          | ·        | ·     | 0:25      | 1.0          | ·         | ·       |
+
+Paused, and nowhere on the screen: ✒️ Calligraphy. On lines: Mon 9 h 15 min · Tue 9 h 35 min · Wed 9 h · Thu so far 5 h 45 min. Without a plan: 134, of them 16 on the eight lines with nothing this week (🥾 🛰️ 🇬🇪 🎹 🏛️ 🌿 🐝 🏹). Lenses: New 9 · 30 min or less 17 · Flagged 3.
+
+**Done:**
+
+- Mon 22 (8): 🗂️ Loan letter to the map room · 🔬 Reviewer notes, first pass; sessions 🧘 Morning, 🧘 Evening, 💪 Push, 🎻 Scales in thirds, 🇯🇵 Kana deck, 👨‍👩‍👧 Bedtime story
+- Tue 23 (8): 📐 Chapter 5.B, exercises 1–5 · 🧾 Budget table, first draft · 🧺 Pick up the parcel; sessions 🧘 Morning, 🧘 Evening, 🫁 Box breathing, 🎻 Scales, 🇮🇹 Radio news
+- Wed 24 (7): 🪵 Cut the second block · 🤖 Run the held-out set; sessions 🧘 Morning, 💪 Pull, 🎻 Scales, 🇯🇵 Kana deck, 👨‍👩‍👧 Bedtime story
+- Thu 25 so far (4): 🔭 Moon log, February · 🌱 Заказать семена фасоли; sessions 🧘 Morning, 🫁 Box breathing
+
+**From earlier (5):** 🗂️ Ask the museum for scan rights (17 Feb, 15 min) · 🎭 Refit the lighthouse keeper’s left hand (Mon 22, 40) · 🏛️ Ablative, sheet 3 (Tue 23) · 🤖 Back up the old runs (Tue 23) · 🪵 Varnish samples, second coat (Wed 24).
+
+**Open, week 8** (minutes in brackets; none = no estimate):
+
+| Day    | Tasks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Open | Estimates                              | Without one |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | -------------------------------------- | ----------- |
+| Thu 25 | 18:30 🎻 Quartet rehearsal, movement 2 (90) · ⚑ 🔬 Answer reviewer 2, point by point (45) · 🧾 Contour plot for the grant annex · repeating: 🧘 Evening session (40), 👨‍👩‍👧 Bedtime story                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 5    | 2 h 55 min                             | 2           |
+| Fri 26 | 09:30 🪵 Call the paper mill about the April batch (15) · **due 12:00** 🗂️ Send the loan form to the map room · 15:00 🔭 Reserve the March slot when booking opens (10) · ⚑ 🛰️ Residuals for the March orbit (90) · 🤖 Write up the last six runs (60) · 🔬 Reviewer 3: add the second table · 🧾 Grant budget, page 2 · 🎭 Scene 4: the lighthouse goes dark · 🇬🇪 Verbs of motion, one table · 📐 Chapter 5.B, exercises 6–12 (75) · 🌱 Ответить библиотеке семян · repeating: 🧘 Morning session (45), 💪 Push session (40), 🫁 Box breathing, 🎻 Scales in thirds (20), 🇯🇵 Kana deck, 🇮🇹 Radio news, 🌱 Полить рассаду · 🧺 Read the water meter, Parcel to the post office (20) | 20   | 6 h 15 min, of it repeating 1 h 45 min | 11          |
+| Sat 27 | 10:00 🥾 Long walk to the reservoir (120, repeating) · 🪵 Print the second block, five proofs (90) · 🌱 Перевернуть компост                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 3    | 3 h 30 min                             | 1           |
+| Sun 28 | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 0    | —                                      | —           |
+
+**Week 9, seen on Sunday.** From earlier (5): 🗂️ Ask the museum for scan rights (17 Feb, 15) · 🪵 Varnish samples, second coat (Wed 24) · 🧾 Contour plot for the grant annex (Thu 25) · 🧾 Grant budget, page 2 (Fri 26) · 🇬🇪 Verbs of motion, one table (Fri 26).
+
+| Day   | Tasks                                                                                                                                                                                                                                                            | Open | Estimates                              | Without one |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | -------------------------------------- | ----------- |
+| Mon 1 | 11:00 🔬 Call about the second table (30) · **due 17:00** 🧾 Grant application, final version (120) · 🤖 Tune the threshold on the new set · repeating: 🧘 Morning (45), 🧘 Evening (40), 💪 Pull (40), 🫁, 🎻 (20), 🇯🇵, 🇮🇹, 👨‍👩‍👧, 🌱 · 🧺 Change the water filter | 13   | 4 h 55 min, of it repeating 2 h 25 min | 7           |
+| Tue 2 | 📐 Chapter 5.C, first read (50) · 🪵 Plate for the third block                                                                                                                                                                                                   | 2    | 50 min                                 | 1           |
+| Wed 3 | 19:00 🎭 Read-through with the whole cast (120) · 🗂️ Index cards 240–280, **due Fri 15:00**                                                                                                                                                                      | 2    | 2 h                                    | 1           |
+| Thu 4 | —                                                                                                                                                                                                                                                                | 0    | —                                      | —           |
+| Fri 5 | 13:00 🗂️ Return the borrowed plates                                                                                                                                                                                                                              | 1    | —                                      | 1           |
+| Sat 6 | 10:00 🥾 Long walk, the river loop (120, repeating)                                                                                                                                                                                                              | 1    | 2 h                                    | —           |
+| Sun 7 | 🌱 Обрезать яблоню (60)                                                                                                                                                                                                                                          | 1    | 1 h                                    | —           |
+
+Twenty tasks on its days: two each for 🧘 🗂️ 🌱, one each for thirteen other lines and Life ops; none for 🛰️ 🇬🇪 🔭.
+
+**Opened lines** (one task per project): 🛰️ Orbit models, 9: Fit the drag term on January’s passes (Decay model, 90, added 5 weeks ago) · Plot two ground tracks side by side (Pass viewer, 12 days) · Notes on solar pressure, chapter 2 (Reading, 4 months). 🗂️ Archive index, 14 (`Week2-1920`): Index cards 281–320 (Map room index, 60, 6 weeks) · Name the 1913 flood photographs (Scans 1911–1924, 3 months) · Date the letter with the torn corner (Donors’ letters, 5 days) · Measure the top shelf (Shelf plan, 10, 2 weeks).
+
+**Events, week 8** (`Week2-Cal`; calendars Work, Family, Personal as in § Draft-3): Mon 10:00–11:30 Planning round · Tue 14:00–15:00 Map room meeting, 18:30–20:00 School concert · Wed 09:30–10:00 Check-in, 16:00–17:00 Dentist · Thu 11:00–12:00 Grant office hours, 17:00–18:00 Printmaking society, committee · Fri 10:00–11:30 Review of the runs, 13:00–14:00 Lunch with the paper mill, 16:00–17:00 Visit to the observatory (**tentative**) · Sat 18:30–21:00 Dinner at the neighbours’ · Sun 17:00–18:00 Call with the grandparents · all day Sat–Sun Seed fair. In calendar: 1 h 30 min · 2 h 30 min · 1 h 30 min · 2 h · 2 h 30 min · 2 h 30 min · 1 h = `13 events · 13 h 30 min in calendar`; the tentative one is shown and not counted.
+
+## Today on a wide window (stress sample)
+
+Invented for `TodayWide*`. The world of § Week, drawn again (the same 24 lines and projects), some days on. Not Demo's data. Minutes in brackets; none = no estimate. Every total is computed from the rows, and the day's rail is laid out by `DayTimeline`'s rules (§ `day-rail-dense.md`: the same code gives 395 pt for the demo Thursday and 497 for the dense Monday).
+
+**Wednesday 3 March 2027, 09:40, week 9** (`TodayWide`, `-Goal`, `-1512`, `-1440`, `-1100`, `-RU`; `-NoFocus` without the two notes):
+
+- **Anchors:** 07:00 🧘 Morning session (45, repeating, done 07:48) · 🫁 Box breathing (repeating, done 08:05) · 12:15 💪 Push session (40, repeating) · 🎻 Scales in thirds (20, repeating) · 21:15 🧘 Evening session (40, repeating).
+- **Flagged (Top 3):** **due 16:00** 🧾 Upload the budget annex (15) · 10:15 🔬 Cover letter for the second revision (45) · 🎻 Movement 2, the bars before the coda (40).
+- **🔬 Research:** Check the figure numbers against the text (20) · Ask the second author to read section 4 · Renumber the references (15).
+- **🎻 Violin:** Change the A string (10) · Email the cellist about Friday (5).
+- **🤖 AI/ML:** Rerun the two odd cases (40) · Write down the seeds (10).
+- **🎭 Puppet theatre:** action group “Read-through evening”: Print four copies of scene 4 (10) · Bring the spare lamp · 19:00 Read-through with the whole cast (120).
+- **One task each:** 🗂️ Index cards 240–280 (due Fri 5 Mar) · 🪵 Trim the paper for the April batch (30) · 📐 Chapter 5.C, exercises 1–4 (60) · 15:00 🔭 Book the dome for 12 March (5) · 👨‍👩‍👧 Bedtime story (repeating) · 🌱 Пересадить томаты (20).
+- **From earlier:** 🗂️ Ask the museum for scan rights (15, planned 14 days ago) · 🪵 Varnish samples, second coat (planned 7 days ago).
+- **Life ops:** Pay the heating bill (5) · Replace the hall lamp (10) · Renew the library cards.
+- **Done, besides the anchors:** 09:10 🧾 Reply to the grant office (10, done 09:19) · 08:30 🇯🇵 Kana deck (repeating, done 08:41).
+- **Events:** 09:30–10:00 Check-in (Work) · 11:00–12:00 Seminar on sampling (Work) · 14:00–15:00 Map room meeting (Work) · 17:30–18:15 Print room, open hours (Personal).
+- **Totals:** 27 open · 4 done · ≈ 9 h 35 min est.; 4 events · 3 h 15 min in calendar · 4 h 20 min planned · ≈ 5 h 5 min free until 22:00.
+
+**March focus** (the month note's `focus:`) with what the screen says at the end of the row: 🔬 Answers and cover letter written: 4 today · 🎻 Movement 2 from memory: 3 today · 🗂️ Cards 240 to 320: 2 today · 🧘 Evening session before ten: 1 of 2 done · 👨‍👩‍👧 One weekend out of town: yesterday → Ask about the lake house (10).
+
+**Q1 2027 artifacts,** starred first, with state and fact: ★ 🔬 Second revision sent, in progress: 4 today · ★ 🎻 Movement 2 at tempo, in progress: 3 today · ★ 🛰️ Decay model fits two passes without the January outlier, in progress: last Fri 26 → Fit the drag term on January’s passes (90) · ★ 🥾 Reservoir loop in one day, planned: Sat 6, 10:00 → Long walk, the river loop (120) · ★ 🗂️ Map room index to card 400, in progress: 2 today · 🧾 Spring application sent, done: done 1 Mar · 🪵 Spring edition, five proofs, in progress: 2 today · 🎭 The Lighthouse, four scenes, in progress: 3 today · 📐 Topology, chapters 1–5, planned: 1 today · 🌱 Каталог семян на бумаге, done: done 30 Jan.
+
+**Lines this week** (Mon 1, Tue 2 and this morning; hours up to 2 March): 🧘 4:00, 5 sessions · 💪 0:40, 1 session · 🫁 0:20, 3 sessions · 🥾 nothing · 🔬 2:55, 2 tasks · 🗂️ 1:10, 1 task · 🛰️ nothing · 🎻 1:25, 2 sessions, 1 task. **Quiet:** 🇬🇪 Georgian, 16 days, last Unit 5 review on 15 February, next Verbs of motion, one table. **Paused:** ✒️ Calligraphy. **Year artifacts** in the headers of lines without a starred goal: 🤖 Benchmark kit released · 🔬 Sampling paper published · 🗂️ Map room catalogue online · 🎻 Quartet recital in June · 🎭 The Lighthouse performed.
+
+**Sunday 28 February 2027, 11:20, week 8** (`TodayWide-Sunday`):
+
+- **Anchors:** 07:30 🧘 Morning session (45, repeating, done 08:12) · 🫁 Box breathing (repeating, done 08:20) · 21:15 🧘 Evening session (40, repeating).
+- **One task each:** 👨‍👩‍👧 Bedtime story (repeating) · 🌱 Полить рассаду (repeating).
+- **From earlier:** 🗂️ Ask the museum for scan rights (15, planned 11 days ago) · 🪵 Varnish samples, second coat (planned 4 days ago) · 🧾 Contour plot for the grant annex (planned 3 days ago) · 🧾 Grant budget, page 2 (planned 2 days ago) · 🇬🇪 Verbs of motion, one table (planned 2 days ago).
+- **Done, besides the anchors:** 🇯🇵 Kana deck (repeating, done 10:05).
+- **Events:** 17:00–18:00 Call with the grandparents (Family) · all day Seed fair (Family).
+- **Totals:** 8 open · 3 done · ≈ 55 min est.; 2 events · 1 h in calendar · 40 min planned · ≈ 9 h free until 22:00.
+
+**February focus:** 🔬 All three reviewers answered: Mon 1, 11:00 → Call about the second table (30) · 🧾 Application ready to sign: 2 today · 🛰️ Residuals for two passes: last Fri 26 → Fit the drag term on January’s passes (90) · 🎭 Scene 4 on its feet: Wed 3, 19:00 → Read-through with the whole cast (120).
+
+**Q1 2027 artifacts:** ★ 🔬 Second revision sent, in progress: Mon 1, 11:00 · ★ 🎻 Movement 2 at tempo, in progress: last Fri 26 → Movement 2, the bars before the coda (40) · ★ 🛰️ Decay model fits two passes without the January outlier, in progress: last Fri 26 · ★ 🥾 Reservoir loop in one day, planned: Sat 6, 10:00 → Long walk, the river loop (120) · ★ 🗂️ Map room index to card 400, in progress: 1 today · 🧾 Spring application sent, in progress: 2 today · 🪵 Spring edition, five proofs, in progress: 1 today · 🎭 The Lighthouse, four scenes, in progress: Wed 3, 19:00 · 📐 Topology, chapters 1–5, planned: Tue 2 · 🌱 Каталог семян на бумаге, done: done 30 Jan.
+
+**Lines this week** (hours up to 27 February): 🧘 10:00, 12 sessions · 💪 2:05, 3 sessions · 🫁 0:45, 5 sessions · 🥾 2:10, 1 session · 🔬 5:20, 3 tasks · 🗂️ 1:35, 2 tasks · 🛰️ 1:35, 1 task · 🎻 3:20, 4 sessions, 1 task.
+
+## A line's time by activity (stress sample)
+
+Invented for `LineDetail-Activities*`. The world of § Week, drawn again, in spring: 🪵 Woodcut and small editions while its edition is printed. Not Demo’s data. Its days are written so that every number on the artboards is a sum of them.
+
+**Now:** Thursday 29 April 2027, 18:10, week 17. Creative · active · 8 h a week. Hours come from the phone app; Binding and the entries without a name were typed.
+
+| Minutes as h:mm |  W10 |  W11 |  W12 |  W13 |  W14 |  W15 |  W16 |  W17 |       Sum |
+| --------------- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --------: |
+| Carving         | 4:50 | 5:30 | 5:45 | 4:20 | 2:30 | 1:35 | 1:00 | 0:40 |     26:10 |
+| Printing        |      |      |      | 1:10 | 3:55 | 5:30 | 6:25 | 4:30 |     21:30 |
+| Drawing         | 2:45 | 2:00 | 1:15 | 0:50 | 0:35 | 0:20 | 0:30 |      |      8:15 |
+| Paper           |      |      | 0:10 | 0:30 | 0:25 | 0:35 | 0:40 | 0:25 |      2:45 |
+| Заточка         | 0:15 | 0:10 | 0:15 | 0:10 | 0:05 | 0:10 | 0:05 |      |      1:10 |
+| Ink tests       |      | 0:15 | 0:30 | 0:20 |      |      |      |      |      1:05 |
+| Binding         |      |      |      |      |      |      | 0:20 | 0:30 |      0:50 |
+| (no name)       |      | 0:10 |      |      |      | 0:10 |      |      |      0:20 |
+| **Hours**       | 7:50 | 8:05 | 7:55 | 7:20 | 7:30 | 8:20 | 9:00 | 6:05 | **62:05** |
+
+**Sessions** (`Studio evening`, Tuesdays and Saturdays): 2 2 1 2 2 2 2 1 · **tasks done:** 1 2 1 3 2 2 3 2. First days: Printing 2 Apr, Paper 25 Mar, Binding 22 Apr; Ink tests last on 31 Mar. The first three hold 90 % of the time.
+
+**April** (1–29): Printing 21:30 · Carving 8:30 · Paper 2:35 · Drawing 1:50 · Binding 0:50 · Заточка 0:30 · no name 0:10; 35:55 in all. By week, 1–4 · 5–11 · 12–18 · 19–25 · 26–29 April: 5:00 · 7:30 · 8:20 · 9:00 · 6:05. Highest day Sat 10 Apr, 3:00. 8 sessions, 11 tasks. Ink tests has no row.
+
+**Ahead:** Spring edition signed, Fri 14 May, in 15 days (Proof on the April paper Fri 16 Apr, done · Print the last ten sheets Tue 4 May · Sign and number Wed 12 May). Next: Call the paper mill about June, planned Fri 30 Apr · Sew the second signature, planned Sun 2 May · Cut the boards for the covers, planned Thu 6 May.
+
+**Projects:** Spring edition (one-off, 4, ≈ 2 h 45 min) · Studio evenings (repeating, 1, ≈ 2 h) · Bindery (one-off, 3, ≈ 1 h 55 min). **Next actions:** Print the last ten sheets (1 h 30 min) · Call the paper mill about June (15 min) · Dry the second colour, two days · Sign and number (1 h) · Studio evening (2 h) · Sew the second signature (50 min) · Cut the boards for the covers (45 min) · Paste test on the grey cloth (20 min).
+
+**`-Two` and `-Goal`: Demo’s 🤖 AI/ML** on Thursday 1 October 2026, from Demo’s workbook (§ Draft-5) spread over its days as `DemoWorkbook.swift` does it. Tasks done 3 4 2 3 3 4 2 3 (§ Weekly stats); no repeating tasks. The soft goal of `-Goal`, `about 45 min a day` on Paper reading, is the artboard’s alone.
+
+| Minutes as h:mm |   W33 |   W34 |   W35 |   W36 |   W37 |   W38 |   W39 |   W40 |        Sum |
+| --------------- | ----: | ----: | ----: | ----: | ----: | ----: | ----: | ----: | ---------: |
+| Eval toolkit    | 13:18 | 13:18 | 13:18 | 21:20 | 22:38 | 22:38 | 22:38 | 16:10 |     145:18 |
+| Paper reading   |  4:54 |  4:54 |  4:53 |  6:23 |  6:39 |  6:37 |  6:32 |  5:30 |      46:22 |
+| **Hours**       | 18:12 | 18:12 | 18:11 | 27:43 | 29:17 | 29:15 | 29:10 | 21:40 | **191:40** |

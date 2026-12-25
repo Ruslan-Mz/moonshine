@@ -18,7 +18,7 @@ Calendar events come from the system calendars (EventKit) on each device. **Read
 
 ## Layout
 
-A tab in the native `Settings` scene (General · Data · **Calendars** · Refresh), drawn as a 780 × 660 window.
+A tab in the native `Settings` scene (§ Tabs of `settings.md`), 640 wide. When access is denied or `Can't read events`, the tab's title counts it, `Calendars · 1`, and the access row has the `●`; the status bar still says nothing about calendars (the Assistant round, 2026-12-24).
 
 1. **Access row**: `Calendar access` + state + one button.
 
@@ -38,7 +38,7 @@ A tab in the native `Settings` scene (General · Data · **Calendars** · Refres
 
 Not connected / denied: the list is replaced by one neutral placeholder line (`Calendars appear here after you connect.`).
 
-**Built in S4-3d-2.** The owner's (2026-11-27): two tabs in phase 1, Data and Calendars (General and Refresh wait for the usage period); the denied and Add Events Only captions say `Then reopen MoonShine.`, since macOS shows a new grant to a reopened app (`design/copy.md` § Calendar strings); in Demo the switches act in memory for the session and are never stored, the day window is `08:00`–`22:00` and `Open System Settings…` opens nothing. The author's (stated in PR #76): the reopen sentence follows the sentence that names System Settings; no state and no placeholder show before the first read, and the placeholder shows for every state but connected (Add Events Only and restricted list no calendars either); Demo's day-window pickers are off; in Live a switch or the window is stored, then read back, so what shows is what is stored; a start at or after the end moves the end a quarter hour after it; the calendars are grouped by the account's identifier (`sourceIdentifier`), since two accounts may share a title, in the order of their first calendar; the tab is 580 pt wide, as the Data tab, not the drawing's 780.
+**Built in S4-3d-2.** The owner's (2026-11-27): two tabs in phase 1, Data and Calendars (General and Refresh wait for the usage period); the denied and Add Events Only captions say `Then reopen MoonShine.`, since macOS shows a new grant to a reopened app (`design/copy.md` § Calendar strings); in Demo the switches act in memory for the session and are never stored, the day window is `08:00`–`22:00` and `Open System Settings…` opens nothing. The author's (stated in PR #76): the reopen sentence follows the sentence that names System Settings; no state and no placeholder show before the first read, and the placeholder shows for every state but connected (Add Events Only and restricted list no calendars either); Demo's day-window pickers are off; in Live a switch or the window is stored, then read back, so what shows is what is stored; a start at or after the end moves the end a quarter hour after it; the calendars are grouped by the account's identifier (`sourceIdentifier`), since two accounts may share a title, in the order of their first calendar; the tab is 580 pt wide, as the Data tab, not the drawing's 780 (640 since the Assistant round, as every tab).
 
 ## Data
 

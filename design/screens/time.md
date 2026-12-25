@@ -15,6 +15,8 @@ related:
 
 The evening and week view of ADR-0016 § The day by the clock: what the day actually was, interval by interval, next to the calendar and the planned tasks, with editing; and the week as a table of lines by days, which reads like the workbook's grid. A sidebar view **Time** (⌘6; ⌘5 stays reserved for Plan; owner, 2026-10-28) with two modes, `Day | Week`.
 
+Week answers what each day holds and what could still go there (`week-2.md`); Time answers where the hours went, line by day. Week's caption Hours by day opens this view on the week shown there.
+
 Both modes count by ADR-0016: a line's time is the full duration of its own entries; the day's clock time is the union of all intervals; **in parallel** = timed entries in full − by the clock (entries without clock times, such as the workbook's, are never parallel; ADR-0016's note of 2026-12-12). Every place a day total appears names which one it is.
 
 ## Day (`TimeDay`, 21:40 on Thu 1 Oct)
@@ -91,6 +93,8 @@ X5 builds the Week mode alone, over the stored entries; the rest of this section
 8. **Tiers** as drawn: Foundation, Active this season, Maintenance with every line, then `Not in focus — on purpose` only for paused lines with time. No Work row before TM3. Entries on a line the workspace no longer lists go to `Lines no longer listed`, only with time.
 9. **Widths** as § Narrow windows; the pinned Line column and the scrolling days sit in one vertical scroll.
 10. **Demo** carries an invented workbook (`design/demo-data.md` § Draft-5, "Demo's workbook"): lines, Life ops, Not mapped and Tracked, with the absence line. Its timer entries, clock totals and two-sources cell come with TM1.
+
+**From Line detail** (`line-activities.md`, 2026-12-24): ↵ on Hours or on an activity opens this view on that week, the line's row open and the same cell chosen. It adds the row to the open ones, as ⌥→ does.
 
 ## Narrow windows
 

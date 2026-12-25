@@ -15,6 +15,8 @@ related: ["[[platforms]]", "[[today]]"]
 
 # iPad — shell and Today (draft-2)
 
+The Mac's list and rail changed on 2026-12-24 (`today-wide.md`: headers, order, rows in place of cards). The iPad keeps draft-2 until its own round.
+
 The iPad is the **planning studio** (`platforms.md`). Today exists there so the shell is complete. Its content is the Mac Today re-laid out for touch.
 
 ## Layout (11″ landscape, 1210 × 834 pt)

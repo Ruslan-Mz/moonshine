@@ -31,7 +31,7 @@ Toolbar: month name, subtitle, ‹ Today ›. **Opens on the current month**; �
 
 - Counts per day per line from the store (completed tasks; a completed repeating group counts one session per line it touches, as in S1b).
 - Tasks with the reminder tag (ADR-0017, S4 bridge) are in no day list and no count.
-- Note lookup: `type: month_plan` in frontmatter, or name `Месяц_YYYY-MM`. Absent → inspector shows "No month plan note for September" with no action.
+- Note lookup: `type: month_plan` in frontmatter, or name `Месяц_YYYY-MM`. Absent → inspector shows "No month plan note for September" with no action. The note's `focus:` (title and line; proposed for T-2) is shown on Today, not here (`today-wide.md`).
 
 ## SwiftUI
 

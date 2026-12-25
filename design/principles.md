@@ -10,7 +10,7 @@ date: 2026-10-01
 
 - One line per task. A day of ~25 tasks fits on a 1440×900 window without scrolling.
 - Calm through typography and spacing, not through hiding data: section headers 14 pt semibold, rows 13.5 pt, metadata 11–12 pt in secondary or tertiary.
-- Few containers. Lists are separated by hairlines. Cards appear only in the right rail and for quiet lines.
+- Few containers. Lists are separated by hairlines. Cards appear only in the right rail and for quiet lines. On Today not even there: a box means time, so only the day's blocks have one (`today-wide.md`).
 - No drop shadows on content. Shadows appear only on overlays (⌘K, sheets).
 - Emoji identify lines; that is product data, not decoration. Every other glyph is an SF Symbol.
 
@@ -23,13 +23,13 @@ date: 2026-10-01
 
 ## Window layout (as drawn)
 
-| Region     | Size                                               | Notes                                                                                                       |
-| ---------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Window     | 1440 × 900 (mock size)                             | Must also work at 1100 × 700: the rail stays shown and hides with ⌃⌘I (owner, 2026-10-27), columns truncate |
-| Sidebar    | 236                                                | Views (⌘1–⌘4), then the line list (emoji + name + state tag)                                                |
-| Toolbar    | 56                                                 | Title 19 bold + subtitle 12 secondary; search field (⌘K) and refresh on the right                           |
-| Status bar | 28                                                 | "Demo data" badge, "Updated N min ago", shortcut hints                                                      |
-| Right rail | 300 (Today) · 380 (Month note) · 360 (Line detail) | `.inspector`, can be hidden                                                                                 |
+| Region     | Size                                                                                                                            | Notes                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Window     | 1440 × 900 (mock size)                                                                                                          | Must also work at 1100 × 700: the rail stays shown and hides with ⌃⌘I (owner, 2026-10-27), columns truncate |
+| Sidebar    | 236                                                                                                                             | Views (⌘1–⌘4), then the line list (emoji + name + state tag)                                                |
+| Toolbar    | 56                                                                                                                              | Title 19 bold + subtitle 12 secondary; search field (⌘K) and refresh on the right                           |
+| Status bar | 28                                                                                                                              | "Demo data" badge, "Updated N min ago", shortcut hints                                                      |
+| Right rail | 300–340 (Today); from 1270 pt right of the sidebar the day 320–440 and the focus 336–420 · 380 (Month note) · 360 (Line detail) | `.inspector`, can be hidden                                                                                 |
 
 ## Tone rules as UI constraints (hard)
 
@@ -46,8 +46,9 @@ date: 2026-10-01
 
 - Thin marks: 5 pt bars in sparklines, 2 pt lines, rounded data ends.
 - One y-axis per chart. Two measures → two charts (e.g. drift date vs practice hours).
-- A legend whenever there are two or more series. Text stays in text colours, never in series colours.
-- A current, unfinished period is drawn at reduced opacity with a dashed outline and labelled "so far" or "partial".
+- A legend whenever there are two or more series. Text stays in text colours, never in series colours. Not where every series has a row of its own with its name in it (`line-activities.md`).
+- A current, unfinished period is drawn at reduced opacity with a dashed outline and labelled "so far" or "partial". Where several rows share one axis, its column stands on `track` once, in place of a dashed outline on every mark.
+- A number the owner set himself, a budget or a soft goal, is a short mark at the start of its row, like a mark on a ruler, never a line across the marks.
 - Uncertainty is a band (p10–p90) with a p50 tick. Never a single date without its range.
 
 ## The owner's model of a life, in the UI (draft-2)

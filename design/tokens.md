@@ -35,23 +35,28 @@ The machine-readable source is `tokens.json`. This page explains the roles.
 
 `workSegment` (draft-5) is a third step of the load hue, not a new hue: against `loadSegment` it is 1.8:1 in light mode and 2.4:1 in dark, so work and everything else are never told apart by fill alone; the legend, the labels and the 1 pt gaps carry it. Label text on it meets 4.5:1 (`workSegmentText`).
 
+Uses added by the design rounds of 2026-12-24: `loadSegment / Alt` in Week's strip, for logged hours (solid) and estimates (55 %), and in Line detail for what a chosen activity leaves of the week; `workSegment` as the outline of an estimate in Week's strip, and for a line's hours and its activities in Line detail, where the marks take `#7F93B9` in light (3.1:1 on the window; owner, 2026-12-24) and `workSegment`'s other uses stay as they are; `hatch` as a solid fill for events in Week's strip; `track` for the running column through Line detail's rows too; `doneText` also as the fill of a done task's check on Today.
+
 Rhythm and progress were checked with the dataviz palette validator: lightness band, chroma floor, separation under colour-blindness (ΔE ≥ 16) and contrast against the surface, in both modes. Don't swap them for grey: grey failed the chroma check.
 
 Amber vs. red: amber was chosen so that urgency reads as "attention" rather than "failure". Always pair it with the clock symbol and the text "Due …".
 
 ## Type scale (SF Pro)
 
-| Role          | Size / weight                 | Where                           |
-| ------------- | ----------------------------- | ------------------------------- |
-| windowTitle   | 19 bold                       | toolbar title                   |
-| screenHeader  | 24 bold                       | Line detail name                |
-| bigNumber     | 30–32 bold, monospaced digits | metric cards, forecast p50      |
-| sectionHeader | 14 semibold                   | line group headers, card titles |
-| taskTitle     | 13.5 regular                  | task rows                       |
-| body          | 13                            | default                         |
-| meta          | 12                            | estimates, summaries            |
-| caption       | 11                            | column headers, legends, hints  |
-| mono          | SF Mono 11.5                  | note frontmatter, file paths    |
+| Role          | Size / weight                 | Where                                                                              |
+| ------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
+| windowTitle   | 19 bold                       | toolbar title                                                                      |
+| screenHeader  | 24 bold                       | Line detail name                                                                   |
+| bigNumber     | 30–32 bold, monospaced digits | metric cards, forecast p50                                                         |
+| sectionHeader | 14 semibold                   | line group headers, card titles                                                    |
+| taskTitle     | 13.5 regular                  | task rows                                                                          |
+| body          | 13                            | default                                                                            |
+| meta          | 12                            | estimates, summaries                                                               |
+| caption       | 11                            | column headers, legends, hints                                                     |
+| topThreeTitle | 15 semibold                   | the titles of Top 3 on Today: the largest text under the toolbar (`today-wide.md`) |
+
+On Today, since `today-wide.md`, `sectionHeader` is 13 semibold and `taskTitle` 13, the table's own size.
+| mono | SF Mono 11.5 | note frontmatter, file paths |
 
 Numbers in tables and metrics use `.monospacedDigit()`.
 

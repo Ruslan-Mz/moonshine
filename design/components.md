@@ -49,6 +49,20 @@ SwiftUI: `Section(header:)` content, or a `DisclosureGroup` label for Life ops.
 
 SwiftUI (S4-2a): drawn with shapes, not Swift Charts, so the 5 · 1 · 5 · 6 geometry is exact: an `HStack` of week pairs of 5 pt `Rectangle`s on a hairline baseline overlay; the current week has a rounded `chipFill` backdrop with a dashed border and its bars at 0.6 opacity (`Apps/Mac/Sources/Lines/Sparkline.swift`).
 
+## LineWeeks (Line detail)
+
+The rows of a line over a period, on one axis: heads 21, then Rhythm, Progress, Hours and Hours' activities, a hairline (`separator`) under each, no card. Columns: names 142–204 · eight times 30–62 for the period · sums 86–96, 804 in all at most (`screens/line-activities.md` § Widths).
+
+- **Name:** 13 semibold, an activity 13 regular and 14 further in; a second line 11.5 `secondary`. The chevron of Hours 10 `tertiary`, in the 14 pt before the names.
+- **Mark:** a rectangle on the hairline, at most 28 wide, 2 high at least; `rhythm`, `progress`, or `workSegment` for hours. No rounded ends: the lowest ones would be dots.
+- **Number:** 11 (10.5 under 40 pt a column), `secondary`, tabular, 2 above the mark; the chosen one `text` semibold.
+- **Row heights:** Rhythm and Progress the highest mark + 18, at least 38 · Hours 78 · an activity its highest mark + 16, at least 21, or 36 with a second line.
+- **The running column:** `track` through all the rows, corner radius 4.
+- **A number the owner set** (budget, a soft goal): a mark 10 × 2, `secondary`, corner radius 1, ending 4 pt before the first column, at its height.
+- **Dates in a row** (`from …`, `last …`): 11 `tertiary`, on the hairline, beside the first or the last mark.
+- **Chosen:** the row on `selection`; a cell's mark with a 1.5 pt `accent` ring, 1.5 pt off the mark; in Hours the chosen part from the ground in `workSegment`, the rest in `loadSegment`, 1 pt between.
+- **The period's line** above: a segmented control 24 high, the period 12 `secondary`, `‹ ›` at the end.
+
 ## MetricCard (Line detail)
 
 Title (colour square + "Rhythm" + subtitle), big number (30 bold) + context ("this week so far · Mon–Thu"), a bar chart of 8 weeks with a dashed 4-week average rule labelled "avg 4.0", week labels W33…W40. The current bar is at 50 % opacity, has a dashed outline and the label "4 so far". Two separate cards for rhythm and progress.
@@ -90,6 +104,18 @@ Above the Today table, outside it, plain card background, an info glyph, no red,
 
 28 high, sidebar-coloured background, hairline above. A "Demo data" capsule (stroke `badgeBorder`, dot + text), `Updated 3 min ago` (the ladder of `design/screens/settings.md` § Status bar), shortcut hints on the right. In Live mode the badge disappears; freshness stays.
 
+## DayStrip (Week)
+
+Seven equal cells over the window's width, 83 high (120 with events), `band` fill, hairlines between. A cell: day 12 · number 15 semibold with its words in 11.5 `secondary` · bar 9 · rings 6. One scale for the seven bars, a cell = 14 h, or the longest day if it is longer. No track, no limit mark. Marks by how sure the figure is: logged hours solid `loadSegment` · events solid `hatch` · estimates `loadSegment` at 55 % in a 1 pt `workSegment` outline · repeating tasks' estimates the outline at 60 % alone · a task without an estimate a ring, 1 pt `tertiary`. A cell is a button; VoiceOver reads it as one sentence.
+
+## WeekRow and WeekFold
+
+24 high, no checkbox. When 84 (planned time 12 semibold, `DueBadge`, or the day an older task was planned for in `secondary`) · mark 20 (flag, calendar bar) · title 13 · line 144, or its emoji in 26 · project 190 from a width of 900 · estimate 84. A fold is one row for several tasks: its glyph, `Repeating · 7`, the titles in `tertiary` as far as they fit, the sum at the end, a chevron in the margin. Selected: `selection`.
+
+## ByLine
+
+The week by line on the `rail` fill, 332, 480 or 660 wide. Row 22. Column widths are constants per size; numbers right-aligned, tabular. This week's numbers in `text`, sessions in `rhythm`, tasks in `progress`, averages 12 `tertiary`. An empty cell is the only sign for nothing. `No plan` carries a chevron; an opened line lists tasks in 36 (title and estimate over project and `added …`), at 660 in one row of 24.
+
 ## Segmented control, slider (forecast / board)
 
 Native `Picker(.segmented)` and `Slider`. Drawn segmented: track `ctrl`, the selected segment raised.
@@ -101,6 +127,18 @@ Native `Picker(.segmented)` and `Slider`. Drawn segmented: track `ctrl`, the sel
 ## QuarterFocusCard (draft-2)
 
 Right-rail card (radius 10, `card`): title `Q4 focus` 13 semibold + `2 of 5 done` 12 tertiary; rows: status glyph (`circle` / `checkmark.circle`, neutral colours) · line emoji · artifact title 12.5 (2 lines max). Footer link `Open quarter note`, which opens the quarter note in Obsidian through the link opener (built in S4-5); from R1 a second link `Open quarter review`. No progress bars, no percentages.
+
+## GoalRow (Today, focus column)
+
+A goal of the month or the quarter; no card. Mark column 20 (state: `circle` · `circle.lefthalf.filled` · `checkmark.circle`, 12, `secondary`; empty for a month's item) · emoji 24 · title 13, two lines at most, a starred artifact with `star.fill` 10 in `secondary` before it · one fact 12 `secondary` at the end, tabular. Under it, when the goal has a step: `arrow.turn.down.right` 11 `tertiary`, the task's title 12.5 on one line, its estimate 12. An artifact without a star: title `secondary`, fact `tertiary`, no step. Selected: `selection`. The header: 13 semibold, `2 of 10 done` 12 `secondary`, the links 12 `tertiary` at the end.
+
+## LineWeekTable (Today, focus column)
+
+Name · Hours 54 · Sessions 62 · Tasks 54 (44 · 56 · 42 under 380), row 22, numbers in `text`, right-aligned, tabular; an empty cell is the only "nothing". Caption 11 `tertiary`: `Hours up to 2 March`.
+
+## QuietRow
+
+Three lines of text without a card: `moon` 12 in the mark column, emoji, name, `quiet for 16 days` at the end; `Last: …` 12 `secondary`; the step as in GoalRow. A line with no completions: `no completions since 6 July` in place of the last line, without the moon.
 
 ## FoundationRow / floor (draft-2)
 
@@ -263,3 +301,15 @@ Text, not a chip: `diary 4 of 5 · this week` (11.5), one line per target; under
 ### BudgetCell (draft-5)
 
 `6 h / week`; `floor 3 h/day` for a foundation line; a weekly budget with a floor on a line that is not foundation: `4 h / week` over `floor 20 min/day` (11, `secondary`); a floor and no weekly budget on a line that is not foundation: `floor 30 min/day` alone; `by entries` (tertiary) for a practice line; `—` when unset. Floor format: `screens/lines.md` § Draft-5.
+
+## Changed by the design rounds of 2026-12-24
+
+- **DueBadge:** in Week's strip the badge says `Due` (`2 due`), 10.5, without a time, on the day of the deadline (`week-2.md`).
+- **EventRow:** the compact variant (Week columns) goes. In Week an event is a `WeekRow`: start time, calendar bar, title, the calendar's name, its length without `≈`.
+- **AllDayBar:** `20 pt (Week)` becomes `16 pt (Week's strip)`.
+- **TaskRow, on Today** (`today-wide.md`): the columns are checkbox 30 · emoji 24 (in the Task cell) · title · project 120–270 (absent when there is no room) · estimate 84 · When 96. New states: _top three_ (46 high, title 15 semibold, a second line 12 `secondary` with the line and its starred goal); _dimmed_ (30 %, while a goal that it doesn't serve is chosen; a `DueBadge` never dims); done = check on `doneText`.
+- **TraceChip:** on Today plain text without a chip, as built; the header holds the line and the artifact, the row the project.
+- **LineGroupHeader:** the artifact is the line's starred goal of the quarter, `★ Second revision sent` 12 `secondary`, else the trace's artifact 12 `tertiary`. Only for lines with two tasks or more.
+- **AnchorStrip:** no chip fill: check 14, title 12.5, emoji, 13 pt apart. When they don't fit whole: the done ones without their title, then the open ones without their emoji, then titles cut at the tail.
+- **QuarterFocusCard, QuietLineCard, NoActivityCard:** on Today replaced by GoalRow and QuietRow. The rules of what they show stay.
+- **MetricCard,** its **Hours strip** and its **Rule labels:** gone with the card (`line-activities.md`); LineWeeks takes their place. Its marks of the hours take `#7F93B9` in light (3.1:1; owner, 2026-12-24).
