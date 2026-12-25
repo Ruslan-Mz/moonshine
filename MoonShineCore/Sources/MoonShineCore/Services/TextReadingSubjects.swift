@@ -96,7 +96,7 @@ extension TextReading {
     }
   }
 
-  /// The eight default keys, then any other key the workspace names, each with its name.
+  /// The nine default keys, then any other key the workspace names, each with its name.
   private static func categories(_ context: TextReadingContext)
     -> [(key: LifeCategoryKey, title: String?)]
   {

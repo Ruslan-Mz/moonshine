@@ -96,7 +96,9 @@ import Testing
   }
 
   @Test func theActivitysLineFillsTheRow() throws {
-    let mapping = try world.mapping([TimeLogRule(activity: "Italian", target: .line("italian"))])
+    let mapping = try world.mapping([
+      TimeLogRule(activity: "Italian", target: .line("italian"), also: [])
+    ])
     let (_, checked) = try check([("Italian", .fromActivity, "25")], mapping: .read(mapping))
     #expect(checked.rows.first?.subject == .line(world.italian.id))
     #expect(checked.command?.entries.first?.value.subject == .line(world.italian.id))
@@ -104,14 +106,37 @@ import Testing
 
   @Test func theMappingsFactsReachTheRow() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Idle", target: .ignore),
-      TimeLogRule(activity: "Guitar", target: .line("guitar")),
+      TimeLogRule(activity: "Idle", target: .ignore, also: []),
+      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: []),
     ])
     let (_, checked) = try check(
       [("Idle", .fromActivity, "10"), ("Guitar", .fromActivity, "20")], mapping: .read(mapping))
     #expect(checked.rows[0].facts == [.ignoredByMapping])
     #expect(checked.rows[1].facts == [.mappingLineMissing, .notMapped])
     #expect(checked.command?.entries.count == 2)
+  }
+
+  /// LT2c-5 brief § 5: a named row with no time yet is refused, and still says what its name's line
+  /// is, so Not mapped shows while it is typed; the time's facts wait for a time that reads.
+  @Test func aRefusedRowKeepsItsNamesFacts() throws {
+    let mapping = try world.mapping([
+      TimeLogRule(activity: "Idle", target: .ignore, also: []),
+      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: []),
+    ])
+    let (_, checked) = try check(
+      [
+        ("Woodwork", .fromActivity, ""), ("Idle", .fromActivity, ""),
+        ("Guitar", .fromActivity, "abc"), ("Dishes", .chosen(.lifeOps(.house)), ""),
+      ], mapping: .read(mapping))
+    #expect(checked.rows.map(\.refusal) == [.noTime, .noTime, .unreadable, .noTime])
+    #expect(checked.rows[0].facts == [.notMapped])
+    #expect(checked.rows[1].facts == [.ignoredByMapping])
+    #expect(checked.rows[2].facts == [.mappingLineMissing, .notMapped])
+    #expect(checked.rows[3].facts == [])
+    // PR #126 round 1: a row with no name says nothing of a name.
+    let (_, nameless) = try check([("", .chosen(.unmapped), "20")])
+    #expect(nameless.rows[0].refusal == .noActivity)
+    #expect(nameless.rows[0].facts == [])
   }
 
   @Test func aChainStartsAtTheLastStoredEntry() throws {
@@ -540,7 +565,9 @@ import Testing
     #expect(
       unmapped.rows[3].refusal == .endBeforeStart(start: A.clock(23, 20), end: A.clock(7, 5)))
     #expect(try night().rows[3].refusal == nil)
-    let mapping = try world.mapping([TimeLogRule(activity: "Sleep", target: .lifeOps("sleep"))])
+    let mapping = try world.mapping([
+      TimeLogRule(activity: "Sleep", target: .lifeOps("sleep"), also: [])
+    ])
     #expect(try night(sleep: .fromActivity, mapping: .read(mapping)).rows[3].refusal == nil)
   }
 

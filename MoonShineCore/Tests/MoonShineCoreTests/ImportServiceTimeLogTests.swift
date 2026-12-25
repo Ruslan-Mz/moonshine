@@ -19,7 +19,8 @@ import Testing
 
   static func mapping(from: LocalDay) -> TimeLogMapping {
     try! TimeLogMapping.validated(
-      from: from, timeZone: riga, rules: [TimeLogRule(activity: "Scales", target: .line("violin"))])
+      from: from, timeZone: riga,
+      rules: [TimeLogRule(activity: "Scales", target: .line("violin"), also: [])])
   }
 
   static func scales(_ day: LocalDay, minutes: Int = 30) -> TimeLogRecord {

@@ -401,8 +401,8 @@ import Testing
 
   @Test func theLookupComesBeforeAnyCandidate() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Idle", target: .ignore),
-      TimeLogRule(activity: "Guitar", target: .line("guitar")),
+      TimeLogRule(activity: "Idle", target: .ignore, also: []),
+      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: []),
     ])
     let check = read(
       "Idle с 20:00 до 21:00, Guitar с 21:00 до 21:30",
@@ -505,7 +505,7 @@ import Testing
       now: Self.at(22, 40), context: context)
     #expect(check.rows[0].subject == .line(world.core.id))
     #expect(check.rows[0].facts.contains(.fromHistory))
-    #expect(context.activities.completions(for: "чит").isEmpty)
+    #expect(context.activities.completions(for: "чит", categoryNames: [:]).isEmpty)
   }
 
   // MARK: The owner's decisions (A5)
@@ -665,7 +665,9 @@ import Testing
   }
 
   @Test func theMappingAndHistoryBeatADifferentCandidate() throws {
-    let mapping = try world.mapping([TimeLogRule(activity: "Reading", target: .line("core"))])
+    let mapping = try world.mapping([
+      TimeLogRule(activity: "Reading", target: .line("core"), also: [])
+    ])
     let phone = read(
       "Reading с 20:00 до 21:00",
       [Self.activity("Reading", start: "с 20:00", end: "до 21:00", candidates: ["ai"])],
