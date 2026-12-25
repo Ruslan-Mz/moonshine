@@ -529,6 +529,22 @@
         }
       }
     },
+    "%@, in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, in %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%@. Contains %@.": {
       "localizations": {
         "en": {
@@ -3557,6 +3573,22 @@
         }
       }
     },
+    "Hide activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide activities"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть активности"
+          }
+        }
+      }
+    },
     "Horizon": {
       "localizations": {
         "en": {
@@ -6201,6 +6233,22 @@
         }
       }
     },
+    "Show activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show activities"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать активности"
+          }
+        }
+      }
+    },
     "Show All Flagged Tasks": {
       "localizations": {
         "en": {
@@ -7469,6 +7517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отменить ⌘Z"
+          }
+        }
+      }
+    },
+    "Unnamed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unnamed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без названия"
           }
         }
       }
@@ -10477,18 +10541,18 @@
         }
       }
     },
-    "↑↓←→ cell · ⌘← ⌘→ week": {
+    "↑↓←→ cell · ⌥→ ⌥← activities · ⌘← ⌘→ week": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "↑↓←→ cell · ⌘← ⌘→ week"
+            "value": "↑↓←→ cell · ⌥→ ⌥← activities · ⌘← ⌘→ week"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "↑↓←→ ячейка · ⌘← ⌘→ неделя"
+            "value": "↑↓←→ ячейка · ⌥→ ⌥← активности · ⌘← ⌘→ неделя"
           }
         }
       }

@@ -1,4 +1,5 @@
 import Foundation
+import MoonShineFixtures
 import Testing
 
 @testable import MoonShineCore
@@ -442,6 +443,259 @@ import Testing
     #expect(day.groups.first?.items.map(\.name) == ["Errand"])
     let whole = try #require(week.detail(.notMapped, day: nil))
     #expect(whole.nativeItems.first == .init(name: "Woodwork", minutes: 55))
+  }
+
+  // MARK: Parts (U-10)
+
+  /// An aTimeLogger piece named `activity`, from `h:00`, on `subject`.
+  func logged(
+    _ subject: TimeSubject, _ m: Int, _ d: Int, _ h: Int, _ minutes: Int, _ activity: String
+  )
+    throws -> TimeEntry
+  {
+    let day = try Self.day(m, d)
+    let start = W.date(2026, m, d, h, 0)
+    return try TimeEntry.validated(
+      day: day,
+      clock: ClockSpan(
+        start: start, end: start.addingTimeInterval(Double(minutes) * 60), timeZone: Self.zone),
+      minutes: minutes, subject: subject, source: .atimelogger,
+      sourceKey: SourceKey.atimelogger(
+        day: day, start: TimeLogClock.start(start, in: Self.zone), activity: activity))
+  }
+
+  /// Per day, the parts add up to the row, and their weeks to its week.
+  func expectPartsAddUp(_ week: TimeWeek, _ row: TimeWeek.Row) {
+    let parts = week.parts(row.kind)
+    let days = row.days.indices.map { index in TimeWeek.sum(parts.map { $0.days[index] }) }
+    #expect(days == row.days)
+    #expect(TimeWeek.sum(parts.map(\.week)) == row.week)
+  }
+
+  /// Plan test 1.
+  @Test func aWorkbookLinesPartsComeMostMinutesFirstThenByName() throws {
+    var world = W()
+    let ai = world.line("ai")
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.line(ai.id), 9, 28, 60, item: "Notes"),
+        try workbook(.line(ai.id), 9, 29, 30, item: "Notes"),
+        try workbook(.line(ai.id), 9, 29, 60, item: "Drills"),
+        try workbook(.line(ai.id), 9, 30, 60, item: "Atlas"),
+      ], lines: world.workspace.lines)
+    let parts = week.parts(.line(ai))
+    #expect(parts.map(\.name) == [.named("Notes"), .named("Atlas"), .named("Drills")])
+    #expect(parts.first?.days == [60, 30, nil, nil, nil, nil, nil])
+    #expect(parts.map(\.week) == [90, 60, 60])
+    expectPartsAddUp(week, try #require(row(week, ai)))
+  }
+
+  /// Plan test 2: a day with both sides counts only MoonShine's side, as the row does.
+  @Test func aDayWithBothSidesCountsOnlyTheNativeActivities() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.line(violin.id), 9, 28, 120, item: "Drills"),
+        try logged(.line(violin.id), 9, 28, 9, 100, "Scales"),
+        try workbook(.line(violin.id), 9, 29, 45, item: "Drills"),
+      ], lines: world.workspace.lines)
+    let parts = week.parts(.line(violin))
+    #expect(parts.map(\.name) == [.named("Scales"), .named("Drills")])
+    #expect(
+      parts.map(\.days) == [
+        [100, nil, nil, nil, nil, nil, nil], [nil, 45, nil, nil, nil, nil, nil],
+      ])
+    expectPartsAddUp(week, try #require(row(week, violin)))
+  }
+
+  /// Plan test 3: one name from either source, or with a trailing space, is one part.
+  @Test func oneNameFromEitherSideOrWithATrailingSpaceIsOnePart() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try logged(.line(violin.id), 9, 28, 9, 30, "Scales"),
+        try workbook(.line(violin.id), 9, 29, 40, item: "Scales"),
+        try logged(.line(violin.id), 9, 30, 9, 20, "Scales "),
+        try TimeEntry.validated(
+          day: try Self.day(10, 1), clock: nil, minutes: 10, subject: .line(violin.id),
+          source: .manual, activity: "Scales"),
+      ], lines: world.workspace.lines)
+    let parts = week.parts(.line(violin))
+    #expect(parts.map(\.name) == [.named("Scales")])
+    #expect(parts.first?.days == [30, 40, 20, 10, nil, nil, nil])
+  }
+
+  /// Plan test 4: no name, or a blank one, is one unnamed part, last even with the most minutes.
+  @Test func entriesWithoutANameAreOneUnnamedPartAlwaysLast() throws {
+    var world = W()
+    let core = world.line("core")
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try timer(.line(core.id), 9, 28, 7, 0, 200),
+        try logged(.line(core.id), 9, 29, 7, 50, " "),
+        try workbook(.line(core.id), 9, 30, 30, item: "Mobility"),
+      ], lines: world.workspace.lines)
+    let parts = week.parts(.line(core))
+    #expect(parts.map(\.name) == [.named("Mobility"), .unnamed])
+    #expect(parts.last?.week == 250)
+    expectPartsAddUp(week, try #require(row(week, core)))
+  }
+
+  /// Plan test 5: Not mapped adds both sides, as its row does.
+  @Test func notMappedPartsAddBothSidesOfADay() throws {
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.unmapped, 9, 28, 30, group: "Hobby", item: "Kiln"),
+        try logged(.unmapped, 9, 28, 18, 20, "Bus"),
+      ], lines: [])
+    let parts = week.parts(.notMapped)
+    #expect(parts.map(\.name) == [.named("Kiln"), .named("Bus")])
+    expectPartsAddUp(week, try #require(week.notMapped))
+  }
+
+  /// Plan test 6.
+  @Test func aLifeOpsCategoryHasParts() throws {
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.lifeOps(.food), 9, 28, 45, item: "Dinner"),
+        try workbook(.lifeOps(.food), 9, 28, 60, item: "Lunch"),
+      ], lines: [])
+    #expect(week.parts(.lifeOps(.food)).map(\.name) == [.named("Lunch"), .named("Dinner")])
+    expectPartsAddUp(week, try #require(week.lifeOps.first))
+  }
+
+  /// Plan test 7: the view, not Core, hides a single part.
+  @Test func aRowWithOneActivityHasOnePart() throws {
+    var world = W()
+    let math = world.line("math")
+    let week = TimeWeek(
+      days: Self.week40(), entries: [try workbook(.line(math.id), 9, 28, 30, item: "Proofs")],
+      lines: world.workspace.lines)
+    #expect(week.parts(.line(math)).map(\.name) == [.named("Proofs")])
+  }
+
+  /// Plan test 9 (guard): a part and its name print their type only (CLAUDE.md rule 5).
+  @Test func aPartPrintsNoName() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let week = TimeWeek(
+      days: Self.week40(), entries: [try logged(.line(violin.id), 9, 28, 9, 30, "Scales")],
+      lines: world.workspace.lines)
+    let part = week.parts(.line(violin)).first ?? .init(name: .named("Scales"), days: [], week: nil)
+    var dumped = ""
+    dump(part, to: &dumped)
+    var dumpedName = ""
+    dump(part.name, to: &dumpedName)
+    for text in [
+      String(describing: part), String(reflecting: part), dumped,
+      String(describing: part.name), String(reflecting: part.name), dumpedName,
+    ] {
+      #expect(!text.contains("Scales"))
+    }
+  }
+
+  /// Plan test 11 (guard): removed lines mix lines, so they have no parts.
+  @Test func removedLinesHaveNoParts() throws {
+    let gone = LineID.generate()
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.line(gone), 9, 28, 60, item: "Old"),
+        try workbook(.line(gone), 9, 29, 30, item: "Older"),
+      ], lines: [])
+    #expect(week.removedLines != nil)
+    #expect(week.parts(.removedLines).isEmpty)
+  }
+
+  /// Plan test 12: a name with minutes only where the other side counts draws no part.
+  @Test func aNameOnlyOnTheUncountedSideIsLeftOut() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.line(violin.id), 9, 28, 60, item: "Drills"),
+        try logged(.line(violin.id), 9, 28, 9, 30, "Scales"),
+      ], lines: world.workspace.lines)
+    #expect(week.parts(.line(violin)).map(\.name) == [.named("Scales")])
+  }
+
+  /// Plan test 10, decision 2 (a): a part's detail is its name's entries on the counted side, so
+  /// it equals the cell; one item for a name with and without a trailing space; no pair.
+  @Test func aPartsDetailHoldsItsNamesCountedEntriesOnly() throws {
+    var world = W()
+    let violin = world.line("violin")
+    let monday = try Self.day(9, 28)
+    let week = TimeWeek(
+      days: Self.week40(),
+      entries: [
+        try workbook(.line(violin.id), 9, 28, 200, item: "Drills"),
+        try workbook(.line(violin.id), 9, 28, 30, item: "Scales"),
+        try logged(.line(violin.id), 9, 28, 9, 100, "Scales"),
+        try logged(.line(violin.id), 9, 28, 11, 20, "Scales "),
+        try logged(.line(violin.id), 9, 28, 12, 15, "Bowing"),
+        try workbook(.line(violin.id), 9, 29, 45, item: "Drills"),
+      ], lines: world.workspace.lines)
+    #expect(try #require(week.detail(.line(violin), day: monday)).twoSources)
+    let scales = try #require(week.detail(.line(violin), day: monday, part: .named("Scales")))
+    #expect(scales.native == 120)
+    #expect(scales.workbook == nil)
+    #expect(scales.groups.isEmpty)
+    #expect(!scales.twoSources)
+    #expect(scales.nativeItems == [.init(name: "Scales", minutes: 120)])
+    // Drills has no counted minute on Monday: the native side holds it.
+    #expect(week.detail(.line(violin), day: monday, part: .named("Drills")) == nil)
+    let drills = try #require(week.detail(.line(violin), day: nil, part: .named("Drills")))
+    #expect(drills.native == nil)
+    #expect(drills.workbook == 45)
+    #expect(drills.groups.flatMap(\.items) == [.init(name: "Drills", minutes: 45)])
+    let cell = try #require(week.parts(.line(violin)).first { $0.name == .named("Scales") })
+    #expect(cell.days.first == scales.native)
+  }
+
+  /// Every row of Demo's workbook, in every week it holds, adds up from its parts.
+  @Test func demosWorkbookRowsAddUpFromTheirParts() throws {
+    var world = W()
+    let keys = [
+      "core", "calisthenics", "ai", "research", "violin", "italian", "japanese", "math",
+      "family", "piano", "calligraphy",
+    ]
+    var ids: [LineKey: LineID] = [:]
+    for key in keys {
+      ids[LineKey(stringLiteral: key)] = world.line(LineKey(stringLiteral: key)).id
+    }
+    let mapping = try #require(DemoWorkbook.mapping)
+    guard
+      case .read(let months, _) = WorkbookRows.read(
+        DemoWorkbook.snapshot, mapping: mapping, lines: ids)
+    else {
+      Issue.record("the Demo workbook was not read")
+      return
+    }
+    let entries = months.flatMap { month -> [TimeEntry] in
+      if case .read(let rows) = month.outcome { rows.entries } else { [] }
+    }
+    var opened = 0
+    for number in 19...52 {
+      let week = TimeWeek(
+        days: TimeWeek.days(of: ISOWeek(year: 2026, week: number), calendar: W.calendar),
+        entries: entries, lines: world.workspace.lines)
+      let rows = week.lineGroups.flatMap(\.rows) + week.lifeOps + [week.notMapped].compactMap { $0 }
+      for row in rows {
+        expectPartsAddUp(week, row)
+        if week.parts(row.kind).count > 1 { opened += 1 }
+      }
+    }
+    // 🤖 AI/ML has Eval toolkit and Paper reading every week (`design/demo-data.md`).
+    #expect(opened >= 34)
   }
 
   // MARK: LoggedTime
