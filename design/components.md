@@ -47,20 +47,53 @@ SwiftUI: `Section(header:)` content, or a `DisclosureGroup` label for Life ops.
 
 8 weekly pairs, 28 high, a baseline hairline. Each week: rhythm bar (5 wide, `rhythm`) and progress bar (5 wide, `progress`), 1 apart, 6 between weeks. Both series share one scale per line: max of either series = 24. Non-zero values get at least 3 high. The current week has a `track` backdrop, a dashed outline and opacity 0.6. A legend sits once per screen, never per row.
 
+When `lines-2.md` is built it has one place left, a line without hours; `WeekMarks` draws it, and this entry goes.
+
 SwiftUI (S4-2a): drawn with shapes, not Swift Charts, so the 5 · 1 · 5 · 6 geometry is exact: an `HStack` of week pairs of 5 pt `Rectangle`s on a hairline baseline overlay; the current week has a rounded `chipFill` backdrop with a dashed border and its bars at 0.6 opacity (`Apps/Mac/Sources/Lines/Sparkline.swift`).
+
+## LineRuler (Lines)
+
+A line's average week on a ruler of its own. Width 110–240 for all rows alike; 0 at the left end, the budget in the middle, twice the budget at the right end.
+
+- **The budget:** a tick 2 × 12, `secondary`, corner radius 1. Through all the rows runs one line, 1 pt, `separator`.
+- **The average:** a circle of 8, `hoursMark`, on the row's middle; from the tick to it a line of 1 pt, `hoursMark`. Equal to the budget, the circle stands on the tick.
+- **More than twice the budget:** the circle at the right end, a gap of 4 in the line 5 pt before it.
+- **No budget, or 0:** nothing. **A budget and no hours:** the tick alone.
+- Heads: `0` and `budget`, 11 `tertiary`.
+
+No number, no per cent, no colour for a side.
+
+## WeekMarks (Lines, Line detail)
+
+The weeks of a line on its row's hairline, one unit a row. In Line detail the unit is the scale's top; on Lines it is the budget, always 12.5 high.
+
+- **Mark:** a rectangle, at most 20 wide on Lines (28 in Line detail), at least 2 high, `hoursMark`. On Lines at most 24 high; above that a gap of 1.5 under its top 3 pt.
+- **No budget:** the highest week 18.
+- **A line without hours:** two halves of a mark, sessions left in `rhythm`, tasks right in `progress`; 6 pt each, or less so that the highest is 18.
+- **The budget's tick,** the running week on `track` and the dates in a row: as `LineWeeks` (Line detail's round).
+
+## WeekAccount (Lines)
+
+The plan over the average week, one scale in hours over the full width. On `band`, 96 high, 110 with its second line.
+
+- **Plan:** a line of 1 pt, `secondary`, with ticks 2 × 11 at 0, after sleep and after the budgets; dotted from there to the week's end. Under it graduations of 1 pt, `tertiary`: 4 high after each budget, 6 after a tier.
+- **The week:** 18 high; sleep and everything else in `loadSegment`, a piece for each line in `hoursMark`, 1 pt between pieces, 3 between tiers; not tracked `hatch` with an outline. A week in progress ends where its hours end, the rest is `track`.
+- **The end of the week:** 2 pt, `secondary`, through both; `168 h` after it. A plan beyond it goes on, and the scale shrinks until the plan fits the width.
+- **Labels** over the plan and under the week, 13: the word in `secondary`, the hours semibold.
+- **The chosen line:** its piece in `accent`, and 3 pt of `accent` on the plan.
 
 ## LineWeeks (Line detail)
 
 The rows of a line over a period, on one axis: heads 21, then Rhythm, Progress, Hours and Hours' activities, a hairline (`separator`) under each, no card. Columns: names 142–204 · eight times 30–62 for the period · sums 86–96, 804 in all at most (`screens/line-activities.md` § Widths).
 
 - **Name:** 13 semibold, an activity 13 regular and 14 further in; a second line 11.5 `secondary`. The chevron of Hours 10 `tertiary`, in the 14 pt before the names.
-- **Mark:** a rectangle on the hairline, at most 28 wide, 2 high at least; `rhythm`, `progress`, or `workSegment` for hours. No rounded ends: the lowest ones would be dots.
+- **Mark:** a rectangle on the hairline, at most 28 wide, 2 high at least; `rhythm`, `progress`, or `hoursMark` for hours. No rounded ends: the lowest ones would be dots.
 - **Number:** 11 (10.5 under 40 pt a column), `secondary`, tabular, 2 above the mark; the chosen one `text` semibold.
 - **Row heights:** Rhythm and Progress the highest mark + 18, at least 38 · Hours 78 · an activity its highest mark + 16, at least 21, or 36 with a second line.
 - **The running column:** `track` through all the rows, corner radius 4.
 - **A number the owner set** (budget, a soft goal): a mark 10 × 2, `secondary`, corner radius 1, ending 4 pt before the first column, at its height.
 - **Dates in a row** (`from …`, `last …`): 11 `tertiary`, on the hairline, beside the first or the last mark.
-- **Chosen:** the row on `selection`; a cell's mark with a 1.5 pt `accent` ring, 1.5 pt off the mark; in Hours the chosen part from the ground in `workSegment`, the rest in `loadSegment`, 1 pt between.
+- **Chosen:** the row on `selection`; a cell's mark with a 1.5 pt `accent` ring, 1.5 pt off the mark; in Hours the chosen part from the ground in `hoursMark`, the rest in `loadSegment`, 1 pt between.
 - **The period's line** above: a segmented control 24 high, the period 12 `secondary`, `‹ ›` at the end.
 
 ## MetricCard (Line detail)
@@ -91,6 +124,8 @@ Dashed border, no fill: emoji + name + `no completions since 6 July`, the first 
 Above the Today table, outside it, plain card background, an info glyph, no red, no dismiss (S4-4e, owner 2026-11-09): the held lines by emoji and name (the first three, then `…`) and that they stay until removed; the button `Remove N lines`, or, once pressed, `They will be removed at the next import` in secondary text (`…, once OmniFocus is open` while OmniFocus is not running). Strings in `design/copy.md` § Held line removal.
 
 ## LineStateLabel
+
+No longer on Lines once `lines-2.md` is built; Line detail's header keeps the words.
 
 | State                  | Text                                                                                                | Style                                        |
 | ---------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -299,6 +334,8 @@ Text, not a chip: `diary 4 of 5 · this week` (11.5), one line per target; under
 18 high, radius 5, padding 1 × 7, text 11: met `2 of 2 ✓` (`chipFill`, `secondary`); open `0 of 1 · this week` (`chipFill`, `chipText`); time `time · 1 of 4 · by Sun` (neutral: `chipFill`, `chipText`; strong: `dueFill`, `dueText`, semibold); short last period `last week: 1 of 2` (neutral or strong as time); carried `2 of 2 ✓ (carried)`. On a Lines row the task title sits above it (11, tertiary).
 
 ### BudgetCell (draft-5)
+
+On Lines, from `lines-2.md`, the cell is a week's number, `h:mm`, and the floor's words follow the name. The forms with words below stay for Line detail, Time and the reviews.
 
 `6 h / week`; `floor 3 h/day` for a foundation line; a weekly budget with a floor on a line that is not foundation: `4 h / week` over `floor 20 min/day` (11, `secondary`); a floor and no weekly budget on a line that is not foundation: `floor 30 min/day` alone; `by entries` (tertiary) for a practice line; `—` when unset. Floor format: `screens/lines.md` § Draft-5.
 

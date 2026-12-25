@@ -67,8 +67,8 @@ The main column, top to bottom: the header as now, **the weeks**, Ahead, Project
 | --------------- | ----------------------------------- | ------------------------------------- | ---------------------- | ------------- |
 | **Rhythm**      | `Rhythm` · `sessions · avg 2.0`     | `rhythm`, 12 pt a session, 34 at most | always                 | `14`          |
 | **Progress**    | `Progress` · `tasks done · avg 2.5` | `progress`, 12 pt a task, 34 at most  | always                 | `16`          |
-| **Hours**       | `Hours` · `budget 8 h`, or `logged` | `workSegment`, 56 for the scale's top | always, `7:50`         | `62 h 5 min`  |
-| **an activity** | the name, 14 pt further in          | `workSegment`, on Hours' scale        | when chosen            | `21 h 30 min` |
+| **Hours**       | `Hours` · `budget 8 h`, or `logged` | `hoursMark`, 56 for the scale's top   | always, `7:50`         | `62 h 5 min`  |
+| **an activity** | the name, 14 pt further in          | `hoursMark`, on Hours' scale          | when chosen            | `21 h 30 min` |
 
 - **One scale** for Hours and its activities, from zero. Its top is the larger of the highest column and the budget. A mark is never lower than 2 pt.
 - **A row is as tall as it needs:** an activity takes its highest mark + 16, at least 21. Together they are about as tall as the stack they come from.
@@ -102,16 +102,16 @@ No colour tells one part from another, chosen or not.
 
 ## Periods
 
-|                    | Month                                                     | **8 weeks** (at first)                                                      | Quarter                                                         |
-| ------------------ | --------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| a column           | a day; the weeks stand 6 pt apart (4 in a narrow window)  | a week                                                                      | a week; the first and the last hold only the quarter's days     |
-| heads              | the days of each week, `5–11`; a chosen day, `Thu 22 Apr` | `W10`                                                                       | `Apr` `May` `Jun` over their first week; a chosen week, `W16`   |
-| numbers            | one a week, in one line at the top of the row             | one a week, over the mark                                                   | over the mark from 30 pt a column on, else the chosen one alone |
-| the running column | today                                                     | this week                                                                   | this week                                                       |
-| over the sums      | `April`                                                   | `8 weeks`                                                                   | `Q2`                                                            |
-| `avg`              | —                                                         | the four whole weeks before the running one; in a past window its last four | —                                                               |
-| the budget's mark  | — (it is a week's)                                        | yes                                                                         | yes                                                             |
-| ⌘← ⌘→              | a month                                                   | four weeks, so half of the window stays                                     | a quarter                                                       |
+|                    | Month                                                     | **8 weeks** (at first)                                                                  | Quarter                                                         |
+| ------------------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| a column           | a day; the weeks stand 6 pt apart (4 in a narrow window)  | a week                                                                                  | a week; the first and the last hold only the quarter's days     |
+| heads              | the days of each week, `5–11`; a chosen day, `Thu 22 Apr` | `W10`                                                                                   | `Apr` `May` `Jun` over their first week; a chosen week, `W16`   |
+| numbers            | one a week, in one line at the top of the row             | one a week, over the mark                                                               | over the mark from 30 pt a column on, else the chosen one alone |
+| the running column | today                                                     | this week                                                                               | this week                                                       |
+| over the sums      | `April`                                                   | `8 weeks`                                                                               | `Q2`                                                            |
+| `avg`              | —                                                         | the whole weeks of the period, as Lines' `Avg / week` (owner, 2026-12-25; `lines-2.md`) | —                                                               |
+| the budget's mark  | — (it is a week's)                                        | yes                                                                                     | yes                                                             |
+| ⌘← ⌘→              | a month                                                   | four weeks, so half of the window stays                                                 | a quarter                                                       |
 
 - The columns share one width in all three, so names and sums don't move when the period changes.
 - The scale is the period's own: a day's marks are read against the highest day.
@@ -218,7 +218,7 @@ Two sources stay as they are: each day counts one side, for the line and for its
 - [ ] VoiceOver reads a row as one sentence with its name, its sum and the running week, and steps through its weeks; a row offers its weeks as an audio graph.
 - [ ] No title and no number is cut at 1100 × 700 in Russian; the sample line's eight activities are seen there without scrolling.
 
-**Checked on the artboards:** the sums counted again from the drawn marks and from the written numbers, not from the data that drew them; greyscale and three simulated kinds of colour blindness; 472 to 1284 pt of content; sixteen activities, a quarter of fourteen weeks, a line with two hours in eight weeks. `workSegment` on the white window is 2.7:1, less than the 3:1 asked of a graphic that stands alone. **The marks of the hours take `#7F93B9` in light** (3.1:1; owner, 2026-12-24), which keeps the token's label text above 4.5:1; `workSegment`'s other uses stay as they are, which the slice checks.
+**Checked on the artboards:** the sums counted again from the drawn marks and from the written numbers, not from the data that drew them; greyscale and three simulated kinds of colour blindness; 472 to 1284 pt of content; sixteen activities, a quarter of fourteen weeks, a line with two hours in eight weeks. `workSegment` on the white window is 2.7:1, less than the 3:1 asked of a graphic that stands alone. **The marks of the hours take `#7F93B9` in light** (3.1:1; owner, 2026-12-24), a token of their own, `hoursMark` (owner, 2026-12-25), so `workSegment` and its label text stay as they are, which the slice checks.
 
 ## Changes to `line-detail.md`
 
@@ -244,4 +244,4 @@ Two sources stay as they are: each day counts one side, for the line and for its
 4. **Quarter from the start:** yes.
 5. **Activities open at first, one state for all lines:** yes.
 
-Also: the marks of the hours are at least 3:1 on the window in light, with `#7F93B9` (§ Acceptance), and `copy.md`'s passage on Time cells takes this round's wording over Week's.
+Also: the marks of the hours are at least 3:1 on the window in light, with `#7F93B9` (§ Acceptance), the token `hoursMark` (owner, 2026-12-25: a token of its own; `workSegment` stays as it is), and `copy.md`'s passage on Time cells takes this round's wording over Week's.

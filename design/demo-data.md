@@ -549,3 +549,136 @@ Invented for `LineDetail-Activities*`. The world of § Week, drawn again, in spr
 | Eval toolkit    | 13:18 | 13:18 | 13:18 | 21:20 | 22:38 | 22:38 | 22:38 | 16:10 |     145:18 |
 | Paper reading   |  4:54 |  4:54 |  4:53 |  6:23 |  6:39 |  6:37 |  6:32 |  5:30 |      46:22 |
 | **Hours**       | 18:12 | 18:12 | 18:11 | 27:43 | 29:17 | 29:15 | 29:10 | 21:40 | **191:40** |
+
+## Lines, with the hours in it (four moments)
+
+Invented for `Lines2*`. Not Demo's data: Demo has 11 lines and shows the same screen with less. The lines are those of the rounds of 24 December, 22 of them; 🪵 Woodcut has the weeks of `LineDetail-Activities`, so ↵ on it opens that artboard. The Week round's February is another sample. Hours are `h:mm`, `·` is none, the last week of a table is the running one. Every sum below is computed from the weeks.
+
+### April: `Lines2`, `-1100`, `-1100-RU`, `-1920`, `-Scales`
+
+**Now:** Thursday 29 April 2027, 18:10, week 17. Averages stand on W10–W16. Chosen: 🛰️ Orbit models.
+
+| Line                          | Tier        | Budget a week           | W10   | W11   | W12   | W13   | W14   | W15   | W16   | W17   | Avg / week | Sessions | Tasks |
+| ----------------------------- | ----------- | ----------------------- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ---------- | -------- | ----- |
+| 🧘 Core practice              | foundation  | 14:00 (floor 2 h/day)   | 11:30 | 10:55 | 12:00 | 11:40 | 12:15 | 10:40 | 12:05 | 6:35  | 11:35      | 12.4     | ·     |
+| 💪 Calisthenics               | foundation  | 3:30 (floor 30 min/day) | 2:30  | 3:10  | 2:45  | 2:55  | 2:50  | 2:40  | 3:00  | 1:35  | 2:50       | 3.1      | 0.4   |
+| 🥾 Long walks                 | foundation  | 2:30                    | ·     | 2:30  | 2:20  | ·     | 2:35  | 3:30  | 2:30  | ·     | 1:55       | 0.7      | ·     |
+| 🤖 AI/ML                      | active      | 28:00                   | 19:40 | 21:50 | 23:25 | 23:10 | 21:25 | 23:45 | 21:55 | 13:50 | 22:10      | ·        | 3.6   |
+| 🔬 Research                   | active      | 8:00                    | 6:35  | 6:00  | 5:40  | 5:30  | 5:45  | 5:00  | 4:35  | 2:40  | 5:35       | ·        | 1.4   |
+| 🗂️ Archive index              | active      | 0:45                    | 2:30  | 2:15  | 2:45  | 2:05  | 1:35  | 2:30  | 2:05  | 1:25  | 2:15       | ·        | 1.9   |
+| 🧾 Grant papers               | active      | —                       | 3:05  | 1:00  | ·     | ·     | ·     | ·     | ·     | ·     | 0:35       | ·        | 0.4   |
+| 🛰️ Orbit models               | active      | 6:00                    | ·     | 1:50  | ·     | ·     | 2:20  | ·     | 1:05  | ·     | 0:45       | ·        | 0.3   |
+| 🎻 Violin                     | active      | 5:00 (floor 20 min/day) | 4:05  | 4:30  | 3:50  | 4:25  | 4:40  | 3:55  | 4:20  | 2:00  | 4:15       | 5.4      | 0.7   |
+| 🪵 Woodcut and small editions | active      | 8:00                    | 7:50  | 8:05  | 7:55  | 7:20  | 7:30  | 8:20  | 9:00  | 6:05  | 8:00       | 1.9      | 2.0   |
+| 🎭 Puppet theatre             | active      | 3:00                    | 1:30  | 1:00  | 1:15  | 1:35  | 2:00  | 2:05  | 2:15  | 0:40  | 1:40       | ·        | 1.1   |
+| 🇯🇵 Japanese                   | active      | —                       | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | 5.0      | ·     |
+| 🇬🇪 Georgian                   | active      | 0:30                    | 0:30  | 0:35  | 0:25  | 0:30  | 0:30  | 0:20  | 0:40  | ·     | 0:30       | 1.3      | 0.4   |
+| 📐 Math                       | active      | 4:00                    | 5:00  | 4:45  | 4:00  | 3:35  | 2:45  | 2:00  | 1:15  | 0:55  | 3:20       | ·        | 1.4   |
+| 👨‍👩‍👧 Family                     | active      | 4:00                    | 7:20  | 6:15  | 6:55  | 6:20  | 7:05  | 6:05  | 6:40  | 3:10  | 6:40       | 5.4      | 0.9   |
+| 🌱 Огород и библиотека семян  | active      | 1:30                    | ·     | ·     | ·     | ·     | 0:45  | 1:35  | 2:20  | 1:00  | 0:40       | 1.3      | 0.7   |
+| 🎹 Piano                      | maintenance | 0:30                    | 0:25  | ·     | 0:30  | 0:20  | ·     | 0:35  | 0:30  | ·     | 0:20       | ·        | ·     |
+| 🏛️ Latin                      | maintenance | 1:00                    | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | 0.9      | ·     |
+| 🌿 Herbarium and field notes  | maintenance | 0:30                    | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | ·        | ·     |
+| 🐝 Beehives                   | maintenance | —                       | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | ·        | 0.6   |
+| ✒️ Calligraphy                | paused      | —                       | ·     | ·     | 2:20  | ·     | ·     | ·     | ·     | ·     | 0:20       | ·        | ·     |
+| 🏹 Archery                    | paused      | —                       | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | ·        | ·     |
+| **Lines**                     |             | **90:45**               | 72:30 | 74:40 | 76:05 | 69:25 | 74:00 | 73:00 | 74:15 | 39:55 | **73:25**  |          |       |
+
+Sessions of 🇯🇵 Japanese by week: 5 · 4 · 6 · 5 · 5 · 5 · 5 · 3. Of 🏛️ Latin: 1 · 1 · 0 · 1 · 1 · 1 · 1 · 0. Tasks of 🐝 Beehives: 0 · 1 · 0 · 0 · 1 · 2 · 0 · 1. 🧾 Grant papers was last seen on 17 March, 🌿 Herbarium on 14 February; 🌱 begins on 5 April.
+
+| Outside the lines        | W10   | W11   | W12   | W13   | W14   | W15   | W16   | W17   | Avg / week |
+| ------------------------ | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ---------- |
+| Sleep                    | 51:30 | 52:30 | 51:00 | 53:05 | 52:00 | 50:45 | 53:10 | 29:20 | 52:00      |
+| Food                     | 7:50  | 8:15  | 8:00  | 8:25  | 7:40  | 7:55  | 7:55  | 4:25  | 8:00       |
+| Cooking                  | 4:30  | 4:05  | 4:50  | 4:15  | 4:40  | 4:00  | 4:35  | 2:30  | 4:25       |
+| Hygiene                  | 4:15  | 4:20  | 4:10  | 4:15  | 4:25  | 4:05  | 4:15  | 2:25  | 4:15       |
+| House                    | 4:00  | 7:00  | 4:45  | 6:00  | 4:15  | 6:30  | 4:15  | 1:50  | 5:15       |
+| Transport                | 5:10  | 4:25  | 4:55  | 4:10  | 5:05  | 4:30  | 4:25  | 2:55  | 4:40       |
+| Errands                  | 1:35  | 3:00  | 1:50  | 2:30  | 1:30  | 2:45  | 2:00  | 1:00  | 2:10       |
+| Inbox                    | 1:15  | 1:10  | 1:05  | 1:15  | 1:00  | 1:20  | 1:05  | 0:40  | 1:10       |
+| Drift (his own category) | 3:45  | 4:05  | 5:10  | 4:40  | 5:30  | 4:55  | 5:45  | 3:10  | 4:50       |
+| Not mapped               | ·     | 0:30  | 1:05  | ·     | 1:25  | 0:55  | 1:20  | 0:35  | 0:45       |
+| Not tracked              | 11:40 | 4:00  | 5:05  | 10:00 | 6:30  | 7:20  | 5:00  |       | 7:05       |
+
+- **Tiers,** average and budget: foundation 16:20 and 20:00 · active 56:25 and 68:45 · maintenance 0:20 and 2:00. Not in focus 0:20.
+- **Plan:** sleep 52:00 as slept + budgets 90:45, left 25:15. **Average:** sleep 52:00 + lines 73:25 + everything else 42:35 = 168:00.
+- **Everything else:** Life ops 29:55 without Sleep and Drift, Drift 4:50, not mapped 0:45, not tracked 7:05.
+
+### January: `Lines2-January`
+
+**Now:** Tuesday 5 January 2027, 20:40, week 1. The workbook holds the days to 31 December, the phone app those from 1 January, so W53 has four days of one and three of the other. Averages stand on W47–W53. The budgets are new.
+
+| Line                          | Tier        | Budget a week           | W47   | W48   | W49   | W50   | W51   | W52   | W53   | W1    | Avg / week | Sessions | Tasks |
+| ----------------------------- | ----------- | ----------------------- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ---------- | -------- | ----- |
+| 🧘 Core practice              | foundation  | 17:30 (floor 2.5 h/day) | 11:40 | 11:30 | 12:00 | 11:45 | 10:45 | 9:25  | 9:55  | 2:50  | 11:00      | 12.0     | ·     |
+| 💪 Calisthenics               | foundation  | 5:15 (floor 45 min/day) | 3:00  | 2:45  | 3:10  | 2:50  | 2:30  | 1:30  | 1:45  | 0:45  | 2:30       | 2.7      | 0.1   |
+| 🥾 Long walks                 | foundation  | 3:00                    | 2:00  | ·     | 2:30  | ·     | 2:10  | 3:00  | 3:45  | ·     | 1:55       | 0.9      | ·     |
+| 🤖 AI/ML                      | active      | 40:00                   | 26:00 | 28:00 | 25:15 | 24:50 | 23:00 | 10:45 | 15:00 | 5:30  | 21:50      | ·        | 3.0   |
+| 🔬 Research                   | active      | 12:00                   | 7:00  | 6:20  | 7:35  | 6:00  | 5:40  | 2:00  | 2:45  | 1:00  | 5:20       | ·        | 1.1   |
+| 🗂️ Archive index              | active      | 0:30                    | 1:00  | 1:25  | 0:45  | 1:30  | 1:10  | 0:30  | 0:40  | ·     | 1:00       | ·        | 0.9   |
+| 🧾 Grant papers               | active      | 5:00                    | ·     | 0:45  | 1:20  | 1:50  | 2:30  | 1:35  | 3:05  | 1:35  | 1:35       | ·        | 1.0   |
+| 🛰️ Orbit models               | active      | 6:00                    | 2:30  | ·     | 1:35  | ·     | 1:20  | ·     | 0:25  | ·     | 0:50       | ·        | 0.3   |
+| 🎻 Violin                     | active      | 7:00 (floor 20 min/day) | 4:50  | 4:35  | 5:10  | 4:45  | 4:20  | 2:30  | 1:50  | 0:20  | 4:00       | 4.9      | 0.4   |
+| 🪵 Woodcut and small editions | active      | 8:00                    | 6:20  | 7:00  | 6:05  | 7:20  | 6:35  | 3:30  | 2:50  | ·     | 5:40       | 1.6      | 1.3   |
+| 🎭 Puppet theatre             | active      | 3:00                    | 1:00  | 1:30  | 1:15  | 1:50  | 2:10  | ·     | 0:25  | ·     | 1:10       | ·        | 0.7   |
+| 🇯🇵 Japanese                   | active      | —                       | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | 4.1      | ·     |
+| 🇬🇪 Georgian                   | active      | 1:00                    | 0:25  | 0:30  | 0:30  | 0:35  | 0:25  | ·     | 0:30  | ·     | 0:25       | 1.0      | ·     |
+| 📐 Math                       | active      | 6:00                    | 4:20  | 4:00  | 4:35  | 3:50  | 3:30  | 1:00  | 1:30  | 0:45  | 3:15       | ·        | 1.3   |
+| 👨‍👩‍👧 Family                     | active      | 7:00                    | 6:30  | 6:50  | 6:25  | 7:10  | 7:50  | 16:00 | 14:35 | 2:20  | 9:20       | 6.0      | 0.9   |
+| ✒️ Calligraphy                | active      | 1:00                    | 1:10  | 0:45  | 1:00  | 0:35  | 0:50  | ·     | 0:20  | ·     | 0:40       | 0.7      | ·     |
+| 🎹 Piano                      | maintenance | 0:30                    | 0:20  | 0:30  | ·     | 0:25  | 0:30  | 0:40  | 0:30  | 0:15  | 0:25       | ·        | ·     |
+| 🏛️ Latin                      | maintenance | 1:00                    | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | 0.6      | ·     |
+| 🌿 Herbarium and field notes  | maintenance | 0:30                    | ·     | 0:35  | ·     | ·     | ·     | ·     | ·     | ·     | 0:05       | ·        | ·     |
+| 🐝 Beehives                   | maintenance | —                       | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | ·        | 0.3   |
+| 🌱 Огород и библиотека семян  | paused      | —                       | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | ·        | ·     |
+| 🏹 Archery                    | paused      | —                       | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·          | ·        | ·     |
+| **Lines**                     |             | **124:15**              | 78:05 | 77:00 | 79:10 | 75:15 | 75:15 | 52:25 | 59:50 | 15:20 | **71:00**  |          |       |
+
+| Outside the lines        | W47   | W48   | W49   | W50   | W51   | W52   | W53   | W1    | Avg / week |
+| ------------------------ | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ---------- |
+| Sleep                    | 52:10 | 51:45 | 52:40 | 51:30 | 52:00 | 57:00 | 57:25 | 16:00 | 53:30      |
+| Food                     | 8:00  | 7:50  | 8:15  | 8:05  | 8:25  | 10:45 | 10:30 | 2:20  | 8:50       |
+| Cooking                  | 4:20  | 4:30  | 4:10  | 4:40  | 4:55  | 6:50  | 6:45  | 1:15  | 5:10       |
+| Hygiene                  | 4:10  | 4:15  | 4:05  | 4:20  | 4:10  | 4:00  | 4:10  | 1:10  | 4:10       |
+| House                    | 5:00  | 4:45  | 6:30  | 4:00  | 6:00  | 7:00  | 6:25  | 0:40  | 5:40       |
+| Transport                | 5:00  | 5:10  | 4:40  | 5:20  | 5:50  | 3:10  | 2:20  | 1:25  | 4:30       |
+| Errands                  | 1:50  | 1:35  | 2:30  | 2:05  | 4:00  | 3:00  | 0:45  | 0:30  | 2:15       |
+| Inbox                    | 1:10  | 1:15  | 1:05  | 1:20  | 1:10  | 0:20  | 0:40  | 0:25  | 1:00       |
+| Drift (his own category) | 4:00  | 4:20  | 3:55  | 4:30  | 4:45  | 7:00  | 6:30  | 1:35  | 5:00       |
+| Not mapped               | ·     | ·     | 0:25  | ·     | ·     | ·     | 3:40  | 1:20  | 0:35       |
+| Not tracked              | 4:15  | 5:35  | 0:35  | 6:55  | 1:30  | 16:30 | 9:00  |       | 6:20       |
+
+- **Plan:** sleep 53:30 as slept + budgets 124:15 = 177:45, 9:45 more than 168 h. **Average:** sleep 53:30 + lines 71:00 + everything else 43:30 = 168:00.
+- **New names on no line since 1 January:** Linocut 2:05, Quartet 1:50, Shadowing 1:05, 5:00 together.
+
+### The first days: `Lines2-FirstDays`
+
+The same evening and the same budgets, with nothing logged before Friday 1 January (Fri–Sun in W53, Mon–Tue in W1).
+
+| Line                          | Fri–Sun | Mon–Tue | 1–5 Jan |
+| ----------------------------- | ------- | ------- | ------- |
+| 🧘 Core practice              | 4:15    | 2:50    | 7:05    |
+| 💪 Calisthenics               | 0:45    | 0:45    | 1:30    |
+| 🥾 Long walks                 | 2:00    | ·       | 2:00    |
+| 🤖 AI/ML                      | 4:00    | 5:30    | 9:30    |
+| 🔬 Research                   | 1:00    | 1:00    | 2:00    |
+| 🗂️ Archive index              | 0:25    | ·       | 0:25    |
+| 🧾 Grant papers               | 1:25    | 1:35    | 3:00    |
+| 🎻 Violin                     | 0:40    | 0:20    | 1:00    |
+| 🪵 Woodcut and small editions | 0:45    | ·       | 0:45    |
+| 🇬🇪 Georgian                   | 0:15    | ·       | 0:15    |
+| 📐 Math                       | 0:40    | 0:45    | 1:25    |
+| 👨‍👩‍👧 Family                     | 8:00    | 2:20    | 10:20   |
+| 🎹 Piano                      | 0:15    | 0:15    | 0:30    |
+
+- **Outside the lines:** Sleep 41:15 · Food 6:50 · Cooking 4:10 · Hygiene 3:00 · House 2:50 · Transport 2:10 · Errands 0:45 · Inbox 0:40 · Drift 4:15 · Not mapped 5:00 · Not tracked 6:00.
+- **So far** 116:40 of 168: sleep 41:15, lines 39:45, everything else 35:40. **Plan:** budgets 124:15, left for sleep and everything else 43:45.
+
+### The quarter: `Lines2-Quarter`
+
+Q1 2027 seen on 29 April with April's budgets: 90 days, W53 and W13 with three days each. It holds the first three days of January and W10–W12 as above; the weeks between are generated (`minutes × 7 ÷ 90` is the average).
+
+- **Average:** 🧘 11:33 · 💪 2:50 · 🥾 1:37 · 🤖 22:45 · 🔬 5:59 · 🗂️ 1:56 · 🧾 2:29 · 🛰️ 0:38 · 🎻 4:16 · 🪵 7:21 · 🎭 1:22 · 🇬🇪 0:30 · 📐 4:16 · 👨‍👩‍👧 7:16 · 🎹 0:19 · 🌿 0:05 · ✒️ 0:26.
+- **Sleep** 51:34, **lines** 75:38, **everything else** 40:48 (Food 8:13 · Cooking 4:30 · Hygiene 4:10 · House 5:14 · Transport 4:43 · Errands 2:13 · Inbox 1:09 · Drift 4:23 · Not mapped 0:35 · Not tracked 5:38). **Left** by the plan 25:41.
+
+`Drift (his own category)` is invented for the artboards; in the app that row is the default `Leaks` (owner, 2026-12-25).

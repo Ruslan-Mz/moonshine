@@ -41,6 +41,7 @@ date: 2026-10-01
 6. "Hours" / "h" appears only next to real time data or numbers the owner set himself — the vault values `budget_h_week`, `floor_h_day` and `portion_h_day`, the length of events in a line's calendar (the day portion of ADR-0016; owner, 2026-10-08), and the block durations of the routine template (ADR-0023; owner, 2026-11-01) (CLAUDE.md rule 8, ADR-0006): a weekly budget (`h/week`), a daily floor on any line (`floor 3 h/day`; on a line that is not a foundation line, a daily minimum next to its weekly budget), real time entries (phase 2+), or an estimate explicitly labelled as one (`≈ 1 h 30 min est.`; task estimates under an hour are `≈ 45 min est.`).
 7. Rhythm (repeated sessions) and progress (one-off tasks) are always two separate numbers or series, never summed into a score.
 8. Up and down are not coloured. Week-over-week comparisons are plain numbers with "avg".
+9. Budget against fact is a fact. A drawing may set one against the other on Lines, where that is the question: left and right alike, no colour, no per cent, no word. Nowhere does an hour fill something up (`lines-2.md`).
 
 ## Charts
 
@@ -48,7 +49,7 @@ date: 2026-10-01
 - One y-axis per chart. Two measures → two charts (e.g. drift date vs practice hours).
 - A legend whenever there are two or more series. Text stays in text colours, never in series colours. Not where every series has a row of its own with its name in it (`line-activities.md`).
 - A current, unfinished period is drawn at reduced opacity with a dashed outline and labelled "so far" or "partial". Where several rows share one axis, its column stands on `track` once, in place of a dashed outline on every mark.
-- A number the owner set himself, a budget or a soft goal, is a short mark at the start of its row, like a mark on a ruler, never a line across the marks.
+- A number the owner set himself, a budget or a soft goal, is a short mark at the start of its row, like a mark on a ruler, never a line across the marks. What he decided is a tick or a thin line; what happened is filled (`lines-2.md`).
 - Uncertainty is a band (p10–p90) with a p50 tick. Never a single date without its range.
 
 ## The owner's model of a life, in the UI (draft-2)
