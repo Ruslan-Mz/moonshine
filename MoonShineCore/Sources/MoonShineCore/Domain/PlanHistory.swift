@@ -72,22 +72,31 @@ public struct StoredPlans: Sendable, Redacted {
   public let newestDay: LocalDay?
   /// Stored days left out of `records` because a row did not read back.
   public let unreadable: Int
+  /// Those of them whose date reads, oldest first. A stored day whose date itself does not read
+  /// is in `unreadable` only: nobody knows which days it covered (owner, PR #128 round 1).
+  public let unreadableDays: [LocalDay]
 
-  public static let empty = StoredPlans(records: [], newestDay: nil, unreadable: 0)
+  public static let empty = StoredPlans(
+    records: [], newestDay: nil, unreadable: 0, unreadableDays: [])
 
-  public init(records: [PlanRecord], newestDay: LocalDay?, unreadable: Int) {
+  public init(
+    records: [PlanRecord], newestDay: LocalDay?, unreadable: Int, unreadableDays: [LocalDay]
+  ) {
     self.records = records
     self.newestDay = newestDay
     self.unreadable = unreadable
+    self.unreadableDays = unreadableDays
   }
 }
 
 /// The plan on one day.
 public enum PlanOnDay: Equatable, Sendable, Redacted {
-  /// The day is before the first record, which holds from `first`.
+  /// The day is before the first stored day, read back or not, which holds from `first`.
   case beforeFirst(first: LocalDay)
   case plan(PlanRecord)
-  /// No record at all.
+  /// The newest stored day on or before it did not read back: the plan from `from` is unknown.
+  case unknown(from: LocalDay)
+  /// No day stored at all.
   case none
 }
 
@@ -126,20 +135,38 @@ public enum PlanHistory {
     // reader writes nothing, so the import commits in both stores alike (round 1).
     guard content.isInRange else { return .nothing }
     if let newest, newest.day == last, newest.content == content { return .nothing }
-    if last == day {
-      let before = stored.records.filter { $0.day < day }.max { $0.day < $1.day }
-      if before?.content == content { return .removeDay(day) }
+    // An undo on its day only when the stored day before it read back: with a damaged one there,
+    // removing today's record would leave today to the damaged one (PR #128 round 1).
+    if last == day, case .plan(let record) = stored.newest({ $0 < day }),
+      record.content == content
+    {
+      return .removeDay(day)
     }
     return .record(PlanRecord(day: day, content: content))
   }
 
   /// The plan that holds on `day`: the newest record on or before it, in any order given.
-  public static func plan(on day: LocalDay, in records: [PlanRecord]) -> PlanOnDay {
-    guard let first = records.min(by: { $0.day < $1.day }) else { return .none }
-    guard let record = records.filter({ $0.day <= day }).max(by: { $0.day < $1.day }) else {
-      return .beforeFirst(first: first.day)
+  /// A day covered by a stored day that did not read back is unknown; a day before the first
+  /// stored day, read back or not, is before the plan.
+  public static func plan(on day: LocalDay, in stored: StoredPlans) -> PlanOnDay {
+    guard let first = (stored.records.map(\.day) + stored.unreadableDays).min() else {
+      return .none
     }
-    return .plan(record)
+    return stored.newest { $0 <= day } ?? .beforeFirst(first: first)
+  }
+}
+
+extension StoredPlans {
+  /// The newest stored day that `isIn` admits: its record, or `.unknown` when it did not read
+  /// back; nil when there is none.
+  func newest(_ isIn: (LocalDay) -> Bool) -> PlanOnDay? {
+    let record = records.filter { isIn($0.day) }.max { $0.day < $1.day }
+    if let damaged = unreadableDays.filter(isIn).max(),
+      record.map({ damaged > $0.day }) ?? true
+    {
+      return .unknown(from: damaged)
+    }
+    return record.map(PlanOnDay.plan)
   }
 }
 

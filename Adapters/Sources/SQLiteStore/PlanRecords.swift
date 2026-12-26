@@ -31,6 +31,7 @@ enum PlanRecords {
     var records: [PlanRecord] = []
     var newestDay: LocalDay?
     var unreadable = 0
+    var unreadableDays: [LocalDay] = []
     let days = try Row.fetchAll(db, sql: "SELECT day, sleep_h_day FROM plan_day ORDER BY day")
     for row in days {
       guard let text = String.fromDatabaseValue(row["day"]), let day = TimeRecords.day(text)
@@ -44,6 +45,7 @@ enum PlanRecords {
         !read.contains(where: { $0 == nil })
       else {
         unreadable += 1
+        unreadableDays.append(day)
         continue
       }
       records.append(
@@ -51,7 +53,9 @@ enum PlanRecords {
           day: day,
           content: PlanContent(lines: read.compactMap { $0 }, sleepHoursPerDay: sleep.value)))
     }
-    return StoredPlans(records: records, newestDay: newestDay, unreadable: unreadable)
+    return StoredPlans(
+      records: records, newestDay: newestDay, unreadable: unreadable,
+      unreadableDays: unreadableDays.sorted())
   }
 
   static func apply(_ change: PlanChange, _ db: Database, at millis: Int64) throws {

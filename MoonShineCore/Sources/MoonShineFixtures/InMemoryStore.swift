@@ -65,7 +65,7 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
   public func lastImportAttempt() -> ImportRun? { runs.last }
 
   public func storedPlans() -> StoredPlans {
-    StoredPlans(records: plans, newestDay: plans.last?.day, unreadable: 0)
+    StoredPlans(records: plans, newestDay: plans.last?.day, unreadable: 0, unreadableDays: [])
   }
 
   public func workspace() -> Workspace { current.workspace }

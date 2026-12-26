@@ -138,7 +138,31 @@ import Testing
       #expect(stored.records.isEmpty, "\(damage)")
       #expect(stored.unreadable == 1, "\(damage)")
       #expect(stored.newestDay == day, "\(damage)")
+      #expect(stored.unreadableDays == [day], "\(damage)")
     }
+  }
+
+  // 28b (PR #128 round 1, the owner's (b)): a stored day whose date does not read is counted
+  // only; one whose rows do not read is named, and the plan on it is unknown.
+  @Test func aDamagedDayIsNamedUnlessItsDateDoesNotRead() async throws {
+    let store = try SQLiteStore(timeZone: .gmt)
+    try await commit(store, read(), at: now)
+    try await commit(store, read(budget: 9), at: now.addingTimeInterval(86_400))
+    let next = try #require(day.adding(days: 1))
+    try await store.writer.writeWithoutTransaction { db in
+      try db.execute(sql: "PRAGMA ignore_check_constraints = ON")
+      try db.execute(
+        sql: "UPDATE plan_line SET state = 'planted-7f3a' WHERE day = ?",
+        arguments: [next.description])
+      try db.execute(
+        sql: "INSERT INTO plan_day (day, sleep_h_day, recorded_at) VALUES ('2031-3-9', NULL, 1)")
+      try db.execute(sql: "PRAGMA ignore_check_constraints = OFF")
+    }
+    let stored = try await store.storedPlans()
+    #expect(stored.records.map(\.day) == [day])
+    #expect(stored.unreadable == 2)
+    #expect(stored.unreadableDays == [next])
+    #expect(PlanHistory.plan(on: next, in: stored) == .unknown(from: next))
   }
 
   // 29

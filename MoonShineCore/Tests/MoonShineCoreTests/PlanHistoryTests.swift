@@ -35,9 +35,11 @@ import Testing
     PlanRecord(day: day, content: PlanContent(lines: lines, sleepHoursPerDay: sleep))
   }
 
-  static func stored(_ records: [PlanRecord], newestDay: LocalDay? = nil) -> StoredPlans {
+  /// `damaged`: stored days that did not read back.
+  static func stored(_ records: [PlanRecord], damaged: [LocalDay] = []) -> StoredPlans {
     StoredPlans(
-      records: records, newestDay: newestDay ?? records.map(\.day).max(), unreadable: 0)
+      records: records, newestDay: (records.map(\.day) + damaged).max(),
+      unreadable: damaged.count, unreadableDays: damaged.sorted())
   }
 
   // 1
@@ -119,7 +121,7 @@ import Testing
   @Test func aDamagedNewestDayIsRewrittenTodayOrFollowedByANewDay() {
     // Today's row does not read back: a changed read replaces it, and one equal to the record
     // before removes it.
-    let today = Self.stored([Self.record(Self.day(1, 4))], newestDay: Self.day(1, 9))
+    let today = Self.stored([Self.record(Self.day(1, 4))], damaged: [Self.day(1, 9)])
     let changed = [Self.line(Self.harp, budget: 7)]
     #expect(
       PlanHistory.change(for: Self.read(changed), on: Self.day(1, 9), stored: today)
@@ -129,12 +131,12 @@ import Testing
         == .removeDay(Self.day(1, 9)))
     // A damaged earlier day is followed by a new one, even with nothing changed since the record
     // before it.
-    let earlier = Self.stored([Self.record(Self.day(1, 4))], newestDay: Self.day(1, 6))
+    let earlier = Self.stored([Self.record(Self.day(1, 4))], damaged: [Self.day(1, 6)])
     #expect(
       PlanHistory.change(for: Self.read(), on: Self.day(1, 9), stored: earlier)
         == .record(Self.record(Self.day(1, 9))))
     // Only a damaged day, nothing readable: rewritten as the first record.
-    let none = StoredPlans(records: [], newestDay: Self.day(1, 9), unreadable: 1)
+    let none = Self.stored([], damaged: [Self.day(1, 9)])
     #expect(
       PlanHistory.change(for: Self.read(), on: Self.day(1, 9), stored: none)
         == .record(Self.record(Self.day(1, 9))))
@@ -142,24 +144,60 @@ import Testing
 
   // 9
   @Test func aDayBeforeTheFirstRecordSaysSoAndNamesIt() {
-    let records = [Self.record(Self.day(1, 4)), Self.record(Self.day(2, 1), [])]
+    let stored = Self.stored([Self.record(Self.day(1, 4)), Self.record(Self.day(2, 1), [])])
     #expect(
-      PlanHistory.plan(on: Self.day(12, 31, year: 2026), in: records)
+      PlanHistory.plan(on: Self.day(12, 31, year: 2026), in: stored)
         == .beforeFirst(first: Self.day(1, 4)))
-    #expect(PlanHistory.plan(on: Self.day(1, 4), in: []) == PlanOnDay.none)
+    #expect(PlanHistory.plan(on: Self.day(1, 4), in: .empty) == PlanOnDay.none)
   }
 
   // 10
   @Test func thePlanOnADayIsTheNewestRecordOnOrBeforeIt() {
     let first = Self.record(Self.day(1, 4))
     let second = Self.record(Self.day(3, 15), [Self.line(Self.harp, budget: 2)])
-    let records = [first, second]
-    #expect(PlanHistory.plan(on: Self.day(1, 4), in: records) == .plan(first))
-    #expect(PlanHistory.plan(on: Self.day(3, 14), in: records) == .plan(first))
-    #expect(PlanHistory.plan(on: Self.day(3, 15), in: records) == .plan(second))
-    #expect(PlanHistory.plan(on: Self.day(11, 2), in: records) == .plan(second))
+    let stored = Self.stored([first, second])
+    #expect(PlanHistory.plan(on: Self.day(1, 4), in: stored) == .plan(first))
+    #expect(PlanHistory.plan(on: Self.day(3, 14), in: stored) == .plan(first))
+    #expect(PlanHistory.plan(on: Self.day(3, 15), in: stored) == .plan(second))
+    #expect(PlanHistory.plan(on: Self.day(11, 2), in: stored) == .plan(second))
     // The order given does not matter.
-    #expect(PlanHistory.plan(on: Self.day(2, 2), in: [second, first]) == .plan(first))
+    #expect(PlanHistory.plan(on: Self.day(2, 2), in: Self.stored([second, first])) == .plan(first))
+  }
+
+  // 32 (PR #128 round 1, the owner's (b))
+  @Test func aDayOnOrAfterADamagedRecordIsUnknownUntilTheNextReadableOne() {
+    let first = Self.record(Self.day(1, 4))
+    let third = Self.record(Self.day(3, 1), [Self.line(Self.harp, budget: 2)])
+    let stored = Self.stored([first, third], damaged: [Self.day(2, 1)])
+    #expect(PlanHistory.plan(on: Self.day(1, 31), in: stored) == .plan(first))
+    #expect(PlanHistory.plan(on: Self.day(2, 1), in: stored) == .unknown(from: Self.day(2, 1)))
+    #expect(PlanHistory.plan(on: Self.day(2, 28), in: stored) == .unknown(from: Self.day(2, 1)))
+    // A readable record after the damaged one answers as usual.
+    #expect(PlanHistory.plan(on: Self.day(3, 1), in: stored) == .plan(third))
+    #expect(PlanHistory.plan(on: Self.day(6, 1), in: stored) == .plan(third))
+  }
+
+  // 33
+  @Test func aDamagedFirstRecordStillStartsThePlan() {
+    let later = Self.record(Self.day(3, 1))
+    let stored = Self.stored([later], damaged: [Self.day(1, 4)])
+    #expect(PlanHistory.plan(on: Self.day(1, 3), in: stored) == .beforeFirst(first: Self.day(1, 4)))
+    #expect(PlanHistory.plan(on: Self.day(1, 4), in: stored) == .unknown(from: Self.day(1, 4)))
+    #expect(PlanHistory.plan(on: Self.day(2, 9), in: stored) == .unknown(from: Self.day(1, 4)))
+    // Only damaged days: still not "no day stored".
+    let only = Self.stored([], damaged: [Self.day(1, 4)])
+    #expect(PlanHistory.plan(on: Self.day(1, 9), in: only) == .unknown(from: Self.day(1, 4)))
+  }
+
+  // 34 (the architect's finding, the same fact in `change`)
+  @Test func anUndoOnTheDayAfterADamagedRecordKeepsTodaysRecord() {
+    // 1/4 readable, 1/6 damaged, 1/9 changed today; the read goes back to 1/4's plan.
+    let changedToday = Self.record(Self.day(1, 9), [Self.line(Self.harp, budget: 7)])
+    let stored = Self.stored(
+      [Self.record(Self.day(1, 4)), changedToday], damaged: [Self.day(1, 6)])
+    #expect(
+      PlanHistory.change(for: Self.read(), on: Self.day(1, 9), stored: stored)
+        == .record(Self.record(Self.day(1, 9))))
   }
 
   // 11
@@ -211,11 +249,12 @@ import Testing
     // the day in the record, the change, the answer and the stored list.
     let lines = [Self.line(Self.harp, budget: 37, floor: 4.25)]
     let record = Self.record(Self.day(1, 4), lines, sleep: 13.25)
-    let stored = StoredPlans(records: [record], newestDay: Self.day(1, 4), unreadable: 0)
+    let stored = Self.stored([record], damaged: [Self.day(1, 9)])
     let values: [Any] = [
       record, record.content, Self.read(lines, sleep: .hours(13.25)), SleepRead.hours(13.25),
       lines[0], PlanChange.record(record), PlanChange.removeDay(Self.day(1, 4)),
-      PlanOnDay.plan(record), PlanOnDay.beforeFirst(first: Self.day(1, 4)), stored,
+      PlanOnDay.plan(record), PlanOnDay.beforeFirst(first: Self.day(1, 4)),
+      PlanOnDay.unknown(from: Self.day(1, 4)), stored,
     ]
     for value in values {
       for printed in [String(describing: value), String(reflecting: value)] {
