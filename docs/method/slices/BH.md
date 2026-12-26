@@ -23,10 +23,11 @@ The record of the plan (`docs/specs/phase-2-plan.md` → BH), from plan `Claude 
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 370 | 381   | 11      |
-| round-1 | 383 | 394   | 11      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 370 | 381   | 11      |
+| round-1           | 383 | 394   | 11      |
+| round-1 decisions | 414 | 425   | 11      |
 
 The first head against `main`: 370 net, 0.92 × the raw estimate of 402.
 
@@ -42,6 +43,8 @@ The first head against `main`: 370 net, 0.92 × the raw estimate of 402.
 | 1     | deep | 0    | 3      | 8   | 1     |
 
 Round 1 (headless, `deep`, at `e181242`): 14 found across eight lenses, 11 after merging; 4 Mediums to two verifiers, all confirmed, one lowered to Low and made the owner finding. Confirmed author Mediums, all fixed: no store test pinned the line order (the two test ids sorted in plan order); nothing tested the read-back range checks or the 16-byte id; `aPlanPrintsNoValue` could not fail for `PlanContent` or `PlanRead`. The owner finding: a day covered by an unreadable record answers with the earlier record's plan, as valid (`Claude outputs/next/pr128-owner-findings.md`). The author Lows, all taken: the held-removal sentence narrowed to more than three lines; L-3, L-1b and rule 8 named as follow-ups in the spec; the ADR amendment says the plan rows are hard-deleted too; Core's net count corrected; `Redacted` on `PlanChange`, `PlanOnDay`, `StoredPlans` and `SleepRead`; an out-of-range value from any reader writes no record, so both stores keep the import alike; test 16 gained complete lines with no budget note. No High, so no round 2 by the rounds table.
+
+The owner's decision (`Claude outputs/next/pr128-round1.md`, 2026-12-26): (b). `StoredPlans` names the stored days that did not read back (a day whose date does not read is counted only); `plan(on:in:)` takes `StoredPlans` and answers `.unknown(from:)` for a day covered by one, and `.beforeFirst` names the first stored day, read back or not. The architect's own finding, the same fact in `change(for:on:stored:)`: an undo on its day removed today's record even when the stored day before it was damaged, leaving today to the damaged one; it now writes the record. `f982144` to `714401b`: +45 −14 production, 414 net against `main`. No round 2; the architect reads `pr128-fix-2.diff`, then the owner merges.
 
 ## Method log
 
@@ -70,5 +73,6 @@ Notes:
   - Not pinned at the store: SQLite's count of a damaged day as the newest day. `PlanHistory`'s tests 7 and 8 pin the rule it feeds; a store test of a damaged day later than today would pin the count too.
 - **Edits by script** (CLAUDE.md, File changes): the `VaultSnapshot` change in `Ports.swift` and the rename of `PlanHistory.write` to `change(for:)` (the vault-write check reads `write(` and `remove(` as file calls) were made by scripts in the session scratchpad; one `sed -i` on a test file, against the rule, before I went back to the Edit tool.
 - **Round 1's fixes, red first.** The two new Core tests came before the code: `aPlanPrintsNoValue` (every plan type, with a sleep and a day planted where only that type holds them) and `aValueOutOfItsRangeWritesNothing` failed on 8 issues each, on assertions. The tests that pin behaviour the code already had were each shown failing with their rule broken in the sources (a scratchpad script, restored with `git checkout`): the store reading lines by id instead of by position → both contract tests; the read-back range checks removed → `aRowOutOfRangeLeavesItsDayOutAndNamesNoValue` (its six numeric cases); the budget-note condition removed from the Importer's guard → `aReadThatIsNotCleanCarriesNoPlan`. Two of its conditions cannot be shown failing alone: `vault.isRead`, since a snapshot not read always has unavailable lines, and the 16-byte check on `line_id`, since a shorter blob does not read as a UUID either.
+- **The decision, red first** (2026-12-26). The tests came first, against the new API with the old behaviour (`unreadableDays` empty in the store, `plan(on:in:)` and the undo looking at readable records only): Core failed on 7 issues (a day on and after a damaged past record, a damaged first record before and inside it, only damaged days, the undo after a damaged day), the store on 13 (the named days in `aRowOutOfRangeLeavesItsDayOutAndNamesNoValue`, and new `aDamagedDayIsNamedUnlessItsDateDoesNotRead`). The code made them green. Green: Core 1062 tests in 80 suites, every Adapters suite; lint and every check clean.
 - **Green** at the round-1 head, `main` merged in: Core 1059 tests in 80 suites; every Adapters suite (SQLiteStore 208). Lint and every check clean.
 - **Green** at the first head: Core 1042 tests in 80 suites; every Adapters suite (SQLiteStore 206 tests in 15 suites); the app, 473 tests through `xcbuild test`. Lint, the Core import check, the vault-write check, the reference check and Prettier are clean.
