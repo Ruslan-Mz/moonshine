@@ -13,7 +13,7 @@ let fixtureURL = URL(filePath: #filePath)
 
 func fixtureSnapshot() throws -> TaskSourceSnapshot {
   try SnapshotMapper.map(
-    JSONDecoder().decode(SnapshotDocument.self, from: Data(contentsOf: fixtureURL)))
+    JSONDecoder().decode(SnapshotDocument.self, from: readFile(fixtureURL)))
 }
 
 /// Serves a fixed snapshot, so a test can drop, rename or re-zone items between imports.

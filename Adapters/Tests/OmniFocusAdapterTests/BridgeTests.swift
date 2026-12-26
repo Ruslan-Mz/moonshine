@@ -32,7 +32,7 @@ import Testing
 
     @Test func fullSnapshotMapsAndReportsTheTimeInsideOmniFocus() async throws {
       let runner = FakeRunner(
-        stdout: try Data(contentsOf: fixtureURL), stderr: "moonshine-bridge omnifocus_ms=1234\n")
+        stdout: try readFile(fixtureURL), stderr: "moonshine-bridge omnifocus_ms=1234\n")
       let output = try await bridge(runner).run(.full)
       #expect(output.omniFocusTime == .milliseconds(1234))
       #expect(runner.arguments == [["-l", "JavaScript", "/repo/bridge/snapshot.js", "full"]])
@@ -43,7 +43,7 @@ import Testing
 
     @Test func theBridgeReportsTheHeldTimeOfItsMarker() async throws {
       let runner = FakeRunner(
-        stdout: try Data(contentsOf: fixtureURL), stderr: "moonshine-bridge omnifocus_ms=2718\n")
+        stdout: try readFile(fixtureURL), stderr: "moonshine-bridge omnifocus_ms=2718\n")
       let source = try await bridge(runner).snapshot(modifiedSince: nil)
       #expect(source.heldFor == .milliseconds(2718))
     }
@@ -51,7 +51,7 @@ import Testing
     /// The bridge adds only the held time: every other field is the mapped document's, for a
     /// full and an incremental snapshot.
     @Test func theBridgesSnapshotIsTheMappedDocumentWithItsHeldTime() async throws {
-      let full = try String(contentsOf: fixtureURL, encoding: .utf8)
+      let full = try readFileText(fixtureURL)
       let incremental = full.replacingOccurrences(
         of: #""mode": "full","#,
         with: #""mode": "incremental", "modifiedSince": "2026-09-30T20:00:00+03:00","#)
@@ -74,7 +74,7 @@ import Testing
 
     @Test func aMissingOrMalformedTimingMarkerIsAMalformedResult() async throws {
       for stderr in ["", "moonshine-bridge omnifocus_ms=abc\n", "omnifocus_ms=12\n"] {
-        let runner = FakeRunner(stdout: try Data(contentsOf: fixtureURL), stderr: stderr)
+        let runner = FakeRunner(stdout: try readFile(fixtureURL), stderr: stderr)
         await #expect(throws: BridgeError.malformedOutput) { try await bridge(runner).run(.full) }
       }
     }
@@ -92,7 +92,7 @@ import Testing
     }
 
     @Test func incrementalRequestPassesTheCutoff() async throws {
-      let runner = FakeRunner(stdout: try Data(contentsOf: fixtureURL))
+      let runner = FakeRunner(stdout: try readFile(fixtureURL))
       _ = try await bridge(runner).run(
         .incremental(since: Date(timeIntervalSince1970: 1_790_787_600)))
       #expect(runner.arguments.first?.suffix(2) == ["incremental", "2026-09-30T17:00:00Z"])
@@ -178,7 +178,7 @@ import Testing
       }
 
       func read(_ file: URL) -> String? {
-        (try? String(contentsOf: file, encoding: .utf8))?.trimmingCharacters(
+        (try? readFileText(file))?.trimmingCharacters(
           in: .whitespacesAndNewlines)
       }
 
@@ -287,7 +287,7 @@ import Testing
 
     /// The app asks macOS whether this OmniFocus runs; the script must ask about the same one.
     @Test func theBridgeNamesTheOmniFocusOfItsScript() throws {
-      let script = try String(contentsOf: bridgeScript, encoding: .utf8)
+      let script = try readFileText(bridgeScript)
       #expect(script.contains("Application('\(OmniFocusBridge.bundleIdentifier)')"))
     }
   }

@@ -47,6 +47,7 @@ The assistant must answer questions (summaries, "where is X", plan checks) and p
 - What guards the data is the owner's confirmation, not the model: every value is a checked span, shown beside its span highlighted in the owner's text; spans out of order against their activities are flagged (`spansOutOfOrder`); nothing is stored without the owner's confirmation (ADR-0013 § Conditions for `auto`). A weaker model costs more corrections. The span check alone does not prove that a value belongs to its activity: swapped minutes between two activities pass it.
 - The eval set and a CLI command (`moonshine-import eval-dictation --provider … --model …`, counts only) run against any configured model, so a user can check his choice. The proposed models are defaults, kept only if they do well on that eval.
 - CI allows the network API in the AI adapter target only.
+- Since LT3b (2026-12-26) two checks in CI's job `docs` hold this: `scripts/check-network.mjs` finds network APIs, and the `contentsOf:` initialisers that can read a remote URL, anywhere in Swift outside `Adapters/Sources/AIAdapter/` and its tests; `scripts/check-ai-vendors.mjs` finds a vendor's or a model family's name anywhere in `MoonShineCore/`.
 
 ### Consequences
 

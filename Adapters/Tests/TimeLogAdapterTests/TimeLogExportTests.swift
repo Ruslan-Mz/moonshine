@@ -33,7 +33,7 @@ import Testing
   @Test func theFixtureReadsUpToItsSummary() throws {
     let url = URL(filePath: #filePath).deletingLastPathComponent()
       .appending(path: "../../../fixtures/timelog/export.csv").standardized
-    let records = try TimeLogExport.records(try Data(contentsOf: url))
+    let records = try TimeLogExport.records(try readFile(url))
     #expect(records.map(\.activity) == ["Scales", "Nap", "Tram + walk", "Sketches", "Scales"])
     #expect(
       records[1]

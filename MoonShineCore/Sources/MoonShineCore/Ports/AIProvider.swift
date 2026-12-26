@@ -86,6 +86,8 @@ public enum AIFailure: String, Error, Hashable, Sendable {
   /// A redirect, never followed.
   case redirected
   case unauthorized
+  /// The provider's account has a billing problem (402): the owner fixes it there, not here.
+  case billing
   case modelNotFound
   case rateLimited
   case overloaded

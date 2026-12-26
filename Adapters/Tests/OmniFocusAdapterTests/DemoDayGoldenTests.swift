@@ -82,7 +82,7 @@ import Testing
   /// mapper drops project dates, so this reads the raw document.
   @Test func theInheritedDueMatchesItsProject() throws {
     let json = try #require(
-      try JSONSerialization.jsonObject(with: Data(contentsOf: fixtureURL)) as? [String: Any])
+      try JSONSerialization.jsonObject(with: readFile(fixtureURL)) as? [String: Any])
     let projects = try #require(json["projects"] as? [[String: Any]])
     let tasks = try #require(json["tasks"] as? [[String: Any]])
     let dated = projects.filter { $0["dueDate"] is String }
