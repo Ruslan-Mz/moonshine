@@ -24,8 +24,11 @@ Plain: design notes and artboards only, nothing runs. `scripts/guard/plain-rules
 | Round | Mode     | High | Medium | Low | Owner |
 | ----- | -------- | ---- | ------ | --- | ----- |
 | 1     | standard | 0    | 4      | 4   | 2     |
+| 2     | standard | 0    | 0      | 3   | 0     |
 
 Round 1 (headless, `standard`, at `7b9d591`; the run on `be14f15` before it found the owner's twelve and posted nothing, § Notes). Author findings, all fixed in `9840487`: T-1's items 3, 4 and 6 named in `phase-1-see.md`; LT3d's entry in `phase-2-plan.md` points to `settings-assistant.md` and its decisions; week-2's Unchanged list and answer 4 follow the narrowed rule; L-1b defined in `lines-2.md`; `topThreeTitle` in `tokens.json`; "about a sixth of thirteen". Owner findings, both `fix:` (`Claude outputs/next/pr127-round1.md`, § Round 1 as posted): the activity-names consent now says a name goes on a line or a Life ops category and never on a line left out, in `settings-assistant.md`, `copy.md`, five artboards and questions 40 and 7; Week's placement is written once as `planned ?? (defer, when it is in the current week or later) ?? due`, with the two earlier sentences as its examples, in `week-2.md`, `week.md` and `phase-1-see.md`. Round 2 follows, as the owner findings ask on a plain PR.
+
+Round 2 (headless, `standard`, at `40c15cb`): both `fix:` decisions confirmed applied; 1 Medium refuted (a category with no name of its own goes by its id, as LT3a's request builder already does); 3 Low unverified, deferred as round 2 allows: the RU consent says «категории Life ops» where the glossary says «Быт и система» (the owner's decided text, kept); `phase-1-see.md:202` (S4-2a's Estimated this week) has no "Changes with the Week slice" note; `week-2.md`'s table of what no longer holds in `week.md` has no row for the old placement. No High, no owner finding: no round 3.
 
 ## Method log
 
