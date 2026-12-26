@@ -12,27 +12,29 @@ date: 2026-10-01
 - Calm through typography and spacing, not through hiding data: section headers 14 pt semibold, rows 13.5 pt, metadata 11–12 pt in secondary or tertiary.
 - Few containers. Lists are separated by hairlines. Cards appear only in the right rail and for quiet lines. On Today not even there: a box means time, so only the day's blocks have one (`today-wide.md`).
 - No drop shadows on content. Shadows appear only on overlays (⌘K, sheets).
-- Emoji identify lines; that is product data, not decoration. Every other glyph is an SF Symbol.
+- Emoji identify lines; that is product data, not decoration. Every other glyph is an SF Symbol, with one exception: MoonShine's own mark in the menu bar (`screens/app-icon.md`). Neither the mark nor the icon is used as a sign inside the window.
+- One page has the least on it: Horizons. No box, no hairline, no icon and no number of the app's; type, air and two left edges carry it. It is the measure for how quiet a page can be, not a style for the others.
 
 ## Platform
 
 - macOS 26, SwiftUI. Use `NavigationSplitView`, a toolbar with title and subtitle, `.inspector` for right rails and a bottom status bar that takes its own height, under the detail in a `VStack`, so no row ends under it (owner, 2026-11-11; it replaces `.safeAreaInset(edge: .bottom)`).
 - SF Pro and SF Mono only. No custom fonts.
 - Light and dark from semantic colours. Custom tokens: `tokens.md`.
-- Keyboard first: ⌘1–⌘4 switch views, ⌘K opens the palette, ⌘R refreshes, ↵ opens the selection, ⌘↵ opens it in OmniFocus or Obsidian.
+- Keyboard first: ⌘0 is the view from above (Horizons), ⌘1–⌘6 switch views, ⌘K opens the palette, ⌘R refreshes, ↵ opens the selection, ⌘↵ opens it in OmniFocus or Obsidian.
   - **A shortcut is chosen by its letter or sign, never by where its key is** (owner, 2026-12-24; LT2c-5): no key codes, and no "next to each other on the keyboard" reasoning. The owner types English on a Dvorak layout and Russian too.
   - **It works with the Russian layout on.** A fact of macOS, in every app (the owner checked, 2026-12-24, on plain Dvorak): with English on, macOS takes a ⌘ shortcut from the key where Dvorak has the letter; with Russian on, from the key where QWERTY has it. So one shortcut lives on two keys. MoonShine declares the character and does not remap it.
   - **No plain-letter shortcut in a window with text**: a letter or sign always comes with ⌘. `ShortcutDeclarationTests` checks the declarations; which key macOS then uses is the owner's live check.
 
 ## Window layout (as drawn)
 
-| Region     | Size                                                                                                                            | Notes                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Window     | 1440 × 900 (mock size)                                                                                                          | Must also work at 1100 × 700: the rail stays shown and hides with ⌃⌘I (owner, 2026-10-27), columns truncate |
-| Sidebar    | 236                                                                                                                             | Views (⌘1–⌘4), then the line list (emoji + name + state tag)                                                |
-| Toolbar    | 56                                                                                                                              | Title 19 bold + subtitle 12 secondary; search field (⌘K) and refresh on the right                           |
-| Status bar | 28                                                                                                                              | "Demo data" badge, "Updated N min ago", shortcut hints                                                      |
-| Right rail | 300–340 (Today); from 1270 pt right of the sidebar the day 320–440 and the focus 336–420 · 380 (Month note) · 360 (Line detail) | `.inspector`, can be hidden                                                                                 |
+| Region        | Size                                                                                                                            | Notes                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Window        | 1440 × 900 (mock size)                                                                                                          | Must also work at 1100 × 700: the rail stays shown and hides with ⌃⌘I (owner, 2026-10-27), columns truncate                                              |
+| Sidebar       | 236                                                                                                                             | Views (⌘0 first, then ⌘1–⌘6), then the line list (emoji + name + state tag)                                                                              |
+| Toolbar       | 56                                                                                                                              | Title 19 bold + subtitle 12 secondary; search field (⌘K) and refresh on the right                                                                        |
+| Status bar    | 28                                                                                                                              | "Demo data" badge, "Updated N min ago", shortcut hints                                                                                                   |
+| Right rail    | 300–340 (Today); from 1270 pt right of the sidebar the day 320–440 and the focus 336–420 · 380 (Month note) · 360 (Line detail) | `.inspector`, can be hidden                                                                                                                              |
+| Weekly review | three columns, 270–480 each; from 1440 pt right of the sidebar the rest is margin                                               | the week that was on `rail`, what is open and what comes next on the window's ground: what is only read stands on grey, what asks for something on white |
 
 ## Tone rules as UI constraints (hard)
 
