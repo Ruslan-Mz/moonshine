@@ -21,6 +21,12 @@ enum Tokens {
     light: 0x0A64D8, dark: 0x5A9DFF, lightAlpha: 0.08, darkAlpha: 0.16)
   /// A running period: today's column in Time's week (`design/tokens.md`).
   static let track = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.05, darkAlpha: 0.07)
+  /// Lines' band (L-1): its background, its sleep and everything else, its logged hours and its
+  /// Not tracked (`design/tokens.json`; `hoursMark` from PR #127, owner 2026-12-24).
+  static let band = dynamic(light: 0xF6F6F8, dark: 0x252528)
+  static let loadSegment = dynamic(light: 0xC9D3E6, dark: 0x4A5468)
+  static let hoursMark = dynamic(light: 0x7F93B9, dark: 0x8291AF)
+  static let hatch = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.22, darkAlpha: 0.22)
 
   /// A calendar's colour toned toward the tokens (`design/components.md` § CalendarDot):
   /// saturation at most 35 %, lightness 50–60 % in light mode and 65–75 % in dark; `paused`
