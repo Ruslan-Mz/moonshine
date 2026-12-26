@@ -83,7 +83,7 @@ Under it, as in Week: a band over the full width, then a list with a rail beside
 - **The chosen line** shows its piece in `accent` in both. This is where every line stands on one scale, and where 🤖 AI/ML's distance is the longest.
 - Where the rail is not shown, a second line names the parts of everything else: `Life ops 29 h 55 min · Drift 4 h 50 min · not mapped 45 min · not tracked 7 h 5 min`. In the app that part is `Leaks` (§ Outside the lines).
 
-**Sleep in the plan** is his own number: `sleep_h_day` in the budget note's front matter, beside `active_lines`, seven of them a week. Until the note has it, it is what he slept in the same weeks, and the page says so (`as slept`; owner, 2026-12-25).
+**Sleep in the plan** is his own number: `sleep_h_day` in the budget note's front matter, beside `active_lines`, seven of them a week. Until the note has it, it is what he slept in the same weeks, and the page says so (`as slept`; owner, 2026-12-25). It is a number of hours the owner set himself, so rule 8's lists (`CLAUDE.md` rule 8, `principles.md` rule 6, the vault contract's § 1 Rules) gain it with L-1b, the slice that shows it (owner, 2026-12-25); until then they do not name it.
 
 ### 2. The lines
 

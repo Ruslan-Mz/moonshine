@@ -65,8 +65,8 @@ The main column, top to bottom: the header as now, **the weeks**, Ahead, Project
 
 | Row             | Name, and its second line           | Marks                                 | Numbers over the marks | Sum           |
 | --------------- | ----------------------------------- | ------------------------------------- | ---------------------- | ------------- |
-| **Rhythm**      | `Rhythm` · `sessions · avg 2.0`     | `rhythm`, 12 pt a session, 34 at most | always                 | `14`          |
-| **Progress**    | `Progress` · `tasks done · avg 2.5` | `progress`, 12 pt a task, 34 at most  | always                 | `16`          |
+| **Rhythm**      | `Rhythm` · `sessions · avg 1.9`     | `rhythm`, 12 pt a session, 34 at most | always                 | `14`          |
+| **Progress**    | `Progress` · `tasks done · avg 2.0` | `progress`, 12 pt a task, 34 at most  | always                 | `16`          |
 | **Hours**       | `Hours` · `budget 8 h`, or `logged` | `hoursMark`, 56 for the scale's top   | always, `7:50`         | `62 h 5 min`  |
 | **an activity** | the name, 14 pt further in          | `hoursMark`, on Hours' scale          | when chosen            | `21 h 30 min` |
 
@@ -218,7 +218,7 @@ Two sources stay as they are: each day counts one side, for the line and for its
 - [ ] VoiceOver reads a row as one sentence with its name, its sum and the running week, and steps through its weeks; a row offers its weeks as an audio graph.
 - [ ] No title and no number is cut at 1100 × 700 in Russian; the sample line's eight activities are seen there without scrolling.
 
-**Checked on the artboards:** the sums counted again from the drawn marks and from the written numbers, not from the data that drew them; greyscale and three simulated kinds of colour blindness; 472 to 1284 pt of content; sixteen activities, a quarter of fourteen weeks, a line with two hours in eight weeks. `workSegment` on the white window is 2.7:1, less than the 3:1 asked of a graphic that stands alone. **The marks of the hours take `#7F93B9` in light** (3.1:1; owner, 2026-12-24), a token of their own, `hoursMark` (owner, 2026-12-25), so `workSegment` and its label text stay as they are, which the slice checks.
+**Checked on the artboards:** the sums counted again from the drawn marks and from the written numbers, not from the data that drew them; greyscale and three simulated kinds of colour blindness; 472 to 1284 pt of content; sixteen activities, a quarter of fourteen weeks, a line with two hours in eight weeks. `workSegment` on the white window is 2.7:1, less than the 3:1 asked of a graphic that stands alone. **The marks of the hours take `#7F93B9` in light** (3.1:1; owner, 2026-12-24), a token of their own, `hoursMark` (owner, 2026-12-25), so `workSegment` and its label text stay as they are, which the slice checks. The artboards still paint the hours in `workSegment`; `hoursMark` is what gets built, and they are not repainted.
 
 ## Changes to `line-detail.md`
 

@@ -41,8 +41,8 @@ The title carries the host as the endpoint rule names it (`docs/specs/phase-2-pl
   | Fact            | What it says                                                                                                               |
   | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
   | When            | `Only when you press Read, one text at a time`                                                                             |
-  | What goes       | `The whole text, and the names of 9 lines, 8 Life ops categories and 34 activities`                                        |
-  | What never goes | `Stored hours, tasks, notes, calendars`                                                                                    |
+  | What goes       | `The whole text, the names and ids of 9 lines and 9 Life ops categories, and the names of 34 activities`                   |
+  | What never goes | `Logged hours, tasks, notes, calendars`                                                                                    |
   | Kept there      | `Up to 30 days. Up to 2 years if a text is flagged under their usage policy; longer if the law requires it` · `their page` |
   | Training        | `Not used to train models` · `their page`                                                                                  |
 

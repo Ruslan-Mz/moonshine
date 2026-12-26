@@ -55,9 +55,9 @@ Amber vs. red: amber was chosen so that urgency reads as "attention" rather than
 | meta          | 12                            | estimates, summaries                                                               |
 | caption       | 11                            | column headers, legends, hints                                                     |
 | topThreeTitle | 15 semibold                   | the titles of Top 3 on Today: the largest text under the toolbar (`today-wide.md`) |
+| mono          | SF Mono 11.5                  | note frontmatter, file paths                                                       |
 
 On Today, since `today-wide.md`, `sectionHeader` is 13 semibold and `taskTitle` 13, the table's own size.
-| mono | SF Mono 11.5 | note frontmatter, file paths |
 
 Numbers in tables and metrics use `.monospacedDigit()`.
 

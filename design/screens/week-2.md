@@ -144,7 +144,7 @@ By line is 332 wide while the detail is under 1080, 480 from 1080, 660 from 1560
 **New or changed:**
 
 - **From earlier** is the open tasks that placement puts before today. By a planned or a due date: from any week. By a defer date: this week's only (an older one says when the task became available, not that it was planned). It is wider than Today's group, which holds planned dates alone and lifts anchors and flagged tasks out; the two numbers are not made equal.
-- **A task whose defer date has passed and that has no other date goes to `No plan`** (owner, 2026-12-24). A task on no day and in no list is lost. This replaces the rule of 27 November in `week.md` § Data.
+- **A task whose only date is a defer date before the current week goes to `No plan`** (owner, 2026-12-24 and 2026-12-26). A task on no day and in no list is lost. A task whose only date is a defer date that has passed inside the current week is not lost: From earlier holds it, and `No plan` does not. Each open task stands once. This replaces the rule of 27 November in `week.md` § Data. `docs/specs/phase-1-see.md` describes the app as built and changes with the Week slice.
 - **Logged hours** of a day: the lines' entries of that day as the hours ledger shows them, summed over all lines; no Life ops, nothing unmapped, no estimate from a completed task. Of a line: its week.
 - **The hours' average** is the mean per week over the same weeks as the sessions', leaving out a week in which nothing at all is stored. None left: no average.
 - **Repeating:** the task, or a parent above it, has a repetition rule (U-5's rule).

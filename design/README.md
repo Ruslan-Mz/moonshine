@@ -94,6 +94,7 @@ Each `*-Dark` artboard is a wrapper that renders the light one with `dark = true
 - Optional `language: <BCP-47>` on a line (language lines) — parsed in S3b; a detection hint and, later, per-language exposure.
 - Quarter note `artifacts:` items: optional `done: <date>` and `carried_to: <YYYY-Qn>` (quarterly review outcome) — **parsed from R1**; fixtures may contain them earlier.
 - Budget note: optional `active_lines: {min, max}` — the owner's "3–5 active lines" rule as data — **parsed from R1**.
+- Budget note: optional `sleep_h_day: <number>`, beside `active_lines` — **read since BH** (vault contract v0.9), **shown from L-1b** (`screens/lines-2.md`), which also adds it to rule 8's lists.
 - Month note: optional `focus:` (`title`, `line`), read for the month block of Today's focus column — **proposed for T-2** (`screens/today-wide.md`; the passage for `docs/discovery/vault-contract.md` is T-2's to write, with the reader).
 - `excel-mapping.yaml`: optional top-level `names:`, a workbook item's label to the name it is shown under — **with U-11's Core** (`screens/line-activities.md`, the owner's answer 1).
 
@@ -371,6 +372,7 @@ The canvas mockups are generated files and are not edited by hand; draft-5's wer
 7. **iPhone capture, draft-5 leftovers:** the Dynamic Island with two and three timers, StandBy, RTL of the capture app.
 8. **The Russian planned age** (owner, 2026-11-25, PR #70; the generated files are unchanged): `Today.dc.html`, `Today-Time.dc.html`, `iPadToday.dc.html`, `iPad11Today.dc.html`, `iPadSplitThird.dc.html` and `iPhoneToday.dc.html` render `запланировано N … назад`; `copy.md` § Today and the app read `назначено N дней назад`. A From earlier row with a due date shows only the due text, its age as the tooltip (`screens/today.md` § SwiftUI). Until the redraw, the screen spec wins.
 9. **Layouts before the rounds of 2026-12-24, kept as history:** `Week`, `Week-Dark`, `Week-Cal*`, `Week-CalReview*`, `Week-Review*` and `Week-Take*` (before `week-2.md`); `Today`, `Today-Dark`, `Today-RU`, `Today-Mixed`, `Today-RTL`, `Today-Cal*` and `Today-Time*` (the list and the rail before `today-wide.md`); `LineDetail`, `LineDetail-Cal*` and `LineDetail-Take*` (the two or three cards before `line-activities.md`); `Settings` (the sheet before the tabs).
+10. **The hours' colour in `LineDetail-Activities*`** (PR #127 round 1): the artboards paint a line's hours and its activities in `workSegment`; what gets built is `hoursMark` (`tokens.md`, `screens/line-activities.md` § Checked on the artboards). They are not repainted. The `Lines2*` artboards already use `hoursMark`.
 
 ## Day rail · dense day (decided, 2026-11-17)
 
