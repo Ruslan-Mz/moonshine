@@ -23,6 +23,14 @@ Three design rounds of 2026-12-25, accepted by the owner, moved from `Claude out
 
 Plain: design notes, artboards and pictures only, nothing runs. `scripts/guard/plain-rules.mjs` lists `design/**/*.md` but not the `.dc.html` artboards or the SVG files, so `gh-post merge` computes risky by path and the owner merges.
 
+## Review
+
+| Round | Mode     | High | Medium | Low | Owner |
+| ----- | -------- | ---- | ------ | --- | ----- |
+| 1     | standard | 0    | 0      | 4   | 0     |
+
+Round 1 (headless, `standard`, at `ae5fad7`): 5 found, 1 Medium refuted (the notes name slices before their spec entries, as `main` already does), 4 Low, all fixed: `quarterly-review.md` no longer says there is no sidebar item; the weekly review's problem table says three rows of change, four when there are exactly four; its width table covers 864–1079, the columns growing by the same share; `principles.md` names ⌘0 and ⌘7 and leaves the other number keys to the View menu. No High, no owner finding: no round 2.
+
 ## Method log
 
 | Column          | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |

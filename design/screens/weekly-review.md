@@ -40,7 +40,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Weekly rev
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A place of its own                | `Week`, the first mode of the review: `Week \| Quarter \| Year`. ⇧⌘R opens it from any screen (§ The place)                                                                                                                                |
 | An order without a wizard         | Three columns. ↓ alone goes through all of them, ⇥ jumps to the next one. No steps and no `Next`                                                                                                                                           |
-| Not a second Time, Lines or Week  | Five numbers, the foundation, at most three rows of change, titles; every part leads to the screen that has the whole of it (§ The parts)                                                                                                  |
+| Not a second Time, Lines or Week  | Five numbers, the foundation, three rows of change (four when there are exactly four, § What changed), titles; every part leads to the screen that has the whole of it (§ The parts)                                                       |
 | What changed                      | A row is listed when it is farther from the seven weeks before than they are from each other, the odd one left out, or has gone one way for five weeks. Else one line: `Nothing stands out: a week like those before it.` (§ What changed) |
 | Leaks                             | `Leaks 4:35 avg 4:45`: one of the five numbers, like the others, and never listed under What changed                                                                                                                                       |
 | The way into next week            | Its dates, each goal of the month and the quarter with what stands there for it, and ⇧⌘R (§ The week to come)                                                                                                                              |
@@ -77,11 +77,11 @@ Under it three columns. Each scrolls by itself; its head (36) and its foot stay.
 
 **One row for everything:** whose it is (the line's emoji), what it is (13, one line, whole in the tooltip), one fact at the end (12 `secondary`). 24 high, 17 more for a next step under it. A block's head is 12 semibold `secondary` with its count; at its end stands what the facts are (`last done`) or where the whole of it is: `Week ›`, `Time ›`, `Note ›`.
 
-| Right of the sidebar | For example | Columns                                                                                                                                         |
-| -------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 864                  | window 1100 | 270 · 284 · 310; the averages' caption and the rule are tooltips; under Done the lines without a starred goal are one row, `+ 6 on other lines` |
-| from 1080            | window 1440 | three equal ones                                                                                                                                |
-| from 1440            | window 1920 | 480 each; the rest is margin                                                                                                                    |
+| Right of the sidebar | For example | Columns                                                                                                                                                                                         |
+| -------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 864–1079             | window 1100 | 270 · 284 · 310 at 864, each wider by the same share up to 1079; the averages' caption and the rule are tooltips; under Done the lines without a starred goal are one row, `+ 6 on other lines` |
+| from 1080            | window 1440 | three equal ones                                                                                                                                                                                |
+| from 1440            | window 1920 | 480 each; the rest is margin                                                                                                                                                                    |
 
 At 1100 × 700 the sample week stands without scrolling, in Russian too. For that titles are cut and not wrapped, and under Done the lines without a starred goal fold into one row: a cut title is still recognised, a row under the fold is not.
 
