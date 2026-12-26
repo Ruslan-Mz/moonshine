@@ -118,7 +118,7 @@ One file, `AppIcon.icon`, serves both systems. It is made by hand in Icon Compos
 5. **Dark:** change the background's gradient and the fill of the water for this look only (§ Colours).
 6. **Mono:** Icon Composer turns all colours to greys by itself; one part should be white, the one by which the icon is known. So the moon's fill `#FFFFFF`, the water's a dark grey, the bars as they come. Then Options ▸ Light, Dark and Tinted, with three or four tint colours, a pale one among them.
 7. **Look at it** at the smallest preview size, in all six looks, in both renderings, 26 and 27, and once with Effects off. What to look for: the horizon is one clean line of light; the far bar is still there in Mono; no second line of light runs down the sides of the water.
-8. Save it as `Apps/Mac/Resources/AppIcon.icon` and build. `project.yml` needs no change: that folder is already a source of the target, XcodeGen takes `.icon` folders since 2.45.1 (CI pins 2.46.0), and the project already asks for an icon named `AppIcon`.
+8. Save it as `AppIcon.icon` in `Apps/Mac/Resources/` and build. `project.yml` needs no change: that folder is already a source of the target, XcodeGen takes `.icon` folders since 2.45.1 (CI pins 2.46.0), and the project already asks for an icon named `AppIcon`.
 
 iPhone and iPad take the same file later.
 
@@ -132,7 +132,7 @@ From the same file Xcode makes the pictures for older systems when it builds. Th
 | `AppIcon` in an asset catalogue alone  | the flat picture; no dark, clear or tinted drawing of its own | exactly `app-icon-macos15.svg` | ten pictures to export at every change                                         |
 | both                                   | —                                                             | —                              | not a way: the current Xcode takes the Icon Composer file and leaves the other |
 
-**If the asset catalogue is chosen:** `Apps/Mac/Resources/Assets.xcassets`, an app icon set named `AppIcon`, for macOS a picture for each size. Ten PNGs from `app-icon-macos15.svg`: 16, 32, 128, 256 and 512, each at 1x and 2x.
+**If the asset catalogue is chosen:** `Assets.xcassets` in `Apps/Mac/Resources/`, an app icon set named `AppIcon`, for macOS a picture for each size. Ten PNGs from `app-icon-macos15.svg`: 16, 32, 128, 256 and 512, each at 1x and 2x.
 
 ```sh
 for s in 16 32 128 256 512; do
@@ -182,7 +182,7 @@ VoiceOver, nothing running: `MoonShine, no timer running`. Running: the string i
 
 ## Beside the name in the README
 
-`app-icon-readme.svg` goes to `docs/assets/app-icon.svg`. One file serves GitHub's light and dark page: the picture brings its own ground. The first line of the README becomes:
+`app-icon-readme.svg` goes to `docs/assets/`, as `app-icon.svg`. One file serves GitHub's light and dark page: the picture brings its own ground. The first line of the README becomes:
 
 ```md
 # <img src="docs/assets/app-icon.svg" alt="" width="48" height="48" align="center"> MoonShine
