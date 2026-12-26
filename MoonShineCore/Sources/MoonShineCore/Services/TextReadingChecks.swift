@@ -23,8 +23,9 @@ public enum TextRowProblem: Hashable, Sendable {
   case spanNotInText
   /// Nothing read the value, or the model's was out of range (A9).
   case valueUnread
-  /// Code and the model read the span differently: the owner picks (Q20).
-  case valuesDisagree
+  /// Code and the model read the span differently: the owner picks one of the two (Q20), with
+  /// `TextReading.settle`. Code's clock is offered as its half nearest the model's (LT4a, C1).
+  case valuesDisagree(field: TextValueField, code: TextValueChoice, model: TextValueChoice)
   /// A clock time the zone's clock skips, or none near the chain.
   case clockNotOnDay
   case boundaryWithoutTime
@@ -72,6 +73,17 @@ public enum TextRowProblem: Hashable, Sendable {
   }
 }
 
+/// Which value of a row was read two ways (LT4a).
+public enum TextValueField: Hashable, Sendable {
+  case start, end, duration, at
+}
+
+/// One reading of a value: an exact clock time, or minutes.
+public enum TextValueChoice: Hashable, Sendable, Redacted {
+  case clock(ClockTime)
+  case minutes(Int)
+}
+
 /// What is said under a row that is stored as read: an assumption made visible (plan revision 2
 /// §4.5).
 public enum TextRowFact: Hashable, Sendable, Redacted {
@@ -108,6 +120,8 @@ public enum TextRowFact: Hashable, Sendable, Redacted {
   case laterBed
   case gap(minutes: Int)
   case overlap(minutes: Int)
+  /// The largest overlap with a stored entry of the day, by Add time's rule (LT4a).
+  case overlapsStored(AddTimeOverlap)
   case splitsAtMidnight(before: Int, after: Int)
   case notMapped
   case ignoredByMapping
