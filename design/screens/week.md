@@ -8,7 +8,7 @@ artboards: [mockups/Week.dc.html, mockups/Week-Dark.dc.html]
 
 # Week (draft-2)
 
-The layout, the SwiftUI notes, the acceptance list and the calendar's layout are replaced by [[week-2]] (2026-12-24). What stays here: § Data, § Calendar's rules, § Weekly review mode and § My take, which wait for their phase.
+The layout, the SwiftUI notes, the acceptance list and the calendar's layout are replaced by [[week-2]] (2026-12-24). What stays here: § Data, § Calendar's rules and § My take, which waits for its phase. The weekly review has a note of its own, [[weekly-review]] (2026-12-25).
 
 ## Layout
 
@@ -27,19 +27,9 @@ Toolbar: `Week 40`, subtitle `28 September – 4 October 2026 · ISO week`; ‹ 
 - Strip: per line, the shown week's rhythm and progress vs the mean of the known weeks among the previous 4 ISO weeks, hidden when none is known; a future week has no count and the mean before the current week (§ Layout, Line strip; Stats service; owner, 2026-11-28).
 - Tasks with the reminder tag (ADR-0017, S4 bridge) are in no day column, no tray and no strip count (`today.md` § Reminders).
 
-## Weekly review mode (draft-2, S5, first to cut)
+## Weekly review mode
 
-**Cut from phase 1 (owner, 2026-10-30;** `docs/specs/phase-1-see.md`, Goal**).** Kept here as the design for a later phase.
-
-The owner's Sunday review, inside Week. Toggle `Weekly review` (toolbar, ⇧⌘R). The day grid shrinks to the top half; the bottom half becomes a checklist of facts, each with "Open":
-
-1. Quiet lines (active, ≥ 14 days) — with the suggested next step.
-2. No plan tray (already on this screen).
-3. Projects in active lines with **no next action** (`no next action`).
-4. Next week's real due dates.
-5. Links: month note, quarter note.
-
-Each section has a "seen" circle (draft-2 mockup). **Phase 1: the state is ephemeral** — view state for the current window session (`@SceneStorage`, keyed by ISO week), not in the store; no new entity or `Store` API in S5. Stored "seen" marks are MoonShine-native data and arrive with the phase-2 native tables (synced in 3b, ADR-0010). No counter (`3 of 5`), no scores, no completion percentage for the review itself.
+**Replaced (2026-12-25) by [[weekly-review]]:** the first mode of the review screen, no longer a mode of Week. ⇧⌘R opens it and goes on from it to Week on the next week. Week has no grid to shrink any more; the facts of the checklist stand there with the week that was and the one to come; the `seen` circles are dropped. `Week-Review` and its dark twin are history.
 
 ## SwiftUI
 
@@ -57,14 +47,13 @@ Each section has a "seen" circle (draft-2 mockup). **Phase 1: the state is ephem
 
 **Not in phase 1 (owner, 2026-11-27):** calendar events in Week moved to the usage period (`docs/specs/phase-1-see.md` → S5). Kept here as the design for then.
 
-Artboards: `Week-Cal`, `Week-Cal-RU`, `Week-CalReview` (+ `-Dark`).
+Artboards: `Week-Cal`, `Week-Cal-RU` (+ `-Dark`); `Week-CalReview` is history: the weekly review's events stand among the dates of the week to come ([[weekly-review]] § Room for what comes).
 
 - **Toolbar subtitle** adds `17 events · 15 h in calendar`.
 - **All-day and multi-day events**: `AllDayBar`s in a row above the day columns, spanning their days (`Weekend in Sigulda · all day · Family` across Sat–Sun).
 - **Per-day caption** under the day header: `2 h 30 min in calendar`.
 - **Events in each column, above the task cards**, lighter than tasks: no card, a 3 pt calendar bar, time (11 pt, tertiary) and title (12 pt); the line emoji for mapped calendars. Past events dimmed; the next one carries `in 40 min`; `overlap` and `tentative` tags; a tentative event has a dashed, hatched outline. A hairline separates events from tasks. With events on, a column shows at most 4 task cards, then `+ N more`.
 - **No access**: one quiet row above the columns (same wording as Today).
-- **Weekly review**: a section **Fixed next week** (events of the next ISO week: day · time · title · calendar) in the third column under "Real due dates next week"; Notes move under No plan. It has its own "seen" circle; no counter.
 
 **Data.** Same busy rule as Today, per day. Week total = sum of the days' busy time; the event count includes each multi-day event once. Where Week shows free time (the iPad drop target), a future day uses its whole day window; today uses what remains of it, the same number as Today.
 
@@ -78,6 +67,8 @@ Artboards: `Week-Cal`, `Week-Cal-RU`, `Week-CalReview` (+ `-Dark`).
 - [ ] The Sat–Sun bar spans exactly two columns.
 
 ## My take (draft-4)
+
+The review it was drawn in is gone ([[weekly-review]]): if My take comes, it stands in Week's By line, as week-2.md says, and there are no steps.
 
 Artboards: `Week-Take`, `Week-Take-RU` (+ `-Dark`). iPad: `ipad-week.md` § My take. The model, the names and the open questions are in `README.md` § Draft-4; components in `components.md` § Take components; strings in `copy.md` § My take strings.
 

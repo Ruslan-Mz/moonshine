@@ -42,22 +42,28 @@ Rhythm and progress were checked with the dataviz palette validator: lightness b
 
 Amber vs. red: amber was chosen so that urgency reads as "attention" rather than "failure". Always pair it with the clock symbol and the text "Due …".
 
+**The app icon's colours are not tokens** (`screens/app-icon.md` § Colours). Nothing in the window uses them. Two of its values are those of `workSegment` and `workSegmentText` in light mode, on purpose; they are written out in the icon's files, so a change of the token does not change the icon.
+
 ## Type scale (SF Pro)
 
-| Role          | Size / weight                 | Where                                                                              |
-| ------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
-| windowTitle   | 19 bold                       | toolbar title                                                                      |
-| screenHeader  | 24 bold                       | Line detail name                                                                   |
-| bigNumber     | 30–32 bold, monospaced digits | metric cards, forecast p50                                                         |
-| sectionHeader | 14 semibold                   | line group headers, card titles                                                    |
-| taskTitle     | 13.5 regular                  | task rows                                                                          |
-| body          | 13                            | default                                                                            |
-| meta          | 12                            | estimates, summaries                                                               |
-| caption       | 11                            | column headers, legends, hints                                                     |
-| topThreeTitle | 15 semibold                   | the titles of Top 3 on Today: the largest text under the toolbar (`today-wide.md`) |
-| mono          | SF Mono 11.5                  | note frontmatter, file paths                                                       |
+| Role          | Size / weight                                                              | Where                                                                                  |
+| ------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| windowTitle   | 19 bold                                                                    | toolbar title                                                                          |
+| screenHeader  | 24 bold                                                                    | Line detail name                                                                       |
+| bigNumber     | 30–32 bold, monospaced digits                                              | metric cards, forecast p50                                                             |
+| sectionHeader | 14 semibold                                                                | line group headers, card titles                                                        |
+| taskTitle     | 13.5 regular                                                               | task rows                                                                              |
+| body          | 13                                                                         | default                                                                                |
+| meta          | 12                                                                         | estimates, summaries                                                                   |
+| caption       | 11                                                                         | column headers, legends, hints                                                         |
+| topThreeTitle | 15 semibold                                                                | the titles of Top 3 on Today: the largest text under the toolbar (`today-wide.md`)     |
+| horizonPhrase | 14–36, light for the far ones when the highest is 22 or more, else regular | the ladder of Horizons; the sizes in between by one ratio (`horizons.md` § The ladder) |
+| horizonDate   | 11.5 medium `secondary`, what follows regular `tertiary`                   | the names of the rungs and the two heads of the rows                                   |
+| mono          | SF Mono 11.5                                                               | note frontmatter, file paths                                                           |
 
 On Today, since `today-wide.md`, `sectionHeader` is 13 semibold and `taskTitle` 13, the table's own size.
+
+**Stepping back:** what a chosen thing doesn't touch stands at 30 % opacity, 50 % with Increase Contrast, in 0.15 s (Today, Horizons). It is still read by VoiceOver.
 
 Numbers in tables and metrics use `.monospacedDigit()`.
 

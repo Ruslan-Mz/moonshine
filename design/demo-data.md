@@ -682,3 +682,268 @@ Q1 2027 seen on 29 April with April's budgets: 90 days, W53 and W13 with three d
 - **Sleep** 51:34, **lines** 75:38, **everything else** 40:48 (Food 8:13 · Cooking 4:30 · Hygiene 4:10 · House 5:14 · Transport 4:43 · Errands 2:13 · Inbox 1:09 · Drift 4:23 · Not mapped 0:35 · Not tracked 5:38). **Left** by the plan 25:41.
 
 `Drift (his own category)` is invented for the artboards; in the app that row is the default `Leaks` (owner, 2026-12-25).
+
+## Weekly review (two weeks)
+
+Invented for `WeekReview2*`. Not Demo's data. The world of § Lines, with the hours in it: the same 22 lines, week 17 carried on from Thursday evening to Sunday, and 🪵 Woodcut with the days, the tasks and the milestone of `LineDetail-Activities`. `Leaks` is the row that is called `Drift` there. Hours are `h:mm`, `·` is none. Every sum is computed.
+
+### Week 17: `WeekReview2`, `-1100-RU`, `-Copy`, `-Text`
+
+**Now:** Sunday 2 May 2027, 19:30; 163:30 of the week have passed. Chosen: 📐 Math. The lines and the sums stand by day in the text below; here is Life ops by its categories. The average is weeks 13–16, the usual weeks 10–16, each up to Sunday 19:30: the weeks of § Lines less what they held after that hour (second table).
+
+| Life ops  | Mon 26 | Tue 27 | Wed 28 | Thu 29 | Fri 30 | Sat 1 | Sun 2 | Week 17 | avg  |
+| --------- | ------ | ------ | ------ | ------ | ------ | ----- | ----- | ------- | ---- |
+| Food      | 1:10   | 1:05   | 1:10   | 1:20   | 1:15   | 1:10  | 1:00  | 8:10    | 7:41 |
+| Cooking   | 0:40   | 0:35   | 0:45   | 0:45   | 0:40   | 0:30  | 0:30  | 4:25    | 4:18 |
+| Hygiene   | 0:35   | 0:40   | 0:35   | 0:40   | 0:35   | 0:35  | 0:25  | 4:05    | 4:01 |
+| House     | 0:25   | 0:30   | 0:25   | 0:30   | 0:45   | 1:00  | 0:30  | 4:05    | 5:01 |
+| Transport | 0:50   | 0:45   | 0:45   | 0:45   | 1:00   | 0:40  | ·     | 4:45    | 4:33 |
+| Errands   | 0:20   | ·      | 0:25   | 0:15   | 0:40   | 0:30  | ·     | 2:10    | 2:11 |
+| Inbox     | 0:10   | 0:10   | 0:10   | 0:15   | 0:10   | 0:05  | 0:10  | 1:10    | 1:06 |
+
+| After Sunday 19:30 | W10  | W11  | W12  | W13  | W14  | W15  | W16  |
+| ------------------ | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| Sleep              | 0:50 | 0:45 | 0:55 | 0:55 | 0:40 | 0:50 | 0:45 |
+| 🧘 Core practice   | 0:55 | 1:00 | 0:50 | 0:50 | 0:55 | 0:45 | 1:00 |
+| 🤖 AI/ML           | ·    | 0:20 | ·    | ·    | 0:35 | ·    | ·    |
+| 🎻 Violin          | 0:15 | ·    | ·    | ·    | 0:20 | ·    | 0:25 |
+| 👨‍👩‍👧 Family          | 0:45 | 0:35 | 0:40 | 0:40 | 0:45 | 0:35 | 0:50 |
+| Food               | 0:15 | 0:20 | 0:15 | 0:20 | 0:15 | 0:20 | 0:15 |
+| Cooking            | ·    | 0:10 | ·    | 0:10 | ·    | 0:10 | ·    |
+| Hygiene            | 0:10 | 0:15 | 0:15 | 0:15 | 0:15 | 0:10 | 0:15 |
+| House              | 0:10 | 0:15 | 0:10 | 0:15 | 0:10 | 0:20 | 0:10 |
+| Inbox              | 0:05 | ·    | 0:05 | 0:05 | 0:05 | ·    | 0:05 |
+| Leaks              | 0:25 | 0:30 | 0:20 | 0:30 | 0:20 | 0:35 | 0:25 |
+
+Sessions after that hour: one of 🧘 Core practice every Sunday, one of 👨‍👩‍👧 Family on all but those of weeks 12 and 14.
+
+**By the day and the night:** 🧘 Core practice 10:05 from Monday to Saturday, by six 1:41 · 💪 Calisthenics 2:20, by six 0:23 · Sleep 46:40, by seven 6:40, and 7:14, 7:24, 7:09, 7:27, 7:20, 7:08, 7:29 in the seven weeks before.
+
+**What changed,** by the rule: 🪵 Woodcut and small editions 15:40, 7:20 from the nearest of the six, which lie 1:00 apart (the odd one: 9:00) · 📐 Math 0:55, less in every week since week 10, 4:05 in all · Sleep 46:40, 3:15 from the nearest of the six, which lie 2:15 apart (the odd one: 52:25).
+
+On weeks 8 to 16 of the same year, each whole, the rule lists: week 10 House 4:00 · week 11 House 7:00 · week 12 ✒️ Calligraphy 2:20 · week 14 🛰️ Orbit models 2:20, 📐 Math 2:45 · week 15 📐 Math 2:00, 🌱 Огород и библиотека семян 1:35 · week 16 📐 Math 1:15, 🌱 Огород и библиотека семян 2:20, 🎭 Puppet theatre 2:15. Nothing in weeks 8, 9, 13.
+
+**The tasks, projects, dates and goals** are those of the text below. The deadlines are Tuesday 4 May 17:00 and Friday 7 May; six tasks were added in the week and stand on no day.
+
+**The copied text,** the expected text of its test. The fence says `text` on purpose: inside a `markdown` fence prettier would rewrite the lists and the table.
+
+```text
+## Week 17 · 26 April – 2 May 2027
+
+As of Sunday 2 May, 19:30, the week still running. avg = weeks 13–16, usually = weeks 10–16 without the odd one, each up to the same hour.
+
+Sleep 6:40 a night (avg 7:21) · Lines 73:15 (avg 70:45) · Life ops 28:50 (avg 28:51) · Leaks 4:35 (avg 4:45) · Not mapped 1:30 (avg 0:55) · Not tracked 8:40 (avg 6:46)
+
+### Foundation
+
+- 🧘 Core practice 1:41 a day, Mon–Sat, floor 2 h/day
+- 💪 Calisthenics 0:23 a day, Mon–Sat, floor 30 min/day
+- 🥾 Long walks nothing, 2.5 h / week
+
+### What changed
+
+- 🪵 Woodcut and small editions 15:40, usually 7:20–8:20
+- 📐 Math 0:55, less every week, from 5:00 in week 10
+- Sleep 6:40, usually 7:08–7:27 a night
+
+### Done, 16 tasks
+
+- 🤖 AI/ML: Seed sweep on the spring set · Write up run 41 · Drop the two broken prompts
+- 🔬 Research: Answer the editor’s three questions · Figure 3, redrawn
+- 🪵 Woodcut and small editions: Register the second colour · Print sheets 21–30 · Call the paper mill about June · Print sheets 31–40 · Sew the second signature
+- 🗂️ Archive index: Cards 480 to 520
+- 🎭 Puppet theatre: Light cues for the storm
+- 👨‍👩‍👧 Family: Book the lake house for June
+- 🌱 Огород и библиотека семян: Высадить томаты под плёнку · Подписать грядки
+- 🐝 Beehives: First look into hive two
+
+### Still open
+
+- From earlier
+    - Mark the forest loop on the map (Long walks, 14 Apr)
+    - Mend the lantern hinge (Puppet theatre, 22 Apr)
+    - Ask about the missing plate (Archive index, 27 Apr)
+    - Rehair the second bow (Violin, 28 Apr)
+    - Clean the March logs (AI/ML, 30 Apr)
+- New, without a plan: 6
+- No next action
+    - Reading list, spring (AI/ML, last done 26 Mar)
+    - Ground track plots (Orbit models, last done 3 Apr)
+    - Touring box (Puppet theatre, last done 17 Apr)
+- Quiet lines
+    - Grant papers (46 days), next step: File the decision letter, ≈ 10 min
+- Not mapped: Choir 0:50 · Paper sorting 0:40
+
+### Week 18 · 3–9 May
+
+- Due
+    - Plates back to the library (Archive index, Tue 4, 17:00)
+    - Final files to the journal (Research, Fri 7)
+- After that
+    - Заявка на обмен семенами (Огород и библиотека семян, due 13 May)
+    - Spring edition signed (Woodcut and small editions, milestone 14 May, 1 of 3)
+    - First night of The Lighthouse (Puppet theatre, milestone 22 May, 2 of 5)
+- May focus
+    - Every scene lit and run twice (Puppet theatre): 3 tasks
+    - A long weekend at the lake (Family): 1 task
+    - The forest loop in one day (Long walks): 1 from earlier
+    - Теплица до двадцатого (Огород и библиотека семян): 2 tasks
+- Q2 focus
+    - Benchmark kit, second release (AI/ML): 4 tasks
+    - The revision accepted (Research): 3 tasks
+    - Movement 3 from memory (Violin): 2 tasks
+    - First edition out of the studio (Woodcut and small editions): 2 tasks
+    - One model for all spring passes (Orbit models): nothing planned; next step: Fit the drag term to April, ≈ 1 h 30 min
+    - Topology, chapters 6 to 8 (Math): nothing planned; next step: Chapter 6.B, first read, ≈ 50 min
+
+### By line
+
+| Line | Mon | Tue | Wed | Thu | Fri | Sat | Sun | Week | avg | Budget | Sessions | Tasks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 🧘 Core practice | 1:45 | 1:40 | 1:35 | 2:15 | 1:35 | 1:15 | 1:10 | 11:15 | 10:48 | 14:00 | 12 |  |
+| 💪 Calisthenics | 0:45 |  | 0:50 |  | 0:45 |  | 0:30 | 2:50 | 2:51 | 3:30 | 3 |  |
+| 🤖 AI/ML | 3:55 | 3:30 | 3:45 | 2:40 | 3:50 |  | 1:30 | 19:10 | 22:25 | 28:00 |  | 3 |
+| 🔬 Research | 0:45 | 1:00 |  | 0:55 | 1:40 | 2:00 |  | 6:20 | 5:13 | 8:00 |  | 2 |
+| 🗂️ Archive index | 0:30 |  | 0:30 | 0:25 | 0:20 |  |  | 1:45 | 2:04 | 0:45 |  | 1 |
+| 🎻 Violin | 0:35 | 0:45 | 0:40 | 0:45 | 0:30 |  | 0:40 | 3:55 | 4:09 | 5:00 | 5 |  |
+| 🪵 Woodcut and small editions | 1:10 | 1:45 | 1:10 | 2:00 | 1:35 | 5:30 | 2:30 | 15:40 | 8:03 | 8:00 | 2 | 5 |
+| 🎭 Puppet theatre |  | 0:40 |  |  |  | 1:30 |  | 2:10 | 1:59 | 3:00 |  | 1 |
+| 🇯🇵 Japanese |  |  |  |  |  |  |  |  |  |  | 5 |  |
+| 🇬🇪 Georgian |  |  |  |  |  |  | 0:25 | 0:25 | 0:30 | 0:30 | 1 |  |
+| 📐 Math |  | 0:55 |  |  |  |  |  | 0:55 | 2:24 | 4:00 |  |  |
+| 👨‍👩‍👧 Family | 0:55 | 0:30 | 1:00 | 0:45 | 0:45 | 1:00 | 1:00 | 5:55 | 5:50 | 4:00 | 5 | 1 |
+| 🌱 Огород и библиотека семян |  |  |  | 1:00 |  | 0:50 | 0:45 | 2:35 | 1:10 | 1:30 | 4 | 2 |
+| 🎹 Piano |  |  |  |  |  |  | 0:20 | 0:20 | 0:21 | 0:30 |  |  |
+| 🏛️ Latin |  |  |  |  |  |  |  |  |  | 1:00 | 1 |  |
+| 🐝 Beehives |  |  |  |  |  |  |  |  |  |  |  | 1 |
+| **Sleep** | 7:20 | 7:25 | 7:20 | 7:15 | 5:50 | 5:20 | 6:10 | 46:40 | 51:28 |  |  |  |
+| **Life ops** | 4:10 | 3:45 | 4:15 | 4:30 | 5:05 | 4:30 | 2:35 | 28:50 | 28:51 |  |  |  |
+| **Leaks** | 0:45 | 0:50 | 0:40 | 1:15 | 0:30 | 0:25 | 0:10 | 4:35 | 4:45 |  |  |  |
+| **Not mapped** |  | 0:15 | 0:20 |  | 0:20 | 0:25 | 0:10 | 1:30 | 0:55 |  |  |  |
+| **Not tracked** | 1:25 | 1:00 | 1:55 | 0:15 | 1:15 | 1:15 | 1:35 | 8:40 | 6:46 |  |  |  |
+
+Nothing this week: 🥾 Long walks (avg 2:09), 🧾 Grant papers, 🛰️ Orbit models (avg 0:51), 🌿 Herbarium and field notes.
+```
+
+### A quiet week: `WeekReview2-Quiet`
+
+**Now:** Monday 8 March 2027, 08:40; week 9 has ended, week 10 is the running one. The weeks are those of § Lines' quarter, which are generated; here they are:
+
+|                               | W2    | W3    | W4    | W5    | W6    | W7    | W8    | W9    | avg   | Sessions | Tasks |
+| ----------------------------- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | -------- | ----- |
+| 🧘 Core practice              | 12:10 | 13:00 | 10:35 | 10:05 | 12:35 | 11:00 | 11:05 | 12:30 | 11:11 | 14       | ·     |
+| 💪 Calisthenics               | 3:00  | 2:50  | 2:30  | 2:45  | 2:40  | 3:00  | 3:10  | 3:05  | 2:54  | 3        | ·     |
+| 🥾 Long walks                 | ·     | 2:40  | 2:30  | ·     | 2:00  | 3:00  | ·     | 2:20  | 1:15  | ·        | ·     |
+| 🤖 AI/ML                      | 27:30 | 22:20 | 25:45 | 23:55 | 25:45 | 23:55 | 19:15 | 19:20 | 23:13 | ·        | 4     |
+| 🔬 Research                   | 7:15  | 5:45  | 6:55  | 5:50  | 5:30  | 6:00  | 6:35  | 5:15  | 5:59  | ·        | 2     |
+| 🗂️ Archive index              | 1:15  | 1:35  | 1:35  | 1:40  | 1:55  | 1:55  | 2:30  | 2:10  | 2:00  | ·        | 2     |
+| 🧾 Grant papers               | 2:00  | 2:30  | 3:00  | 2:40  | 3:30  | 4:00  | 5:00  | 1:35  | 3:48  | ·        | 1     |
+| 🛰️ Orbit models               | ·     | ·     | 3:00  | ·     | 1:35  | ·     | ·     | 0:45  | 0:24  | ·        | ·     |
+| 🎻 Violin                     | 4:15  | 4:35  | 4:40  | 5:05  | 4:05  | 4:10  | 4:00  | 4:00  | 4:20  | 4        | 1     |
+| 🪵 Woodcut and small editions | 6:25  | 7:05  | 7:50  | 7:35  | 7:55  | 8:30  | 6:50  | 8:25  | 7:43  | 2        | 2     |
+| 🎭 Puppet theatre             | 1:20  | 1:30  | 1:25  | 1:30  | 1:35  | 1:20  | 1:25  | 1:20  | 1:28  | ·        | 1     |
+| 🇯🇵 Japanese                   | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | 5        | ·     |
+| 🇬🇪 Georgian                   | 0:30  | 0:30  | 0:25  | 0:30  | 0:30  | 0:30  | 0:30  | 0:30  | 0:30  | 1        | ·     |
+| 📐 Math                       | 3:40  | 4:10  | 4:40  | 3:50  | 4:35  | 4:50  | 4:15  | 4:20  | 4:23  | ·        | 2     |
+| 👨‍👩‍👧 Family                     | 7:40  | 7:30  | 6:35  | 6:40  | 6:55  | 7:35  | 6:10  | 6:05  | 6:50  | 6        | 1     |
+| 🎹 Piano                      | 0:20  | 0:25  | 0:20  | 0:20  | 0:20  | 0:20  | 0:20  | 0:15  | 0:20  | ·        | ·     |
+| 🏛️ Latin                      | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | ·     | 1        | ·     |
+| 🌿 Herbarium and field notes  | ·     | 0:40  | ·     | ·     | 0:25  | ·     | ·     | ·     | 0:06  | ·        | ·     |
+| ✒️ Calligraphy                | 1:00  | ·     | 0:40  | 0:25  | ·     | ·     | 0:30  | ·     | 0:14  | ·        | ·     |
+| Sleep                         | 49:50 | 53:25 | 49:45 | 53:05 | 50:20 | 49:25 | 50:25 | 53:05 | 50:49 |          |       |
+| Food                          | 8:05  | 8:10  | 8:05  | 8:10  | 8:20  | 8:05  | 8:20  | 7:55  | 8:14  |          |       |
+| Cooking                       | 4:25  | 4:25  | 4:15  | 4:30  | 4:25  | 4:30  | 4:25  | 4:20  | 4:28  |          |       |
+| Hygiene                       | 4:20  | 4:10  | 4:00  | 4:10  | 4:05  | 4:05  | 4:05  | 4:15  | 4:06  |          |       |
+| House                         | 5:15  | 5:05  | 5:05  | 5:25  | 5:05  | 5:20  | 5:10  | 5:20  | 5:15  |          |       |
+| Transport                     | 5:00  | 5:05  | 4:55  | 4:45  | 4:35  | 4:50  | 4:45  | 4:25  | 4:44  |          |       |
+| Errands                       | 2:20  | 2:25  | 2:15  | 2:20  | 2:15  | 2:15  | 2:15  | 2:15  | 2:16  |          |       |
+| Inbox                         | 1:10  | 1:10  | 1:10  | 1:10  | 1:10  | 1:10  | 1:10  | 1:10  | 1:10  |          |       |
+| Leaks                         | 4:10  | 4:25  | 4:25  | 4:25  | 4:25  | 4:20  | 4:20  | 4:10  | 4:23  |          |       |
+| Not mapped                    | 0:10  | 0:10  | 0:15  | 0:15  | 0:20  | 0:20  | 0:20  | 0:25  | 0:19  |          |       |
+| Not tracked                   | 4:55  | 2:25  | 1:25  | 6:55  | 1:10  | 3:35  | 11:10 | 8:45  | 5:43  |          |       |
+
+🧘 Core practice 1:47 and 💪 Calisthenics 0:26 a day, 🥾 Long walks 2:20 a week. Nothing stands out. The goals are those of § Today on a wide window, five days on: March focus with 2, 2, 2 tasks, `repeating` and 1 task; Q1 focus with 2, 2, 1, 1 and 2. One task from earlier (Ask the second author to read section 4, Fri 5), three new ones without a plan, `Hallway shelf 0:25` on no line; no deadline and no milestone in week 10, after it Reservoir loop in one day (Sat 20 March, 0 of 2) and Plates for the spring show (due 24 March).
+
+## Horizons (a stress sample and Demo's notes)
+
+Invented for `Horizons*`. The 22 lines of § Lines, with the hours in it, in the spring of 2027; the starred goals of the quarter are those of § Weekly review.
+
+### The ladder: `Horizons`, `-Thread`, `-1512`, `-1920`, in Russian `-1100-RU`, `-RU`
+
+**Now:** Sunday 2 May 2027. Each note names the next one up as its `parent`.
+
+| Note                                   | Name on the ladder   | EN                                                                   | RU                                                                                                       |
+| -------------------------------------- | -------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `lifetime`                             | A lifetime           | To make things worth repairing, and to know the names of what grows. | Делать вещи, которые стоит чинить, и знать по имени всё, что растёт вокруг дома и за рекой.              |
+| `horizon_corridor`, `horizons: [2077]` | 2077 in 50 years     | The seed library is older than any of its keepers.                   | Библиотека семян старше своих хранителей, и в ней всё так же берут горсть, а возвращают две.             |
+| `horizon_corridor`, `horizons: [2052]` | 2052 in 25 years     | A workshop open to the street, where anyone may ask how it is done.  | Мастерская с дверью на улицу, где любой может спросить, как это сделано, и остаться до вечера.           |
+| `horizon_corridor`, `horizons: [2037]` | 2037 in 10 years     | One table for science, print and music.                              | Один стол для науки, гравюры и музыки, и за ним хватает места тем, кто только начинает.                  |
+| `horizon_corridor`, 2027–2030          | 2027–2030 4 years    | From many beginnings to four things other people use.                | От множества начатого — к четырём вещам, которыми пользуются другие, и к одному свободному дню в неделю. |
+| `year_artifacts`                       | 2027 this year       | A year of finished things.                                           | Год законченных вещей: меньше начинать, доводить до последнего листа и отдавать людям.                   |
+| `quarter_focus`                        | Q2 2027 this quarter | Out of the studio and onto the stage.                                | Из мастерской — в печать и на сцену, и две недели в горах без единого письма.                            |
+
+### The rows
+
+`★` is `priority: true`; `→` names the goal a step serves where the row doesn't show it; `·` is none. Followed: the year's goal `Two small editions, printed and signed` (`-Thread`), the phrase of the quarter (`-1512`), 🎻 (`-RU`).
+
+| Line                          | Why (`essence`)                                     | 2027                                                            | Q2 2027                                                      |
+| ----------------------------- | --------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
+| 🧘 Core practice              | The quiet everything else stands on.                | ·                                                               | ·                                                            |
+| 💪 Calisthenics               | Strong enough to carry the press upstairs.          | ·                                                               | ·                                                            |
+| 🥾 Long walks                 | To know this land on foot.                          | The long ridge walked, hut to hut (in focus)                    | ·                                                            |
+| 🤖 AI/ML                      | To see how a machine comes to know.                 | ★ Benchmark kit released · A talk on the odd cases, given twice | ★ Benchmark kit, second release → Benchmark kit released     |
+| 🔬 Research                   | To leave one thing better measured than I found it. | ★ Sampling paper published                                      | ★ The revision accepted                                      |
+| 🗂️ Archive index              | So that a map can be found again.                   | ★ Map room catalogue online                                     | Index to card 900 · Scan rights from the museum              |
+| 🧾 Grant papers               | ·                                                   | ·                                                               | Print grant decided → Two small editions, printed and signed |
+| 🛰️ Orbit models               | To know what passes overhead.                       | Passes predicted a week ahead                                   | ★ One model for all spring passes                            |
+| 🎻 Violin                     | Always something to play with friends.              | ★ Quartet recital in June                                       | ★ Movement 3 from memory                                     |
+| 🪵 Woodcut and small editions | Pictures that can be given away.                    | ★ Two small editions, printed and signed                        | ★ First edition out of the studio                            |
+| 🎭 Puppet theatre             | Big stories on a small stage.                       | The Lighthouse performed                                        | First night of The Lighthouse                                |
+| 🇯🇵 Japanese                   | To read the woodcut masters in their own words.     | ·                                                               | Three prefaces read (serves none)                            |
+| 🇬🇪 Georgian                   | For the songs.                                      | ·                                                               | ·                                                            |
+| 📐 Math                       | For the joy of an exact thought.                    | Topology, read to the last exercise                             | ★ Topology, chapters 6 to 8                                  |
+| 👨‍👩‍👧 Family                     | The people all of this is with.                     | ·                                                               | ·                                                            |
+| 🌱 Огород и библиотека семян  | Чтобы сортам было где жить.                         | Библиотека семян открыта для соседей                            | ·                                                            |
+| 🎹 Piano                      | To hear the other voices.                           | ·                                                               | ·                                                            |
+| 🏛️ Latin                      | For the names of plants.                            | ·                                                               | ·                                                            |
+| 🌿 Herbarium and field notes  | To notice what grows here.                          | ·                                                               | ·                                                            |
+| 🐝 Beehives                   | The garden needs them, and so do I.                 | ·                                                               | ·                                                            |
+| ✒️ Calligraphy                | A steady hand.                                      | ·                                                               | ·                                                            |
+| 🏹 Archery                    | ·                                                   | ·                                                               | ·                                                            |
+
+In Russian, with longer names for everything:
+
+| Линия                         | Ради чего                                               | 2027                                                                                                              | Q2 2027                                                                                                                |
+| ----------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 🧘 Практика                   | Тишина, на которой стоит всё остальное.                 | ·                                                                                                                 | ·                                                                                                                      |
+| 💪 Калистеника                | Чтобы хватало сил поднять пресс на второй этаж.         | ·                                                                                                                 | ·                                                                                                                      |
+| 🥾 Долгие прогулки            | Знать эту землю ногами.                                 | Длинный хребет пройден от хижины до хижины (in focus)                                                             | ·                                                                                                                      |
+| 🤖 ИИ и ML                    | Увидеть, как машина приходит к знанию.                  | ★ Набор бенчмарков выпущен, и им пользуется хотя бы одна чужая группа · Доклад о странных случаях прочитан дважды | ★ Второй выпуск набора: установка одной командой → Набор бенчмарков выпущен, и им пользуется хотя бы одна чужая группа |
+| 🔬 Исследование               | Оставить хоть одну вещь измеренной лучше, чем она была. | ★ Статья о выборках опубликована вместе с данными и кодом                                                         | ★ Правка статьи принята                                                                                                |
+| 🗂️ Картотека карт             | Чтобы карту можно было найти снова.                     | ★ Каталог комнаты карт открыт для читателей                                                                       | Картотека до карточки 900 · Права на сканы от музея                                                                    |
+| 🧾 Гранты                     | ·                                                       | ·                                                                                                                 | Решение по гранту на второй тираж → Два малых тиража отпечатаны и подписаны                                            |
+| 🛰️ Модели орбит               | Знать, что пролетает над головой.                       | Пролёты предсказываются за неделю                                                                                 | ★ Одна модель для всех весенних пролётов                                                                               |
+| 🎻 Скрипка                    | Чтобы всегда было что сыграть с друзьями.               | ★ Квартетный концерт в июне                                                                                       | ★ Третья часть наизусть                                                                                                |
+| 🪵 Гравюра и малые тиражи     | Картины, которые можно дарить.                          | ★ Два малых тиража отпечатаны и подписаны                                                                         | ★ Первый тираж вышел из мастерской                                                                                     |
+| 🎭 Театр кукол                | Большие истории на маленькой сцене.                     | «Маяк» сыгран три вечера подряд                                                                                   | Премьера «Маяка»                                                                                                       |
+| 🇯🇵 Японский                   | Читать мастеров гравюры их собственными словами.        | ·                                                                                                                 | Прочитаны три предисловия мастеров (serves none)                                                                       |
+| 🇬🇪 Грузинский                 | Ради песен.                                             | ·                                                                                                                 | ·                                                                                                                      |
+| 📐 Математика                 | Радость точной мысли.                                   | Топология прочитана до последнего упражнения                                                                      | ★ Топология, главы 6–8                                                                                                 |
+| 👨‍👩‍👧 Семья                      | Те, с кем всё это.                                      | ·                                                                                                                 | ·                                                                                                                      |
+| 🌱 Огород и библиотека семян  | Чтобы сортам было где жить.                             | Библиотека семян открыта для соседей                                                                              | ·                                                                                                                      |
+| 🎹 Фортепиано                 | Слышать остальные голоса.                               | ·                                                                                                                 | ·                                                                                                                      |
+| 🏛️ Латынь                     | Ради имён растений.                                     | ·                                                                                                                 | ·                                                                                                                      |
+| 🌿 Гербарий и полевые заметки | Замечать, что здесь растёт.                             | ·                                                                                                                 | ·                                                                                                                      |
+| 🐝 Ульи                       | Они нужны огороду, и мне тоже.                          | ·                                                                                                                 | ·                                                                                                                      |
+| ✒️ Каллиграфия                | Твёрдая рука.                                           | ·                                                                                                                 | ·                                                                                                                      |
+| 🏹 Стрельба из лука           | ·                                                       | ·                                                                                                                 | ·                                                                                                                      |
+
+### Three horizons: `Horizons-Three`
+
+**Now:** Wednesday 3 March 2027. `Q1 2027 focus` and `Artifacts 2027` have no phrase; 2037 has the one above. The quarter's goals are the ten of § Today on a wide window. Year: 🤖 ★ Benchmark kit released · 🔬 ★ Sampling paper published · 🗂️ ★ Map room catalogue online · 🎻 ★ Quartet recital in June · 🎭 The Lighthouse performed · The attic cleared, dry and lit, with room for the second press and a table by the window (no line). Served: 🔬 ★ Second revision sent → Sampling paper published · 🗂️ ★ Map room index to card 400 → Map room catalogue online · 🎻 ★ Movement 2 at tempo → Quartet recital in June · 🎭 The Lighthouse, four scenes → The Lighthouse performed. Only 🧘, 🇯🇵, 👨‍👩‍👧, 🎹 and 🐝 have a reason.
+
+`Horizons-Empty`: the same lines, no note of any horizon, and reasons for 🇯🇵, 👨‍👩‍👧 and 🐝.
+
+### For Demo
+
+`DemoVault` lives in the autumn of 2026. It gets the five far notes as they are above, 2037, 2052 and 2077 being 11, 26 and 51 years away from there; `essence` on its year's note, `A year of steady hands.`, and on its quarter's, `Short days, long practice.`; and the reasons of the lines that both worlds have. One line and one far note stay without a phrase, so that the two cases are in Demo and in the golden test. Its artifacts stay as they are.
