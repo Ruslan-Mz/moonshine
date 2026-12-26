@@ -36,6 +36,10 @@ Translators (human or AI) must use these terms; CI greps the catalog per languag
 | day portion          | day portion                 | доля дня                       | dienas daļa (draft — owner review)    | quota del giorno (draft — owner review) | Tagesanteil (draft — owner review)   |
 | activity (palette)   | activity                    | активность                     | aktivitāte (draft — owner review)     | attività (draft — owner review)         | Aktivität (draft — owner review)     |
 | keep running         | Keep running                | Не останавливать               | Neapturēt (draft — owner review)      | Continua (draft — owner review)         | Weiterlaufen (draft — owner review)  |
+| assistant            | Assistant                   | Ассистент                      | Asistents (draft — owner review)      | Assistente (draft — owner review)       | Assistent (draft — owner review)     |
+| left out (a line)    | left out                    | исключена                      | izslēgta (draft — owner review)       | esclusa (draft — owner review)          | ausgenommen (draft — owner review)   |
+
+`left out` / «исключена» is a choice about sending, never a state of the line: it may be said wherever the Assistant's sending is spoken of (Settings → Assistant and Log by text), and never as a state of the line elsewhere (the Assistant round, 2026-12-24; PR #127 round 1).
 
 LV/IT/DE columns are **AI drafts** (wave 2) — not shipped until reviewed.
 

@@ -1,12 +1,14 @@
 ---
 title: Line detail
-status: draft-1
+status: draft-1, changed in part by line-activities
 date: 2026-10-01
 slice: S4
 artboards: [mockups/LineDetail.dc.html, mockups/LineDetail-Dark.dc.html]
 ---
 
 # Line detail (draft-1)
+
+The cards of § Layout, item 2, are rows over a chosen period since [[line-activities]] (2026-12-24); its § Changes to `line-detail.md` lists each passage. What stays here: the header, § Ahead, Projects, Next actions, the inspector, § Data, § Calendar.
 
 Example: 🎻 Violin.
 
@@ -92,7 +94,7 @@ Artboards: `LineDetail-Take`, `LineDetail-Take-Dark`.
 
 ### Layout
 
-- **Three metric cards**, side by side and separate: Rhythm, Progress, **My take**. The third card has no bars and no axis: title (spark mark + `My take` + `set by you · not measured`), the current week's state in words (`▷ Rise` + `draft · this week so far`, or the confirmed direction, or nothing), and one row of `TakeMark`s (16 pt, Leap 21 pt) over the same week labels W33–W40 as the other cards.
+- **Three metric cards**, side by side and separate: Rhythm, Progress, **My take**. The third card has no bars and no axis: title (spark mark + `My take` + `set by you · not measured`), the current week's state in words (`▷ Rise` + `draft · this week so far`, or the confirmed direction, or nothing), and one row of `TakeMark`s (16 pt, Leap 21 pt) over the same week labels W33–W40 as the other cards. Since `line-activities.md` a fourth row of marks under the weeks' heads, in place of the third card.
 - **Take history** in the inspector, between the parent artifact and the last completions: header `My take` + filter `All | ✦ Leaps` + link `Add a note`. Rows are `TakeHistoryRow`s, newest first: `W36 · Leap — Vibrato finally works` + `set Sun 6 Sep`; a draft reads `W40 · Rise — Bars 9–16 clean at ♩ = 60` + `draft · Mon 28 Sep`. Notes wrap. Under the list: `Confirm my take for week 40…` when the week has drafts — it opens the weekly review at step 2 for that week, where takes are confirmed — or `Set my take for this week` when it has none, which opens the `TakeControl` popover and saves a **draft** (outside the weekly review nothing is confirmed).
 - **Projects table** gains a column `My take` (112): the project's latest take as a chip (`✦ Leap · W36`), otherwise a quiet `+` button (`Add my take`), which opens the same control for the project.
 

@@ -16,6 +16,8 @@ related: ["[[week]]", "[[platforms]]"]
 
 # iPad — Week (draft-2)
 
+The Mac's Week was drawn again on 2026-12-24 (`week-2.md`). This note keeps its drawing until the iPad's own round; the strip and By line are meant to carry over.
+
 The iPad's main job: **plan the week** and run the **Sunday weekly review**.
 
 ## Layout
