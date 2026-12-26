@@ -89,7 +89,7 @@ import Testing
     let workspace = Importer(metaTagGroups: DemoMapping.metaTagGroups).makeWorkspace(
       tasks: try fixtureSnapshot(),
       vault: VaultSnapshot(
-        lines: lines, artifacts: [], notes: [], unread: .nothing, budgetNote: nil),
+        lines: lines, artifacts: [], notes: [], unread: .nothing, budgetNote: nil, sleep: .kept),
       stored: Workspace(timeZone: .gmt), approvedLineRemovals: [], identities: &identities,
       now: first)
     try await store.commit(

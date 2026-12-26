@@ -30,7 +30,8 @@ import Testing
   }
 
   static func vault(_ lines: VaultLines) -> VaultSnapshot {
-    VaultSnapshot(lines: lines, artifacts: [], notes: [], unread: .nothing, budgetNote: nil)
+    VaultSnapshot(
+      lines: lines, artifacts: [], notes: [], unread: .nothing, budgetNote: nil, sleep: .kept)
   }
 
   /// A store that starts with all six lines from a clean read.

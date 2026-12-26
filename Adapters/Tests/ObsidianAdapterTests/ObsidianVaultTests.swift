@@ -144,6 +144,7 @@ import Testing
           + " · duplicatePeriodNote 0",
         "artifacts with done: 0 · with carried_to: 0 · with serves: 0 · links that name nothing: 0",
         "active_lines: not read",
+        "sleep_h_day: not read",
         "budget note: missing",
         "lines: unavailable",
         "line problems: missingKey 0 · invalidValue 0 · duplicateLineId 0 · ambiguousLink 0",
