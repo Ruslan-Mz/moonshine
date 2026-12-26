@@ -2433,6 +2433,22 @@
         }
       }
     },
+    "Average of week %lld: sleep %@, lines %@, everything else %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average of week %lld: sleep %@, lines %@, everything else %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В среднем за неделю %1$lld: сон %2$@, линии %3$@, всё остальное %4$@"
+          }
+        }
+      }
+    },
     "Average of weeks %lld to %lld: sleep %@, lines %@, everything else %@": {
       "localizations": {
         "en": {

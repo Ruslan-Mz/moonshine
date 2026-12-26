@@ -267,7 +267,8 @@ struct WeekAccountBand: View {
     clipped.stroke(lines, with: .color(Tokens.hatch), lineWidth: 1)
   }
 
-  /// Over the plan and under the week; the numbers semibold.
+  /// Over the plan and under the week, in one regular style (`components.md` sets the numbers
+  /// semibold; not yet here).
   private func labels(_ layout: WeekAccountLayout) -> some View {
     let plan = account.plan
     return ZStack(alignment: .topLeading) {
@@ -286,7 +287,9 @@ struct WeekAccountBand: View {
         width: max(abs(layout.wall - layout.budgetsEnd) + 140, 120), y: 0)
       if let week = account.week {
         let under = Self.weekTop + Self.weekHeight + 3
-        label(WeekAccountWords.sleep(week.sleep, locale), x: 0, width: 120, y: under)
+        if week.sleep > 0, let x = layout.start(of: { $0 == .sleep }) {
+          label(WeekAccountWords.sleep(week.sleep, locale), x: x, width: 120, y: under)
+        }
         if let x = layout.start(of: { if case .line = $0 { true } else { $0 == .removed } }) {
           label(WeekAccountWords.lines(week.linesTotal, locale), x: x + 4, width: 160, y: under)
         }

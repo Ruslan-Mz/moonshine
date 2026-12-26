@@ -144,6 +144,11 @@ enum WeekAccountWords {
     case .average(let days):
       let first = Self.week(days.lowerBound, timeZone) ?? 0
       let last = Self.week(days.upperBound, timeZone) ?? 0
+      if first == last {
+        return TodayFormat.localized(
+          "Average of week \(first): sleep \(sleep), lines \(lines), everything else \(rest)",
+          locale)
+      }
       return TodayFormat.localized(
         "Average of weeks \(first) to \(last): sleep \(sleep), lines \(lines), everything else \(rest)",
         locale)

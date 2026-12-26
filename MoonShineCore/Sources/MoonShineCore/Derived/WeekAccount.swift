@@ -7,7 +7,7 @@ public struct WeekAccount: Hashable, Sendable {
   /// The minutes of a week: the scale's wall.
   public static let weekMinutes = 10_080
 
-  /// Sleep in the plan. Today only what he slept in the same weeks; BH adds his own number
+  /// Sleep in the plan. Today only what he slept in the same weeks; L-1b adds his own number
   /// (`sleep_h_day`) as a second case.
   public enum Sleep: Hashable, Sendable {
     case asSlept(Int)
@@ -144,7 +144,9 @@ public struct WeekAccount: Hashable, Sendable {
     var capacity = 0
     if let days {
       capacity = Self.capacity(days, today: today, now: now, timeZone: timeZone)
-      raw = Self.week(ledger, entries: entries, lines: lines, days: days, capacity: capacity)
+      raw = Self.week(
+        ledger, entries: entries, lines: lines, days: days, today: today, now: now,
+        timeZone: timeZone)
     }
     self.raw = raw
     self.capacity = capacity
@@ -152,13 +154,7 @@ public struct WeekAccount: Hashable, Sendable {
     let count = days.map { $0.lowerBound.days(to: $0.upperBound) + 1 } ?? 0
     switch (mode, raw) {
     case (.average, let raw?):
-      func perWeek(_ minutes: Int) -> Int { PeriodHours.perWeek(minutes, days: count) ?? 0 }
-      week = Week(
-        sleep: perWeek(raw.sleep),
-        lines: raw.lines.map { Piece(line: $0.line, tier: $0.tier, minutes: perWeek($0.minutes)) },
-        lifeOps: perWeek(raw.lifeOps), leaks: perWeek(raw.leaks),
-        notMapped: perWeek(raw.notMapped), notTracked: perWeek(raw.notTracked),
-        inParallel: perWeek(raw.inParallel))
+      week = Self.perWeek(raw, capacity: capacity, days: count)
     case (.soFar, let raw?): week = raw
     default: week = nil
     }
@@ -174,6 +170,35 @@ public struct WeekAccount: Hashable, Sendable {
     plan = Plan(budgets: budgets, total: budgets.reduce(0) { $0 + $1.minutes }, sleep: sleep)
   }
 
+  /// The raw week per week (PR #129 round 1): the parts' total is rounded once, from the minutes,
+  /// and shared out by the largest remainders, first over sleep, the lines together and the rest,
+  /// then the lines' share over their pieces. So the parts less in parallel make 168 hours, and
+  /// each part, Lines too, is its minutes × 7 ÷ days rounded down or up.
+  private static func perWeek(_ raw: Week, capacity: Int, days: Int) -> Week {
+    let parts = [
+      raw.sleep, raw.linesTotal, raw.lifeOps, raw.leaks, raw.notMapped, raw.notTracked,
+    ]
+    let total = PeriodHours.perWeek(parts.reduce(0, +), days: days) ?? 0
+    let shared = apportion(parts, days: days, total: total)
+    let pieces = apportion(raw.lines.map(\.minutes), days: days, total: shared[1])
+    return Week(
+      sleep: shared[0],
+      lines: zip(raw.lines, pieces).map { Piece(line: $0.line, tier: $0.tier, minutes: $1) },
+      lifeOps: shared[2], leaks: shared[3], notMapped: shared[4], notTracked: shared[5],
+      inParallel: total - (PeriodHours.perWeek(capacity, days: days) ?? 0))
+  }
+
+  /// `values` × 7 ÷ `days`, each rounded down, then one more minute each to the largest
+  /// remainders (the first on a tie) until they make `total`.
+  private static func apportion(_ values: [Int], days: Int, total: Int) -> [Int] {
+    guard days > 0 else { return values.map { _ in 0 } }
+    var shares = values.map { $0 * 7 / days }
+    let order = values.indices.sorted { values[$0] * 7 % days > values[$1] * 7 % days }
+    let missing = total - shares.reduce(0, +)
+    for index in order.prefix(Swift.max(0, missing)) { shares[index] += 1 }
+    return shares
+  }
+
   /// 1 440 a day; today only up to `now`.
   private static func capacity(
     _ days: ClosedRange<LocalDay>, today: LocalDay?, now: Date, timeZone: TimeZone
@@ -181,21 +206,27 @@ public struct WeekAccount: Hashable, Sendable {
     var total = 0
     var day: LocalDay? = days.lowerBound
     while let current = day, current <= days.upperBound {
-      if current == today, let start = current.interval(in: timeZone)?.start {
-        total += Swift.min(Swift.max(Int(now.timeIntervalSince(start) / 60), 0), 1440)
-      } else {
-        total += 1440
-      }
+      total += capacity(of: current, today: today, now: now, timeZone: timeZone)
       day = current.adding(days: 1)
     }
     return total
   }
 
+  /// One day's minutes: 1 440, today only up to `now` (the mode's days end at today).
+  private static func capacity(
+    of day: LocalDay, today: LocalDay?, now: Date, timeZone: TimeZone
+  ) -> Int {
+    guard day == today else { return 1440 }
+    guard let start = day.interval(in: timeZone)?.start else { return 1440 }
+    return Swift.min(Swift.max(Int(now.timeIntervalSince(start) / 60), 0), 1440)
+  }
+
   /// The raw parts over `days`. Occupied is, per day, the union of the counted clocked entries
   /// plus the counted minutes without clock times; a counted entry is on the side its unit shows.
+  /// Not tracked and in parallel are worked out per day, then added (PR #129 round 1).
   private static func week(
     _ ledger: HoursLedger, entries: [TimeEntry], lines: [Line], days: ClosedRange<LocalDay>,
-    capacity: Int
+    today: LocalDay?, now: Date, timeZone: TimeZone
   ) -> Week {
     let tierByID = Dictionary(
       lines.map { ($0.id, LineTier.Kind($0)) }, uniquingKeysWith: { first, _ in first })
@@ -218,7 +249,7 @@ public struct WeekAccount: Hashable, Sendable {
     }
 
     var spans: [LocalDay: [ClockSpan]] = [:]
-    var unclocked = 0
+    var unclocked: [LocalDay: Int] = [:]
     for entry in entries where days.contains(entry.day) {
       let side = entry.source.side
       let unit = HoursLedger.Unit(
@@ -229,11 +260,22 @@ public struct WeekAccount: Hashable, Sendable {
       if let clock = entry.clock {
         spans[entry.day, default: []].append(clock)
       } else {
-        unclocked += entry.minutes
+        unclocked[entry.day, default: 0] += entry.minutes
       }
     }
-    let clocked = spans.values.reduce(0) { $0 + (TimeWeek.clockTotals($1)?.byTheClock ?? 0) }
-    let occupied = clocked + unclocked
+    var occupied = 0
+    var notTracked = 0
+    var over = 0
+    for day in Set(spans.keys).union(unclocked.keys) {
+      let used =
+        (spans[day].flatMap { TimeWeek.clockTotals($0)?.byTheClock } ?? 0)
+        + (unclocked[day] ?? 0)
+      let room = capacity(of: day, today: today, now: now, timeZone: timeZone)
+      occupied += used
+      over += Swift.max(0, used - room)
+      notTracked -= Swift.min(used, room)
+    }
+    notTracked += capacity(days, today: today, now: now, timeZone: timeZone)
 
     let pieces =
       LineTier.Kind.allCases.flatMap { tier in
@@ -245,7 +287,6 @@ public struct WeekAccount: Hashable, Sendable {
     // A clock past the days' minutes (the autumn hour) is in parallel (owner, 2026-12-25, 1a).
     return Week(
       sleep: sleep, lines: pieces, lifeOps: lifeOps, leaks: leaks, notMapped: notMapped,
-      notTracked: Swift.max(0, capacity - occupied),
-      inParallel: logged - occupied + Swift.max(0, occupied - capacity))
+      notTracked: notTracked, inParallel: logged - occupied + over)
   }
 }

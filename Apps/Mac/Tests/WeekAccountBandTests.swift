@@ -77,6 +77,36 @@ import Testing
     #expect(account.plan.left == -28 * 60)
   }
 
+  /// PR #129 round 1: a week past 168 h (an over-full day) shrinks the scale so the body fits,
+  /// and the wall stays at 168 h on it.
+  @Test func aWeekPastTheWallShrinksTheScaleSoItFits() throws {
+    let core = Self.line("core")
+    let kiln = Self.line("kiln")
+    let mon = try Self.day(3, 1)
+    var entries = [
+      try Self.book(.line(core.id), mon, 1000), try Self.book(.line(kiln.id), mon, 1000),
+    ]
+    for day in 2...7 { entries.append(try Self.book(.lifeOps(.sleep), try Self.day(3, day), 1440)) }
+    let account = try Self.account(entries, lines: [core, kiln])
+    let week = try #require(account.week)
+    #expect(week.inParallel == 560)
+    let layout = WeekAccountLayout(account, width: 1064)
+    // 168 h + 560 min on 1 064 pt: 0.1 pt a minute.
+    #expect(abs(layout.weekEnd - 1064) < 0.001)
+    #expect(abs(layout.wall - 1008) < 0.001)
+  }
+
+  /// PR #129 round 1: with no sleep in the week, the body has no sleep segment, so no sleep label.
+  @Test func aWeekWithoutSleepHasNoSleepSegment() throws {
+    let line = Self.line("kiln")
+    let account = try Self.account(
+      [try Self.book(.line(line.id), try Self.day(3, 1), 60)], lines: [line])
+    #expect(account.week?.sleep == 0)
+    let layout = WeekAccountLayout(account, width: 1008)
+    #expect(layout.start(of: { $0 == .sleep }) == nil)
+    #expect(layout.segments.first?.kind == .line(line.id))
+  }
+
   @Test func tiersStartWithAWiderGap() throws {
     let core = Self.line("core", budget: 2, foundation: true)
     let kiln = Self.line("kiln", budget: 3)
@@ -154,7 +184,10 @@ import Testing
     #expect(plan.hasPrefix("Plan: sleep 56 hours as slept, budgets 6 hours, "))
     #expect(plan.hasSuffix("left for everything else"))
     let week = try #require(WeekAccountWords.weekSentence(account, timeZone: Self.zone, Self.en))
-    #expect(week.hasPrefix("Average of weeks 9 to 9: sleep 56 hours, lines 7 hours"))
+    #expect(week.hasPrefix("Average of week 9: sleep 56 hours, lines 7 hours"))
+    let russianWeek = try #require(
+      WeekAccountWords.weekSentence(account, timeZone: Self.zone, Self.ru))
+    #expect(russianWeek.hasPrefix("В среднем за неделю 9: сон 56 часов"))
     let russian = WeekAccountWords.planSentence(account.plan, Self.ru)
     #expect(russian.hasPrefix("План: сон 56 часов по факту, бюджеты 6 часов"))
   }

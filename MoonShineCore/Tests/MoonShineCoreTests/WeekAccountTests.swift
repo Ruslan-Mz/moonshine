@@ -306,4 +306,78 @@ import Testing
     #expect(account.raw?.notMapped == 5)
     #expect(try holds(account))
   }
+
+  // MARK: - PR #129 round 1
+
+  /// Per day, then added: the autumn day's extra hour is in parallel, not taken from the gaps
+  /// of other days.
+  @Test func theAutumnHourIsInParallelInAWeekWithGaps() throws {
+    let mon = try Self.day(10, 25)
+    let sun = try Self.day(10, 31)
+    let entries = [
+      try book(.lifeOps(.sleep), mon, 60),
+      try timer(.lifeOps(.sleep), sun, (0, 0), (12, 0)),
+      try timer(.lifeOps(.leaks), sun, (12, 0), (24, 0)),
+    ]
+    let account = try account(
+      entries, lines: [], window: mon...sun, now: Self.at(Self.day(11, 3), 12))
+    let raw = try #require(account.raw)
+    #expect(raw.sleep == 60 + 780)
+    #expect(raw.notTracked == 1380 + 5 * 1440)
+    #expect(raw.inParallel == 60)
+    #expect(try holds(account))
+  }
+
+  /// An ordinary day over-full from two subjects: its excess is in parallel.
+  @Test func anOverFullDayIsInParallel() throws {
+    var world = W()
+    let ai = world.line("ai")
+    let core = world.line("core")
+    let mon = try Self.day(3, 1)
+    let entries = [
+      try book(.line(ai.id), mon, 1000), try timer(.line(core.id), mon, (0, 0), (16, 0)),
+    ]
+    let account = try account(entries, lines: world.workspace.lines)
+    let raw = try #require(account.raw)
+    #expect(raw.inParallel == 520)
+    #expect(raw.notTracked == 6 * 1440)
+    #expect(try holds(account))
+  }
+
+  /// Two weeks: every part is minutes × 7 ÷ days, sleep in the plan too; the averaged parts less
+  /// in parallel make 168 hours, and Lines is rounded from the lines' minutes.
+  @Test func anAverageOverTwoWeeksIsPerWeekAndStillMakes168Hours() throws {
+    var world = W()
+    let lines = (0..<10).map { world.line(LineKey("line\($0)")) }
+    let first = try Self.day(2, 22)
+    let last = try Self.day(3, 7)
+    var entries: [TimeEntry] = []
+    var day: LocalDay? = first
+    while let current = day, current <= last {
+      entries.append(try book(.lifeOps(.sleep), current, 480))
+      day = current.adding(days: 1)
+    }
+    entries += try lines.map { try book(.line($0.id), first, 3) }
+    let account = try account(entries, lines: world.workspace.lines, window: first...last)
+    #expect(account.mode == .average(first...last))
+    let week = try #require(account.week)
+    #expect(week.sleep == 3360)
+    #expect(account.plan.sleep == .asSlept(3360))
+    #expect(week.linesTotal == 15)
+    #expect(
+      week.sleep + week.linesTotal + week.everythingElse - week.inParallel
+        == WeekAccount.weekMinutes)
+  }
+
+  /// Six data days in the window are so far; seven are an average.
+  @Test func sixDataDaysAreSoFarAndSevenAreAnAverage() throws {
+    let entries = [try book(.lifeOps(.sleep), Self.day(3, 2), 480)]
+    let six = try account(entries, lines: [])
+    guard case .soFar = six.mode else {
+      Issue.record("six data days: \(six.mode)")
+      return
+    }
+    let seven = try account([try book(.lifeOps(.sleep), Self.day(3, 1), 480)], lines: [])
+    #expect(seven.mode == .average(try Self.day(3, 1)...Self.day(3, 7)))
+  }
 }
