@@ -369,20 +369,24 @@ public struct VaultSnapshot: Equatable, Sendable {
   /// The budget note's `active_lines` (R1). `.kept` unless the one budget note was read, so
   /// the default is the side that changes nothing; the vault reader always says it.
   public let activeLines: ActiveLinesRead
+  /// The budget note's `sleep_h_day` (BH). No default: a reader that forgot it would record
+  /// "as slept" on the first record and keep it.
+  public let sleep: SleepRead
 
   public init(
     lines: VaultLines, artifacts: [SourceArtifact], notes: [SourceNote],
     issues: [ImportIssue] = [], unread: VaultUnread, budgetNote: String?,
-    activeLines: ActiveLinesRead = .kept
+    activeLines: ActiveLinesRead = .kept, sleep: SleepRead
   ) {
     self.init(
       lines: lines, artifacts: artifacts, notes: notes, issues: issues, unread: unread,
-      isRead: true, budgetNote: budgetNote, activeLines: activeLines)
+      isRead: true, budgetNote: budgetNote, activeLines: activeLines, sleep: sleep)
   }
 
   private init(
     lines: VaultLines, artifacts: [SourceArtifact], notes: [SourceNote], issues: [ImportIssue],
-    unread: VaultUnread, isRead: Bool, budgetNote: String?, activeLines: ActiveLinesRead
+    unread: VaultUnread, isRead: Bool, budgetNote: String?, activeLines: ActiveLinesRead,
+    sleep: SleepRead
   ) {
     self.lines = lines
     self.artifacts = artifacts
@@ -392,6 +396,7 @@ public struct VaultSnapshot: Equatable, Sendable {
     self.isRead = isRead
     self.budgetNote = budgetNote
     self.activeLines = activeLines
+    self.sleep = sleep
   }
 
   /// The vault was not read at all. The only way to say so, and it fixes the rest: lines
@@ -399,8 +404,18 @@ public struct VaultSnapshot: Equatable, Sendable {
   public static func notRead(issues: [ImportIssue] = []) -> VaultSnapshot {
     VaultSnapshot(
       lines: .unavailable, artifacts: [], notes: [], issues: issues, unread: .nothing,
-      isRead: false, budgetNote: nil, activeLines: .kept)
+      isRead: false, budgetNote: nil, activeLines: .kept, sleep: .kept)
   }
+}
+
+/// What a read says about the budget note's `sleep_h_day` (BH).
+public enum SleepRead: Hashable, Sendable, Redacted {
+  /// Not seen (no budget note read) or invalid: the last recorded sleep stays.
+  case kept
+  /// The budget note was read and has no `sleep_h_day`: as slept.
+  case none
+  /// Hours a night, above 0 and at most 24.
+  case hours(Double)
 }
 
 /// What a read says about the budget note's `active_lines` (R1).

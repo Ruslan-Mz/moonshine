@@ -2,7 +2,7 @@ import Foundation
 import MoonShineCore
 
 /// A `Store` kept in memory, for tests and Demo mode; same retention rule as the SQLite store.
-public actor InMemoryStore: Store, CaptureStore {
+public actor InMemoryStore: Store, CaptureStore, PlanStore {
   private var identities = IdentityMap()
   private var current: StoredWorkspace
   private var version = 0
@@ -13,6 +13,8 @@ public actor InMemoryStore: Store, CaptureStore {
   private var commands: [LoggedCommand] = []
   /// Captures, in the order stored.
   private var captures: [Capture] = []
+  /// The records of the plan, oldest first (BH).
+  private var plans: [PlanRecord] = []
 
   /// A time row in the order written, kept after its removal.
   private struct TimeRow<Value: Hashable & Sendable> {
@@ -38,6 +40,17 @@ public actor InMemoryStore: Store, CaptureStore {
     current = current.merging(workspace, at: now)
     self.identities = identities
     version += 1
+    if let plan = workspace.planRead {
+      let today = LocalDay(containing: now, timeZone: workspace.timeZone)
+      switch PlanHistory.change(for: plan, on: today, stored: storedPlans()) {
+      case .nothing: break
+      case .removeDay(let day): plans.removeAll { $0.day == day }
+      case .record(let record):
+        plans.removeAll { $0.day == record.day }
+        plans.append(record)
+        plans.sort { $0.day < $1.day }
+      }
+    }
     if let run { runs.append(run.finished(counts: ImportCounts(workspace))) }
   }
 
@@ -50,6 +63,10 @@ public actor InMemoryStore: Store, CaptureStore {
   }
 
   public func lastImportAttempt() -> ImportRun? { runs.last }
+
+  public func storedPlans() -> StoredPlans {
+    StoredPlans(records: plans, newestDay: plans.last?.day, unreadable: 0, unreadableDays: [])
+  }
 
   public func workspace() -> Workspace { current.workspace }
 

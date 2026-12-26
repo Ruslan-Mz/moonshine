@@ -28,6 +28,10 @@ public struct ObsidianVault: NoteProvider {
       if budget == .found, let note = marked.first { BudgetNote.activeLines(note) } else {
         (read: ActiveLinesRead.kept, issues: [ImportIssue]())
       }
+    let sleep =
+      if budget == .found, let note = marked.first { BudgetNote.sleep(note) } else {
+        (read: SleepRead.kept, issues: [ImportIssue]())
+      }
     // While the marker is ambiguous none of the marked notes is the budget note, so none is
     // read as a note: each is kept as it was stored, and the ambiguity is its only problem.
     let held: Set<String> = if case .ambiguous = budget { Set(marked.map(\.path)) } else { [] }
@@ -50,7 +54,7 @@ public struct ObsidianVault: NoteProvider {
         artifactLists: artifacts.unreadLists,
         notRecognised: scan.withoutFrontmatter.union(notes.notRecognised)),
       issues: scan.issues + BudgetNote.issues(marked: marked, rejected: scan.rejectedMarks)
-        + activeLines.issues + lineIssues + notes.issues + artifacts.issues,
+        + activeLines.issues + sleep.issues + lineIssues + notes.issues + artifacts.issues,
       notesFound: scan.noteCount, frontmatterRead: scan.notes.count,
       rejected: Self.count(scan.noteIssues), skipped: Self.count(scan.walkIssues),
       anchorLikeAccepted: scan.anchorLikeAccepted, budget: budget,
@@ -64,7 +68,7 @@ public struct ObsidianVault: NoteProvider {
       },
       artifactsByType: artifacts.byType, artifactsWithoutStatus: artifacts.withoutStatus,
       artifactsSkipped: artifacts.skipped, artifactProblems: Self.count(artifacts.issues),
-      activeLines: activeLines.read)
+      activeLines: activeLines.read, sleep: sleep.read)
   }
 
   /// One read, as an import takes it, with periods in `timeZone`. A vault that cannot be read at
@@ -83,7 +87,8 @@ public struct ObsidianVault: NoteProvider {
     }
     return VaultSnapshot(
       lines: read.lines, artifacts: read.artifacts, notes: read.notes, issues: read.issues,
-      unread: read.unread, budgetNote: read.budgetNote, activeLines: read.activeLines)
+      unread: read.unread, budgetNote: read.budgetNote, activeLines: read.activeLines,
+      sleep: read.sleep)
   }
 
   /// `ambiguousLink` on each read line whose `parent` matches more than one note read.
@@ -156,6 +161,8 @@ public struct VaultRead: Sendable {
   public let artifactProblems: [VaultProblem.Kind: Int]
   /// The budget note's `active_lines` (R1); `.kept` unless the one budget note was read.
   public let activeLines: ActiveLinesRead
+  /// The budget note's `sleep_h_day` (BH); `.kept` unless the one budget note was read.
+  public let sleep: SleepRead
 
   /// Counts only: never a path, a note name or a value from a note. Every kind is listed,
   /// zeros included, so an anchor rejection can never be missed.
@@ -207,6 +214,7 @@ public struct VaultRead: Sendable {
         + " · with serves: \(artifacts.count { $0.serves != nil })"
         + " · links that name nothing: \(artifactProblems[.unresolvedArtifactLink, default: 0])",
       "active_lines: " + activeLinesLabel,
+      "sleep_h_day: " + sleepLabel,
       "budget note: " + budgetLabel,
       "lines: " + linesLabel,
       "line problems: "
@@ -278,6 +286,15 @@ public struct VaultRead: Sendable {
   private var activeLinesLabel: String {
     switch activeLines {
     case .rule: "present"
+    case .none: "absent"
+    case .kept: budget == .found ? "invalid" : "not read"
+    }
+  }
+
+  /// Whether the value is there, never the number.
+  private var sleepLabel: String {
+    switch sleep {
+    case .hours: "present"
     case .none: "absent"
     case .kept: budget == .found ? "invalid" : "not read"
     }
