@@ -129,8 +129,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public mutating func edit(_ id: TextRowID, time: String) { times[id] = time }
   public mutating func pick(_ id: TextRowID, subject: TimeSubject) { picked[id] = subject }
   /// One of the two values a `valuesDisagree` offers; any other value changes nothing (LT4a, C2).
-  public mutating func settle(_ id: TextRowID, _ field: TextValueField, to value: TextValueChoice)
-  {
+  public mutating func settle(_ id: TextRowID, _ field: TextValueField, to value: TextValueChoice) {
     settled[id, default: [:]][field] = value
   }
   /// Whether a wake's or bed's word says a bedtime or a waking, when code's table reads it

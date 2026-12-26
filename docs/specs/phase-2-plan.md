@@ -267,14 +267,24 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - "Leave out of the model" per line; the owner's text is always sent whole, and Settings says so.
     - Question 40: the owner's activity names, under their own switch.
     - Demo never builds a provider.
-- [ ] **LT4 — Log by text window** (plain; ~360 × 1.49 ≈ 536). **First usable slice.** It needs a design round.
-  - A text field (system dictation works in it) and `Read`.
-  - The list with inline edits, which go through LT1's `recheck`.
-  - `Confirm` (⌘↩), undo (⌘Z).
-  - An activity with no line gets its line in the window, and history keeps it (owner, 2026-12-24).
-  - A capture read and not confirmed is offered again with the time it has left, and Discard deletes it.
-  - After ⌘Z the window still has the text while the app runs, since the confirmed capture is gone (owner, 2026-12-24).
-  - Open: whether Log by text reads the phone app's mapping's `also` words (LT2c-5) before it asks the model; LT4 decides (owner, 2026-12-24).
+- [ ] **LT4 — Log by text window** (was plain; ~360 × 1.49 ≈ 536). **First usable slice.** Its design round is done (`design/screens/log-by-text.md`). Split into two PRs (owner, 2026-12-26; plan `Claude outputs/next/p2-lt4a-plan.md` revision 2, decisions `lt4a-decisions.md`).
+  - [x] **LT4a — What the window needs from Core** (risky: the assistant's reading; ~297 raw × 1.10 ≈ 327). `design/screens/log-by-text.md` § What the window needs from Core. The reading's checks stay pure: stored entries come in through its context. Nothing stored changes. Decided (owner, 2026-12-26):
+    - A bed right after an activity with clock times tells the gap between them, as rows between activities do.
+    - `valuesDisagree` carries the field and both values. Code's clock is offered as its half nearest the model's, the later on a tie. The owner's pick is one of the two, or a time he types; it may take the model's half of the day: it is his answer, not the model's.
+    - Every activity and Sleep row with clock times is compared with the stored entries of the days given, by Add time's rule (`AddTimeOverlap`, one rule in one place); a row waiting for its line too, never the same entry until it has one. The context has no default for them. The check names the days its rows touch, and those whose stored time was not given or did not read in full.
+    - A wake's or bed's word outside code's table, or one that reads as the other kind, is settled by the owner's answer, bedtime or waking, and the row is checked again; the word must still be in the text. An empty word answered is accepted. Without an answer the row stays blocked (this adds to PR #117's rule).
+    - A kept reading is opened again from its stored reply, with what was sent then and the lines, mapping and entries of now, and no call. A reply that no longer decodes says so, and the text stays.
+    - New ids after ⌘Z (`renewIDs`): a new command, new rows and entries, no capture; every correction stays on its row.
+  - [ ] **LT4b — The Log by text window** (risky, `deep`, the owner merges: it reads, keeps and deletes captures and stores the list; owner, 2026-12-26).
+    - A text field (system dictation works in it) and `Read`.
+    - The list with inline edits, which go through LT1's `recheck`.
+    - `Confirm` (⌘↩), undo (⌘Z).
+    - An activity with no line gets its line in the window, and history keeps it (owner, 2026-12-24).
+    - A capture read and not confirmed is offered again with the time it has left, and Discard deletes it.
+    - After ⌘Z the window still has the text while the app runs, since the confirmed capture is gone (owner, 2026-12-24).
+    - Confirm waits while a day is still being read, never for a day that cannot be read: that day is named in the day band, and the rows are stored as they stand (owner, 2026-12-26).
+    - A capture is open at most once at a time, in all windows of the app together: two readings of one capture would store it twice (owner, 2026-12-26).
+    - The phone app's mapping's `also` words (LT2c-5) are not read in the first version: the model may choose from the owner's names already (question 40). Looked at again after a month of evenings (owner, 2026-12-26).
 - [ ] **AP2 — An OpenAI-compatible provider** (owner, 2026-11-01; risky: the assistant, network, a secret; ~120 × 1.49 ≈ 179, sized at its planning). Right after LT4.
   - An adapter for the OpenAI-compatible chat API with a configurable base URL, in the AI adapter target, behind the same `AIProvider` port. It also covers local servers such as Ollama or LM Studio. The endpoint rule applies (§ Rules this phase adds).
   - Its own key in the Keychain and its own consent text in Settings → Assistant.
