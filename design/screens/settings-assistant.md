@@ -64,7 +64,9 @@ The title carries the host as the endpoint rule names it (`docs/specs/phase-2-pl
 
 For every provider alike, so a choice is made once.
 
-- **Names of your activities**, a switch, off by default. `So your own word for something finds the name you already use. At most the 200 most used; never one without a line, or on a line left out.` When on: `34 names go now` and `Show…`, a popover with exactly those names, in the order they are sent.
+- **Names of your activities**, a switch, off by default. `So your own word for something finds the name you already use. At most the 200 most used; never one without a line or a Life ops category, or on a line left out.` When on: `34 names go now` and `Show…`, a popover with exactly those names, in the order they are sent.
+  - A name goes when it stands on a line or a Life ops category, and never when it stands on a line left out. A name known under several lines (the mapping, the history) goes only when none of them is left out; when in doubt it does not go (owner, 2026-12-26, PR #127 round 1).
+  - A Life ops category that was never renamed goes by its id alone. The consent may say more than is sent, never less, so its text stays.
 - **Lines left out** shows only the exceptions: `👨‍👩‍👧 Family ×` `🧘 Core practice ×`, or `None. The names of all 11 lines go`. The short list is what he needs to recognise a year later. `×` puts a line back.
 - **`Choose Lines…`** (`SettingsAssistant-Lines`) opens a sheet with all lines in their groups, in two columns. A tick means left out. A group's own box ticks the whole group. `3 of 25 left out`, `Cancel`, `Done`. Twenty-five lines in six groups fit without scrolling.
 - Under the row: `9 of 11 line names go. MoonShine still finds the other two in a text, on this Mac.` Under the card: `Your text always goes whole, even where it names a line left out.`

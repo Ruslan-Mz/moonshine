@@ -139,12 +139,17 @@ By line is 332 wide while the detail is under 1080, 480 from 1080, 660 from 1560
 
 ## Data
 
-**Unchanged from `week.md` § Data:** placement (`planned ?? defer ?? due`, effective dates, each task once, open leaf tasks outside on-hold projects); what `No plan` holds, apart from the defer-date rule below; the averages (known weeks among the previous four; for every week to come the four before the current one); done tasks on their day; no reminder-tagged task anywhere. The day headers' numbers stay, in new places: done counts on the past line and in `Done · 4`, estimates in the strip. Today's `≈` still sums today's own tasks only and may differ from Today's subtitle.
+**Unchanged from `week.md` § Data:** effective dates, each task once, open leaf tasks outside on-hold projects; what `No plan` holds, apart from the placement rule below; the averages (known weeks among the previous four; for every week to come the four before the current one); done tasks on their day; no reminder-tagged task anywhere. The day headers' numbers stay, in new places: done counts on the past line and in `Done · 4`, estimates in the strip. Today's `≈` still sums today's own tasks only and may differ from Today's subtitle.
 
 **New or changed:**
 
-- **From earlier** is the open tasks that placement puts before today. By a planned or a due date: from any week. By a defer date: this week's only (an older one says when the task became available, not that it was planned). It is wider than Today's group, which holds planned dates alone and lifts anchors and flagged tasks out; the two numbers are not made equal.
-- **A task whose only date is a defer date before the current week goes to `No plan`** (owner, 2026-12-24 and 2026-12-26). A task on no day and in no list is lost. A task whose only date is a defer date that has passed inside the current week is not lost: From earlier holds it, and `No plan` does not. Each open task stands once. This replaces the rule of 27 November in `week.md` § Data. `docs/specs/phase-1-see.md` describes the app as built and changes with the Week slice.
+- **Placement** is `planned ?? (defer, when it is in the current week or later) ?? due`, effective dates (owner, 2026-12-26, PR #127 round 1). A defer date before the current week counts as absent: it says when the task became available, not that it was planned. One predicate places the columns and From earlier, fills `No plan` and sums Lines' `Estimated this week`. "The current week" is the week today is in, never the shown one, so a task does not move when he looks at another week. This replaces `planned ?? defer ?? due` of `week.md` § Data and the rule of 27 November there.
+- **From earlier** is the open tasks that placement puts before today: by a planned or a due date from any week, by a defer date from this week only. It is wider than Today's group, which holds planned dates alone and lifts anchors and flagged tasks out; the two numbers are not made equal.
+- **What the placement rule does** (examples, not exceptions; owner, 2026-12-24 and 2026-12-26):
+  - A task whose only date is a defer date before the current week has no placement, so it goes to `No plan`: a task on no day and in no list is lost.
+  - A task whose only date is a defer date that has passed inside the current week is placed by it: From earlier holds it, and `No plan` does not.
+  - A task with a defer date before the current week and a due date stands on its due day, and Lines' `Estimated this week` counts it in its due week.
+  - Each open task stands once. `docs/specs/phase-1-see.md` describes the app as built and changes with the Week slice.
 - **Logged hours** of a day: the lines' entries of that day as the hours ledger shows them, summed over all lines; no Life ops, nothing unmapped, no estimate from a completed task. Of a line: its week.
 - **The hours' average** is the mean per week over the same weeks as the sessions', leaving out a week in which nothing at all is stored. None left: no average.
 - **Repeating:** the task, or a parent above it, has a repetition rule (U-5's rule).
@@ -280,7 +285,7 @@ The iPad's Week keeps its drawing until its own round.
 1. **Rows.** `Week2-Columns` stays in the design files as the direction not taken.
 2. **The repetition rule in Core: yes, as its own slice after the screen.** Only rules with a fixed schedule are drawn ahead (§ Data).
 3. **Logged hours as the measure of past days: yes.**
-4. **A task whose defer date has passed and that has no other date goes to `No plan`.** The rule of 27 November is replaced (§ Data; `week.md` § Data). Narrowed 2026-12-26: only a defer date before the current week; one inside it stays in From earlier (§ Data).
+4. **A task whose defer date has passed and that has no other date goes to `No plan`.** The rule of 27 November is replaced (§ Data; `week.md` § Data). Narrowed 2026-12-26: only a defer date before the current week; one inside it stays in From earlier. Made general the same day (PR #127 round 1): a defer date before the current week counts as absent in placement, so a task that also has a due date stands on its due day (§ Data).
 5. **No circle on open tasks in Week** until it can be pressed. Today keeps its own.
 
 For the plan: at least two PRs, Core (`WeekOverview`, `addedAt`, hours, by line) then the screen, and a third if the screen is over the plain limit. The old strip, the cards, the tray and `FlowLayout` go, with their strings and tests.
