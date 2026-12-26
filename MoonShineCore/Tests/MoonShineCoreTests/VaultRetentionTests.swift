@@ -45,7 +45,7 @@ import Testing
       key: "violin", name: "Violin", block: "Creative", state: .active, tags: ["violin"])
     return VaultSnapshot(
       lines: .read([violin], complete: true), artifacts: artifacts, notes: notes, unread: unread,
-      budgetNote: budget)
+      budgetNote: budget, sleep: .kept)
   }
 
   // MARK: The budget note (U-4)

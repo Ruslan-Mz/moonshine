@@ -7,6 +7,7 @@ created: 2026-05-01
 updated: 2026-09-28
 parent: "[[_index]]"
 active_lines: { min: 3, max: 5 }
+sleep_h_day: 7.5
 lines:
   - id: core
     name: Core practice

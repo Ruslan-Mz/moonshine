@@ -148,7 +148,9 @@ public struct DemoVault: NoteProvider {
         type: "quarter_focus", scale: .quarter, period: period(.quarter, 2026, 10),
         parentLink: "[[Artifacts_2026]]", status: "active"),
     ], unread: .nothing, budgetNote: budget,
-    activeLines: ActiveLines(min: 3, max: 5).map(ActiveLinesRead.rule) ?? .kept)
+    activeLines: ActiveLines(min: 3, max: 5).map(ActiveLinesRead.rule) ?? .kept,
+    // `sleep_h_day` of Demo's note (BH; `design/demo-data.md`), invented.
+    sleep: .hours(7.5))
 
   private enum Period { case year, q3, q4, y2027, q1y2027 }
 

@@ -1,4 +1,4 @@
-# Vault contract (Obsidian → MoonShine), v0.8
+# Vault contract (Obsidian → MoonShine), v0.9
 
 Status: **draft from phase-0 discovery** (see `data-report.md`). Implements ADR-0004: YAML frontmatter is the machine-readable truth; markdown bodies stay human text and are read for links and tags only, never for values (from the Hub slice; ADR-0014). Two exceptions (v0.4): a memo's two sections are read (§6.1), and an entry note's body is never read (§6.3).
 
@@ -28,6 +28,8 @@ v0.7 (2026-11-01, ADR-0023, ADR-0024, owner): `moonshine: routine` and `moonshin
 
 v0.8 (2026-12-13, R1a, owner): the R1 keys read: `done`, `carried_to` and the new `serves` on artifact items, a quarter note's `focus[].artifact` checked, and the budget note's `active_lines` (§2.1 "Review keys", §1). A bad value skips its item, as every other bad value does (owner, 2026-12-13, Q3 (b)); a link that names nothing is the new problem `unresolvedArtifactLink`, which skips nothing.
 
+v0.9 (2026-12-25, BH, owner): the budget note's optional `sleep_h_day` (§1), hours a night, read into the record of the plan (`docs/specs/phase-2-plan.md` → BH).
+
 Scope: what the phase-1 `ObsidianAdapter` reads. It never writes (no vault writes before the Write phase; ADR-0015).
 
 ## Design choices driven by the data
@@ -49,6 +51,7 @@ The reader says whether it could read the lines, not only which ones it read (20
 ```yaml
 moonshine: budget # required marker: the only way the budget note is found
 active_lines: { min: 3, max: 5 } # optional (v0.2, read from R1): the "3–5 active lines" rule as data
+sleep_h_day: 7.5 # optional (v0.9, BH): hours a night, above 0 and at most 24
 lines: # order = display order within a block
   - id: violin # required. slug [a-z0-9-]+, unique, never renamed (ids survive renames of `name`)
     name: Violin # required. display name, any script
@@ -86,6 +89,7 @@ Validation of `lines:` (owner, 2026-10-07 and 2026-10-08):
 - `null` is the same as an absent key.
 - Any missing, invalid or duplicate value skips its item: the stored line stays exactly as it was and the read is incomplete (no stored line is removed). Problems: `missingKey`, `invalidValue`, `duplicateLineId` (every item with that `id`; none wins), each with its key path (`lines.state`, `lines.omnifocus.tags`) and line; every problem of an item is reported.
 - `active_lines` (v0.8, R1a): a mapping with exactly the keys `min` and `max`, each one to three ASCII digits, 1 ≤ min ≤ max ≤ 100 (a quoted `"3"` reads as `3`, as every number does). Absent or null in the one budget note read → no rule. Anything else (a missing or extra key, `3.0`, a sign, min > max, a list, a scalar) → `invalidValue` on `active_lines`, and the stored rule stays. With no budget note read (missing, rejected, ambiguous) the stored rule stays too. The live check says only whether it is present, absent or invalid, never its numbers.
+- `sleep_h_day` (v0.9, BH): a number by the rule above, above 0 and at most 24 (a quoted `"8"` reads as `8`). Absent or null in the one budget note read → none: sleep is as slept. Anything else (`0`, `25`, a sign, `7,5`, a list, a mapping) → `invalidValue` on `sleep_h_day` alone: the lines are read all the same, and the record of the plan keeps the last recorded sleep, or none on its first record. With no budget note read the last recorded sleep stays too. The live check says only whether it is present, absent, invalid or not read, never the number.
 - `lines:` absent or `null` → `missingKey`; not a list, or an empty list (`lines: []`) → `invalidValue`. Each leaves the lines unavailable: an empty list is more often a broken edit than "no lines", and as a clean read it would remove every stored line.
 
 ### Practice lines (v0.4, reserved now; read from the Practice lines slice, ADR-0019)

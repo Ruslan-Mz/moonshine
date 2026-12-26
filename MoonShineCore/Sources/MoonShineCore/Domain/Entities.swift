@@ -298,13 +298,18 @@ public struct Workspace: Sendable {
   public var budgetNoteID: NoteID?
   /// The budget note's `active_lines` as the last read that saw it left it (R1); nil = none.
   public var activeLines: ActiveLines?
+  /// What a clean read of the budget note gives the commit for the record of the plan (BH); nil
+  /// for any other read. Never stored: what the store returns has none.
+  public var planRead: PlanRead?
 
   public init(
     timeZone: TimeZone, defaultTimeSettings: DefaultTimeSettings = DefaultTimeSettings(),
     lines: [Line] = [], artifacts: [Artifact] = [], notes: [NoteRef] = [],
     projects: [Project] = [], tasks: [TaskItem] = [], tags: [Tag] = [], issues: [ImportIssue] = [],
-    completedSince: Date? = nil, budgetNoteID: NoteID? = nil, activeLines: ActiveLines? = nil
+    completedSince: Date? = nil, budgetNoteID: NoteID? = nil, activeLines: ActiveLines? = nil,
+    planRead: PlanRead? = nil
   ) {
+    self.planRead = planRead
     self.timeZone = timeZone
     self.completedSince = completedSince
     self.budgetNoteID = budgetNoteID

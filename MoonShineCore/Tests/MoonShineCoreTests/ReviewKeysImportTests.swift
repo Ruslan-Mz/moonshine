@@ -15,7 +15,7 @@ extension VaultRetentionTests {
     return VaultSnapshot(
       lines: .read([violin], complete: true), artifacts: artifacts,
       notes: artifacts.isEmpty ? [] : [yearNote()], unread: .nothing, budgetNote: nil,
-      activeLines: activeLines)
+      activeLines: activeLines, sleep: .kept)
   }
 
   @Test func theReviewKeysReachTheArtifactAndTheStore() throws {
