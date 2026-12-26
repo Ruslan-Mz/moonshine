@@ -51,7 +51,9 @@ extension TextReading.Walk {
         if !values.timeFacts.contains(.modelRead) { values.timeFacts.append(.modelRead) }
         read = value
       case .disagree(let code, let model):
-        let offered = nearest(code, to: model.time)
+        // A part of the day settles code's half first, as it does with the model silent (A6;
+        // PR #131 round 1).
+        let offered = part.flatMap { code.settled(by: $0) } ?? nearest(code, to: model.time)
         if case .clock(let pick)? = settled[field], pick == offered || pick == model.time {
           chosen()
           return SpokenClock(pick)
@@ -117,8 +119,8 @@ extension TextReading.Walk {
     return values
   }
 
-  /// Code's reading as offered beside the model's: its half nearest the model's time on the
-  /// 24-hour clock, the later half on a tie (LT4a, C1).
+  /// Code's reading as offered beside the model's, when no part of the day settles it: its half
+  /// nearest the model's time on the 24-hour clock, the later half on a tie (LT4a, C1).
   static func nearest(_ code: SpokenClock, to model: ClockTime) -> ClockTime {
     func minutes(_ clock: ClockTime) -> Int { clock.hour * 60 + clock.minute }
     func distance(_ clock: ClockTime) -> Int {

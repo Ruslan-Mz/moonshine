@@ -147,6 +147,45 @@ import Testing
       tie.rows[0].problems == [
         .valuesDisagree(field: .start, code: Self.clock(15, 0), model: Self.clock(9, 0))
       ])
+    // The nearest half is found across midnight (PR #131 round 1).
+    let late = Self.reading(
+      "лёг в 12:10", [.bed(word: "лёг", at: R.clock("в 12:10", "23:55"))]
+    ).recheck(context(), now: Self.morning)
+    #expect(
+      late.rows[0].problems == [
+        .valuesDisagree(field: .at, code: Self.clock(0, 10), model: Self.clock(23, 55))
+      ])
+  }
+
+  /// A part of the day the item says settles code's half before any nearest half, as it does when
+  /// the model is silent (A6; PR #131 round 1).
+  @Test func aPartOfTheDaySettlesCodesOfferedHalf() throws {
+    func evening(model: String?) -> TextReading {
+      Self.reading(
+        "вечером строгал с 7:25 до 21:00",
+        [
+          .activity(
+            ExtractedActivity(
+              name: "строгал", part: "вечером", start: R.clock("с 7:25", model),
+              end: R.clock("до 21:00")))
+        ])
+    }
+    let silent = evening(model: nil).recheck(context(), now: Self.morning)
+    #expect(silent.rows[0].span?.start == Self.at(19, 25))
+    var reading = evening(model: "08:35")
+    let first = reading.recheck(context(), now: Self.morning)
+    #expect(
+      first.rows[0].problems == [
+        .valuesDisagree(field: .start, code: Self.clock(19, 25), model: Self.clock(8, 35))
+      ])
+    reading.settle(first.rows[0].id, .start, to: Self.clock(19, 25))
+    let settled = reading.recheck(context(), now: Self.morning)
+    #expect(settled.rows[0].problems.isEmpty)
+    #expect(settled.rows[0].span == DateInterval(start: Self.at(19, 25), end: Self.at(21, 0)))
+    // The half the part rules out is offered by neither and changes nothing.
+    var morning = evening(model: "08:35")
+    morning.settle(first.rows[0].id, .start, to: Self.clock(7, 25))
+    #expect(morning.recheck(context(), now: Self.morning).rows[0].problems == first.rows[0].problems)
   }
 
   // MARK: 3. Settling a disagreement
@@ -194,8 +233,18 @@ import Testing
             name: "пилил", start: R.clock("с 20:00"),
             duration: Spoken(span: "25 минут", model: .value(35))))
       ])
-    let lengthID = length.recheck(context(), now: Self.morning).rows[0].id
-    length.settle(lengthID, .duration, to: .minutes(35))
+    let lengthFirst = length.recheck(context(), now: Self.morning).rows[0]
+    // A length offered by neither changes nothing; code's own and the model's are taken (PR #131
+    // round 1).
+    var other = length
+    other.settle(lengthFirst.id, .duration, to: .minutes(30))
+    #expect(other.recheck(context(), now: Self.morning).rows[0].problems == lengthFirst.problems)
+    var codes = length
+    codes.settle(lengthFirst.id, .duration, to: .minutes(25))
+    let codeRow = codes.recheck(context(), now: Self.morning).rows[0]
+    #expect(codeRow.minutes == 25)
+    #expect(codeRow.facts.contains(.edited))
+    length.settle(lengthFirst.id, .duration, to: .minutes(35))
     #expect(length.recheck(context(), now: Self.morning).rows[0].minutes == 35)
 
     var wake = Self.reading(
@@ -370,6 +419,22 @@ import Testing
     #expect(second.rows.filter { $0.kind == .wake }.count == 1)
     #expect(second.rows.first { $0.kind == .wake }?.facts.contains(.riseNotBoundary) == true)
     #expect(try #require(second.command).boundaries.count == 1)
+
+    // A wake answered with an empty word counts too (PR #131 round 1).
+    var empty = Self.reading(
+      "читал с 22:00 до 23:00, в 6:40, пил чай до 7:10, встал",
+      [
+        R.activity("читал", start: "с 22:00", end: "до 23:00"),
+        .wake(word: "", at: R.clock("в 6:40")),
+        R.activity("пил чай", end: "до 7:10"),
+        .wake(word: "встал", at: nil),
+      ])
+    let emptyWake = try #require(
+      empty.recheck(context(), now: Self.morning).rows.first { $0.kind == .wake })
+    empty.answer(emptyWake.id, boundary: .wake)
+    let answered = empty.recheck(context(), now: Self.morning)
+    #expect(answered.rows.filter { $0.kind == .wake }.count == 1)
+    #expect(answered.rows.first { $0.kind == .wake }?.facts.contains(.riseNotBoundary) == true)
   }
 
   // MARK: 6. A kept reading opened again
@@ -475,6 +540,20 @@ import Testing
     reading.answer(reading.recheck(context(), now: Self.morning).rows[0].id, boundary: .bed)
     reading.renewIDs()
     #expect(reading.recheck(context(), now: Self.morning).rows[0].problems.isEmpty)
+  }
+
+  /// PR #131 round 1: a pinned day moves with its row too.
+  @Test func aPinnedDayStaysAfterRenewedIDs() throws {
+    var reading = Self.reading(
+      "шил 40 минут", [R.activity("шил", duration: "40 минут")])
+    let first = reading.recheck(context(), now: Self.morning)
+    let before = try #require(first.rows[0].day?.previous)
+    reading.pin(first.rows[0].id, day: before)
+    reading.renewIDs()
+    let check = reading.recheck(context(), now: Self.morning)
+    #expect(check.rows[0].day == before)
+    #expect(check.rows[0].facts.contains(.edited))
+    #expect(try #require(check.command).entries[0].value.day == before)
   }
 
   @Test func anEditedTimeAndADeletionStayAfterRenewedIDs() throws {

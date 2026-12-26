@@ -68,8 +68,9 @@ public struct TextReadingCheck: Sendable, Redacted {
 
 /// Log by text's reading in Core (spec LT1b; plan revision 2 §4): the model's reply checked against
 /// the owner's text, one or two days of rows, and the owner's corrections kept as state, which
-/// `recheck` applies after reading. Ids are made with it and never change, so confirming twice
-/// stores once; a deleted row's ids are never used again.
+/// `recheck` applies after reading. Ids are made with it and stay the same across rechecks, so
+/// confirming twice stores once; they change only through `renewIDs()`, after ⌘Z (LT4a). A deleted
+/// row's ids are never used again.
 public struct TextReading: Hashable, Sendable, Redacted {
   /// The longest Sleep row derived (owner, 2026-12-22).
   public static let maxSleepMinutes = 14 * 60

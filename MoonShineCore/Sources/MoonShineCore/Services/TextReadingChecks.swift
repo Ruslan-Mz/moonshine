@@ -120,7 +120,7 @@ public enum TextRowFact: Hashable, Sendable, Redacted {
   case laterBed
   case gap(minutes: Int)
   case overlap(minutes: Int)
-  /// The largest overlap with a stored entry of the day, by Add time's rule (LT4a).
+  /// The largest overlap with a stored entry of the days in the context, by Add time's rule (LT4a).
   case overlapsStored(AddTimeOverlap)
   case splitsAtMidnight(before: Int, after: Int)
   case notMapped
