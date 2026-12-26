@@ -32,7 +32,8 @@ import Testing
 
   @Test(arguments: [
     "LOCALHOST", "localhost.", "127.1", "2130706433", "0x7f.0.0.1", "127.0.0.01", "127.0.0.256",
-    "[::ffff:127.0.0.1]", "[0:0:0:0:0:0:0:1]", "127.0.0.1.example.com",
+    "[::ffff:127.0.0.1]", "[0:0:0:0:0:0:0:1]", "127.0.0.1.example.com", "128.0.0.1", "10.0.0.1",
+    "126.255.255.255", "192.168.1.1",
   ])
   func otherSpellingsAreCloudHosts(host: String) {
     #expect(check("http://\(host)/x") == .refused(.plainHTTPToCloud))

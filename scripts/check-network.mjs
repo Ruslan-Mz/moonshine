@@ -65,7 +65,12 @@ const linePatterns = [
   ["gethostbyname", /\bgethostbyname\b/],
   ["socket", /\bsocket\s*\(/],
   ["getStreamsToHost", /getStreamsToHost/],
-  ["NetService", /\bNetService\b/],
+  // `NetService`, `NetServiceBrowser` (PR #132 round 1).
+  ["NetService", /\bNetService\w*/],
+  // CFNetwork's calls that `import Foundation` brings: `CFNetService…`, `CFNetwork…`.
+  ["CFNet", /\bCFNet\w*/],
+  // `CFReadStreamCreateWithFTPURL` and the like; `CFStream…` is matched above.
+  ["CF stream create", /\bCF(Read|Write)StreamCreate\w*/],
   ["AsyncImage", /\bAsyncImage\b/],
   ["byReferencing", /\bbyReferencing\s*:/],
   ["Host", /\bHost\s*\.\s*(current|init)\b/],

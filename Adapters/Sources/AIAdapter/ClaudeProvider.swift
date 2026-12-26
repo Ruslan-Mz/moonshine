@@ -10,6 +10,12 @@ public enum ClaudeSetupProblem: String, Error, Hashable, Sendable {
 
 /// The Claude provider (ADR-0005; spec LT3b; plan LT3b § 3). One call per `send`, never retried;
 /// every failure is a kind, never the provider's text, a status body, a `request-id` or the key.
+///
+/// The provider's facts as its pages said: the version header `2026-10-21`, `output_config` with
+/// `effort` and a `json_schema` format, and the prices, read on 2026-12-24 for the LT3 plan (§ 2,
+/// § 3.4); the statuses and stop reasons, `schema_enforcement_failed` among them, on its errors and
+/// stop-reason pages on 2026-12-25 and again on 2026-12-26 (`docs/method/slices/P2-LT3b.md`). LT3c's
+/// live call is the first check against the service itself.
 public struct ClaudeProvider: AIProvider, Redacted {
   public static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
 
@@ -23,16 +29,19 @@ public struct ClaudeProvider: AIProvider, Redacted {
   let configuration: @Sendable () -> URLSessionConfiguration
   /// Always `endpoint`, except in tests of the endpoint rule.
   let target: URL
+  /// Told when a call's session is invalidated; only tests set it.
+  let onInvalidated: (@Sendable () -> Void)?
 
   init(
     key: String, model: String,
     configuration: @escaping @Sendable () -> URLSessionConfiguration = liveConfiguration,
-    target: URL = ClaudeProvider.endpoint
+    target: URL = ClaudeProvider.endpoint, onInvalidated: (@Sendable () -> Void)? = nil
   ) {
     self.key = key
     self.model = model
     self.configuration = configuration
     self.target = target
+    self.onInvalidated = onInvalidated
   }
 
   /// The key: 1…512 bytes of printable ASCII, so nothing can break a header. The model id: 1…64 of
@@ -65,23 +74,33 @@ public struct ClaudeProvider: AIProvider, Redacted {
       urlRequest.setValue(value, forHTTPHeaderField: name)
     }
 
-    let refuser = RedirectRefuser()
+    let refuser = RedirectRefuser(onInvalidated: onInvalidated)
     let session = URLSession(configuration: configuration(), delegate: refuser, delegateQueue: nil)
     do {
       let (bytes, response) = try await session.bytes(for: urlRequest, delegate: refuser)
-      guard let http = response as? HTTPURLResponse else {
+      // An early exit cancels the body's task, lets the stream see the cancel, then ends the session:
+      // a stream never iterated holds its task at the response, so the session's cancel alone left
+      // the task and the session alive (PR #132 round 1). After the cancel the stream throws at once
+      // and reads nothing of the body.
+      func end() async {
+        bytes.task.cancel()
+        var iterator = bytes.makeAsyncIterator()
+        _ = try? await iterator.next()
         session.invalidateAndCancel()
+      }
+      guard let http = response as? HTTPURLResponse else {
+        await end()
         return .failure(.other)
       }
       guard http.statusCode == 200 else {
-        session.invalidateAndCancel()
+        await end()
         return .failure(Self.kind(status: http.statusCode))
       }
       var data = Data()
       for try await byte in bytes {
         data.append(byte)
         if data.count > Self.maxBodyBytes {
-          session.invalidateAndCancel()
+          await end()
           return .failure(.noReply)
         }
       }
@@ -94,11 +113,13 @@ public struct ClaudeProvider: AIProvider, Redacted {
   }
 
   /// The body, exactly the plan's keys; nil when the schema is not a JSON object (our bug, not the
-  /// provider refusing).
+  /// provider refusing). The schema goes as its own bytes: a round trip through JSONSerialization
+  /// would reorder its `properties`, and the reply's fields follow their order (PR #132 round 1).
+  /// It takes the place of a one-time placeholder, which must stand exactly once.
   static func body(_ request: AIRequest, model: String) -> Data? {
-    guard let schemaData = request.schema.data(using: .utf8),
-      let schema = try? JSONSerialization.jsonObject(with: schemaData) as? [String: Any]
-    else { return nil }
+    let schemaData = Data(request.schema.utf8)
+    guard (try? JSONSerialization.jsonObject(with: schemaData)) is [String: Any] else { return nil }
+    let placeholder = "schema-\(UUID().uuidString)"
     let object: [String: Any] = [
       "model": model,
       "max_tokens": request.maxOutputTokens,
@@ -106,10 +127,17 @@ public struct ClaudeProvider: AIProvider, Redacted {
       "messages": [["role": "user", "content": request.user]],
       "output_config": [
         "effort": request.effort.rawValue,
-        "format": ["type": "json_schema", "schema": schema],
+        "format": ["type": "json_schema", "schema": placeholder],
       ],
     ]
-    return try? JSONSerialization.data(withJSONObject: object)
+    guard let data = try? JSONSerialization.data(withJSONObject: object) else { return nil }
+    let quoted = Data("\"\(placeholder)\"".utf8)
+    guard let range = data.firstRange(of: quoted),
+      data[range.upperBound...].firstRange(of: quoted) == nil
+    else { return nil }
+    var body = data
+    body.replaceSubrange(range, with: schemaData)
+    return body
   }
 
   static func kind(status: Int) -> AIFailure {
@@ -177,8 +205,19 @@ public struct ClaudeProvider: AIProvider, Redacted {
   }
 }
 
-/// Refuses every redirect, as the session's delegate and as each task's.
+/// Refuses every redirect, as the session's delegate and as each task's; tells tests when the
+/// session ends.
 final class RedirectRefuser: NSObject, URLSessionTaskDelegate, Sendable {
+  let onInvalidated: (@Sendable () -> Void)?
+
+  init(onInvalidated: (@Sendable () -> Void)? = nil) {
+    self.onInvalidated = onInvalidated
+  }
+
+  func urlSession(_ session: URLSession, didBecomeInvalidWithError error: Error?) {
+    onInvalidated?()
+  }
+
   func urlSession(
     _ session: URLSession, task: URLSessionTask,
     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest

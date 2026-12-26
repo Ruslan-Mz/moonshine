@@ -32,6 +32,8 @@ const folder = "MoonShineCore";
 const single = new Set([
   "anthropic", "claude", "openai", "gemini", "gemma", "ollama", "mistral", "llama", "qwen", "deepseek",
   "opus", "sonnet", "haiku", "fable", "mythos",
+  // A word of its own: `ChatGPT`, `gpt-oss` (PR #132 round 1). With a digit it is also matched below.
+  "gpt",
 ]);
 const pairs = [
   ["open", "ai"],

@@ -24,11 +24,12 @@ The second of LT3's four PRs (`docs/specs/phase-2-plan.md`, LT3b). It follows pl
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 514 | 515   | 1       |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 514 | 515   | 1       |
+| round-1 | 560 | 562   | 2       |
 
-The first head against `main`: 514 net, 0.93 × the estimate of 550.
+The first head against `main`: 514 net, 0.93 × the estimate of 550. The round-1 head: 560 net (`ClaudeProvider.swift` +39 for the schema's bytes, the session's end and the sources; the two checks +7; `AIProvider.swift` one comment).
 
 - `Adapters/Sources/AIAdapter/ClaudeProvider.swift` 213; `MoonShineCore/Sources/MoonShineCore/Services/AIEndpoint.swift` 51; `Ports/AIProvider.swift` +2 (`billing`); `OmniFocusAdapter/SnapshotMapper.swift` +5 −1; `Adapters/Package.swift` +8.
 - `scripts/check-network.mjs` 133; `scripts/check-ai-vendors.mjs` 97; `.github/workflows/ci.yml` +6.
@@ -43,6 +44,23 @@ Every part ran first against a stub that compiles and that no test expects:
   - Two were green on the stub: `theEndpointPassesTheRuleAsThisCloudHost` (the Core rule was already real) and `noPrintedFormHoldsTheKey` (`Redacted` already gave it). Both were shown failing once with their rule broken by hand, the endpoint as `http` and `Redacted` removed: 2 tests, 2 failed, 7 issues. Restored.
 - **`check-network.test.mjs`** and **`check-ai-vendors.test.mjs`** against stubs that report `stub` for every file: 10 of 10 and 9 of 9 failed. Green after the scripts, except "the real repository is clean" until the `contentsOf:` reads changed. 19 of 19 green.
 - **`aMissingSnapshotFileThrows`** was written with the production change and is green on the old code too: `Data(contentsOf:)` threw as well. It cannot be shown failing by reading nil as empty data, since an empty snapshot also fails to decode; it pins only that a missing file throws.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 8      | 6   | 3     |
+
+Round 1 (headless, `deep`, at `e46f4e0`): 22 found, 14 kept after merging; of 10 Medium sent to verifiers, 9 confirmed (one lowered to Low), 1 plausible and dropped (the 120 s / 180 s limits on a long reply; for LT3c's live call to measure). The 11 author findings, fixed in the round-1 head, tests first where they are tests:
+
+- The vendor check takes `gpt` as a word (`ChatGPT`, `gpt-oss`); the network check matches `CFNet…`, `CF(Read|Write)StreamCreate…` and `NetService…`. Their tests were red first (2 of 19), then green.
+- **The schema goes as its own bytes**: the round trip through JSONSerialization reordered its `properties`. `theSchemaIsSentAsWritten` was red first.
+- **A session that was never invalidated** on an early exit, found by the new tests: `invalidateAndCancel()` alone left a load whose body never finishes, and its session, alive, because a byte stream never iterated holds its task at the response. An early exit now cancels the task, lets the stream see the cancel (it throws at once and reads nothing of the body), then ends the session. Four tests wait for the session's end through a hook only tests set, up to the stubbed 10 s; red first on all four, and red again with the session's cancel removed by hand.
+- The endpoint tests gain non-127 four-octet literals; with the `127` check removed by hand they fail (8 issues).
+- The header test checks the whole set and that the key stands in one header; the accepting edges (a 64-character model id, tokens 0 and 10,000,000) are tested. Both were green at once, since the code was right, and failed with their rule broken by hand (an extra header with the key; the token range narrowed).
+- ADR-0005's line says each check is as wide as its list; `cutOff`'s comment names both causes; the provider's facts name where they were read.
+
+The owner's three (`Claude outputs/next/pr132-owner-findings.md`): the vendor list against the spec's words, `offline`'s words after a connection lost mid-call, and the `billing` words.
 
 ## Method log
 

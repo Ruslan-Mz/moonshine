@@ -1,5 +1,6 @@
 import Foundation
 import MoonShineCore
+import Synchronization
 import Testing
 
 @testable import AIAdapter
@@ -49,13 +50,25 @@ import Testing
     return try! JSONSerialization.data(withJSONObject: object)
   }
 
-  /// Waits for the stub to see a stop, bounded only by what a broken run would wait for.
-  func stoppedSoon() async -> Bool {
-    for _ in 0..<100 {
-      if StubProtocol.state.withLock({ $0.stopped }) > 0 { return true }
+  /// Sends with a provider whose session reports when it is invalidated, and waits for that, up to
+  /// the stubbed resource timeout of 10 s: a session never invalidated is what a broken run waits
+  /// out. No time is asserted; the wait is printed.
+  func sendAndAwaitInvalidation(_ answer: StubAnswer) async -> (Result<AIReply, AIFailure>, Bool) {
+    StubProtocol.reset([Self.host: answer])
+    let invalidated = Mutex(false)
+    let provider = ClaudeProvider(
+      key: Self.key, model: Self.model, configuration: Self.stubbed,
+      onInvalidated: { invalidated.withLock { $0 = true } })
+    let result = await provider.send(Self.request())
+    let start = ContinuousClock.now
+    while ContinuousClock.now - start < .seconds(10) {
+      if invalidated.withLock({ $0 }) {
+        print("session invalidated \(ContinuousClock.now - start) after send returned")
+        return (result, true)
+      }
       try? await Task.sleep(for: .milliseconds(20))
     }
-    return false
+    return (result, false)
   }
 
   // MARK: The request
@@ -75,6 +88,15 @@ import Testing
     #expect(request.value(forHTTPHeaderField: "user-agent") == "MoonShine")
     #expect(request.value(forHTTPHeaderField: "accept-language") == "en")
     #expect(request.value(forHTTPHeaderField: "anthropic-beta") == nil)
+    // The whole set: no other header, and the key in exactly one. URLSession may add the body's
+    // length on the way to the stub.
+    let headers = request.allHTTPHeaderFields ?? [:]
+    let names = Set(headers.keys.map { $0.lowercased() })
+    let ours: Set<String> = [
+      "x-api-key", "anthropic-version", "content-type", "accept", "user-agent", "accept-language",
+    ]
+    #expect(names.subtracting(ours).isSubset(of: ["content-length"]))
+    #expect(headers.values.filter { $0.contains(Self.key) }.count == 1)
 
     let sent = try #require(bodies.first)
     let parsed = try JSONSerialization.jsonObject(with: sent)
@@ -95,6 +117,19 @@ import Testing
     #expect(format["type"] as? String == "json_schema")
     let schema = try #require(format["schema"] as? [String: Any])
     #expect(schema["type"] as? String == "object")
+  }
+
+  /// The schema goes as its own bytes: a round trip through JSONSerialization would reorder its
+  /// `properties`, and the reply's fields follow that order.
+  @Test func theSchemaIsSentAsWritten() async throws {
+    let schema =
+      #"{"type":"object","properties":{"zeta":{"type":"string"},"alpha":{"type":"integer"}},"#
+      + #""required":["zeta","alpha"]}"#
+    let result = await send(.response(status: 200, body: Self.envelope()), schema: schema)
+    #expect((try? result.get()) != nil)
+    let sent = try #require(StubProtocol.state.withLock { $0.bodies.first })
+    let text = String(decoding: sent, as: UTF8.self)
+    #expect(text.contains(schema))
   }
 
   @Test(arguments: ["[1,2]", "not json", "\"text\""])
@@ -126,10 +161,24 @@ import Testing
     #expect(result == .failure(kind))
   }
 
-  @Test func aFailedStatusEndsTheLoadWithoutReadingItsBody() async {
-    let result = await send(.partial(status: 500, body: Data("{".utf8)))
+  @Test func aFailedStatusEndsTheSessionWithoutReadingItsBody() async {
+    let (result, invalidated) = await sendAndAwaitInvalidation(
+      .partial(status: 500, body: Data("{".utf8)))
     #expect(result == .failure(.serverError))
-    #expect(await stoppedSoon())
+    #expect(invalidated)
+  }
+
+  @Test func aWholeReplyEndsTheSession() async {
+    let (result, invalidated) = await sendAndAwaitInvalidation(
+      .response(status: 200, body: Self.envelope()))
+    #expect((try? result.get()) != nil)
+    #expect(invalidated)
+  }
+
+  @Test func aTransportErrorEndsTheSession() async {
+    let (result, invalidated) = await sendAndAwaitInvalidation(.error(.timedOut))
+    #expect(result == .failure(.timeout))
+    #expect(invalidated)
   }
 
   @Test(arguments: [
@@ -141,6 +190,15 @@ import Testing
   func eachStopReasonHasItsKind(stop: String, kind: AIFailure) async {
     let result = await send(.response(status: 200, body: Self.envelope(stop: stop)))
     #expect(result == .failure(kind))
+  }
+
+  @Test func tokenCountsAtTheirBoundsAreAccepted() async {
+    let low = await send(.response(status: 200, body: Self.envelope(input: 0, output: 0)))
+    let none = AIReply(text: Data("{\"items\":[]}".utf8), inputTokens: 0, outputTokens: 0)
+    #expect(low == .success(none))
+    let high = await send(
+      .response(status: 200, body: Self.envelope(input: 10_000_000, output: 10_000_000)))
+    #expect((try? high.get())?.inputTokens == 10_000_000)
   }
 
   @Test func anEnvelopeOutsideItsShapeIsNoReply() async {
@@ -166,10 +224,11 @@ import Testing
     }
   }
 
-  @Test func aBodyPastTwoMebibytesIsNoReplyAndEndsTheLoad() async {
-    let result = await send(.partial(status: 200, body: Data(count: 2 * 1024 * 1024 + 1)))
+  @Test func aBodyPastTwoMebibytesIsNoReplyAndEndsTheSession() async {
+    let (result, invalidated) = await sendAndAwaitInvalidation(
+      .partial(status: 200, body: Data(count: 2 * 1024 * 1024 + 1)))
     #expect(result == .failure(.noReply))
-    #expect(await stoppedSoon())
+    #expect(invalidated)
   }
 
   @Test(arguments: [
@@ -244,6 +303,8 @@ import Testing
   @Test func goodShapesMakeAProvider() {
     let made = ClaudeProvider.make(key: String(repeating: "k", count: 512), model: "a-1.5")
     #expect((try? made.get()) != nil)
+    let longest = ClaudeProvider.make(key: "k", model: String(repeating: "m", count: 64))
+    #expect((try? longest.get()) != nil)
     #expect(ClaudeProvider.make(key: "", model: "").map { _ in 0 } == .failure(.key))
   }
 

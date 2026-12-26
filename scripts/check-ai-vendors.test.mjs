@@ -70,6 +70,8 @@ test("names joined in code are split into words", () => {
   fails('let model = "gpt-4o"', "gpt");
   fails('let model = "gpt4o-mini"', "gpt");
   fails("let GPT5 = model", "gpt");
+  fails('let model = "gpt-oss-120b"', "gpt");
+  fails("struct ChatGPTClient {}", "gpt");
 });
 
 test("the two instruction file names pass; other words with the same letters pass", () => {
