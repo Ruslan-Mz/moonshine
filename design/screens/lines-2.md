@@ -2,7 +2,7 @@
 title: Lines, with the hours in it
 status: draft-2
 date: 2026-12-25
-slice: "L-1 the account above today's table, then L-2 the rows, then L-3 the rail and the quarter; BH keeps the budgets of the past (owner, 2026-12-25)"
+slice: "L-1 the account above today's table, then L-2 the rows, then L-3 the rail and the quarter; BH keeps the budgets of the past; L-1b, the small slice after L-1 and BH, shows `sleep_h_day` and adds it to rule 8's lists (owner, 2026-12-25)"
 replaces: "[[lines]]: § Layout, § SwiftUI, § Acceptance and § Draft-5's columns (§ What happens to `lines.md` below)"
 artboards:
   [
@@ -167,7 +167,7 @@ None of them answers one of the two questions.
 `8 weeks | Quarter`, the control, the keys and the steps of Line detail.
 
 - **Eight weeks** say how it goes now.
-- **A quarter** is what a budget is set for. Two unusual weeks, such as the last ones of December, are a quarter of eight weeks and a seventh of thirteen. It opens on the running quarter, and while that has no whole week yet on the one that has just ended: in the first days of January that is the one he sets the budgets by. The rows are the same with fourteen columns, headed `Jan` `Feb` `Mar`, the first and the last holding only the quarter's days (`Lines2-Quarter`); the averages equal the quarterly review's.
+- **A quarter** is what a budget is set for. Two unusual weeks, such as the last ones of December, are a quarter of eight weeks and about a sixth of thirteen. It opens on the running quarter, and while that has no whole week yet on the one that has just ended: in the first days of January that is the one he sets the budgets by. The rows are the same with fourteen columns, headed `Jan` `Feb` `Mar`, the first and the last holding only the quarter's days (`Lines2-Quarter`); the averages equal the quarterly review's.
 - **No month:** four weeks are half of what stands there already, and days belong to Line detail.
 - The period goes along with ↵ into Line detail. `Month`, chosen there, stays there.
 - ⌘← ⌘→ step by four weeks, or by a quarter, as far back as the app reads. A past window has no running week: no `track`, no `so far`, no dates in the rows. Its ticks and its plan are the budgets of its time, kept from now on (slice BH: each line's budget, floor and state, and `sleep_h_day`, a new record with its day when a read finds a change). A window before the first record shows today's numbers and says so (owner, 2026-12-25).

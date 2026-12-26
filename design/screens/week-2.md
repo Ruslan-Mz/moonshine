@@ -139,7 +139,7 @@ By line is 332 wide while the detail is under 1080, 480 from 1080, 660 from 1560
 
 ## Data
 
-**Unchanged from `week.md` § Data:** placement (`planned ?? defer ?? due`, effective dates, each task once, open leaf tasks outside on-hold projects); what `No plan` holds; the averages (known weeks among the previous four; for every week to come the four before the current one); done tasks on their day; no reminder-tagged task anywhere. The day headers' numbers stay, in new places: done counts on the past line and in `Done · 4`, estimates in the strip. Today's `≈` still sums today's own tasks only and may differ from Today's subtitle.
+**Unchanged from `week.md` § Data:** placement (`planned ?? defer ?? due`, effective dates, each task once, open leaf tasks outside on-hold projects); what `No plan` holds, apart from the defer-date rule below; the averages (known weeks among the previous four; for every week to come the four before the current one); done tasks on their day; no reminder-tagged task anywhere. The day headers' numbers stay, in new places: done counts on the past line and in `Done · 4`, estimates in the strip. Today's `≈` still sums today's own tasks only and may differ from Today's subtitle.
 
 **New or changed:**
 
@@ -280,7 +280,7 @@ The iPad's Week keeps its drawing until its own round.
 1. **Rows.** `Week2-Columns` stays in the design files as the direction not taken.
 2. **The repetition rule in Core: yes, as its own slice after the screen.** Only rules with a fixed schedule are drawn ahead (§ Data).
 3. **Logged hours as the measure of past days: yes.**
-4. **A task whose defer date has passed and that has no other date goes to `No plan`.** The rule of 27 November is replaced (§ Data; `week.md` § Data).
+4. **A task whose defer date has passed and that has no other date goes to `No plan`.** The rule of 27 November is replaced (§ Data; `week.md` § Data). Narrowed 2026-12-26: only a defer date before the current week; one inside it stays in From earlier (§ Data).
 5. **No circle on open tasks in Week** until it can be pressed. Today keeps its own.
 
 For the plan: at least two PRs, Core (`WeekOverview`, `addedAt`, hours, by line) then the screen, and a third if the screen is over the plain limit. The old strip, the cards, the tray and `FlowLayout` go, with their strings and tests.

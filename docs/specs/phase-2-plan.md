@@ -267,6 +267,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - "Leave out of the model" per line; the owner's text is always sent whole, and Settings says so.
     - Question 40: the owner's activity names, under their own switch.
     - Demo never builds a provider.
+    - **The design** is `design/screens/settings-assistant.md` (§ What the tab needs from LT3d, § The owner's answers; owner, 2026-12-24): changed provider terms turn the consent off; a model the provider counts among its Covered Models is offered only when `Kept there` says so for it; no Test button for the key; U-12 (Rules and Backup move out of Data) comes before LT3d.
 - [ ] **LT4 — Log by text window** (plain; ~360 × 1.49 ≈ 536). **First usable slice.** It needs a design round.
   - A text field (system dictation works in it) and `Read`.
   - The list with inline edits, which go through LT1's `recheck`.
