@@ -185,7 +185,8 @@ import Testing
     // The half the part rules out is offered by neither and changes nothing.
     var morning = evening(model: "08:35")
     morning.settle(first.rows[0].id, .start, to: Self.clock(7, 25))
-    #expect(morning.recheck(context(), now: Self.morning).rows[0].problems == first.rows[0].problems)
+    #expect(
+      morning.recheck(context(), now: Self.morning).rows[0].problems == first.rows[0].problems)
   }
 
   // MARK: 3. Settling a disagreement

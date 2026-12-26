@@ -25,11 +25,22 @@ The first of LT4's two PRs (`docs/specs/phase-2-plan.md`, LT4): the five needs o
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 163 | 208   | 45      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 163 | 208   | 45      |
+| round-1 | 166 | 213   | 47      |
 
-The first head against `main`: 163 net, 0.55 × the raw estimate of 297. `TextReadingChain.swift` +93 −19, `TextReading.swift` +76 −10, `AddTimeDraft.swift` +23 −14 (the rule moved, not copied), `TextReadingChecks.swift` +16 −2. The estimate counted each need's parts apart; in the code they share the existing passes (the choice and the answer are a few lines inside `values`, the days one expression). Not counted: tests (one new file, two changed) and the spec. No String Catalog change.
+The first head against `main`: 163 net, 0.55 × the raw estimate of 297. `TextReadingChain.swift` +93 −19, `TextReading.swift` +76 −10, `AddTimeDraft.swift` +23 −14 (the rule moved, not copied), `TextReadingChecks.swift` +16 −2. The estimate counted each need's parts apart; in the code they share the existing passes (the choice and the answer are a few lines inside `values`, the days one expression). Not counted: tests (one new file, two changed) and the spec. No String Catalog change. The head that went to review was `fea5bac`, which merges `origin/main` (#127's design rounds; one conflict in the spec, resolved by keeping `main`'s file and re-applying this PR's LT4 entry); its production lines are the first row's.
+
+- Round 1's author fixes, `fea5bac` to the round-1 head: +9 −6 production (+3 net), 166 net against `main`: a part of the day settles code's offered half (`TextReadingChain.swift` +5 −3), and three doc comments.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 5      | 5   | 1     |
+
+Round 1 (headless, `deep`, at `fea5bac`): 14 found across eight lenses, 10 after merging; the 5 Medium went to verifiers and all 5 were confirmed; the 5 Low were kept unverified. Author Mediums, all fixed: code's offered clock ignored the item's part of the day, so code's own reading was neither offered nor accepted (fixed, `aPartOfTheDaySettlesCodesOfferedHalf`); no test failed with the pin's move in `renewIDs` removed (`aPinnedDayStaysAfterRenewedIDs`), with any length accepted for a duration (`aChosenValueSettlesItsField`), or with the midnight wrap of the nearest half removed (`disagreeingValuesCarryBothReadings`). The Lows, all fixed: the `also` line of `docs/discovery/atimelogger-contract.md`, the design note's answer row and its list of needs, two doc comments, and a test of a wake answered with an empty word before a «встал». The owner finding: an activity after a bed still measures its gap from the activity before the bed, so one hole is told twice (`Claude outputs/next/pr131-owner-findings.md`). No High, so no round 2 by the rounds table.
 
 ## Method log
 
@@ -58,4 +69,5 @@ Notes:
   - _Kept reading_: `init?(kept:)` nil → `aKeptReadingOpensWithNoCall`.
   - _Renewal_: the capture kept → `renewedIDsAreNewAndNameNoCapture`; picks, settled values, answers, edited times and deletions each dropped → `aPickStaysAfterRenewedIDs`, `aSettledValueStaysAfterRenewedIDs`, `anAnswerStaysAfterRenewedIDs`, `anEditedTimeAndADeletionStayAfterRenewedIDs` (times and deletions each alone).
 - **The plan's test 6 said `unknownLine`** for a line sent then and gone now. The code gives `proposalUnknown` and Not mapped: a candidate is looked up among the lines of now, and a key with no line is unknown (`TextReadingSubjects.swift:74-81`); `unknownLine` is for a subject already chosen whose line is gone. The test pins what the code does.
-- **Green**: Core 1076 tests in 81 suites; Adapters every suite. Lint, formatting of the touched files, the Core import check, the vault-write check, the reference check and Prettier are clean.
+- **Round 1's fixes, red first.** The part-of-day test came before its fix and failed on 3 issues (code's offered half, the settle of it, the span). The three tests that pin behaviour the code already had, and the empty-word Low, were each shown failing with their rule broken in the sources (a sixth batch of the same script, restored with `git checkout`): the pin not moved → `aPinnedDayStaysAfterRenewedIDs`; any length accepted → `aChosenValueSettlesItsField`; no midnight wrap → `disagreeingValuesCarryBothReadings`; the empty answered word not counted before a «встал» → `aRiseAfterAnAnsweredWakeIsNoSecondBoundary`.
+- **Green** after round 1: Core 1078 tests in 81 suites. At the first head: Core 1076 tests in 81 suites; Adapters every suite. Lint, formatting of the touched files, the Core import check, the vault-write check, the reference check and Prettier are clean.
