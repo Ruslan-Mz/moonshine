@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ · budget %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · budget %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · бюджет %2$@"
+          }
+        }
+      }
+    },
     "%@ / week": {
       "localizations": {
         "en": {
@@ -2049,6 +2065,38 @@
         }
       }
     },
+    "168 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "168 h"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "168 ч"
+          }
+        }
+      }
+    },
+    "168 h less what was logged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "168 h less what was logged"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "168 ч минус всё записанное"
+          }
+        }
+      }
+    },
     "A copy holds everything MoonShine stores, task and note titles and private or expiring text included, and is not encrypted. A cloud folder uploads it to that service. MoonShine can't see whether the upload has finished.": {
       "localizations": {
         "en": {
@@ -2353,6 +2401,54 @@
         }
       }
     },
+    "Average": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В среднем"
+          }
+        }
+      }
+    },
+    "as slept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as slept"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "по факту"
+          }
+        }
+      }
+    },
+    "Average of weeks %lld to %lld: sleep %@, lines %@, everything else %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average of weeks %lld to %lld: sleep %@, lines %@, everything else %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В среднем за недели %1$lld–%2$lld: сон %3$@, линии %4$@, всё остальное %5$@"
+          }
+        }
+      }
+    },
     "Avg / week": {
       "localizations": {
         "en": {
@@ -2509,6 +2605,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Заметка бюджета пока не известна"
+          }
+        }
+      }
+    },
+    "Budgets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budgets"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бюджеты"
+          }
+        }
+      }
+    },
+    "Budgets %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budgets %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бюджеты %@"
           }
         }
       }
@@ -3349,6 +3477,22 @@
         }
       }
     },
+    "Everything else %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything else %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё остальное %@"
+          }
+        }
+      }
+    },
     "Export Time Entries…": {
       "localizations": {
         "en": {
@@ -3893,6 +4037,54 @@
         }
       }
     },
+    "Left for everything else %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left for everything else %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На всё остальное %@"
+          }
+        }
+      }
+    },
+    "Left for sleep and everything else %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left for sleep and everything else %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На сон и всё остальное %@"
+          }
+        }
+      }
+    },
+    "Leaks %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaks %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утечки %@"
+          }
+        }
+      }
+    },
     "Life ops": {
       "localizations": {
         "en": {
@@ -3905,6 +4097,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Быт и система"
+          }
+        }
+      }
+    },
+    "Life ops %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Life ops %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быт и система %@"
           }
         }
       }
@@ -3953,6 +4161,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Линии"
+          }
+        }
+      }
+    },
+    "Lines %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Линии %@"
           }
         }
       }
@@ -4357,6 +4581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Больше 200 записей — сохраните их двумя списками."
+          }
+        }
+      }
+    },
+    "More than a week has %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than a week has %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больше, чем в неделе %@"
           }
         }
       }
@@ -5037,6 +5277,22 @@
         }
       }
     },
+    "not mapped %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not mapped %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "без сопоставления %@"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "en": {
@@ -5065,6 +5321,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ещё не прочитано"
+          }
+        }
+      }
+    },
+    "not tracked %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not tracked %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не учтено %@"
           }
         }
       }
@@ -5617,6 +5889,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Приложение на телефоне"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План"
+          }
+        }
+      }
+    },
+    "Plan: sleep %@ as slept, budgets %@, %@ left for everything else": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan: sleep %@ as slept, budgets %@, %@ left for everything else"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План: сон %1$@ по факту, бюджеты %2$@, на всё остальное %3$@"
+          }
+        }
+      }
+    },
+    "Plan: sleep %@ as slept, budgets %@, more than a week has %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan: sleep %@ as slept, budgets %@, more than a week has %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План: сон %1$@ по факту, бюджеты %2$@, больше, чем в неделе, %3$@"
+          }
+        }
+      }
+    },
+    "Plan: budgets %@, %@ left for sleep and everything else": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan: budgets %@, %@ left for sleep and everything else"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План: бюджеты %1$@, на сон и всё остальное %2$@"
+          }
+        }
+      }
+    },
+    "Plan: budgets %@, more than a week has %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan: budgets %@, more than a week has %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План: бюджеты %1$@, больше, чем в неделе, %2$@"
           }
         }
       }
@@ -6357,6 +6709,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сон"
+          }
+        }
+      }
+    },
+    "So far": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So far"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока"
+          }
+        }
+      }
+    },
+    "Sleep %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон %@"
+          }
+        }
+      }
+    },
+    "So far: sleep %@, lines %@, everything else %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So far: sleep %@, lines %@, everything else %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока: сон %1$@, линии %2$@, всё остальное %3$@"
           }
         }
       }
@@ -7693,6 +8093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Н%lld"
+          }
+        }
+      }
+    },
+    "W%lld–W%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W%lld–W%lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Н%1$lld–Н%2$lld"
           }
         }
       }
