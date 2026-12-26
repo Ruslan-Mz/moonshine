@@ -19,7 +19,7 @@ Three design rounds of 2026-12-25, accepted by the owner, moved from `Claude out
 
 **Left for their slices:** the vault contract's passages for `essence` are HZ-1's, with the reader (`horizons.md` § The key `essence` names their places), as T-2's `focus:` passage was left in #127. The repository's own `README.md` and `docs/assets/app-icon.svg` are the icon slice's, after the owner has made `AppIcon.icon` by hand. No app code.
 
-**Also:** `week-2.md`'s table of what no longer holds in `week.md` gains the row for the old placement, #127 round 2's deferred Low.
+**Also:** #127 round 2's three deferred Lows (owner, 2026-12-26): `week-2.md`'s table of what no longer holds in `week.md` gains the row for the old placement; S4-2a's Estimated this week in `docs/specs/phase-1-see.md` gains its "Changes with the Week slice" note; the Russian consent of the Assistant says «Быт и система» for the categories, as the glossary does, in `copy.md` and `SettingsAssistant-None-RU`. And the review gets a sidebar row after all, `Review` · `Обзор`, last, after Time, built by U-13 (owner, 2026-12-26; the decisions file's last point).
 
 Plain: design notes, artboards and pictures only, nothing runs. `scripts/guard/plain-rules.mjs` lists `design/**/*.md` but not the `.dc.html` artboards or the SVG files, so `gh-post merge` computes risky by path and the owner merges.
 

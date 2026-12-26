@@ -61,7 +61,7 @@ Every name and number on the artboards is invented (`demo-data.md` § Weekly rev
 
 The review is about two weeks at once, and Week is about one: that decides it. It is also where he already looks back, with one switch, one pair of steps and one key.
 
-No row in the sidebar, as now, and nothing reminds of it. On Sunday and Monday the hints in Week's status bar end with `⇧⌘R Review`, and that is all.
+**A row in the sidebar** (owner, 2026-12-26): `Review` · `Обзор`, last, after Time. U-13 builds it before this screen. Nothing else reminds of it: on Sunday and Monday the hints in Week's status bar end with `⇧⌘R Review`, as before.
 
 ## Layout
 
@@ -344,3 +344,4 @@ Also:
 
 - **A week with missing days** counts among the seven as it is; only a week with nothing at all is passed over (§ What changed).
 - **Order:** after Week, and before T-2. The third column begins with the quarter alone, and the month's focus joins it with T-2. Three slices: WR-1 Core, WR-2 the screen, WR-3 the copied text (§ In this order).
+- **A row in the sidebar after all** (owner, 2026-12-26): `Review` · `Обзор`, last, after Time; U-13 builds it before this screen (§ The place). The hint `⇧⌘R Review` on Sunday and Monday stays.
