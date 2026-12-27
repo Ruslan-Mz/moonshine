@@ -15,12 +15,13 @@ import MoonShineCore
       "usage: moonshine-import eval-dictation --provider claude --model <id> "
       + "[--effort low|medium|high] [--runs 1-10] [--run] [--details]"
 
-    /// The usual tokens of one call, for "about": the first live run at `low` (2026-12-27,
-    /// `claude-opus-5-5`, thinking included in what the provider counts) took 30,241 in and 2,881
-    /// out over 18 calls; `medium` and `high` are the plan's guesses until a run measures them. The
-    /// worst is `LogByTextRequest.maxOutputTokens`, and the input is bounded by the requests.
-    static let inputTokens = 1_700
-    static let outputTokens: [AIEffort: Int] = [.low: 160, .medium: 4_000, .high: 6_500]
+    /// The usual tokens of one call, for "about", as the live runs of 2026-12-27 measured them,
+    /// thinking included in what the provider counts: about 1,740 in a call on the set as it was
+    /// compared, whatever the effort; out, 160 at `low` (`claude-opus-5-5`) and 400 at `high`
+    /// (`claude-sonnet-5-6`); `medium` had no run and takes `high`'s, which bounds it. The worst is
+    /// `LogByTextRequest.maxOutputTokens`, and the input is bounded by the requests.
+    static let inputTokens = 1_740
+    static let outputTokens: [AIEffort: Int] = [.low: 160, .medium: 400, .high: 400]
     static let longCall: Duration = .seconds(60)
     /// The message framing a call adds to its request, in tokens, for the input bound.
     static let framingTokens = 50

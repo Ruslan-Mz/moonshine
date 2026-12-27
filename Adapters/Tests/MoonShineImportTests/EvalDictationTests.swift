@@ -211,12 +211,12 @@ import Testing
       #expect(run.code == 0)
       #expect(run.keyReads == 0 && run.sends == 0)
       #expect(run.text.contains("cases: 2 scored, 1 skipped"))
-      // 2 calls, as the first live run measured at low (lt3c-run1): input about 2 × 1,700 within
-      // the bound, output about 2 × 160; at most 2 × 16,000.
+      // 2 calls, as the live runs measured (lt3c-run1, lt3c-choice): input about 2 × 1,740 within
+      // the bound, output about 2 × 160 at low; at most 2 × 16,000.
       let bound = try Self.inputBound()
       #expect(
         run.text.contains(
-          "estimate for 2 calls at low: input about \(min(3_400, bound)) tokens, "
+          "estimate for 2 calls at low: input about \(min(3_480, bound)) tokens, "
             + "at most \(bound) tokens; output about 320 tokens, at most 32000 tokens"))
       #expect(run.text.contains("cost: about $"))
       #expect(run.text.contains("; at worst $"))
@@ -229,12 +229,14 @@ import Testing
 
     @Test func theEstimateDependsOnTheEffortAndTheRuns() async throws {
       let high = await Self.run(Self.base + ["--effort", "high"])
-      #expect(high.text.contains("output about 13000 tokens"))  // 2 × 6,500
+      #expect(high.text.contains("output about 800 tokens"))  // 2 × 400, the run at high
+      let medium = await Self.run(Self.base + ["--effort", "medium"])
+      #expect(medium.text.contains("output about 800 tokens"))  // no run: high's, which bounds it
       let three = await Self.run(Self.base + ["--runs", "3"])
       let bound = try Self.inputBound(runs: 3)
       #expect(
         three.text.contains(
-          "estimate for 6 calls at low: input about \(min(10_200, bound)) tokens, "
+          "estimate for 6 calls at low: input about \(min(10_440, bound)) tokens, "
             + "at most \(bound) tokens; output about 960 tokens, at most 96000 tokens"))
       let unpriced = await Self.run(["--provider", "claude", "--model", "model-without-price"])
       #expect(unpriced.text.contains("cost: n/a"))
