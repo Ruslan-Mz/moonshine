@@ -56,16 +56,16 @@ Sections in the palette: Lines · Projects · Life ops (the order is a setting).
 
 **The menu bar item** (`TimerStates`, panel "Menu bar item"):
 
-| State           | Item                                                                        |
-| --------------- | --------------------------------------------------------------------------- |
-| nothing running | the `timer` glyph only                                                      |
-| one running     | line or category emoji + `0:22` (h:mm, tabular, so the width does not jump) |
-| two or three    | the earliest started + `+1` / `+2`                                          |
-| paused          | dimmed, with the pause glyph                                                |
-| marked          | `clock.badge.questionmark` after the time                                   |
-| popover open    | the system highlight                                                        |
+| State           | Item                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| nothing running | MoonShine's mark, empty (`app-icon.md`)                                                      |
+| one running     | the mark, full + line or category emoji + `0:22` (h:mm, tabular, so the width does not jump) |
+| two or three    | the mark, full + the earliest started + `+1` / `+2`                                          |
+| paused          | the mark, empty, then the pause glyph, emoji and time, dimmed                                |
+| marked          | `clock.badge.questionmark` after the time                                                    |
+| popover open    | the system highlight                                                                         |
 
-With `Show in the menu bar: While a timer runs` and nothing running, the item is hidden; ⌃⌥T then shows it for as long as the popover is open, so the popover always has its anchor. No colour in the item, ever. VoiceOver: "MoonShine timer, AI/ML, 22 minutes, 1 more running".
+With `Show in the menu bar: While a timer runs` and nothing running, the item is hidden; ⌃⌥T then shows it for as long as the popover is open, so the popover always has its anchor. No colour in the item but the emoji's own. The state is told by the mark's shape: an empty disc, or a full one with its light under the horizon. VoiceOver: "MoonShine timer, AI/ML, 22 minutes, 1 more running"; with nothing running, "MoonShine, no timer running". The mark comes with TM3, after a look on a real menu bar; on a notched screen `emoji and time` without it is the way back (owner, 2026-12-25).
 
 ## Starting a timer where the work already is
 
