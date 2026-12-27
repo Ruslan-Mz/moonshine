@@ -353,7 +353,7 @@ public struct TimeWeek: Sendable {
   }
 
   /// One day's clock totals; nil with no interval.
-  private static func clockTotals(_ spans: [ClockSpan]) -> ClockTotals? {
+  static func clockTotals(_ spans: [ClockSpan]) -> ClockTotals? {
     guard !spans.isEmpty else { return nil }
     var union: TimeInterval = 0
     var all: TimeInterval = 0

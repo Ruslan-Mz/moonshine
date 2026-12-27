@@ -120,7 +120,10 @@ struct RootView: View {
       Group {
         switch model.selection {
         case .week: WeekView(overview: overview)
-        case .lines: LinesDetail(overview: overview, workbook: model.lineWorkbook)
+        case .lines:
+          LinesDetail(
+            overview: overview, workbook: model.lineWorkbook,
+            unreadable: model.loggedTimeUnreadable)
         case .time:
           TimeWeekView(
             overview: overview, unreadable: model.loggedTimeUnreadable, addTime: model.addTime)
