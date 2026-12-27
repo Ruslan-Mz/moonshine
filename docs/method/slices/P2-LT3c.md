@@ -72,6 +72,14 @@ Runs 1 and 2 failed on our request, not the models: the candidates rule (`ru-01`
 
 After the comparison, as decided: `en-07` lost the two things mentioned in passing (and its opening, which named work), since it is there to time a long text; the table stays as measured, on `a5b4ec4`. A part of the day given as the day (`dayUnread` in `ru-05` and `en-05`) goes to the slice that reads weekdays.
 
+## A flaky test outside the slice
+
+#133 also carries a test fix outside LT3c's scope (owner, 2026-12-27; `Claude outputs/next/pr133-ci-flake.md`). CI's `swift` job failed once on `8d6ada9`, in `RefreshCoordinatorTests.aResignActiveRequestOutranksEveryOtherAndOtherwiseTheFirstIsRecorded` (2 issues). The cause was the test helper `eventually`: it yielded 10,000 times and then returned silently, and on a loaded runner the second import took longer, so the test read the store one import early.
+
+- Reproduced: a temporary 200 ms sleep in `GatedTaskProvider.snapshot` on its second call, not committed. The test failed at the same line as CI on all 8 rows whose expected trigger is not the launch, and `aFailedImportReportsItsKind`, which waits the same way, failed too.
+- The fix is in `eventually` only (`ImportTestSupport.swift`, +9 −1): after its yields it waits on the wall clock up to 10 s, which only a broken run reaches; the caller's own check then fails. All 36 uses wait for something that should happen.
+- With the fix, both runs passed 1,133 of 1,133 Core tests: with the sleep still in, and without it.
+
 ## Method log
 
 | Column          | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
