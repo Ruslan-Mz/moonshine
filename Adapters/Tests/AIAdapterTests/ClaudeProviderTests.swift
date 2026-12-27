@@ -342,6 +342,8 @@ import Testing
     #expect(ClaudePrices.perMillion(model: "claude-opus-5-5")?.input == 4)
     #expect(ClaudePrices.perMillion(model: "claude-opus-5-5")?.output == 20)
     #expect(ClaudePrices.perMillion(model: "claude-opus-5-6")?.output == 20)
+    #expect(ClaudePrices.perMillion(model: "claude-sonnet-5-6")?.input == 2)
+    #expect(ClaudePrices.perMillion(model: "claude-sonnet-5-6")?.output == 10)
     #expect(ClaudePrices.perMillion(model: "claude-haiku-5-5")?.input == Decimal(string: "0.10"))
     #expect(ClaudePrices.perMillion(model: "claude-haiku-5-5")?.output == Decimal(string: "0.50"))
     #expect(ClaudePrices.perMillion(model: "model-for-tests") == nil)

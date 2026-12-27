@@ -243,12 +243,13 @@ func liveConfiguration() -> URLSessionConfiguration {
   return configuration
 }
 
-/// What a model costs per million tokens, as the provider's page said on 2026-12-24, for LT3c's
-/// estimate; nil for an id it does not know.
+/// What a model costs per million tokens, as the provider's page said on 2026-12-24
+/// (`claude-sonnet-5-6` on 2026-12-27), for LT3c's estimate; nil for an id it does not know.
 public enum ClaudePrices {
   public static func perMillion(model: String) -> (input: Decimal, output: Decimal)? {
     switch model {
     case "claude-opus-5-5", "claude-opus-5-6": (4, 20)
+    case "claude-sonnet-5-6": (2, 10)
     case "claude-haiku-5-5": (Decimal(string: "0.10")!, Decimal(string: "0.50")!)
     default: nil
     }
