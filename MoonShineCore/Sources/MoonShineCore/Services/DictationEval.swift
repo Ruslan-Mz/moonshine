@@ -231,14 +231,15 @@ public struct DictationCaseScore: Hashable, Sendable {
 
 /// The eval's scorer (plan LT3c § 3): the app's request, the app's reading, and counts.
 public enum DictationEval {
-  /// The case's reading context: the set's lines and categories, no mapping, no history.
+  /// The case's reading context: the set's lines and categories, no mapping, no history and no
+  /// stored time, which the eval says outright (LT4a): it measures the model, not the owner's data.
   public static func context(_ item: DictationSet.Case, in set: DictationSet)
     -> TextReadingContext
   {
     TextReadingContext(
       zone: item.zone, lines: .read(set.lines),
       activities: ActivityLines(mapping: .absent, lines: set.lines, typed: [], phone: []),
-      categoryNames: set.categoryNames)
+      categoryNames: set.categoryNames, stored: [])
   }
 
   /// The request a Read would send for the case: nothing left out, no names.
