@@ -1,0 +1,212 @@
+import Foundation
+import Testing
+
+@testable import MoonShineCore
+
+/// The eval's set and scorer (plan LT3c § 3). Every text, name and reply here is invented.
+@Suite struct DictationEvalTests {
+  static let text = "С 19:00 до 20:30 играл на фортепиано, потом шахматы 40 минут."
+
+  static func row(
+    _ kind: String = "activity", day: String = "2027-03-10", start: String? = "19:00",
+    end: String? = "20:30", minutes: Int? = nil, at: String? = nil,
+    subject: String? = "line:piano", blocks: [String] = []
+  ) -> [String: Any] {
+    var row: [String: Any] = ["kind": kind, "day": day, "blocks": blocks]
+    if let start { row["start"] = start }
+    if let end { row["end"] = end }
+    if let minutes { row["minutes"] = minutes }
+    if let at { row["at"] = at }
+    if let subject { row["subject"] = subject }
+    return row
+  }
+
+  static func setJSON(
+    lines: [[String: String]] = [
+      ["key": "piano", "name": "Фортепиано"], ["key": "chess", "name": "Шахматы"],
+    ],
+    id: String = "ru-01", secondID: String = "ru-02", text: String = text,
+    now: String = "2027-03-10 22:40", zone: String = "Europe/Moscow", after: String? = nil,
+    rows: [[String: Any]] = [
+      row(), row(start: "20:30", end: "21:10", subject: "line:chess"),
+    ]
+  ) -> Data {
+    var first: [String: Any] = [
+      "id": id, "language": "ru", "text": text, "now": now, "zone": zone, "rows": rows,
+    ]
+    if let after { first["after"] = after }
+    let second: [String: Any] = [
+      "id": secondID, "language": "ru", "text": "Шахматы 40 минут.",
+      "now": "2027-03-10 22:40", "zone": "Europe/Moscow", "after": "LT3d",
+      "rows": [row(start: nil, end: nil, minutes: 40, subject: "line:chess")],
+    ]
+    let set: [String: Any] = [
+      "lines": lines, "categories": ["sleep": "Sleep", "food": "Food"],
+      "cases": [first, second],
+    ]
+    return try! JSONSerialization.data(withJSONObject: set)
+  }
+
+  static let ideal = Data(
+    (#"{"items":[{"kind":"activity","name":"играл на фортепиано","then":null,"part":null,"#
+      + #""start":{"span":"С 19:00","value":"19:00"},"end":{"span":"до 20:30","value":"20:30"},"#
+      + #""duration":null,"candidates":["piano"]},"#
+      + #"{"kind":"activity","name":"шахматы","then":"потом","part":null,"start":null,"#
+      + #""end":null,"duration":{"span":"40 минут","value":40},"candidates":[]}],"day":null}"#)
+      .utf8)
+
+  func set() throws -> DictationSet {
+    try DictationSet.decode(Self.setJSON()).get()
+  }
+
+  func score(_ reply: Result<Data, AIFailure>) throws -> DictationCaseScore {
+    let set = try set()
+    let item = try #require(set.cases.first)
+    let (_, sent) = try DictationEval.request(item, in: set, effort: .low).get()
+    return DictationEval.score(item, in: set, sent: sent, reply: reply)
+  }
+
+  // MARK: The set
+
+  @Test func aGoodSetDecodes() throws {
+    let set = try set()
+    #expect(set.lines.map(\.key) == ["piano", "chess"])
+    #expect(set.cases.map(\.id) == ["ru-01", "ru-02"])
+    #expect(set.cases[0].expected.count == 2)
+    #expect(set.cases[0].expected[1].start == ClockTime(hour: 20, minute: 30))
+    #expect(set.cases[1].after == "LT3d")
+    #expect(set.cases[0].zone.identifier == "Europe/Moscow")
+    let expectedNow = Calendar.iso8601(in: set.cases[0].zone).date(
+      from: DateComponents(year: 2027, month: 3, day: 10, hour: 22, minute: 40))
+    #expect(set.cases[0].now == expectedNow)
+  }
+
+  typealias T = DictationEvalTests
+
+  @Test(arguments: [
+    (T.setJSON(secondID: "ru-01"), DictationSetProblem.duplicateID),
+    (T.setJSON(id: "ru-0\u{0663}"), .badID),
+    (T.setJSON(id: "RU-01"), .badID),
+    (T.setJSON(now: "2027-03-10 25:61"), .badNow),
+    (T.setJSON(now: "2027-02-30 10:00"), .badNow),
+    (T.setJSON(zone: "Mars/Olympus"), .badZone),
+    (T.setJSON(text: "играл\u{0007} 40 минут"), .badText),
+    (T.setJSON(text: "   "), .badText),
+    (T.setJSON(rows: [T.row(end: "29:30")]), .badRow),
+    (T.setJSON(rows: [T.row(day: "2027-13-01")]), .badRow),
+    (T.setJSON(rows: [T.row("nap")]), .badRow),
+    (T.setJSON(rows: [T.row(start: nil, end: nil, minutes: 0)]), .badRow),
+    (T.setJSON(rows: [T.row(subject: "line:violin")]), .badSubject),
+    (T.setJSON(rows: [T.row(subject: "cat:garden")]), .badSubject),
+    (T.setJSON(rows: [T.row(blocks: ["notAProblem"])]), .badBlock),
+    (T.setJSON(after: "LT4"), .badAfter),
+    (
+      T.setJSON(lines: [["key": "piano", "name": "A"], ["key": "piano", "name": "B"]]),
+      .duplicateLine
+    ),
+    (Data("not json".utf8), .notJSON),
+  ])
+  func eachBadValueIsRefusedWithItsKind(json: Data, problem: DictationSetProblem) {
+    guard case .failure(let refused) = DictationSet.decode(json) else {
+      Issue.record("accepted")
+      return
+    }
+    #expect(refused == problem)
+  }
+
+  // MARK: Scoring
+
+  @Test func theIdealReplyPasses() throws {
+    let score = try score(.success(Self.ideal))
+    #expect(score.passed)
+    #expect(score.rowsExpected == 2)
+    #expect(score.rowsMatched == 2)
+    #expect(score.missingRows == 0 && score.extraRows == 0)
+    #expect(score.mismatches.values.allSatisfy { $0 == 0 })
+  }
+
+  @Test func aWrongSubjectIsCountedInItsField() throws {
+    let wrong = String(decoding: Self.ideal, as: UTF8.self)
+      .replacingOccurrences(of: #""candidates":["piano"]"#, with: #""candidates":["chess"]"#)
+    let score = try score(.success(Data(wrong.utf8)))
+    #expect(!score.passed)
+    #expect(score.mismatches[.subject] == 1)
+    #expect(score.rowsMatched == 1)
+  }
+
+  @Test func aWrongEndFailsTheRow() throws {
+    let wrong = String(decoding: Self.ideal, as: UTF8.self)
+      .replacingOccurrences(
+        of: #""span":"до 20:30","value":"20:30""#, with: #""span":"до 20:30","value":"21:30""#)
+    let score = try score(.success(Data(wrong.utf8)))
+    #expect(!score.passed)
+    #expect(score.mismatches[.time, default: 0] + score.mismatches[.blocks, default: 0] > 0)
+  }
+
+  @Test func anExtraRowIsCountedAndFails() throws {
+    let extra = String(decoding: Self.ideal, as: UTF8.self)
+      .replacingOccurrences(
+        of: #"],"day":null}"#,
+        with: #",{"kind":"activity","name":"шахматы","then":null,"part":null,"start":null,"#
+          + #""end":null,"duration":{"span":"40 минут","value":40},"candidates":[]}],"day":null}"#)
+    let score = try score(.success(Data(extra.utf8)))
+    #expect(!score.passed)
+    #expect(score.extraRows == 1)
+  }
+
+  @Test func aProviderFailureIsAFailedCase() throws {
+    let score = try score(.failure(.timeout))
+    #expect(!score.passed)
+    #expect(score.failure == .timeout)
+    #expect(score.missingRows == 2)
+  }
+
+  @Test func aReplyThatDoesNotReadIsAReadingProblem() throws {
+    let score = try score(.success(Data("not json".utf8)))
+    #expect(!score.passed)
+    #expect(score.readingProblem == "extraction:notJSON")
+  }
+
+  @Test func theSummaryCountsAndHoldsNoText() throws {
+    var summary = DictationSummary()
+    summary.add(try score(.success(Self.ideal)))
+    summary.add(try score(.failure(.timeout)))
+    summary.skipped = 1
+    let printed = summary.lines.joined(separator: "\n")
+    #expect(printed.contains("passed 1 / scored 2"))
+    #expect(printed.contains("skipped 1"))
+    #expect(printed.contains("timeout 1"))
+    #expect(printed.contains("ru-01"))
+    for word in ["фортепиано", "шахматы", "19:00", "Фортепиано", "piano"] {
+      #expect(!printed.contains(word))
+    }
+  }
+
+  // MARK: The real set
+
+  static let root = URL(filePath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+  static func fixture(_ name: String) throws -> Data {
+    let path = root.appending(path: "fixtures/eval/\(name)").path(percentEncoded: false)
+    return try #require(FileManager.default.contents(atPath: path))
+  }
+
+  /// Every scored case passes with an ideal reply, so a miss is the model's and never the set's.
+  @Test func everyScoredCaseOfTheSetPassesWithItsIdealReply() throws {
+    let set = try DictationSet.decode(try Self.fixture("dictations.json")).get()
+    let replies = try #require(
+      try JSONSerialization.jsonObject(with: try Self.fixture("ideal-replies.json"))
+        as? [String: Any])
+    #expect(set.cases.count == 20)
+    #expect(set.cases.filter { $0.after == nil }.count == 18)
+    #expect(set.cases.filter(\.long).count == 1)
+    for item in set.cases where item.after == nil {
+      let reply = try #require(replies[item.id], "no ideal reply for \(item.id)")
+      let data = try JSONSerialization.data(withJSONObject: reply)
+      let (_, sent) = try DictationEval.request(item, in: set, effort: .low).get()
+      let score = DictationEval.score(item, in: set, sent: sent, reply: .success(data))
+      #expect(score.passed, "\(item.id): \(score.mismatches) \(score.readingProblem ?? "")")
+    }
+  }
+}

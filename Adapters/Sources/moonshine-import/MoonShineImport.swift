@@ -1,3 +1,4 @@
+import AssistantKeychain
 import ExcelAdapter
 import Foundation
 import MoonShineCore
@@ -110,6 +111,15 @@ import TimeLogAdapter
           for line in try await timeLog(source: source, days: first...last, dataFolder: folder) {
             print(line)
           }
+        case ("eval-dictation", _):
+          // Paid calls: the command checks the terminal and asks for `yes` before the key is read.
+          exit(
+            await EvalDictation.run(
+              arguments: Array(arguments.dropFirst()),
+              set: FileManager.default.contents(atPath: EvalDictation.setPath),
+              readKey: { AssistantKeychain.live(provider: "claude").read() },
+              makeProvider: EvalDictation.liveProvider, startTimer: EvalDictation.liveTimer,
+              io: EvalDictation.liveIO()))
         default: usage()
         }
       } catch {
@@ -126,6 +136,8 @@ import TimeLogAdapter
                              | workbook <file> <mapping> <vault>
                              | workbook-import <file> <YYYY-MM> <YYYY-MM>
                              | timelog <folder> <YYYY-MM-DD> [<YYYY-MM-DD>]
+                             | eval-dictation --provider claude --model <id> [--effort <e>]
+                               [--runs <n>] [--run]
           vault <folder>  reads the vault and prints counts only; writes nothing (no store, no files)
           vault --paths <folder>  also prints each problem's kind, vault-relative path and line;
                           for the owner's own terminal only: never run by an agent, never pasted
@@ -147,6 +159,11 @@ import TimeLogAdapter
                           store and prints both imports' counts and the days' minutes read back;
                           the app's store is never written; for the owner's own terminal only,
                           like vault --paths
+          eval-dictation  runs fixtures/eval/dictations.json, from the repository root, against
+                          one model and prints counts, kinds, case ids, seconds and dollars only;
+                          without --run it prints the estimate and sends nothing; --run needs the
+                          owner's own terminal and a typed yes, then reads the key from the
+                          login keychain ("MoonShine assistant") and makes paid calls
         """)
       exit(2)
     }

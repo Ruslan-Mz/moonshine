@@ -1,0 +1,130 @@
+{
+  "ru-01": {
+    "items": [
+      { "kind": "activity", "name": "играл на фортепиано", "then": null, "part": null, "start": { "span": "С 19:00", "value": "19:00" }, "end": { "span": "до 20:30", "value": "20:30" }, "duration": null, "candidates": ["piano"] },
+      { "kind": "activity", "name": "шахматы", "then": "потом", "part": null, "start": null, "end": null, "duration": { "span": "40 минут", "value": 40 }, "candidates": [] }
+    ],
+    "day": null
+  },
+  "ru-02": {
+    "items": [
+      { "kind": "activity", "name": "Пробежка", "then": null, "part": null, "start": { "span": "с 7:15", "value": "07:15" }, "end": { "span": "до 7:55", "value": "07:55" }, "duration": null, "candidates": ["running"] },
+      { "kind": "activity", "name": "душ", "then": "потом", "part": null, "start": null, "end": null, "duration": { "span": "10 минут", "value": 10 }, "candidates": ["hygiene"] },
+      { "kind": "activity", "name": "завтрак", "then": null, "part": null, "start": null, "end": null, "duration": { "span": "20 минут", "value": 20 }, "candidates": ["food"] }
+    ],
+    "day": null
+  },
+  "ru-03": {
+    "items": [
+      { "kind": "activity", "name": "работал над керамикой", "then": null, "part": null, "start": { "span": "с 18:30", "value": "18:30" }, "end": { "span": "до 19:45", "value": "19:45" }, "duration": null, "candidates": ["pottery"] }
+    ],
+    "day": { "span": "Вчера" }
+  },
+  "ru-04": {
+    "items": [
+      { "kind": "activity", "name": "читал", "then": null, "part": null, "start": { "span": "с 20:00", "value": "20:00" }, "end": { "span": "до 21:30", "value": "21:30" }, "duration": null, "candidates": ["reading"] }
+    ],
+    "day": { "span": "8 марта" }
+  },
+  "ru-05": {
+    "items": [
+      { "kind": "activity", "name": "занимался испанским", "then": null, "part": "Вечером", "start": { "span": "с 9", "value": "21:00" }, "end": { "span": "до 10", "value": "22:00" }, "duration": null, "candidates": ["spanish"] }
+    ],
+    "day": null
+  },
+  "ru-06": {
+    "items": [
+      { "kind": "activity", "name": "Шахматы", "then": null, "part": null, "start": { "span": "с 21:00", "value": "21:00" }, "end": { "span": "до 22:30", "value": "22:30" }, "duration": null, "candidates": [] },
+      { "kind": "wake", "word": "Проснулся", "at": { "span": "в 6:50", "value": "06:50" } },
+      { "kind": "activity", "name": "зарядка", "then": "потом", "part": null, "start": null, "end": null, "duration": { "span": "15 минут", "value": 15 }, "candidates": [] },
+      { "kind": "wake", "word": "встал", "at": null }
+    ],
+    "day": null
+  },
+  "ru-07": {
+    "items": [
+      { "kind": "bed", "word": "Лёг", "at": { "span": "в 23:20", "value": "23:20" } },
+      { "kind": "wake", "word": "проснулся", "at": { "span": "в 7:00", "value": "07:00" } }
+    ],
+    "day": null
+  },
+  "ru-08": {
+    "items": [
+      { "kind": "activity", "name": "клеил модель самолёта", "then": null, "part": null, "start": { "span": "С 20:10", "value": "20:10" }, "end": { "span": "до 20:50", "value": "20:50" }, "duration": null, "candidates": [] },
+      { "kind": "activity", "name": "готовил ужин", "then": "потом", "part": null, "start": null, "end": null, "duration": { "span": "35 минут", "value": 35 }, "candidates": ["cooking"] }
+    ],
+    "day": null
+  },
+  "ru-09": {
+    "items": [
+      { "kind": "activity", "name": "Чтение", "then": null, "part": null, "start": { "span": "с 19:00", "value": "19:00" }, "end": { "span": "до 19:45", "value": "19:45" }, "duration": null, "candidates": [] },
+      { "kind": "activity", "name": "смотрел в телескоп", "then": "потом", "part": null, "start": { "span": "с 21:00", "value": "21:00" }, "end": { "span": "до 20:30", "value": "20:30" }, "duration": null, "candidates": ["astronomy"] }
+    ],
+    "day": null
+  },
+  "en-01": {
+    "items": [
+      { "kind": "activity", "name": "practised Spanish", "then": null, "part": null, "start": { "span": "From 18:00", "value": "18:00" }, "end": { "span": "to 19:10", "value": "19:10" }, "duration": null, "candidates": ["spanish"] },
+      { "kind": "activity", "name": "astronomy", "then": "then", "part": null, "start": null, "end": null, "duration": { "span": "45 minutes", "value": 45 }, "candidates": [] }
+    ],
+    "day": null
+  },
+  "en-02": {
+    "items": [
+      { "kind": "wake", "word": "Woke up", "at": { "span": "at 6:40", "value": "06:40" } },
+      { "kind": "activity", "name": "went for a run", "then": null, "part": null, "start": null, "end": { "span": "until 7:20", "value": "07:20" }, "duration": null, "candidates": ["running"] },
+      { "kind": "activity", "name": "shower", "then": "then", "part": null, "start": null, "end": null, "duration": { "span": "10 minutes", "value": 10 }, "candidates": ["hygiene"] }
+    ],
+    "day": null
+  },
+  "en-03": {
+    "items": [
+      { "kind": "activity", "name": "woodwork", "then": null, "part": null, "start": { "span": "from 14:00", "value": "14:00" }, "end": { "span": "to 16:30", "value": "16:30" }, "duration": null, "candidates": [] }
+    ],
+    "day": { "span": "Yesterday" }
+  },
+  "en-04": {
+    "items": [
+      { "kind": "activity", "name": "read", "then": null, "part": null, "start": { "span": "from 21:00", "value": "21:00" }, "end": { "span": "to 22:15", "value": "22:15" }, "duration": null, "candidates": ["reading"] }
+    ],
+    "day": { "span": "March 7" }
+  },
+  "en-05": {
+    "items": [
+      { "kind": "activity", "name": "chess", "then": null, "part": "In the evening", "start": { "span": "from 8", "value": "20:00" }, "end": { "span": "to 9", "value": "21:00" }, "duration": null, "candidates": ["chess"] }
+    ],
+    "day": null
+  },
+  "en-06": {
+    "items": [
+      { "kind": "activity", "name": "Fixed the bike", "then": null, "part": null, "start": { "span": "from 17:30", "value": "17:30" }, "end": { "span": "to 18:15", "value": "18:15" }, "duration": null, "candidates": [] },
+      { "kind": "activity", "name": "dinner", "then": "then", "part": null, "start": null, "end": null, "duration": { "span": "30 minutes", "value": 30 }, "candidates": ["food"] }
+    ],
+    "day": null
+  },
+  "en-07": {
+    "items": [
+      { "kind": "activity", "name": "Spanish", "then": null, "part": null, "start": { "span": "From 17:00", "value": "17:00" }, "end": { "span": "to 17:40", "value": "17:40" }, "duration": null, "candidates": [] },
+      { "kind": "activity", "name": "cooked a stew", "then": "After that", "part": null, "start": null, "end": null, "duration": { "span": "45 minutes", "value": 45 }, "candidates": ["cooking"] },
+      { "kind": "activity", "name": "dinner", "then": "Then", "part": null, "start": null, "end": null, "duration": { "span": "30 minutes", "value": 30 }, "candidates": ["food"] },
+      { "kind": "activity", "name": "astronomy", "then": null, "part": null, "start": { "span": "from 20:00", "value": "20:00" }, "end": { "span": "to 21:30", "value": "21:30" }, "duration": null, "candidates": [] },
+      { "kind": "activity", "name": "reading", "then": null, "part": null, "start": null, "end": null, "duration": { "span": "40 minutes", "value": 40 }, "candidates": ["reading"] },
+      { "kind": "activity", "name": "tidied the kitchen", "then": "Finally", "part": null, "start": null, "end": null, "duration": { "span": "15 minutes", "value": 15 }, "candidates": ["house"] }
+    ],
+    "day": null
+  },
+  "mx-01": {
+    "items": [
+      { "kind": "activity", "name": "Spanish", "then": null, "part": null, "start": { "span": "С 19:30", "value": "19:30" }, "end": { "span": "до 20:15", "value": "20:15" }, "duration": null, "candidates": [] },
+      { "kind": "activity", "name": "reading", "then": "потом", "part": null, "start": null, "end": null, "duration": { "span": "30 минут", "value": 30 }, "candidates": ["reading"] }
+    ],
+    "day": null
+  },
+  "mx-02": {
+    "items": [
+      { "kind": "wake", "word": "Woke up", "at": { "span": "в 7:00", "value": "07:00" } },
+      { "kind": "activity", "name": "пробежка", "then": "потом", "part": null, "start": null, "end": null, "duration": { "span": "25 минут", "value": 25 }, "candidates": ["running"] }
+    ],
+    "day": null
+  }
+}

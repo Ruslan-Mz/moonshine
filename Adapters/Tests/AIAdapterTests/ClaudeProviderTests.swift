@@ -300,6 +300,15 @@ import Testing
     #expect(ClaudeProvider.make(key: Self.key, model: model).map { _ in 0 } == .failure(.model))
   }
 
+  /// The model check alone, which the eval runs before any key is read (plan LT3c § 4).
+  @Test func theModelCheckStandsAlone() {
+    #expect(ClaudeProvider.isValidModel("claude-opus-5-5"))
+    #expect(ClaudeProvider.isValidModel(String(repeating: "m", count: 64)))
+    for model in ["", "Model-Upper", "model x", "model/x", String(repeating: "m", count: 65)] {
+      #expect(!ClaudeProvider.isValidModel(model))
+    }
+  }
+
   @Test func goodShapesMakeAProvider() {
     let made = ClaudeProvider.make(key: String(repeating: "k", count: 512), model: "a-1.5")
     #expect((try? made.get()) != nil)

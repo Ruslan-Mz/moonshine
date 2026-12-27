@@ -51,13 +51,17 @@ public struct ClaudeProvider: AIProvider, Redacted {
     let keyBytes = Array(key.utf8)
     guard (1...512).contains(keyBytes.count), keyBytes.allSatisfy({ (0x21...0x7E).contains($0) })
     else { return .failure(.key) }
-    let modelBytes = Array(model.utf8)
-    guard (1...64).contains(modelBytes.count),
-      modelBytes.allSatisfy({
-        (0x61...0x7A).contains($0) || (0x30...0x39).contains($0) || $0 == 0x2E || $0 == 0x2D
-      })
-    else { return .failure(.model) }
+    guard isValidModel(model) else { return .failure(.model) }
     return .success(ClaudeProvider(key: key, model: model))
+  }
+
+  /// The model id's shape alone, so a caller can refuse a bad id before any key is read.
+  public static func isValidModel(_ model: String) -> Bool {
+    let bytes = Array(model.utf8)
+    return (1...64).contains(bytes.count)
+      && bytes.allSatisfy {
+        (0x61...0x7A).contains($0) || (0x30...0x39).contains($0) || $0 == 0x2E || $0 == 0x2D
+      }
   }
 
   public func send(_ request: AIRequest) async -> Result<AIReply, AIFailure> {
