@@ -104,8 +104,12 @@ enum WeekAccountWords {
     TodayFormat.localized("\(name) · budget \(length(minutes, locale))", locale)
   }
 
-  static func notTracked(_ locale: Locale) -> String {
-    TodayFormat.localized("168 h less what was logged", locale)
+  /// So far counts the days so far, not 168 h (owner, 2026-12-27, PR #129 round 1).
+  static func notTracked(_ mode: WeekAccount.Mode, _ locale: Locale) -> String {
+    switch mode {
+    case .soFar: TodayFormat.localized("The days so far less what was logged", locale)
+    case .average, .none: TodayFormat.localized("168 h less what was logged", locale)
+    }
   }
 
   // MARK: VoiceOver

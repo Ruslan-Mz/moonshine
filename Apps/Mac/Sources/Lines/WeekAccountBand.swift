@@ -348,7 +348,7 @@ struct WeekAccountBand: View {
     case .lifeOps: named(TodayFormat.localized("Life ops", locale), segment.minutes)
     case .leaks: named(TodayFormat.localized("Leaks", locale), segment.minutes)
     case .notMapped: named(TodayFormat.localized("Not mapped", locale), segment.minutes)
-    case .notTracked: WeekAccountWords.notTracked(locale)
+    case .notTracked: WeekAccountWords.notTracked(account.mode, locale)
     }
   }
 

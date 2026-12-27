@@ -170,12 +170,18 @@ import Testing
     #expect(WeekAccountWords.inParallel(80, Self.en) == "in parallel 1 h 20 min")
   }
 
-  @Test func tooltipsInEnglishAndRussian() {
+  @Test func tooltipsInEnglishAndRussian() throws {
     #expect(WeekAccountWords.piece("Kiln", 255, Self.en) == "Kiln · 4 h 15 min")
     #expect(WeekAccountWords.piece(nil, 40, Self.ru) == "нет в заметке бюджета · 40 мин")
     #expect(WeekAccountWords.graduation("Kiln", 300, Self.en) == "Kiln · budget 5 h")
     #expect(WeekAccountWords.graduation("Kiln", 300, Self.ru) == "Kiln · бюджет 5 ч")
-    #expect(WeekAccountWords.notTracked(Self.ru) == "168 ч минус всё записанное")
+    let days = try Self.day(3, 1)...Self.day(3, 7)
+    #expect(WeekAccountWords.notTracked(.average(days), Self.ru) == "168 ч минус всё записанное")
+    // PR #129 round 1 (owner, 2026-12-27): So far counts the days so far, not 168 h.
+    #expect(
+      WeekAccountWords.notTracked(.soFar(days), Self.en) == "The days so far less what was logged")
+    #expect(
+      WeekAccountWords.notTracked(.soFar(days), Self.ru) == "Прошедшие дни минус всё записанное")
   }
 
   @Test func voiceOverReadsThePlanAndTheWeekAsSentences() throws {

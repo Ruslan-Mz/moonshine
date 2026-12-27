@@ -7185,6 +7185,22 @@
         }
       }
     },
+    "The days so far less what was logged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The days so far less what was logged"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прошедшие дни минус всё записанное"
+          }
+        }
+      }
+    },
     "The end, %@, is before the start, %@.": {
       "localizations": {
         "en": {

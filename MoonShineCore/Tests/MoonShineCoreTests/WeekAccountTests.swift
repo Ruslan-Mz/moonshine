@@ -369,6 +369,59 @@ import Testing
         == WeekAccount.weekMinutes)
   }
 
+  /// Hours every day from Tuesday 2 March: 8 h of sleep and 4 h on a line.
+  func everyDayFromTheSecond(_ world: inout W, through last: Int) throws -> [TimeEntry] {
+    let ai = world.line("ai")
+    var entries: [TimeEntry] = []
+    for day in 2...last {
+      entries.append(try book(.lifeOps(.sleep), try Self.day(3, day), 480))
+      entries.append(try book(.line(ai.id), try Self.day(3, day), 240))
+    }
+    return entries
+  }
+
+  func soFar(_ entries: [TimeEntry], lines: [Line], now: Date) throws -> WeekAccount {
+    let window = try #require(WeekAccount.window(before: now, timeZone: Self.zone))
+    return try account(entries, lines: lines, window: window, now: now)
+  }
+
+  /// So far holds at most the last seven days up to now (owner, 2026-12-27, PR #129 round 1):
+  /// seen seven days after the first data day, it holds all seven.
+  @Test func soFarSevenDaysAfterTheFirstDataDayHoldsThemAll() throws {
+    var world = W()
+    let entries = try everyDayFromTheSecond(&world, through: 8)
+    let account = try soFar(entries, lines: world.workspace.lines, now: Self.at(Self.day(3, 8), 12))
+    #expect(account.mode == .soFar(try Self.day(3, 2)...Self.day(3, 8)))
+    #expect(account.capacity == 6 * 1440 + 720)
+    #expect(try holds(account))
+  }
+
+  /// Seen thirteen days after it, So far is the last seven, and the week stays within the wall.
+  @Test func soFarLaterIsCappedAtTheLastSevenDays() throws {
+    var world = W()
+    let entries = try everyDayFromTheSecond(&world, through: 14)
+    let account = try soFar(
+      entries, lines: world.workspace.lines, now: Self.at(Self.day(3, 14), 22))
+    #expect(account.mode == .soFar(try Self.day(3, 8)...Self.day(3, 14)))
+    #expect(account.capacity == 6 * 1440 + 22 * 60)
+    let week = try #require(account.week)
+    #expect(week.sleep == 7 * 480)
+    #expect(week.sleep + week.linesTotal + week.everythingElse - week.inParallel <= 10_080)
+    #expect(try holds(account))
+  }
+
+  /// The same hours a day apart: Sunday's So far becomes Monday's average, once the window holds
+  /// seven data days.
+  @Test func soFarTurnsIntoAnAverageTheNextDay() throws {
+    var world = W()
+    let entries = try everyDayFromTheSecond(&world, through: 15)
+    let sunday = try soFar(entries, lines: world.workspace.lines, now: Self.at(Self.day(3, 14), 22))
+    #expect(sunday.mode == .soFar(try Self.day(3, 8)...Self.day(3, 14)))
+    let monday = try soFar(entries, lines: world.workspace.lines, now: Self.at(Self.day(3, 15), 9))
+    #expect(monday.mode == .average(try Self.day(3, 2)...Self.day(3, 14)))
+    #expect(monday.plan.sleep == .asSlept(3360))
+  }
+
   /// Six data days in the window are so far; seven are an average.
   @Test func sixDataDaysAreSoFarAndSevenAreAnAverage() throws {
     let entries = [try book(.lifeOps(.sleep), Self.day(3, 2), 480)]

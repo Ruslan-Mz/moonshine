@@ -41,7 +41,7 @@ public struct WeekAccount: Hashable, Sendable {
   public enum Mode: Hashable, Sendable {
     /// From seven data days in the window: its data days, per week.
     case average(ClosedRange<LocalDay>)
-    /// Fewer: the days with hours so far, the running week's included, as raw sums.
+    /// Fewer: the days with hours so far, at most the last seven up to today, as raw sums.
     case soFar(ClosedRange<LocalDay>)
     /// No hours at all: the plan alone.
     case none
@@ -128,8 +128,10 @@ public struct WeekAccount: Hashable, Sendable {
       if start <= end, start.days(to: end) + 1 >= 7 {
         mode = .average(start...end)
       } else {
-        let from = Swift.max(firstDataDay, readDays.lowerBound)
+        // At most the last seven days up to now (owner, 2026-12-27, PR #129 round 1).
         let to = Swift.min(today, readDays.upperBound)
+        var from = Swift.max(firstDataDay, readDays.lowerBound)
+        if let weekBack = to.adding(days: -6) { from = Swift.max(from, weekBack) }
         if from <= to { mode = .soFar(from...to) }
       }
     }
