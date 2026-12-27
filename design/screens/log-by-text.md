@@ -104,7 +104,7 @@ For the night drawn in `LogText-Rows` the whole path is: ⌘L, ⌘V, ⇧⌘↩, 
 3. **Rows** (`LogText-Rows`, `LogText-Night`).
 4. **No reading** (`LogText-Failed`). The message stands where the privacy line was, the action where Read was. The text stays in the field, editable. Typing rows by hand is one Tab away.
 5. **Kept texts** (`LogText-Kept`), below.
-6. **No consent or no key** (`LogText-Setup`). Pressing Read lists what is missing, each with its state (`off`, `none`), and `Open Settings → Assistant` on the same key. Nothing was sent; the text is kept. When Settings closes with both set, the button is Read again.
+6. **No consent or no key** (`LogText-Setup`). Pressing Read lists what is missing, each with its state (`off`, `none`), and `Open Settings → Assistant` on the same key. It opens on the first thing missing (`settings-assistant.md` § Arriving from Log by text). Nothing was sent; the text is kept. When Settings closes with both set, the button is Read again.
 7. **Stored.** The sheet closes; Time's status says `Stored 7 entries for Thu 4 and Fri 5 Feb · 11 h 35 min · bed 22:30, wake 06:40 · Undo ⌘Z`, and `· 1 more kept text` when there is one. After ⌘Z the text and its rows are back in the window while the app runs.
 
 ### What to do next, by kind
@@ -129,6 +129,8 @@ The text is kept in every case. The button is the only accent on the sheet, and 
 | noConsent, noKey                        | state 6                                                                         | `Ничего не отправлено. Чтобы прочитать текст, ассистенту нужны:` · `ваше согласие отправлять тексты на api.anthropic.com · выключено` · `ключ для api.anthropic.com · нет` | Open Settings |
 | refused                                 | `The assistant declined to read this text.`                                     | `Ассистент отказался читать этот текст.`                                                                                                                                   | Edit Text     |
 | cutOff                                  | `The answer was cut off. A shorter text will fit: read it in two parts.`        | `Ответ оборвался. Поместится текст покороче: прочитайте его в две части.`                                                                                                  | Edit Text     |
+
+Each `Open Settings` lands on the row that settles it.
 
 ## Several kept texts
 

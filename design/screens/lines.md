@@ -8,6 +8,8 @@ artboards: [mockups/Lines.dc.html, mockups/Lines-Dark.dc.html]
 
 # Lines (draft-2)
 
+[[lines-2]] (2026-12-25) replaces the layout, the columns and the acceptance; its § What happens to `lines.md` lists each passage. Until it is built this note describes the screen.
+
 ## Layout
 
 Toolbar: `Lines`, subtitle `11 lines · 2 foundation · 7 active · 1 maintenance · 1 paused`.

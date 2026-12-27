@@ -1,12 +1,14 @@
 ---
 title: Today
-status: draft-2
+status: draft-2, changed in part by today-wide
 date: 2026-10-01
 slice: S4
 artboards: [mockups/Today.dc.html, mockups/Today-Dark.dc.html]
 ---
 
 # Today (draft-2)
+
+The widths, the list's headers and order, and the rail's look are changed by [[today-wide]] (2026-12-24); its § Changes to `today.md` lists each passage. What stays here: § Data, the counts, § Calendar, § Reminders, § Time.
 
 ## Layout
 
@@ -65,7 +67,7 @@ Right rail:
 - [ ] Only the 2 deadlines show amber (both demo due dates today carry the `deadline` tag, so the count is the same under either deadline rule).
 - [ ] "From earlier" rows show the planned age and no urgency colour.
 - [ ] Italian is listed as quiet; Piano (maintenance) is not; Calligraphy appears only under "Paused on purpose".
-- [ ] Rhythm and progress are separate columns in the rail.
+- [ ] ~~Rhythm and progress are separate columns in the rail.~~ Since `today-wide.md` Touched today says `1 session · 2 tasks` in words, and the columns stand in Lines this week.
 - [ ] Light and dark both match the artboards.
 - [ ] Anchors strip shows only `anchor`-tagged tasks; Top 3 shows at most 3 open flagged tasks and they are not duplicated below.
 - [ ] Every task completed today is in Done today, after Life ops, the 3 most recent visible and the rest behind `N more`; none is in a line section, Top 3 or From earlier; a done anchor in the strip is not repeated there.
@@ -90,7 +92,7 @@ Artboards: `Today-CalB` (chosen), `Today-CalB-RU`, `Today-CalB-Mixed`, `Today-Ca
 - **Kept from S4-3b-2 (#64):** the now label in the gutter, `now` over the time; the time never truncates, the title does; a deadline reads `deadline` in VoiceOver; every row has an opaque base. The now label has no plate (owner, 2026-11-24, S4-3c-1): its white box showed on the grey inspector; nothing draws under it, since the gutter's times give way to it and the duration line runs to its right; if anything ever shows through, the rail's own background colour, never white.
 - **Superseded from S4-3b-2 (#64):** the column rule by drawn extent and its footprint; the collapse into `+N` blocks, their popover and its VO-Space action; `railReadableWidth`; the due label hanging below its time; the now rule behind the marks and the tick it hid; the accepted consequences of the column rule; and the open question whether the readable width carries over to phase 2's Plan lane, which is moot: both lanes share one compressed axis (`day-rail-dense.md` § Layout, "Two lanes (phase 2)").
 
-**Toolbar subtitle** gains a second fact after a hairline: `… 23 open · 6 done · ≈ 11 h 15 min est. │ 4 events · 4 h in calendar · 1 h 15 min planned · ≈ 2 h 25 min free until 22:00`. Both are plain secondary text. The app does not compare them, colour them or add a word about the difference.
+**Toolbar subtitle** gains a second fact after a hairline: `… 23 open · 6 done · ≈ 11 h 15 min est. │ 4 events · 4 h in calendar · 1 h 15 min planned · ≈ 2 h 25 min free until 22:00`. Both are plain secondary text. The app does not compare them, colour them or add a word about the difference. Since `today-wide.md` only while the right rail is hidden; otherwise the day itself says it.
 
 **Day rail.** Header `Day` + `4 events · 4 h in calendar`. A compressed timeline over exactly the **day window** from Settings → Calendars (default 08:00–22:00, configurable), and two lines underneath: `1 h 15 min planned · ≈ 2 h 25 min free until 22:00` and `day window 08–22`. **The caption's edges** (owner, 2026-11-27, PR #74 round 1): whole hours stay `08–22`; when either edge has minutes both show `HH:MM`, `day window 07:30–22:00`, never a mixed `07:30–22`; the day's end is `24`, never `00`: `00–24`, `08–24`, `22:30–24:00`. The same 24-hour digits in every language; only the words come from the catalog. All-day events of Show-on calendars are one-line `all day` rows above the timeline (Q2.1, owner 2026-10-30). **Identical events** (owner, 2026-11-27, from the live check of #74; built in S4-3d-2): events with the same title, start, end and all-day flag are one row, whatever their calendar (an account that copies one meeting into a calendar three times), with a small tertiary `×3` after the title; its tooltip and VoiceOver read `3 copies of this event` (the tooltip on a timeline row since U-2, whose row was offset away from its frame). A hidden calendar's copies are left out before the collapse; busy and free are a union, so they do not change; `N events` counts the rows. **An untitled event never collapses** (owner, 2026-11-28, PR #76 round 1): an event with no title (empty or whitespace only, shown as `Busy`) is often a free/busy block of someone else's calendar, and two at the same times are two commitments, so each keeps its own row and counts in `N events`; busy time is unchanged, overlaps counting once. Rail times are `HH:mm` on the 24-hour clock in every language (`design/i18n.md` rule 3, owner 2026-11-16). Three kinds of item, each a full-width row (`components.md` § Day rail):
 

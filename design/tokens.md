@@ -26,14 +26,17 @@ The machine-readable source is `tokens.json`. This page explains the roles.
 | loadSegment / Alt   | #C9D3E6 / #B4C1DA   | #4A5468 / #596378     | stacked weekly load (one hue, two steps)                                                                                               | asset                              |
 | workSegment         | #8C9FC2             | #8291AF               | tracked time on work lines (draft-5): the day balance, tracked blocks, the week table's Work row; with loadSegment for everything else | asset `WorkSegment`                |
 | workSegmentText     | #1D2A44             | #16213A               | label text on a workSegment block (draft-5); 5.3:1 and 5.0:1                                                                           | asset `WorkSegmentText`            |
+| hoursMark           | #7F93B9             | #8291AF               | the marks of logged hours in Line detail and on Lines, 3.1:1 on the window (owner, 2026-12-24; a token of its own, owner 2026-12-25)   | asset `HoursMark`                  |
 | segText             | #1D2A44             | #EDEDF0               | label text on loadSegment blocks (draft-5; the canvas `segText`)                                                                       | asset                              |
-| hatch               | black 22 %          | white 22 %            | 1 pt hatching for not tracked time and its swatch (draft-5)                                                                            | asset                              |
-| track               | black 5 %           | white 7 %             | backdrop of a running period: the current week, today's column (draft-5)                                                               | asset                              |
+| hatch               | black 22 %          | white 22 %            | 1 pt hatching for not tracked time and its swatch (draft-5); Not tracked in Lines' band and beside it                                  | asset                              |
+| track               | black 5 %           | white 7 %             | backdrop of a running period: the current week, today's column (draft-5); what is left of a week in progress in Lines' band            | asset                              |
 | field / fieldBorder | black 4.5 % / 12 %  | white 7 % / 12 %      | text fields, the TimerButton and small round buttons (draft-5)                                                                         | `.quaternary` fill + `.separator`  |
 | cell                | #FFFFFF             | #1C1C1E               | iPhone grouped cells and tiles (draft-5)                                                                                               | `secondarySystemGroupedBackground` |
 | futureBadge         | #5B3FA8             | #B9A6F0               | "Future · phase 2–3" marker in mockups only                                                                                            | not shipped                        |
 
 `workSegment` (draft-5) is a third step of the load hue, not a new hue: against `loadSegment` it is 1.8:1 in light mode and 2.4:1 in dark, so work and everything else are never told apart by fill alone; the legend, the labels and the 1 pt gaps carry it. Label text on it meets 4.5:1 (`workSegmentText`).
+
+Uses added by the design rounds of 2026-12-24: `loadSegment / Alt` in Week's strip, for logged hours (solid) and estimates (55 %), and in Line detail for what a chosen activity leaves of the week; `workSegment` as the outline of an estimate in Week's strip; `hoursMark` for a line's hours and its activities in Line detail and on Lines (`lines-2.md`), a token of its own, while `workSegment` stays as it is wherever it is a filled block with a label (owner, 2026-12-25, replacing the line-activities round's wording); `hatch` as a solid fill for events in Week's strip; `track` for the running column through Line detail's rows too; `doneText` also as the fill of a done task's check on Today.
 
 Rhythm and progress were checked with the dataviz palette validator: lightness band, chroma floor, separation under colour-blindness (ΔE ≥ 16) and contrast against the surface, in both modes. Don't swap them for grey: grey failed the chroma check.
 
@@ -41,20 +44,23 @@ Amber vs. red: amber was chosen so that urgency reads as "attention" rather than
 
 ## Type scale (SF Pro)
 
-| Role          | Size / weight                 | Where                           |
-| ------------- | ----------------------------- | ------------------------------- |
-| windowTitle   | 19 bold                       | toolbar title                   |
-| screenHeader  | 24 bold                       | Line detail name                |
-| bigNumber     | 30–32 bold, monospaced digits | metric cards, forecast p50      |
-| sectionHeader | 14 semibold                   | line group headers, card titles |
-| taskTitle     | 13.5 regular                  | task rows                       |
-| body          | 13                            | default                         |
-| meta          | 12                            | estimates, summaries            |
-| caption       | 11                            | column headers, legends, hints  |
-| mono          | SF Mono 11.5                  | note frontmatter, file paths    |
+| Role          | Size / weight                 | Where                                                                              |
+| ------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
+| windowTitle   | 19 bold                       | toolbar title                                                                      |
+| screenHeader  | 24 bold                       | Line detail name                                                                   |
+| bigNumber     | 30–32 bold, monospaced digits | metric cards, forecast p50                                                         |
+| sectionHeader | 14 semibold                   | line group headers, card titles                                                    |
+| taskTitle     | 13.5 regular                  | task rows                                                                          |
+| body          | 13                            | default                                                                            |
+| meta          | 12                            | estimates, summaries                                                               |
+| caption       | 11                            | column headers, legends, hints                                                     |
+| topThreeTitle | 15 semibold                   | the titles of Top 3 on Today: the largest text under the toolbar (`today-wide.md`) |
+| mono          | SF Mono 11.5                  | note frontmatter, file paths                                                       |
+
+On Today, since `today-wide.md`, `sectionHeader` is 13 semibold and `taskTitle` 13, the table's own size.
 
 Numbers in tables and metrics use `.monospacedDigit()`.
 
 ## Sizes
 
-Sidebar 236 · toolbar 56 · status bar 28 · task row 28 · group header 30 · column header 26 · checkbox 16 (circle) · Lines row 46 · radii: chip 5, badge 4, card 10–12, sheet or palette 14.
+Sidebar 236 · toolbar 56 · status bar 28 · task row 28 · group header 30 · column header 26 · checkbox 16 (circle) · Lines row 46 (28 from `lines-2.md`) · radii: chip 5, badge 4, card 10–12, sheet or palette 14.
