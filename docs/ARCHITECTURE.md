@@ -25,7 +25,7 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
 │            Store · VaultWriter · Notifier · HealthSource              │
 └──────┬──────────────┬──────────────┬──────────────┬──────────────────┘
        │              │              │              │
- OmniFocusAdapter ObsidianAdapter  ClaudeAdapter   ExcelAdapter    SQLiteStore (GRDB)
+ OmniFocusAdapter ObsidianAdapter  AIAdapter       ExcelAdapter    SQLiteStore (GRDB)
  (JXA now; plug-in (vault folder,  (Messages API,  (xlsx → rows;  (local cache +
   export for       frontmatter,    tool use)       kinds, entries  native data)
                                                     in Core)
@@ -34,7 +34,7 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
  CalendarAdapter (EventKit, read-only; events live in memory only, ADR-0012)
  NativeTaskProvider — the Own phase, same ports; notes stay Markdown files in the vault (ADR-0015)
  UserNotificationsAdapter — the Notifier on each device (local notifications), from whichever of the Timer or Reminders slice ships first (ADR-0017)
- AI adapters — the AIProvider: Claude API (LT3), OpenAI-compatible with a configurable base URL, local servers included (AP2; the endpoint rule of ADR-0005: loopback parsed from the URL, never from DNS, and labelled as a server on this Mac that may send further; HTTPS for any other host); the only target allowed the network API (ADR-0005, amendment 2026-11-01)
+ AI adapters — the AIProvider: Claude API (LT3), OpenAI-compatible with a configurable base URL, local servers included (AP2; the endpoint rule of ADR-0005: loopback parsed from the URL, never from DNS, and labelled as a server on this Mac that may send further; HTTPS for any other host); the only target allowed the network API (ADR-0005, amendment 2026-11-01); the target is `AIAdapter`, with `ClaudeProvider` in it since LT3b, held by `scripts/check-network.mjs` in CI
  ExcelAdapter — the TimeSource (X4): the workbook's and the mapping file's stamps from one stat each, nothing opened; then the mapping file and the workbook's rows. `ImportService` reads again only when a stamp or the lines changed, and keeps everything stored from a read that fails (`docs/specs/phase-2-plan.md`, X4)
  TimeLogAdapter — the TimeLogSource (AT): every aTimeLogger export in the chosen folder, newest first, read-only, and the mapping file's cutover, time zone and activities; days and entries are Core's (`docs/discovery/atimelogger-contract.md`)
  HealthBridgeAdapter — the HealthSource in phase 2: daily CSV files from an iOS Shortcuts automation in iCloud Drive, read-only (slice H); whether HealthKit on the iPhone replaces it is decided at 3b's planning, with an ADR-0010 amendment (`docs/specs/phase-2-plan.md`, open question 38)
@@ -94,7 +94,7 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
 
 ```
 MoonShineCore/        SwiftPM: Domain, Services, Assistant, Ports, Fixtures
-Adapters/             SwiftPM targets per adapter (OmniFocus, Obsidian, Calendar, Claude, Excel, SQLite),
+Adapters/             SwiftPM targets per adapter (OmniFocus, Obsidian, Calendar, AI (the Claude provider since LT3b), Excel, SQLite),
                       and InputGuards (bounded reads of outside files, shared by the Excel and Health readers and the workbook's mapping file)
 Apps/Mac/             SwiftUI app (XcodeGen project.yml)
 Apps/MCP/             swift executable exposing ToolRegistry as MCP server

@@ -64,6 +64,12 @@ jobs:
           node --test scripts/check-core-imports.test.mjs
           scripts/check-core-imports.sh
 
+      - name: Network API only in the AI adapter; no AI vendor in Core (ADR-0005)
+        run: |
+          node --test scripts/check-network.test.mjs scripts/check-ai-vendors.test.mjs
+          node scripts/check-network.mjs .
+          node scripts/check-ai-vendors.mjs .
+
       - name: No vault writes before the Write phase, no calendar writes before the Act phase (ADR-0015, ADR-0012)
         run: |
           node --test scripts/check-vault-writes.test.mjs

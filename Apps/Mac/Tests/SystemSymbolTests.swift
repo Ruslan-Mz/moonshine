@@ -40,7 +40,7 @@ import Testing
     let files = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)
     while let file = files?.nextObject() as? URL {
       guard file.pathExtension == "swift" else { continue }
-      let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+      let lines = try readFileText(file).components(separatedBy: "\n")
       var inGlyph = false
       for line in lines {
         if line.contains("static func glyph(") {

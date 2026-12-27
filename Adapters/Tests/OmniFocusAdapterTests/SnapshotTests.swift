@@ -11,7 +11,7 @@ let fixtureURL = URL(filePath: #filePath)
   .deletingLastPathComponent().appending(path: "fixtures/omnifocus.snapshot.json")
 
 func fixtureDocument() throws -> SnapshotDocument {
-  try JSONDecoder().decode(SnapshotDocument.self, from: Data(contentsOf: fixtureURL))
+  try JSONDecoder().decode(SnapshotDocument.self, from: readFile(fixtureURL))
 }
 
 @Suite struct SnapshotDecodingTests {
@@ -33,7 +33,7 @@ func fixtureDocument() throws -> SnapshotDocument {
 
   @Test func noTaskOrProjectCarriesNoteText() throws {
     let json = try #require(
-      try JSONSerialization.jsonObject(with: Data(contentsOf: fixtureURL)) as? [String: Any])
+      try JSONSerialization.jsonObject(with: readFile(fixtureURL)) as? [String: Any])
     for kind in ["tasks", "projects"] {
       let items = try #require(json[kind] as? [[String: Any]])
       #expect(items.allSatisfy { $0["note"] == nil && $0["noteText"] == nil })
@@ -131,7 +131,7 @@ func fixtureDocument() throws -> SnapshotDocument {
   /// Foundation's `DecodingError` can quote the payload (an oversized number verbatim, the
   /// offending character of malformed JSON); the snapshot error must not.
   @Test func decodingErrorsNameAPathButNeverQuoteThePayload() throws {
-    let fixture = try String(contentsOf: fixtureURL, encoding: .utf8)
+    let fixture = try readFileText(fixtureURL)
     let secretNumber = "98765432109876543210987"
     let oversized = try #require(fixture.firstRange(of: #""noteLength": 0"#))
     let cases: [(json: String, path: String, secret: String)] = [
@@ -408,6 +408,15 @@ extension SnapshotDecodingTests {
 }
 
 @Suite struct FixtureImportTests {
+  /// A missing file throws: it never reads as an empty snapshot (LT3b, the read without
+  /// `contentsOf:`). The path is under the temporary folder and never created.
+  @Test func aMissingSnapshotFileThrows() async {
+    let missing = FileManager.default.temporaryDirectory
+      .appending(path: "moonshine-missing-\(UUID().uuidString)").appending(path: "snapshot.json")
+    let provider = SnapshotFileTaskProvider(url: missing)
+    await #expect(throws: (any Error).self) { try await provider.snapshot(modifiedSince: nil) }
+  }
+
   func importFixture() async throws -> Workspace {
     let service = ImportService(
       tasks: SnapshotFileTaskProvider(url: fixtureURL), notes: DemoVault(), store: InMemoryStore(),
