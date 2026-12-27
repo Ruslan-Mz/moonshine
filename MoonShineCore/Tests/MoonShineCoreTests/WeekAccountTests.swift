@@ -262,11 +262,12 @@ import Testing
     for day in 4...7 { days.append(try book(.line(ai.id), try Self.day(3, day), 60)) }
     days.append(try typed(.line(ai.id), try Self.day(3, 9), 90))
     let soFar = try account(days, lines: world.workspace.lines, window: window, now: now)
-    #expect(soFar.mode == .soFar(try Self.day(3, 4)...Self.day(3, 10)))
+    // So far ends at the last data day, Tuesday 9 March (owner, 2026-12-27, PR #129 round 2).
+    #expect(soFar.mode == .soFar(try Self.day(3, 4)...Self.day(3, 9)))
     #expect(soFar.plan.sleep == nil)
-    // Six whole days and today up to noon.
-    #expect(soFar.capacity == 6 * 1440 + 720)
-    #expect(soFar.raw?.notTracked == 6 * 1440 + 720 - 810)
+    // Six whole days: today has no hours, so it is not in the range.
+    #expect(soFar.capacity == 6 * 1440)
+    #expect(soFar.raw?.notTracked == 6 * 1440 - 810)
     #expect(soFar.week == soFar.raw)
     #expect(try holds(soFar))
   }
@@ -426,11 +427,92 @@ import Testing
   @Test func sixDataDaysAreSoFarAndSevenAreAnAverage() throws {
     let entries = [try book(.lifeOps(.sleep), Self.day(3, 2), 480)]
     let six = try account(entries, lines: [])
-    guard case .soFar = six.mode else {
-      Issue.record("six data days: \(six.mode)")
-      return
-    }
+    // Its only day with hours is 2 March, so So far is that day (PR #129 round 2).
+    #expect(six.mode == .soFar(try Self.day(3, 2)...Self.day(3, 2)))
+    #expect(six.week?.sleep == 480)
     let seven = try account([try book(.lifeOps(.sleep), Self.day(3, 1), 480)], lines: [])
     #expect(seven.mode == .average(try Self.day(3, 1)...Self.day(3, 7)))
+  }
+
+  // MARK: - PR #129 round 2
+
+  /// So far ends at the last day with hours (owner, 2026-12-27): hours that ended a week ago,
+  /// and none since, still show, in whole days.
+  @Test func soFarEndsAtTheLastDayWithHours() throws {
+    var world = W()
+    let entries = try everyDayFromTheSecond(&world, through: 7)
+    let account = try soFar(
+      entries, lines: world.workspace.lines, now: Self.at(Self.day(3, 14), 22))
+    #expect(account.mode == .soFar(try Self.day(3, 2)...Self.day(3, 7)))
+    #expect(account.capacity == 6 * 1440)
+    #expect(account.week?.sleep == 6 * 480)
+    #expect(account.week?.linesTotal == 6 * 240)
+    #expect(try holds(account))
+  }
+
+  /// Hours yesterday and none today: So far ends yesterday, in whole days.
+  @Test func soFarWithHoursYesterdayEndsYesterday() throws {
+    var world = W()
+    let ai = world.line("ai")
+    let entries = [
+      try book(.line(ai.id), Self.day(3, 8), 60), try book(.line(ai.id), Self.day(3, 9), 60),
+    ]
+    let account = try account(entries, lines: world.workspace.lines)
+    #expect(account.mode == .soFar(try Self.day(3, 8)...Self.day(3, 9)))
+    #expect(account.capacity == 2 * 1440)
+    #expect(try holds(account))
+  }
+
+  /// Hours today: So far ends today, counted up to now; an entry dated tomorrow moves nothing.
+  @Test func soFarWithHoursTodayCountsUpToNowAndTomorrowMovesNothing() throws {
+    var world = W()
+    let ai = world.line("ai")
+    let entries = [
+      try book(.line(ai.id), Self.day(3, 8), 60), try book(.line(ai.id), Self.day(3, 10), 60),
+    ]
+    let account = try account(entries, lines: world.workspace.lines)
+    #expect(account.mode == .soFar(try Self.day(3, 8)...Self.day(3, 10)))
+    #expect(account.capacity == 2 * 1440 + 720)
+    let withTomorrow = try self.account(
+      entries + [try book(.line(ai.id), Self.day(3, 11), 300)], lines: world.workspace.lines)
+    #expect(withTomorrow.mode == account.mode)
+    #expect(withTomorrow.week == account.week)
+  }
+
+  /// The average's total is shared out over the three shown sums first: Everything else keeps
+  /// its own average, a whole minute here, and the larger remainder (sleep's) takes the minute
+  /// left over, not Lines.
+  @Test func everythingElseKeepsItsOwnAverage() throws {
+    var world = W()
+    let ai = world.line("ai")
+    let first = try Self.day(1, 18)
+    let entries = [
+      try book(.lifeOps(.sleep), first, 5), try book(.line(ai.id), first, 2),
+      try book(.lifeOps("cooking"), first, 2), try book(.lifeOps(.leaks), first, 2),
+      try book(.unmapped, first, 2),
+    ]
+    let account = try account(
+      entries, lines: world.workspace.lines, window: first...Self.day(3, 7))
+    #expect(account.mode == .average(try first...Self.day(3, 7)))
+    let week = try #require(account.week)
+    // (2 + 2 + 2 + 49 × 1 440 − 13) × 7 ÷ 49 = 10 079.
+    #expect(week.everythingElse == 10_079)
+    #expect(week.sleep == 1)
+    #expect(week.linesTotal == 0)
+    #expect(
+      week.sleep + week.linesTotal + week.everythingElse - week.inParallel
+        == WeekAccount.weekMinutes)
+  }
+
+  /// Equal remainders go to the parts in their order: of ten pieces of 1.5 min, the first five
+  /// get 2 and the rest 1.
+  @Test func equalRemaindersGoInOrder() throws {
+    var world = W()
+    let lines = (0..<10).map { world.line(LineKey("line\($0)")) }
+    let first = try Self.day(2, 22)
+    let entries = try lines.map { try book(.line($0.id), first, 3) }
+    let account = try account(entries, lines: world.workspace.lines, window: first...Self.day(3, 7))
+    let week = try #require(account.week)
+    #expect(week.lines.map(\.minutes) == [2, 2, 2, 2, 2, 1, 1, 1, 1, 1])
   }
 }

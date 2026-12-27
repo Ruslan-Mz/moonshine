@@ -41,7 +41,7 @@ public struct WeekAccount: Hashable, Sendable {
   public enum Mode: Hashable, Sendable {
     /// From seven data days in the window: its data days, per week.
     case average(ClosedRange<LocalDay>)
-    /// Fewer: the days with hours so far, at most the last seven up to today, as raw sums.
+    /// Fewer: at most seven days, up to the last day with hours, as raw sums.
     case soFar(ClosedRange<LocalDay>)
     /// No hours at all: the plan alone.
     case none
@@ -116,20 +116,24 @@ public struct WeekAccount: Hashable, Sendable {
     let entries = entries.filter { $0.source.side != .derived }
     let ledger = HoursLedger(entries: entries)
     let today = LocalDay(containing: now, timeZone: timeZone)
-    let firstDataDay = ledger.cells.compactMap { unit, cell in
+    let dataDays = ledger.cells.compactMap { unit, cell in
       cell.shown != nil && today.map { unit.day <= $0 } ?? false ? unit.day : nil
-    }.min()
+    }
+    let firstDataDay = dataDays.min()
+    let lastDataDay = dataDays.max()
 
     // The mode: an average from seven data days in the window, else so far, else none.
     var mode = Mode.none
-    if let firstDataDay, let readDays, let today {
+    if let firstDataDay, let lastDataDay, let readDays, let today {
       let start = Swift.max(window.lowerBound, firstDataDay, readDays.lowerBound)
       let end = Swift.min(window.upperBound, today, readDays.upperBound)
       if start <= end, start.days(to: end) + 1 >= 7 {
         mode = .average(start...end)
       } else {
-        // At most the last seven days up to now (owner, 2026-12-27, PR #129 round 1).
-        let to = Swift.min(today, readDays.upperBound)
+        // At most seven days, up to the last day with hours (owner, 2026-12-27, PR #129 rounds 1
+        // and 2). It cannot show an old week: So far stands only while the window holds fewer than
+        // seven data days from the first one, so its days are at most two weeks old.
+        let to = Swift.min(lastDataDay, today, readDays.upperBound)
         var from = Swift.max(firstDataDay, readDays.lowerBound)
         if let weekBack = to.adding(days: -6) { from = Swift.max(from, weekBack) }
         if from <= to { mode = .soFar(from...to) }
@@ -172,30 +176,33 @@ public struct WeekAccount: Hashable, Sendable {
     plan = Plan(budgets: budgets, total: budgets.reduce(0) { $0 + $1.minutes }, sleep: sleep)
   }
 
-  /// The raw week per week (PR #129 round 1): the parts' total is rounded once, from the minutes,
-  /// and shared out by the largest remainders, first over sleep, the lines together and the rest,
-  /// then the lines' share over their pieces. So the parts less in parallel make 168 hours, and
-  /// each part, Lines too, is its minutes × 7 ÷ days rounded down or up.
+  /// The raw week per week (PR #129 rounds 1 and 2): the parts' total is rounded once, from the
+  /// minutes, and shared out by the largest remainders over the three shown sums (sleep, Lines,
+  /// Everything else), then each sum over its parts. So the parts less in parallel make 168 hours,
+  /// and each sum is its own minutes × 7 ÷ days rounded down or up: a whole minute stays as it is.
   private static func perWeek(_ raw: Week, capacity: Int, days: Int) -> Week {
-    let parts = [
-      raw.sleep, raw.linesTotal, raw.lifeOps, raw.leaks, raw.notMapped, raw.notTracked,
-    ]
-    let total = PeriodHours.perWeek(parts.reduce(0, +), days: days) ?? 0
-    let shared = apportion(parts, days: days, total: total)
-    let pieces = apportion(raw.lines.map(\.minutes), days: days, total: shared[1])
+    let total =
+      PeriodHours.perWeek(raw.sleep + raw.linesTotal + raw.everythingElse, days: days) ?? 0
+    let sums = apportion([raw.sleep, raw.linesTotal, raw.everythingElse], days: days, total: total)
+    let pieces = apportion(raw.lines.map(\.minutes), days: days, total: sums[1])
+    let rest = apportion(
+      [raw.lifeOps, raw.leaks, raw.notMapped, raw.notTracked], days: days, total: sums[2])
     return Week(
-      sleep: shared[0],
+      sleep: sums[0],
       lines: zip(raw.lines, pieces).map { Piece(line: $0.line, tier: $0.tier, minutes: $1) },
-      lifeOps: shared[2], leaks: shared[3], notMapped: shared[4], notTracked: shared[5],
+      lifeOps: rest[0], leaks: rest[1], notMapped: rest[2], notTracked: rest[3],
       inParallel: total - (PeriodHours.perWeek(capacity, days: days) ?? 0))
   }
 
   /// `values` × 7 ÷ `days`, each rounded down, then one more minute each to the largest
-  /// remainders (the first on a tie) until they make `total`.
+  /// remainders (the earlier part on a tie) until they make `total`.
   private static func apportion(_ values: [Int], days: Int, total: Int) -> [Int] {
     guard days > 0 else { return values.map { _ in 0 } }
     var shares = values.map { $0 * 7 / days }
-    let order = values.indices.sorted { values[$0] * 7 % days > values[$1] * 7 % days }
+    let order = values.indices.sorted { a, b in
+      let (left, right) = (values[a] * 7 % days, values[b] * 7 % days)
+      return left != right ? left > right : a < b
+    }
     let missing = total - shares.reduce(0, +)
     for index in order.prefix(Swift.max(0, missing)) { shares[index] += 1 }
     return shares
