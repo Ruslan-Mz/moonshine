@@ -67,6 +67,25 @@ public struct AddTimeOverlap: Hashable, Sendable, Redacted {
   public let minutes: Int
   /// The same line, overlapping by at least half of the shorter entry (architect, 2026-12-21).
   public let sameEntry: Bool
+
+  /// The largest overlap of a minute or more of `span` with any of `others`: Add time's rule, and
+  /// Log by text's against the stored entries (LT4a). A row with no subject yet is never the same
+  /// entry (owner, 2026-12-26).
+  static func largest(
+    of span: DateInterval, subject: TimeSubject?, among others: [(DateInterval, TimeSubject)]
+  ) -> AddTimeOverlap? {
+    var best: AddTimeOverlap?
+    for (other, otherSubject) in others {
+      guard let shared = span.intersection(with: other), shared.duration >= 60 else { continue }
+      let minutes = Int(shared.duration / 60)
+      guard minutes > (best?.minutes ?? 0) else { continue }
+      let shorter = Int(min(span.duration, other.duration) / 60)
+      best = AddTimeOverlap(
+        subject: otherSubject, span: other, minutes: minutes,
+        sameEntry: subject == otherSubject && subject != .unmapped && minutes * 2 >= shorter)
+    }
+    return best
+  }
 }
 
 /// What is said under a row that is stored as typed.
@@ -443,20 +462,10 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     }
     return rows.indices.map { index -> AddTimeOverlap? in
       guard let (_, span, subject) = typed.first(where: { $0.0 == index }) else { return nil }
-      let others =
-        stored.map { ($0.span, $0.subject) }
-        + typed.filter { $0.0 != index }.map { ($0.1, $0.2) }
-      var best: AddTimeOverlap?
-      for (other, otherSubject) in others {
-        guard let shared = span.intersection(with: other), shared.duration >= 60 else { continue }
-        let minutes = Int(shared.duration / 60)
-        guard minutes > (best?.minutes ?? 0) else { continue }
-        let shorter = Int(min(span.duration, other.duration) / 60)
-        best = AddTimeOverlap(
-          subject: otherSubject, span: other, minutes: minutes,
-          sameEntry: subject == otherSubject && subject != .unmapped && minutes * 2 >= shorter)
-      }
-      return best
+      return AddTimeOverlap.largest(
+        of: span, subject: subject,
+        among: stored.map { ($0.span, $0.subject) }
+          + typed.filter { $0.0 != index }.map { ($0.1, $0.2) })
     }
   }
 

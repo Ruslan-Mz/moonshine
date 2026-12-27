@@ -23,7 +23,7 @@ import Testing
     TextReadingContext(
       zone: A.zone, lines: lines ?? .read(world.lines),
       activities: ActivityLines(mapping: mapping, lines: world.lines, typed: [], phone: []),
-      categoryNames: [.sleep: "Сон"])
+      categoryNames: [.sleep: "Сон"], stored: [])
   }
 
   func input(
