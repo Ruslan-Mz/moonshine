@@ -392,11 +392,11 @@ import Testing
         request: ImportRequest(trigger: .timer, signalledAt: .zero), startedAt: second,
         started: .zero, clock: .frozen(at: second)), .timedOut)
     try store.close()
-    let before = try Data(contentsOf: URL(filePath: path))
+    let before = try readFile(URL(filePath: path))
     let runs = try SQLiteStore.importRuns(readOnlyAt: path)
     #expect(runs.map(\.trigger) == [.manual, .timer])
     #expect(runs.last?.outcome == .failed(.timedOut))
-    #expect(try Data(contentsOf: URL(filePath: path)) == before)
+    #expect(try readFile(URL(filePath: path)) == before)
   }
 
   /// A store without its side files, such as a copy made without them (a crash leaves them in

@@ -66,7 +66,7 @@ func fixtureParts() throws -> [Part] {
     }
     let path = String(url.standardizedFileURL.path(percentEncoded: false).dropFirst(root.count))
     let relative = path.hasPrefix("/") ? String(path.dropFirst()) : path
-    parts.append(Part(relative, try Data(contentsOf: url)))
+    parts.append(Part(relative, try readFile(url)))
   }
   return parts.sorted { $0.path < $1.path }
 }

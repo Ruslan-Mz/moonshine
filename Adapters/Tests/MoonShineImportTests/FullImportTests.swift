@@ -50,7 +50,7 @@ import Testing
     }
 
     func succeeding() throws -> CannedRunner {
-      CannedRunner(stdout: try Data(contentsOf: fixtureSnapshot))
+      CannedRunner(stdout: try readFile(fixtureSnapshot))
     }
 
     /// The tool's old store and the app's store, each with its own invented bytes.
@@ -63,7 +63,7 @@ import Testing
 
     func unchanged(_ paths: [String]) throws {
       for path in paths {
-        #expect(try Data(contentsOf: URL(filePath: path)) == Data(path.utf8), "\(path)")
+        #expect(try readFile(URL(filePath: path)) == Data(path.utf8), "\(path)")
       }
     }
 
@@ -102,7 +102,7 @@ import Testing
     /// A valid snapshot of changes only is not the full read that may replace the store.
     @Test func aSnapshotOfChangesOnlyRemovesNothing() async throws {
       try plantStores()
-      let full = String(decoding: try Data(contentsOf: fixtureSnapshot), as: UTF8.self)
+      let full = String(decoding: try readFile(fixtureSnapshot), as: UTF8.self)
       let delta = full.replacingOccurrences(
         of: "\"mode\": \"full\",",
         with: "\"mode\": \"incremental\",\n \"modifiedSince\": \"2026-10-01T15:00:00+03:00\",")

@@ -302,7 +302,11 @@ public struct SnapshotFileTaskProvider: TaskProvider {
 
   /// A file is whatever snapshot it holds; `modifiedSince` is honoured by the live bridge.
   public func snapshot(modifiedSince: Date?) async throws -> TaskSourceSnapshot {
-    let data = try Data(contentsOf: url)
+    // Through FileManager: the `contentsOf:` initialisers also read remote URLs, which only the AI adapter may
+    // reach (`scripts/check-network.mjs`). A missing or unreadable file still throws.
+    guard let data = FileManager.default.contents(atPath: url.path(percentEncoded: false)) else {
+      throw CocoaError(.fileReadNoSuchFile)
+    }
     return try SnapshotMapper.map(try SnapshotDocument.decode(data))
   }
 }
