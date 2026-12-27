@@ -55,8 +55,24 @@ struct LinesScreen: Equatable {
   let weeks: [Int]
   let today: Date
   let timeZone: TimeZone
+  /// The band above the table (L-1): the seven whole weeks before this one; nil when the
+  /// calendar has no such weeks.
+  let account: WeekAccount?
+  /// Every line's name, for the band's tooltips.
+  let names: [LineID: String]
+  let budgetNote: NoteID?
 
   init(_ overview: Overview) {
+    let workspace = overview.workspace
+    account = WeekAccount.window(before: overview.now, timeZone: workspace.timeZone).map {
+      WeekAccount(
+        entries: overview.logged.entries, lines: workspace.lines, window: $0,
+        readDays: LoggedTime.readDays(workspace: workspace, now: overview.now),
+        now: overview.now, timeZone: workspace.timeZone)
+    }
+    names = Dictionary(
+      workspace.lines.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    budgetNote = workspace.budgetNoteID
     let lines = overview.lines()
     tiers = lines.tiers.map { tier in
       Tier(

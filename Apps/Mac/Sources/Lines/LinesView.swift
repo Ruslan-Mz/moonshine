@@ -49,11 +49,13 @@ struct LinesDetail: View {
   let overview: Overview
   /// Line detail's Hours workbook row (U-4).
   let workbook: LineDetailScreen.WorkbookSource
+  /// The last read of the stored hours did not succeed (U-3): the band's note.
+  let unreadable: Bool
   @State private var path: [LineID] = []
 
   var body: some View {
     NavigationStack(path: $path) {
-      LinesView(screen: LinesScreen(overview), path: $path)
+      LinesView(screen: LinesScreen(overview), unreadable: unreadable, path: $path)
         .navigationDestination(for: LineID.self) { id in
           LineDetailDestination(overview: overview, workbook: workbook, id: id, path: $path)
         }
@@ -65,6 +67,7 @@ struct LinesDetail: View {
 /// ↵ or a double-click opens a line's detail (S4-2b).
 struct LinesView: View {
   let screen: LinesScreen
+  var unreadable = false
   @Binding var path: [LineID]
   @SceneStorage("lines.pausedExpanded") private var pausedExpanded = false
   @State private var selection: LinesTableRow.ID?
@@ -72,6 +75,12 @@ struct LinesView: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      if let account = screen.account {
+        WeekAccountBand(
+          account: account, names: screen.names, budgetNote: screen.budgetNote,
+          unreadable: unreadable, timeZone: screen.timeZone, chosen: chosenLine, choose: choose)
+        Divider()
+      }
       legend
       Divider()
       table
@@ -79,6 +88,18 @@ struct LinesView: View {
     .frame(minWidth: LinesColumns.minimumWidth)
     .navigationTitle("Lines")
     .navigationSubtitle(Self.joined(screen.counts.map(Self.count)))
+  }
+
+  private var chosenLine: LineID? {
+    if case .line(let id) = selection { id } else { nil }
+  }
+
+  /// A click on the band's piece: a paused line's group opens first.
+  private func choose(_ id: LineID) {
+    if screen.tiers.contains(where: { $0.kind == .paused && $0.rows.contains { $0.id == id } }) {
+      pausedExpanded = true
+    }
+    selection = .line(id)
   }
 
   private var legend: some View {
