@@ -24,10 +24,11 @@ The second of LT3's four PRs (`docs/specs/phase-2-plan.md`, LT3b). It follows pl
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 514 | 515   | 1       |
-| round-1 | 560 | 562   | 2       |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 514 | 515   | 1       |
+| round-1           | 560 | 562   | 2       |
+| round-1 decisions | 565 | 567   | 2       |
 
 The first head against `main`: 514 net, 0.93 × the estimate of 550. The round-1 head: 560 net (`ClaudeProvider.swift` +39 for the schema's bytes, the session's end and the sources; the two checks +7; `AIProvider.swift` one comment).
 
@@ -60,7 +61,7 @@ Round 1 (headless, `deep`, at `e46f4e0`): 22 found, 14 kept after merging; of 10
 - The header test checks the whole set and that the key stands in one header; the accepting edges (a 64-character model id, tokens 0 and 10,000,000) are tested. Both were green at once, since the code was right, and failed with their rule broken by hand (an extra header with the key; the token range narrowed).
 - ADR-0005's line says each check is as wide as its list; `cutOff`'s comment names both causes; the provider's facts name where they were read.
 
-The owner's three (`Claude outputs/next/pr132-owner-findings.md`): the vendor list against the spec's words, `offline`'s words after a connection lost mid-call, and the `billing` words.
+The owner's three (`Claude outputs/next/pr132-owner-findings.md`), decided in `Claude outputs/next/pr132-round1.md` (2026-12-27), all `fix:`, applied in the decisions head: the vendor list gains `google`, `grok`, `cohere`, `xai` and the pair `x` + `ai`, and the spec and ADR-0005 say the list is the contract (`google` hits no word in Core; the new test was red first); `offline` reads `No network. The text is kept on this Mac.`; `billing` takes the owner's words. The architect read `pr132-fix.diff` (bc7eb10a): clean. No round 2.
 
 ## Method log
 

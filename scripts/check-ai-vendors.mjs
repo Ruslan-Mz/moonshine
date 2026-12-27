@@ -34,11 +34,16 @@ const single = new Set([
   "opus", "sonnet", "haiku", "fable", "mythos",
   // A word of its own: `ChatGPT`, `gpt-oss` (PR #132 round 1). With a digit it is also matched below.
   "gpt",
+  // The owner's decision on PR #132 round 1: names that cannot be an ordinary word. Short ones
+  // (`phi`, the o-series ids) are left to review; this list is the contract.
+  "google", "grok", "cohere", "xai",
 ]);
 const pairs = [
   ["open", "ai"],
   ["lm", "studio"],
   ["deep", "seek"],
+  // `xAI` splits into `x` and `ai`.
+  ["x", "ai"],
 ];
 const gpt = /gpt-?\d/i;
 // The instruction files' names, not inside a longer name.

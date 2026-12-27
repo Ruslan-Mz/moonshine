@@ -72,6 +72,12 @@ test("names joined in code are split into words", () => {
   fails("let GPT5 = model", "gpt");
   fails('let model = "gpt-oss-120b"', "gpt");
   fails("struct ChatGPTClient {}", "gpt");
+  fails('let base = "https://generativelanguage.google.com"', "google");
+  fails("struct GrokReply {}", "grok");
+  fails("let cohereKey = key", "cohere");
+  fails("let xAIModel = model", "x ai");
+  fails('let vendor = "XAI"', "xai");
+  fails("let xai_base = url", "xai");
 });
 
 test("the two instruction file names pass; other words with the same letters pass", () => {

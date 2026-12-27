@@ -257,7 +257,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - The endpoint rule in Core (§ Rules this phase adds).
     - **Two CI checks**, run in CI beside `scripts/check-core-imports.sh`:
       - the network check fails on a network API outside the AI adapter target, tests included: `URLSession`, `URLRequest`, `Network`, CFNetwork, WebKit, every `NW…` type, sockets, and every `contentsOf:` initialiser; the plan's § 5 fixes the list. A `Process` is outside it (the OmniFocus adapter starts `osascript`) and is left to review;
-      - the vendor check fails on an AI vendor's name or a model id in `MoonShineCore`.
+      - the vendor check fails on an AI vendor's name or a model id in `MoonShineCore`, as far as they stand on its list: the list in `scripts/check-ai-vendors.mjs` is the contract, and a name not on it (a short one such as `phi`, an o-series id) is left to review (owner, 2026-12-27, PR #132 round 1).
   - [ ] **LT3c — The Keychain and the eval** (~390 raw, ~555 factored).
     - The key in the Mac's Keychain (not synchronizable), read as saved, none or can't read, saved by update; never in an argument, an environment variable, a log or a file.
     - **The eval set and `moonshine-import eval-dictation --provider … --model …`** (counts only) run against any configured model, so a user can check his choice. About 20 invented dictations, in Russian and English. The estimate and the worst case are printed before any paid run.
