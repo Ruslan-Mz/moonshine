@@ -63,9 +63,9 @@ A line's average week on a ruler of its own. Width 110–240 for all rows alike;
 
 No number, no per cent, no colour for a side.
 
-## WeekMarks (Lines, Line detail)
+## WeekMarks (Lines, Line detail, the weekly review)
 
-The weeks of a line on its row's hairline, one unit a row. In Line detail the unit is the scale's top; on Lines it is the budget, always 12.5 high.
+The weeks of a line on its row's hairline, one unit a row. In Line detail the unit is the scale's top; on Lines it is the budget, always 12.5 high. On the weekly review the unit is the highest of the eight weeks, without a tick (`ReviewRow`).
 
 - **Mark:** a rectangle, at most 20 wide on Lines (28 in Line detail), at least 2 high, `hoursMark`. On Lines at most 24 high; above that a gap of 1.5 under its top 3 pt.
 - **No budget:** the highest week 18.
@@ -165,7 +165,7 @@ Right-rail card (radius 10, `card`): title `Q4 focus` 13 semibold + `2 of 5 done
 
 ## GoalRow (Today, focus column)
 
-A goal of the month or the quarter; no card. Mark column 20 (state: `circle` · `circle.lefthalf.filled` · `checkmark.circle`, 12, `secondary`; empty for a month's item) · emoji 24 · title 13, two lines at most, a starred artifact with `star.fill` 10 in `secondary` before it · one fact 12 `secondary` at the end, tabular. Under it, when the goal has a step: `arrow.turn.down.right` 11 `tertiary`, the task's title 12.5 on one line, its estimate 12. An artifact without a star: title `secondary`, fact `tertiary`, no step. Selected: `selection`. The header: 13 semibold, `2 of 10 done` 12 `secondary`, the links 12 `tertiary` at the end.
+A goal of the month or the quarter; no card. Mark column 20 (state: `circle` · `circle.lefthalf.filled` · `checkmark.circle`, 12, `secondary`; empty for a month's item) · emoji 24 · title 13, two lines at most, a starred artifact with `star.fill` 10 in `secondary` before it · one fact 12 `secondary` at the end, tabular. Under it, when the goal has a step: `arrow.turn.down.right` 11 `tertiary`, the task's title 12.5 on one line, its estimate 12. An artifact without a star: title `secondary`, fact `tertiary`, no step. Selected: `selection`. The header: 13 semibold, `2 of 10 done` 12 `secondary`, the links 12 `tertiary` at the end. On the weekly review a ReviewRow: no mark column, and the fact counts the tasks of the week to come.
 
 ## LineWeekTable (Today, focus column)
 
@@ -174,6 +174,14 @@ Name · Hours 54 · Sessions 62 · Tasks 54 (44 · 56 · 42 under 380), row 22, 
 ## QuietRow
 
 Three lines of text without a card: `moon` 12 in the mark column, emoji, name, `quiet for 16 days` at the end; `Last: …` 12 `secondary`; the step as in GoalRow. A line with no completions: `no completions since 6 July` in place of the last line, without the moon.
+
+## ReviewRow (weekly review)
+
+One row for a task, a project, a line, a date and a goal; no card, no hairline. Emoji 18 · title 13 on one line, cut at the tail, `star.fill` or the milestone's flag before it · one fact 12 `secondary` at the end, tabular, or a `DueBadge`. 24 high; with a next step 17 more: `arrow.turn.down.right` 11 `tertiary`, its title and its estimate 12 `secondary`. No fact: an empty end, never `0` or `—`. A foundation line has the owner's own number after its name, 11 `tertiary`, and the week's at the end; the first gives way before the name does. Selected, and the same line's rows in the other columns: `selection`, corner radius 6, 8 pt past the row on both sides.
+
+**A row of change:** name 13 · the week's hours 13 semibold · under them the reason 12 `secondary` and the line's `WeekMarks`: eight marks 9 × 20 at most, 4 apart (7 × 18, 3 apart under 1080), by the highest of them, the week itself in `hoursMark`, those before in `loadSegment`. No swatch, no legend, no sign.
+
+**The head of a block:** 12 semibold `secondary`, its count 12 `secondary`; at the end what the facts are, 11 `tertiary`, or the screen that has the whole of it, 12 `secondary` with `chevron.right` 9.
 
 ## FoundationRow / floor (draft-2)
 
@@ -283,7 +291,7 @@ Popover and iPhone Now: emoji badge (32 Mac, 40 iPhone) on the selection tint ·
 
 ### MenuBarTimerItem
 
-The menu bar label: `timer` glyph when idle; emoji + `h:mm` (tabular) while one runs; + `+1` / `+2` with more; dimmed with a pause glyph when paused; `clock.badge.questionmark` when marked. Never coloured.
+MoonShine's mark (`screens/app-icon.md` § The menu bar mark), a template image of 18 × 18, stands first in every state: empty while nothing is counted, full with its light on the water while a timer runs. After it, 5 pt apart: emoji + `h:mm` (tabular) while one runs; + `+1` / `+2` with more; `clock.badge.questionmark` when marked. Paused: the empty mark, a pause glyph, emoji and time, all dimmed. The mark is one colour, never tinted, and never moves. Built with TM3, after a look on a real menu bar: on a notched screen, `emoji and time` without the mark is the way back (owner, 2026-12-25).
 
 ### SwitchNotice
 
@@ -338,6 +346,14 @@ Text, not a chip: `diary 4 of 5 · this week` (11.5), one line per target; under
 On Lines, from `lines-2.md`, the cell is a week's number, `h:mm`, and the floor's words follow the name. The forms with words below stay for Line detail, Time and the reviews.
 
 `6 h / week`; `floor 3 h/day` for a foundation line; a weekly budget with a floor on a line that is not foundation: `4 h / week` over `floor 20 min/day` (11, `secondary`); a floor and no weekly budget on a line that is not foundation: `floor 30 min/day` alone; `by entries` (tertiary) for a practice line; `—` when unset. Floor format: `screens/lines.md` § Draft-5.
+
+## HorizonRung (Horizons)
+
+A note on the ladder: its name 11.5 (`horizonDate`) in the column of the lines' names, its phrase (`horizonPhrase`) on the edge of the lines' reasons, on one baseline. Without a phrase the note's title, 14 `secondary`. Never cut. Line height 1.26 from 24 up, 1.32 below. Chosen: `selection` 4 pt around the phrase, corner radius 3. Above the lowest rung half to eight tenths of the upper phrase's size as air.
+
+## HorizonRow (Horizons)
+
+A line across four columns on one baseline: emoji and name · its reason `tertiary` · the year's goals · the quarter's. 12 or 13 pt, 19.25, 22.5 or 26 from line to line, no hairline, up to 5 pt more between tiers. Name `text` with a goal, `secondary` without, `paused`. Goals: starred `text`, others `secondary`, up to three lines each. In the place of a goal that stands in another row: that line's emoji. `in focus` `tertiary`. An empty cell is the only "nothing". Chosen: `selection` around the text of the cell, as on a rung.
 
 ## Changed by the design rounds of 2026-12-24
 

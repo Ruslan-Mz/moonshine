@@ -121,7 +121,7 @@ A repeating or Life ops task with a time or a deadline belongs to 1. The header 
 - **An empty cell is the only "nothing".** No `0`, no `0.0`, no `—`, no last activity standing in for a number. VoiceOver says whether the series is at zero or does not apply. How long a line has been quiet belongs to Lines.
 - **Which lines:** in this or a past week, those with logged time, a session or a done task in it. Not "those that moved": on a Thursday nearly every line is under its whole week, and the choice would be a judgement. In a week to come, those with a task on one of its days or a task without a plan. The others are one row, `8 more lines`, with the sum of their `No plan`, so the column always adds up to the number in the title (134).
 - **→ opens a line** and shows its tasks without a plan: the first available task of each project, in source order, then `+ 6 more`. A task says its title, its estimate, its project and `added 5 weeks ago`. At the widest rail that is one line with columns.
-- **The lenses,** in a week to come only: `All 134` · `New 9` (added in the last 7 days) · `30 min or less 17` · `Flagged 3`. A lens counts and lists only its own tasks; lines without one leave the table; and since a lens finds few, the lines open by themselves at twelve tasks or fewer. They are a segmented control beside the title. Where that does not fit, first the words `No plan` before it go, then it becomes a pop-up button (always at the narrow rail).
+- **The lenses,** in a week to come only: `All 134` · `New 9` (added in the last 7 days) · `30 min or less 17` · `Flagged 3`. A lens counts and lists only its own tasks; lines without one leave the table; and since a lens finds few, the lines open by themselves at twelve tasks or fewer. They are a segmented control beside the title. Where that does not fit, first the words `No plan` before it go, then it becomes a pop-up button (always at the narrow rail). The weekly review opens the next week with the lens New chosen.
 - Last line of a week to come: `⌘↵ opens a task in OmniFocus; a planned date there puts it on its day here`. It says how to plan today, and offers nothing the app cannot do.
 
 **How five are found among 134.** The blank cells under `Week 9` show the lines with nothing there yet (🛰️, 🇬🇪, 🔭 on the artboard). → on one of them shows one task per project. ⌘↵ opens the chosen one in OmniFocus; after the import that follows it stands on its day. Or the lens `New`: what came in this week and has no date.
@@ -247,20 +247,21 @@ All strings, English and Russian: `copy.md` § Week, drawn again. The words that
 
 ## What no longer holds in `week.md`
 
-| There                                                             | Now                                                                   |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------- |
-| § Layout, all of it but the navigation                            | this note. ‹ Today ›, ⌘← ⌘→, ⌘2, the held week and where ‹ stops stay |
-| the strip with a cell for every line                              | By line, with the lines that have something                           |
-| `—` for a series that does not apply, the last activity in a cell | an empty cell; last activity is on Lines                              |
-| seven columns of cards, `+ N more` with its popover               | rows; what is folded opens in place                                   |
-| the No plan tray and its caption about the Act phase              | tasks without a plan inside their lines                               |
-| § Data: past days also show the tasks still open from that day    | From earlier                                                          |
-| § Data: the headers' numbers in one place                         | the same numbers, in the strip and on the folds                       |
-| the empty circle on an open task                                  | none until it can be pressed                                          |
-| § Calendar: events in each column, at most four cards beside them | events among what has a time; the rules stay                          |
-| `ISO week` in the subtitle                                        | `so far`, `next week`, `2 weeks ago`                                  |
+| There                                                             | Now                                                                                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| § Layout, all of it but the navigation                            | this note. ‹ Today ›, ⌘← ⌘→, ⌘2, the held week and where ‹ stops stay                                         |
+| the strip with a cell for every line                              | By line, with the lines that have something                                                                   |
+| `—` for a series that does not apply, the last activity in a cell | an empty cell; last activity is on Lines                                                                      |
+| seven columns of cards, `+ N more` with its popover               | rows; what is folded opens in place                                                                           |
+| the No plan tray and its caption about the Act phase              | tasks without a plan inside their lines                                                                       |
+| § Data: past days also show the tasks still open from that day    | From earlier                                                                                                  |
+| § Data: the headers' numbers in one place                         | the same numbers, in the strip and on the folds                                                               |
+| the empty circle on an open task                                  | none until it can be pressed                                                                                  |
+| § Calendar: events in each column, at most four cards beside them | events among what has a time; the rules stay                                                                  |
+| `ISO week` in the subtitle                                        | `so far`, `next week`, `2 weeks ago`                                                                          |
+| § Data: placement `planned ?? defer ?? due`                       | `planned ?? (defer, when it is in the current week or later) ?? due` (§ Data; PR #127 round 2's deferred Low) |
 
-**The weekly review** no longer fits as a mode: there is no grid to shrink, and most of its facts now stand on the screen on Sunday. What is left of it, projects with no next action and the links to the notes, would be a short group at the end of the list. **My take fits**, better than before: the strip is the row of day pills it asks for, and By line has its rows and its measured facts.
+**The weekly review** is the first mode of the review now (`weekly-review.md`, 2026-12-25). It ends on this screen: ⇧⌘R there opens Week on the next week. On Sunday and Monday this screen's status bar has one more hint at its end, `⇧⌘R Review`. **My take fits here**, better than before: the strip is the row of day pills it asks for, and By line has its rows and its measured facts.
 
 The iPad's Week keeps its drawing until its own round.
 
