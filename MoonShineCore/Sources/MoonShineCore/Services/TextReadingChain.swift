@@ -150,6 +150,9 @@ extension TextReading.Walk {
     var previous: DateInterval?
     // The row just before is an activity with clock times: a bed after it tells its gap (LT4a).
     var afterTimedActivity = false
+    // Where the next gap is measured from: the row just above, so after a bed the later of the bed
+    // and the activity before it; one hole is told once (owner, PR #131 round 1).
+    var gapFrom: Date?
     for k in items.indices {
       let ids = reading.itemIDs[indices[k]]
       guard !reading.deleted.contains(ids.row) else { continue }
@@ -182,14 +185,17 @@ extension TextReading.Walk {
           placed.span.flatMap { LocalDay(containing: $0.start, timeZone: zone) }
           ?? pinned ?? segmentDay
         if let span = placed.span {
-          // Against the row before: a gap after it, or the time both hold.
-          if let previous {
-            let gap = Int(span.start.timeIntervalSince(previous.end) / 60)
-            let shared = Int((span.intersection(with: previous)?.duration ?? 0) / 60)
+          // A gap after the row above, or the time it shares with the activity before.
+          if let gapFrom {
+            let gap = Int(span.start.timeIntervalSince(gapFrom) / 60)
             if gap > 0 { placed.facts.append(.gap(minutes: gap)) }
+          }
+          if let previous {
+            let shared = Int((span.intersection(with: previous)?.duration ?? 0) / 60)
             if shared > 0 { placed.facts.append(.overlap(minutes: shared)) }
           }
           previous = span
+          gapFrom = span.end
           chainEnd = span.end
           if span.end > now { placed.problems.append(.endsAfterNow) }
         } else if rowDay > today {
@@ -224,6 +230,7 @@ extension TextReading.Walk {
         acrossWake = at != nil
         chainEnd = at
         previous = nil
+        gapFrom = nil
         segmentDay =
           at.flatMap { LocalDay(containing: $0, timeZone: zone) } ?? day.adding(days: 1) ?? day
       case .bed:
@@ -237,6 +244,7 @@ extension TextReading.Walk {
             let gap = Int(at.timeIntervalSince(previous.end) / 60)
             if gap > 0 { facts.append(.gap(minutes: gap)) }
           }
+          gapFrom = max(gapFrom ?? at, at)
           chainEnd = max(chainEnd ?? at, at)
         }
         afterTimedActivity = false

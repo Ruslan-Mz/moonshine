@@ -85,6 +85,49 @@ import Testing
     #expect(afterWake != nil && !Self.hasGap(afterWake))
   }
 
+  /// A gap is measured from the row just above: after a bed, from the later of the bed and the
+  /// activity before it, so one hole is told once (owner, PR #131 round 1). Only the gap changes.
+  @Test func anActivityAfterABedMeasuresItsGapFromTheBed() {
+    func rows(_ text: String, _ items: [ExtractedItem]) -> [TextRow] {
+      Self.reading(text, items).recheck(context(), now: Self.morning).rows
+    }
+    func gaps(_ row: TextRow) -> [Int] {
+      row.facts.compactMap { if case .gap(let minutes) = $0 { minutes } else { nil } }
+    }
+    let knit = R.activity("вязал", start: "с 20:40", end: "до 21:30")
+    let read = R.activity("читал", start: "с 22:05", end: "до 22:30")
+    let after = rows(
+      "вязал с 20:40 до 21:30, лёг в 21:50, читал с 22:05 до 22:30",
+      [knit, .bed(word: "лёг", at: R.clock("в 21:50")), read])
+    #expect(after.map(\.kind) == [.activity, .bed, .activity])
+    #expect(gaps(after[1]) == [20])
+    #expect(gaps(after[2]) == [15])
+    // The activity's times are those it had before the bed told its gap.
+    let alone = rows("вязал с 20:40 до 21:30, читал с 22:05 до 22:30", [knit, read])
+    #expect(after[2].span == alone[1].span)
+    #expect(after[2].span == DateInterval(start: Self.at(22, 5), end: Self.at(22, 30)))
+
+    let atBed = rows(
+      "смотрел с 20:00 до 21:00, лёг в 21:20, читал с 21:20 до 21:45",
+      [
+        R.activity("смотрел", start: "с 20:00", end: "до 21:00"),
+        .bed(word: "лёг", at: R.clock("в 21:20")),
+        R.activity("читал", start: "с 21:20", end: "до 21:45"),
+      ])
+    #expect(gaps(atBed[1]) == [20])
+    #expect(gaps(atBed[2]).isEmpty)
+
+    // A bed before the activity's end: the later moment is that end.
+    let early = rows(
+      "вязал с 20:40 до 21:30, лёг в 21:15, читал с 21:40 до 22:00",
+      [
+        knit, .bed(word: "лёг", at: R.clock("в 21:15")),
+        R.activity("читал", start: "с 21:40", end: "до 22:00"),
+      ])
+    #expect(early[1].facts.contains(.bedBeforeEnd))
+    #expect(gaps(early[2]) == [10])
+  }
+
   // MARK: 2. Both values of a disagreement
 
   @Test func disagreeingValuesCarryBothReadings() {
