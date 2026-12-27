@@ -14,10 +14,12 @@ import MoonShineCore
       "usage: moonshine-import eval-dictation --provider claude --model <id> "
       + "[--effort low|medium|high] [--runs 1-10] [--run]"
 
-    /// Tokens per call for the estimate: the input, the output by effort, and the output at worst.
-    static let inputTokens = 1_500
+    /// The usual output tokens of one call by effort, for "about"; the worst is
+    /// `LogByTextRequest.maxOutputTokens`, and the input is bounded by the requests themselves.
     static let outputTokens: [AIEffort: Int] = [.low: 2_600, .medium: 4_000, .high: 6_500]
     static let longCall: Duration = .seconds(60)
+    /// The message framing a call adds to its request, in tokens, for the input bound.
+    static let framingTokens = 50
 
     struct Options: Equatable {
       var model: String
@@ -49,9 +51,13 @@ import MoonShineCore
         else { return nil }
         values[flag] = value
       }
+      // `--runs` in ASCII digits with no sign or leading zero: `Int` alone would take `+3`, `03`
+      // (the precedent of PR #88 round 1).
+      let runsText = values["--runs"] ?? "1"
       guard values["--provider"] == "claude", let model = values["--model"],
         let effort = AIEffort(rawValue: values["--effort"] ?? "low"),
-        let runs = Int(values["--runs"] ?? "1"), (1...10).contains(runs)
+        runsText.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }), !runsText.hasPrefix("0"),
+        let runs = Int(runsText), (1...10).contains(runs)
       else { return nil }
       return Options(model: model, effort: effort, runs: runs, run: run)
     }
@@ -82,19 +88,38 @@ import MoonShineCore
       let skipped = set.cases.count - scored.count
       let calls = scored.count * options.runs
       io.print("cases: \(scored.count) scored, \(skipped) skipped")
+
+      // The bound in tokens, for every model, before anything is sent (critic 1): the input is the
+      // requests' own UTF-8 bytes, which no token count exceeds, and the framing; the output at
+      // most `maxOutputTokens` a call, and about the effort's usual output.
+      let built = scored.map { DictationEval.request($0, in: set, effort: options.effort) }
+      let inputs = built.map { result -> Int in
+        guard case .success(let (request, _)) = result else { return 0 }
+        return request.system.utf8.count + request.user.utf8.count + request.schema.utf8.count
+          + framingTokens
+      }
+      let input = inputs.reduce(0, +) * options.runs
+      let aboutOut = (outputTokens[options.effort] ?? 0) * calls
+      let worstOut = LogByTextRequest.maxOutputTokens * calls
+      io.print(
+        "estimate for \(calls) calls at \(options.effort.rawValue): input at most \(input) tokens, "
+          + "output about \(aboutOut) tokens, at most \(worstOut) tokens")
       let price = ClaudePrices.perMillion(model: options.model)
       let worstCall = price.map {
-        cost(input: inputTokens, output: LogByTextRequest.maxOutputTokens, $0)
+        cost(input: inputs.max() ?? 0, output: LogByTextRequest.maxOutputTokens, $0)
       }
-      let about = price.map {
-        cost(input: inputTokens, output: outputTokens[options.effort] ?? 0, $0) * Double(calls)
+      if let price {
+        io.print(
+          "cost: about \(dollars(cost(input: input, output: aboutOut, price))); "
+            + "at worst \(dollars(cost(input: input, output: worstOut, price)))")
+      } else {
+        io.print("cost: n/a (no price known for this model; the bound in tokens stands)")
       }
-      io.print(
-        "estimate for \(calls) calls at \(options.effort.rawValue): about \(dollars(about)); "
-          + "at worst \(dollars(worstCall.map { $0 * Double(calls) }))")
       guard options.run else { return 0 }
 
-      // The owner's own terminal, and his typed yes, before the key is read (decisions, 5).
+      // A terminal and a typed yes before the key is read (decisions, 5). They stop an accident,
+      // not a process set on getting round them: a pseudo-terminal passes both (critic 4). What
+      // holds then is the Keychain's own dialog for the item, which trusts no program.
       guard io.isTerminal() else {
         io.print("--run needs your own terminal; nothing was read or sent")
         return 2
@@ -132,8 +157,8 @@ import MoonShineCore
       for run in 1...options.runs {
         var summary = DictationSummary()
         summary.skipped = skipped
-        for item in scored {
-          switch DictationEval.request(item, in: set, effort: options.effort) {
+        for (item, request) in zip(scored, built) {
+          switch request {
           case .failure(let failure):
             summary.add(
               DictationEval.score(
@@ -170,17 +195,29 @@ import MoonShineCore
         "calls with no usage reported: \(noUsage.count)"
           + (noUsage.isEmpty ? "" : " (\(counted(noUsage))), at most \(dollars(worstCall)) each"))
 
-      // Times, failures included; the long text apart (critic 3; decisions, 6).
+      // Times: the median and the slowest over ordinary calls with a reply, so failures that return
+      // at once do not pull it down (critic 3); every ordinary call over 60 s by id, a failure too;
+      // the long text apart, deciding nothing (decisions, 6); failures by kind with their slowest.
       let ordinary = timings.filter { !$0.long }
-      let times = ordinary.map(\.time).sorted()
-      let slow = ordinary.filter { $0.time > longCall }.map(\.id)
-      if let slowest = times.last {
+      let replied = ordinary.filter { $0.failure == nil }.map(\.time).sorted()
+      if let slowest = replied.last {
         io.print(
-          "ordinary: median \(seconds(times[times.count / 2])), slowest \(seconds(slowest)), "
-            + "over 60 s: \(slow.isEmpty ? "none" : slow.joined(separator: ", "))")
+          "ordinary calls with a reply: median \(seconds(replied[replied.count / 2])), "
+            + "slowest \(seconds(slowest))")
+      } else {
+        io.print("ordinary calls with a reply: none")
       }
+      let slow = ordinary.filter { $0.time > longCall }.map(\.id)
+      io.print("ordinary calls over 60 s: \(slow.isEmpty ? "none" : slow.joined(separator: ", "))")
       for long in timings where long.long {
         io.print("long \(long.id): \(seconds(long.time))")
+      }
+      let failed = timings.filter { $0.failure != nil }
+      if let slowest = failed.map(\.time).max() {
+        let kinds = counted(failed.compactMap { $0.failure?.rawValue })
+        io.print("failed calls: \(kinds), slowest \(seconds(slowest))")
+      } else {
+        io.print("failed calls: none")
       }
       io.print("timeouts: \(timings.filter { $0.failure == .timeout }.count)")
       return 0

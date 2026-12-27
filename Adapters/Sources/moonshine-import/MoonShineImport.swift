@@ -113,6 +113,8 @@ import TimeLogAdapter
           }
         case ("eval-dictation", _):
           // Paid calls: the command checks the terminal and asks for `yes` before the key is read.
+          // Both stop an accident, not a process set on getting round them (a pseudo-terminal
+          // passes both); the Keychain's dialog for an item that trusts no program is what holds.
           exit(
             await EvalDictation.run(
               arguments: Array(arguments.dropFirst()),

@@ -152,13 +152,30 @@ import Testing
     let score = try score(.success(Data(extra.utf8)))
     #expect(!score.passed)
     #expect(score.extraRows == 1)
+    // Rows of unequal counts are not compared field by field: one extra row is one extra row.
+    #expect(score.mismatches.isEmpty)
   }
 
-  @Test func aProviderFailureIsAFailedCase() throws {
+  @Test func anExtraRowFirstShiftsNoFieldCount() throws {
+    let extra = String(decoding: Self.ideal, as: UTF8.self)
+      .replacingOccurrences(
+        of: #"{"items":["#,
+        with: #"{"items":[{"kind":"activity","name":"шахматы","then":null,"part":null,"#
+          + #""start":null,"end":null,"duration":{"span":"40 минут","value":40},"#
+          + #""candidates":[]},"#)
+    let score = try score(.success(Data(extra.utf8)))
+    #expect(!score.passed)
+    #expect(score.extraRows == 1)
+    #expect(score.mismatches.isEmpty)
+  }
+
+  @Test func aProviderFailureIsAFailedCaseAndNoMissingRow() throws {
     let score = try score(.failure(.timeout))
     #expect(!score.passed)
     #expect(score.failure == .timeout)
-    #expect(score.missingRows == 2)
+    // Counted on its own line; missing and extra are what a read reply did.
+    #expect(score.missingRows == 0)
+    #expect(score.extraRows == 0)
   }
 
   @Test func aReplyThatDoesNotReadIsAReadingProblem() throws {

@@ -276,10 +276,11 @@ public enum DictationEval {
     reply: Result<Data, AIFailure>
   ) -> DictationCaseScore {
     let expected = item.expected
+    // Counted on their own lines: missing and extra rows are what a read reply did (critic 5).
     func failed(_ failure: AIFailure?, _ problem: String?) -> DictationCaseScore {
       DictationCaseScore(
         id: item.id, passed: false, failure: failure, readingProblem: problem,
-        rowsExpected: expected.count, rowsMatched: 0, missingRows: expected.count, extraRows: 0,
+        rowsExpected: expected.count, rowsMatched: 0, missingRows: 0, extraRows: 0,
         mismatches: [:])
     }
     let data: Data
@@ -293,12 +294,15 @@ public enum DictationEval {
     if let problem = check.problems.first { return failed(nil, name(problem)) }
     let keys = Dictionary(
       set.lines.map { ($0.id, $0.key.rawValue) }, uniquingKeysWith: { first, _ in first })
+    // Fields are compared only when the counts agree: with a row more or fewer, every later row
+    // would differ, and one extra row would be counted in every field (critic 6).
     var mismatches: [DictationField: Int] = [:]
     var matched = 0
+    let aligned = check.rows.count == expected.count
     for (row, want) in zip(check.rows, expected) {
       let wrong = fields(row, want, zone: item.zone, keys: keys)
       if wrong.isEmpty { matched += 1 }
-      for field in wrong { mismatches[field, default: 0] += 1 }
+      if aligned { for field in wrong { mismatches[field, default: 0] += 1 } }
     }
     let missing = max(0, expected.count - check.rows.count)
     let extra = max(0, check.rows.count - expected.count)

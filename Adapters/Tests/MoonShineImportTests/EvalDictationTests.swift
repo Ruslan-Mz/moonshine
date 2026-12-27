@@ -154,7 +154,8 @@ import Testing
 
     static let refused: [[String]] = {
       let tails: [[String]] = [
-        ["--runs", "0"], ["--runs", "11"], ["--runs", "x"], ["--run", "--run"],
+        ["--runs", "0"], ["--runs", "11"], ["--runs", "x"], ["--runs", "+3"], ["--runs", "03"],
+        ["--runs", "٣"], ["--run", "--run"],
         ["--effort", "max"], ["--verbose"], ["--model", "claude-haiku-5-5"],
       ]
       let others: [[String]] = [
@@ -190,23 +191,59 @@ import Testing
 
     // MARK: The estimate
 
-    @Test func withoutRunItPrintsTheEstimateAndReadsNoKey() async {
+    /// The input bound: each scored case's request in UTF-8 bytes, which no token count exceeds,
+    /// and the framing per call; derived here from the requests, not taken from the command.
+    static func inputBound(runs: Int = 1) throws -> Int {
+      let set = try DictationSet.decode(Self.set).get()
+      let bytes = try set.cases.filter { $0.after == nil }.map { item in
+        let (request, _) = try DictationEval.request(item, in: set, effort: .low).get()
+        return request.system.utf8.count + request.user.utf8.count + request.schema.utf8.count
+          + EvalDictation.framingTokens
+      }
+      return bytes.reduce(0, +) * runs
+    }
+
+    @Test func withoutRunItPrintsTheEstimateAndReadsNoKey() async throws {
       let run = await Self.run(Self.base)
       #expect(run.code == 0)
       #expect(run.keyReads == 0 && run.sends == 0)
       #expect(run.text.contains("cases: 2 scored, 1 skipped"))
-      // 2 calls × (1,500 × $4 + 2,600 × $20) / 1M; the worst with 16,000 out.
-      #expect(run.text.contains("about $0.12"))
-      #expect(run.text.contains("at worst $0.65"))
+      // 2 calls: output about 2 × 2,600, at most 2 × 16,000.
+      #expect(
+        run.text.contains(
+          "estimate for 2 calls at low: input at most \(try Self.inputBound()) tokens, "
+            + "output about 5200 tokens, at most 32000 tokens"))
+      #expect(run.text.contains("cost: about $"))
+      #expect(run.text.contains("; at worst $"))
     }
 
-    @Test func theEstimateDependsOnTheEffortAndTheRuns() async {
+    @Test func theCostIsPerMillionTokens() {
+      // 1,500 × $4 + 2,600 × $20 per million.
+      #expect(abs(EvalDictation.cost(input: 1_500, output: 2_600, (4, 20)) - 0.058) < 1e-9)
+    }
+
+    @Test func theEstimateDependsOnTheEffortAndTheRuns() async throws {
       let high = await Self.run(Self.base + ["--effort", "high"])
-      #expect(high.text.contains("about $0.27"))  // 2 × (1,500 × 4 + 6,500 × 20) / 1M
+      #expect(high.text.contains("output about 13000 tokens"))  // 2 × 6,500
       let three = await Self.run(Self.base + ["--runs", "3"])
-      #expect(three.text.contains("about $0.35"))
+      #expect(
+        three.text.contains(
+          "estimate for 6 calls at low: input at most \(try Self.inputBound(runs: 3)) tokens, "
+            + "output about 15600 tokens, at most 96000 tokens"))
       let unpriced = await Self.run(["--provider", "claude", "--model", "model-without-price"])
-      #expect(unpriced.text.contains("n/a"))
+      #expect(unpriced.text.contains("cost: n/a"))
+      #expect(unpriced.text.contains("at most 32000 tokens"))
+    }
+
+    /// An unpriced model still has its bound in tokens before anything is sent (critic 1).
+    @Test func anUnpricedModelPrintsItsTokenBoundBeforeTheCalls() async throws {
+      let run = await Self.run(["--provider", "claude", "--model", "model-without-price", "--run"])
+      #expect(run.code == 0)
+      let before = try #require(run.linesBeforeFirstSend)
+      let printed = run.output.prefix(before).joined(separator: "\n")
+      #expect(printed.contains("at most 32000 tokens"))
+      #expect(printed.contains("cost: n/a"))
+      #expect(printed.contains("Type yes"))
     }
 
     // MARK: --run
@@ -232,7 +269,8 @@ import Testing
       #expect(run.sends == 2)
       let before = try #require(run.linesBeforeFirstSend)
       let printed = run.output.prefix(before).joined(separator: "\n")
-      #expect(printed.contains("about $0.12"))
+      #expect(printed.contains("at most 32000 tokens"))
+      #expect(printed.contains("cost: about $"))
       #expect(printed.contains("Type yes"))
     }
 
@@ -255,8 +293,20 @@ import Testing
       #expect(run.text.contains("tokens: 2000 in, 5000 out"))
       #expect(run.text.contains("cost of calls with a reply: $0.11"))
       #expect(run.text.contains("calls with no usage reported: 0"))
-      #expect(run.text.contains("ordinary: median 12.0 s, slowest 12.0 s, over 60 s: none"))
+      #expect(run.text.contains("ordinary calls with a reply: median 12.0 s, slowest 12.0 s"))
+      #expect(run.text.contains("ordinary calls over 60 s: none"))
       #expect(run.text.contains("long en-01: 70.0 s"))
+      #expect(run.text.contains("failed calls: none"))
+    }
+
+    /// Failures that return at once do not pull the median down (critic 3).
+    @Test func theMedianIsOverCallsWithAReply() async {
+      let run = await Self.run(
+        Self.base + ["--run"],
+        answers: ["фортепиано": .failure(.overloaded), "practised": .success(Self.spanishReply)],
+        seconds: [0.4, 50])
+      #expect(run.text.contains("ordinary calls with a reply: none"))
+      #expect(run.text.contains("failed calls: overloaded 1, slowest 0.4 s"))
     }
 
     @Test func aProviderFailureIsAFailedCaseWithItsTimeAndNoUsage() async {
@@ -266,8 +316,10 @@ import Testing
         seconds: [121, 30])
       #expect(run.text.contains("passed 1 / scored 2"))
       #expect(run.text.contains("failed by the provider: 1 (timeout 1)"))
-      #expect(run.text.contains("calls with no usage reported: 1 (timeout 1), at most $0.33 each"))
-      #expect(run.text.contains("ordinary: median 121.0 s, slowest 121.0 s, over 60 s: ru-01"))
+      #expect(run.text.contains("calls with no usage reported: 1 (timeout 1), at most $"))
+      #expect(run.text.contains("ordinary calls with a reply: none"))
+      #expect(run.text.contains("ordinary calls over 60 s: ru-01"))
+      #expect(run.text.contains("failed calls: timeout 1, slowest 121.0 s"))
       #expect(run.text.contains("timeouts: 1"))
     }
 
