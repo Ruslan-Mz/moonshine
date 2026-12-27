@@ -167,7 +167,8 @@ import TimeLogAdapter
                           one model and prints counts, kinds, case ids, seconds and dollars only;
                           without --run it prints the estimate and sends nothing; --run needs the
                           owner's own terminal and a typed yes, then reads the key from the
-                          login keychain ("MoonShine assistant") and makes paid calls;
+                          login keychain (service "MoonShine assistant", account "claude") and
+                          makes paid calls;
                           --details also prints each failed case's expected and read rows
                           (kinds, days, times, keys, blocks): the invented set's only, refused
                           for any other set

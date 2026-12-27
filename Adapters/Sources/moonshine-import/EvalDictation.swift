@@ -218,6 +218,13 @@ import MoonShineCore
         io.print("run \(run):")
         for line in summary.lines { io.print(line) }
         for line in details { io.print(line) }
+        // What was spent so far, so a run stopped halfway shows its cost (review round 1).
+        if options.runs > 1 {
+          let spent = price.map { cost(input: tokensIn, output: tokensOut, $0) }
+          io.print(
+            "so far: \(timings.count) calls, \(tokensIn) in, \(tokensOut) out tokens, "
+              + dollars(spent))
+        }
         for score in summary.scores { all.add(score) }
       }
       if options.runs > 1 {

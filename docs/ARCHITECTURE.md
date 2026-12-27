@@ -96,7 +96,8 @@ Ports & adapters (hexagonal). The domain and the UI never know which tool the da
 MoonShineCore/        SwiftPM: Domain, Services, Assistant, Ports, Fixtures
 Adapters/             SwiftPM targets per adapter (OmniFocus, Obsidian, Calendar, AI (the Claude provider since LT3b), Excel, SQLite),
                       and InputGuards (bounded reads of outside files, shared by the Excel and Health readers and the workbook's mapping file),
-                      and AssistantKeychain (the assistant's key in the login keychain, since LT3c; Security, which Core may not import)
+                      and AssistantKeychain (the assistant's key in the login keychain, since LT3c; Security, which Core may not import, though
+                      on Darwin Foundation alone makes the Keychain's calls visible: the import check bans the import, review the calls)
 Apps/Mac/             SwiftUI app (XcodeGen project.yml)
 Apps/MCP/             swift executable exposing ToolRegistry as MCP server
 bridge/               Omni Automation JS for the OmniFocus adapter

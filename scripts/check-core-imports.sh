@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # ADR-0001: MoonShineCore imports none of the modules listed in `forbidden` (UI, scripting,
 # store, calendar, YAML and workbook frameworks, and Security, the Keychain's, since LT3c; Cocoa,
-# Carbon and Quartz because they re-export AppKit).
+# Carbon and Quartz because they re-export AppKit). It bans imports, not calls: on Darwin
+# Foundation alone makes the Keychain's `SecItem…` calls visible, so a call in Core is left to
+# review.
 # Exits 1 and lists the offending lines when one does; exits 2 when the folder cannot be
 # searched. Usage: scripts/check-core-imports.sh [dir]
 set -euo pipefail

@@ -145,6 +145,15 @@ import Testing
     #expect(added[kSecValueData as String] == "data:" + Self.key)
   }
 
+  /// An empty key is refused as `read` would report it, and the Keychain is not touched: saved, it
+  /// would read back as `notText`, not as none (review round 1).
+  @Test func anEmptyKeyIsRefusedAndNothingIsWritten() {
+    let recorder = Recorder(update: errSecSuccess, add: errSecSuccess)
+    #expect(recorder.keychain.save(AssistantKey("")) == .notText)
+    let calls = recorder.calls.withLock { $0 }
+    #expect(calls.updated.isEmpty && calls.added.isEmpty)
+  }
+
   @Test func aFailedUpdateIsNotAnAdd() {
     let recorder = Recorder(update: errSecAuthFailed)
     #expect(recorder.keychain.save(AssistantKey(Self.key)) == .denied)

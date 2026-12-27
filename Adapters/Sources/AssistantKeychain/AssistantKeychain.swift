@@ -96,8 +96,10 @@ public struct AssistantKeychain: Sendable {
   }
 
   /// Updates the item; adds it only when none is found, so an item made by hand keeps its access
-  /// list and is never duplicated. Nil when stored.
+  /// list and is never duplicated. Nil when stored. An empty key is refused as `notText`, what
+  /// `read` would call it, and nothing is written; removing the key is `delete`.
   public func save(_ key: AssistantKey) -> KeychainFailure? {
+    guard !key.value.isEmpty else { return .notText }
     let data = Data(key.value.utf8)
     let updated = calls.update(item, [kSecValueData as String: data])
     switch updated {

@@ -307,6 +307,35 @@ import Testing
       #expect(run.text.contains("failed calls: none"))
     }
 
+    /// Every run is sent and printed, with what was spent so far after each, then all runs added
+    /// up (review round 1: `--runs` was tested only without `--run`).
+    @Test func severalRunsAreEachSentAndAddedUp() async {
+      let run = await Self.run(Self.base + ["--runs", "3", "--run"])
+      #expect(run.code == 0)
+      #expect(run.sends == 6)
+      for header in ["run 1:", "run 2:", "run 3:", "all runs:"] {
+        #expect(run.output.contains(header))
+      }
+      #expect(run.text.contains("passed 6 / scored 6 · skipped 3"))
+      #expect(run.text.contains("tokens: 6000 in, 15000 out"))
+      // 2,000 in at $4 and 5,000 out at $20 per million a run.
+      #expect(run.text.contains("so far: 2 calls, 2000 in, 5000 out tokens, $0.11"))
+      #expect(run.text.contains("so far: 4 calls, 4000 in, 10000 out tokens, $0.22"))
+      #expect(run.text.contains("so far: 6 calls, 6000 in, 15000 out tokens, $0.32"))
+      let one = await Self.run(Self.base + ["--run"])
+      #expect(!one.text.contains("so far:"))
+    }
+
+    /// The median of the ordinary calls with a reply is the middle one; of an even count, the
+    /// upper of the two middle ones, as `median` in `MoonShineImport.swift` takes it.
+    @Test func theMedianIsTheMiddleCall() async {
+      let odd = await Self.run(
+        Self.base + ["--runs", "3", "--run"], seconds: [1, 70, 9, 70, 2, 70])
+      #expect(odd.text.contains("ordinary calls with a reply: median 2.0 s, slowest 9.0 s"))
+      let even = await Self.run(Self.base + ["--runs", "2", "--run"], seconds: [1, 70, 9, 70])
+      #expect(even.text.contains("ordinary calls with a reply: median 9.0 s, slowest 9.0 s"))
+    }
+
     /// Failures that return at once do not pull the median down (critic 3).
     @Test func theMedianIsOverCallsWithAReply() async {
       let run = await Self.run(

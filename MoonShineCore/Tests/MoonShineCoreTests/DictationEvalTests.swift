@@ -25,14 +25,15 @@ import Testing
     lines: [[String: String]] = [
       ["key": "piano", "name": "Фортепиано"], ["key": "chess", "name": "Шахматы"],
     ],
-    id: String = "ru-01", secondID: String = "ru-02", text: String = text,
+    categories: [String: String] = ["sleep": "Sleep", "food": "Food"],
+    id: String = "ru-01", secondID: String = "ru-02", language: String = "ru", text: String = text,
     now: String = "2027-03-10 22:40", zone: String = "Europe/Moscow", after: String? = nil,
     rows: [[String: Any]] = [
       row(), row(start: "20:30", end: "21:10", subject: "line:chess"),
     ]
   ) -> Data {
     var first: [String: Any] = [
-      "id": id, "language": "ru", "text": text, "now": now, "zone": zone, "rows": rows,
+      "id": id, "language": language, "text": text, "now": now, "zone": zone, "rows": rows,
     ]
     if let after { first["after"] = after }
     let second: [String: Any] = [
@@ -41,8 +42,7 @@ import Testing
       "rows": [row(start: nil, end: nil, minutes: 40, subject: "line:chess")],
     ]
     let set: [String: Any] = [
-      "lines": lines, "categories": ["sleep": "Sleep", "food": "Food"],
-      "cases": [first, second],
+      "lines": lines, "categories": categories, "cases": [first, second],
     ]
     return try! JSONSerialization.data(withJSONObject: set)
   }
@@ -81,6 +81,15 @@ import Testing
     #expect(set.cases[0].now == expectedNow)
   }
 
+  /// The edges that are accepted: a whole day's minutes, and a summer-time `now` that exists.
+  @Test func theAcceptedEdgesDecode() throws {
+    let day = Self.setJSON(rows: [Self.row(start: nil, end: nil, minutes: 1440)])
+    #expect(try DictationSet.decode(day).get().cases[0].expected[0].minutes == 1440)
+    let summer = Self.setJSON(now: "2027-03-14 03:20", zone: "America/New_York")
+    let item = try DictationSet.decode(summer).get().cases[0]
+    #expect(ClockTime(of: item.now, in: item.zone) == ClockTime(hour: 3, minute: 20))
+  }
+
   /// Two keys that fit equally leave the row to the owner: expected with no subject and the block.
   @Test func anAmbiguousActivityIsExpectedWithNoSubject() throws {
     let json = Self.setJSON(rows: [Self.row(subject: nil, blocks: ["subjectAmbiguous"])])
@@ -98,6 +107,14 @@ import Testing
     (T.setJSON(id: "RU-01"), .badID),
     (T.setJSON(now: "2027-03-10 25:61"), .badNow),
     (T.setJSON(now: "2027-02-30 10:00"), .badNow),
+    // A clock the zone skips when summer time starts: refused, never rolled forward.
+    (T.setJSON(now: "2027-03-14 02:20", zone: "America/New_York"), .badNow),
+    (T.setJSON(lines: [["key": "", "name": "Фортепиано"]]), .badLine),
+    (T.setJSON(lines: [["key": "piano", "name": " \n"]]), .badLine),
+    (T.setJSON(categories: ["garden": "Garden"]), .badCategory),
+    (T.setJSON(categories: ["sleep": ""]), .badCategory),
+    (T.setJSON(language: "de"), .badLanguage),
+    (T.setJSON(rows: [T.row(start: nil, end: nil, minutes: 1441)]), .badRow),
     (T.setJSON(zone: "Mars/Olympus"), .badZone),
     (T.setJSON(text: "играл\u{0007} 40 минут"), .badText),
     (T.setJSON(text: "   "), .badText),
@@ -179,6 +196,51 @@ import Testing
     #expect(!score.passed)
     #expect(score.extraRows == 1)
     #expect(score.mismatches.isEmpty)
+  }
+
+  /// A reply with a row fewer: counted as missing, on its own line, and named in the case's reason.
+  @Test func aMissingRowIsCountedAndFails() throws {
+    let fewer = String(decoding: Self.ideal, as: UTF8.self)
+      .replacingOccurrences(
+        of: #",{"kind":"activity","name":"шахматы","then":"потом","part":null,"start":null,"#
+          + #""end":null,"duration":{"span":"40 минут","value":40},"candidates":[]}"#,
+        with: "")
+    let score = try score(.success(Data(fewer.utf8)))
+    #expect(!score.passed)
+    #expect(score.missingRows == 1)
+    #expect(score.extraRows == 0)
+    #expect(score.mismatches.isEmpty)
+    var summary = DictationSummary()
+    summary.add(score)
+    let printed = summary.lines.joined(separator: "\n")
+    #expect(printed.contains("rows matched 1 / 2 · missing 1 · extra 0"))
+    #expect(printed.contains("failed cases: ru-01 (missing)"))
+  }
+
+  static func seenRow(
+    kind: TextRow.Kind = .activity, day: Int = 10, start: Int? = 19, minutes: Int? = nil,
+    at: Int? = nil, subject: String? = "line:piano", blocks: Set<String> = []
+  ) -> DictationRow {
+    DictationRow(
+      kind: kind, day: LocalDay(year: 2027, month: 3, day: day),
+      start: start.flatMap { ClockTime(hour: $0, minute: 0) }, end: ClockTime(hour: 21, minute: 0),
+      minutes: minutes, at: at.flatMap { ClockTime(hour: $0, minute: 0) }, subject: subject,
+      blocks: blocks)
+  }
+
+  /// Each field is compared on its own: a row that differs in one field differs in that field
+  /// alone (review round 1: only the subject and the end were tested).
+  @Test(arguments: [
+    (T.seenRow(kind: .sleep), DictationField.kind),
+    (T.seenRow(day: 11), .day),
+    (T.seenRow(start: 18), .time),
+    (T.seenRow(minutes: 15), .time),
+    (T.seenRow(at: 7), .time),
+    (T.seenRow(subject: "unmapped"), .subject),
+    (T.seenRow(blocks: ["noTime"]), .blocks),
+  ])
+  func eachFieldIsComparedOnItsOwn(read: DictationRow, field: DictationField) {
+    #expect(DictationEval.fields(read, T.seenRow()) == [field])
   }
 
   @Test func aProviderFailureIsAFailedCaseAndNoMissingRow() throws {
@@ -302,7 +364,8 @@ import Testing
   }
 
   /// No example from the set in the system text, in either language (lt3c-run2 § 4): no letter
-  /// outside ASCII, so no Russian at all; none of the set's line names; no clock time.
+  /// outside ASCII, so no Russian at all; none of the set's line names; no clock time; and no run
+  /// of three words of any case's text (two-word runs such as "in the" are common English).
   @Test func theSystemTextHoldsNoExampleFromTheSet() throws {
     let set = try DictationSet.decode(try Self.fixture("dictations.json")).get()
     let system = LogByTextRequest.system
@@ -312,6 +375,15 @@ import Testing
       #expect(!system.localizedCaseInsensitiveContains(line.name), "\(line.key.rawValue)")
     }
     #expect(system.range(of: "[0-9]{1,2}[:.][0-9]{2}", options: .regularExpression) == nil)
+    func runs(_ text: String) -> Set<String> {
+      let words = text.lowercased().split { !$0.isLetter }.map(String.init)
+      guard words.count >= 3 else { return [] }
+      return Set((0...(words.count - 3)).map { words[$0..<$0 + 3].joined(separator: " ") })
+    }
+    let systemRuns = runs(system)
+    for item in set.cases {
+      #expect(systemRuns.isDisjoint(with: runs(item.text)), "\(item.id)")
+    }
   }
 
   /// Code reads no weekday (owner, 2026-12-22), so a scored text that names one blocks however
