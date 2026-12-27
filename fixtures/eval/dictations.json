@@ -77,7 +77,7 @@
     {
       "id": "ru-06",
       "language": "ru",
-      "text": "Шахматы с 21:00 до 22:30. Проснулся в 6:50, потом зарядка 15 минут и встал.",
+      "text": "Шахматы с 21:00 до 22:30. Проснулся в 6:50, потом медитировал 15 минут и встал.",
       "now": "2027-03-11 08:30",
       "zone": "Europe/Moscow",
       "rows": [
@@ -102,7 +102,7 @@
     {
       "id": "ru-08",
       "language": "ru",
-      "text": "С 20:10 до 20:50 клеил модель самолёта, потом готовил ужин 35 минут.",
+      "text": "С 20:10 до 20:50 помогал племяннику с уроками, потом готовил ужин 35 минут.",
       "now": "2027-03-10 22:00",
       "zone": "Europe/Moscow",
       "rows": [
@@ -186,7 +186,7 @@
     {
       "id": "en-06",
       "language": "en",
-      "text": "Fixed the bike from 17:30 to 18:15, then dinner for 30 minutes.",
+      "text": "Visited my grandmother from 17:30 to 18:15, then dinner for 30 minutes.",
       "now": "2027-03-10 22:00",
       "zone": "Europe/London",
       "rows": [
@@ -218,6 +218,14 @@
       "zone": "Europe/London",
       "after": "LT3d",
       "rows": [{ "kind": "activity", "day": "2027-03-10", "minutes": 20, "subject": "line:piano" }]
+    },
+    {
+      "id": "en-09",
+      "language": "en",
+      "text": "From 21:00 to 21:40 I read a novel in Spanish.",
+      "now": "2027-03-10 22:30",
+      "zone": "Europe/London",
+      "rows": [{ "kind": "activity", "day": "2027-03-10", "start": "21:00", "end": "21:40", "blocks": ["subjectAmbiguous"] }]
     },
     {
       "id": "mx-01",

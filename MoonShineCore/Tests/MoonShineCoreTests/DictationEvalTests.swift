@@ -81,6 +81,15 @@ import Testing
     #expect(set.cases[0].now == expectedNow)
   }
 
+  /// Two keys that fit equally leave the row to the owner: expected with no subject and the block.
+  @Test func anAmbiguousActivityIsExpectedWithNoSubject() throws {
+    let json = Self.setJSON(rows: [Self.row(subject: nil, blocks: ["subjectAmbiguous"])])
+    let set = try DictationSet.decode(json).get()
+    let row = try #require(set.cases.first?.expected.first)
+    #expect(row.subject == nil)
+    #expect(row.blocks == ["subjectAmbiguous"])
+  }
+
   typealias T = DictationEvalTests
 
   @Test(arguments: [
@@ -98,6 +107,9 @@ import Testing
     (T.setJSON(rows: [T.row(start: nil, end: nil, minutes: 0)]), .badRow),
     (T.setJSON(rows: [T.row(subject: "line:violin")]), .badSubject),
     (T.setJSON(rows: [T.row(subject: "cat:garden")]), .badSubject),
+    (T.setJSON(rows: [T.row(subject: nil)]), .badSubject),
+    // An ambiguous row is the owner's to pick: it names no subject.
+    (T.setJSON(rows: [T.row(blocks: ["subjectAmbiguous"])]), .badSubject),
     (T.setJSON(rows: [T.row(blocks: ["notAProblem"])]), .badBlock),
     (T.setJSON(after: "LT4"), .badAfter),
     (
@@ -273,9 +285,13 @@ import Testing
     let replies = try #require(
       try JSONSerialization.jsonObject(with: try Self.fixture("ideal-replies.json"))
         as? [String: Any])
-    #expect(set.cases.count == 20)
-    #expect(set.cases.filter { $0.after == nil }.count == 18)
+    #expect(set.cases.count == 21)
+    #expect(set.cases.filter { $0.after == nil }.count == 19)
     #expect(set.cases.filter(\.long).count == 1)
+    // At least three activities no key fits, and one that two keys fit equally (lt3c-run2 § 3).
+    let rows = set.cases.filter { $0.after == nil }.flatMap(\.expected)
+    #expect(rows.filter { $0.subject == "unmapped" }.count >= 3)
+    #expect(rows.contains { $0.blocks == ["subjectAmbiguous"] })
     for item in set.cases where item.after == nil {
       let reply = try #require(replies[item.id], "no ideal reply for \(item.id)")
       let data = try JSONSerialization.data(withJSONObject: reply)
@@ -283,6 +299,19 @@ import Testing
       let score = DictationEval.score(item, in: set, sent: sent, reply: .success(data))
       #expect(score.passed, "\(item.id): \(score.mismatches) \(score.readingProblem ?? "")")
     }
+  }
+
+  /// No example from the set in the system text, in either language (lt3c-run2 § 4): no letter
+  /// outside ASCII, so no Russian at all; none of the set's line names; no clock time.
+  @Test func theSystemTextHoldsNoExampleFromTheSet() throws {
+    let set = try DictationSet.decode(try Self.fixture("dictations.json")).get()
+    let system = LogByTextRequest.system
+    let ascii = system.unicodeScalars.allSatisfy { $0.isASCII }
+    #expect(ascii)
+    for line in set.lines {
+      #expect(!system.localizedCaseInsensitiveContains(line.name), "\(line.key.rawValue)")
+    }
+    #expect(system.range(of: "[0-9]{1,2}[:.][0-9]{2}", options: .regularExpression) == nil)
   }
 
   /// Code reads no weekday (owner, 2026-12-22), so a scored text that names one blocks however

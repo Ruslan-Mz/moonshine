@@ -16,7 +16,7 @@ public struct DictationSet: Sendable, Redacted {
     public let minutes: Int?
     /// A wake's or bed's time.
     public let at: ClockTime?
-    /// `line:<key>`, `cat:<key>`, `unmapped`; nil for a wake or a bed.
+    /// `line:<key>`, `cat:<key>`, `unmapped`; nil for a wake, a bed or a `subjectAmbiguous` row.
     public let subject: String?
     /// The row's blocking `TextRowProblem` names.
     public let blocks: Set<String>
@@ -154,7 +154,8 @@ public struct DictationSet: Sendable, Redacted {
       ? start == nil && end == nil && raw.minutes == nil && (at != nil || !blocks.isEmpty)
       : at == nil && timed && (start != nil || raw.minutes != nil || !blocks.isEmpty)
     guard shape else { throw DictationSetProblem.badRow }
-    if boundary {
+    // A wake or a bed has no subject, nor has an activity two keys fit: the owner picks it.
+    if boundary || blocks.contains("subjectAmbiguous") {
       guard raw.subject == nil else { throw DictationSetProblem.badSubject }
     } else {
       guard let subject = raw.subject, Self.isSubject(subject, lineKeys: lineKeys) else {
