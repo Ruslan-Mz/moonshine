@@ -43,7 +43,8 @@ import Testing
   ) -> TextReadingContext {
     TextReadingContext(
       zone: A.zone, lines: lines ?? .read(world.lines),
-      activities: ActivityLines(mapping: mapping, lines: world.lines, typed: typed, phone: []))
+      activities: ActivityLines(mapping: mapping, lines: world.lines, typed: typed, phone: []),
+      stored: [])
   }
 
   func read(
@@ -461,7 +462,8 @@ import Testing
       sent: sent, capture: nil)
     let context = TextReadingContext(
       zone: A.zone, lines: .read(world.lines),
-      activities: ActivityLines(mapping: .absent, lines: world.lines, typed: [], phone: []))
+      activities: ActivityLines(mapping: .absent, lines: world.lines, typed: [], phone: []),
+      stored: [])
     let check = reading.recheck(context, now: Self.at(22, 40))
     #expect(check.rows[0].subject == .lifeOps(.house))
     #expect(check.rows[0].subject != .line(house.id))
@@ -571,7 +573,10 @@ import Testing
       ExtractedActivity(
         name: "читал", start: Self.clock("с 20:00", "20:30"), end: Self.clock("до 21:00")))
     let check = read("читал с 20:00 до 21:00", [item], now: Self.at(22, 40))
-    #expect(check.rows[0].problems == [.valuesDisagree])
+    #expect(
+      check.rows[0].problems == [
+        .valuesDisagree(field: .start, code: .clock(A.clock(20, 0)), model: .clock(A.clock(20, 30)))
+      ])
     #expect(check.command == nil)
   }
 
@@ -768,7 +773,11 @@ import Testing
       extraction: .success(TextExtraction(items: items)))
     let first = reading.recheck(context(), now: Self.n(8, 0))
     let wake = try #require(first.rows.first { $0.kind == .wake })
-    #expect(wake.problems == [.valuesDisagree])
+    // Code's open «6:30» is offered as its half nearest the model's 07:30.
+    #expect(
+      wake.problems == [
+        .valuesDisagree(field: .at, code: .clock(A.clock(6, 30)), model: .clock(A.clock(7, 30)))
+      ])
     reading.edit(wake.id, time: "6:30")
     let second = reading.recheck(context(), now: Self.n(8, 0))
     let fixed = try #require(second.rows.first { $0.kind == .wake })

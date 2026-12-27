@@ -23,8 +23,13 @@ extension TextReading.Walk {
   typealias Values = TextReading.Values
   typealias Placed = TextReading.Placed
 
-  /// What code reads in each of an item's spans (LT1a), and the half a part of the day settles.
-  static func values(_ item: ExtractedItem, _ place: LocatedItem) -> Values {
+  /// What code reads in each of an item's spans (LT1a), and the half a part of the day settles. A
+  /// value read two ways takes the owner's choice when it is one of the two (LT4a); a wake's or
+  /// bed's word he answered is no longer read against the table, though it must still be his.
+  static func values(
+    _ item: ExtractedItem, _ place: LocatedItem, settled: [TextValueField: TextValueChoice],
+    answered: Bool
+  ) -> Values {
     var values = Values()
     if place.outOfOrder { values.facts.append(.spansOutOfOrder) }
     func found(_ index: Int, time: Bool = false) -> Bool {
@@ -32,7 +37,12 @@ extension TextReading.Walk {
       if time { values.blockTime(.spanNotInText) } else { values.block(.spanNotInText) }
       return false
     }
-    func clock(_ spoken: Spoken<ClockTime>, _ index: Int, part: DayPart?) -> SpokenClock? {
+    func chosen() {
+      if !values.timeFacts.contains(.edited) { values.timeFacts.append(.edited) }
+    }
+    func clock(_ spoken: Spoken<ClockTime>, _ index: Int, _ field: TextValueField, part: DayPart?)
+      -> SpokenClock?
+    {
       guard found(index, time: true) else { return nil }
       let read: SpokenClock
       switch SpokenReaders.read(spoken) {
@@ -40,8 +50,16 @@ extension TextReading.Walk {
       case .modelOnly(let value):
         if !values.timeFacts.contains(.modelRead) { values.timeFacts.append(.modelRead) }
         read = value
-      case .disagree:
-        values.blockTime(.valuesDisagree)
+      case .disagree(let code, let model):
+        // A part of the day settles code's half first, as it does with the model silent (A6;
+        // PR #131 round 1).
+        let offered = part.flatMap { code.settled(by: $0) } ?? nearest(code, to: model.time)
+        if case .clock(let pick)? = settled[field], pick == offered || pick == model.time {
+          chosen()
+          return SpokenClock(pick)
+        }
+        values.blockTime(
+          .valuesDisagree(field: field, code: .clock(offered), model: .clock(model.time)))
         return nil
       case .unread:
         values.blockTime(.valueUnread)
@@ -57,22 +75,33 @@ extension TextReading.Walk {
       _ = found(0)
       _ = found(1)
       let part = activity.part.flatMap { found(2) ? SpokenReaders.part($0) : nil }
-      values.start = activity.start.flatMap { clock($0, 3, part: part) }
-      values.end = activity.end.flatMap { clock($0, 4, part: part) }
+      values.start = activity.start.flatMap { clock($0, 3, .start, part: part) }
+      values.end = activity.end.flatMap { clock($0, 4, .end, part: part) }
       if let duration = activity.duration, found(5, time: true) {
         switch SpokenReaders.read(duration) {
         case .agreed(let minutes), .code(let minutes): values.duration = minutes
         case .modelOnly(let minutes):
           values.timeFacts.append(.modelRead)
           values.duration = minutes
-        case .disagree: values.blockTime(.valuesDisagree)
+        case .disagree(let code, let model):
+          if case .minutes(let pick)? = settled[.duration], pick == code || pick == model {
+            chosen()
+            values.duration = pick
+          } else {
+            values.blockTime(
+              .valuesDisagree(field: .duration, code: .minutes(code), model: .minutes(model)))
+          }
         case .unread: values.blockTime(.valueUnread)
         }
       }
     case .wake(let word, let at), .bed(let word, let at):
       let kind: SpokenBoundary
       if case .wake = item { kind = .wake } else { kind = .bed }
-      if word.isEmpty {
+      if answered {
+        // The owner said which (LT4a; owner, 2026-12-26): only the word's place is checked.
+        _ = found(0)
+        values.facts.append(.edited)
+      } else if word.isEmpty {
         values.block(.boundaryWordUnread)
       } else if found(0) {
         switch SpokenReaders.boundary(word) {
@@ -81,9 +110,25 @@ extension TextReading.Walk {
         default: break
         }
       }
-      if let at { values.at = clock(at, 1, part: nil) } else { values.block(.boundaryWithoutTime) }
+      if let at {
+        values.at = clock(at, 1, .at, part: nil)
+      } else {
+        values.block(.boundaryWithoutTime)
+      }
     }
     return values
+  }
+
+  /// Code's reading as offered beside the model's, when no part of the day settles it: its half
+  /// nearest the model's time on the 24-hour clock, the later half on a tie (LT4a, C1).
+  static func nearest(_ code: SpokenClock, to model: ClockTime) -> ClockTime {
+    func minutes(_ clock: ClockTime) -> Int { clock.hour * 60 + clock.minute }
+    func distance(_ clock: ClockTime) -> Int {
+      let apart = abs(minutes(clock) - minutes(model))
+      return min(apart, 24 * 60 - apart)
+    }
+    return code.halves.min { (distance($0), -minutes($0)) < (distance($1), -minutes($1)) }
+      ?? code.time
   }
 
   /// The rows in order: each start nearest the chain's end, forward only across a wake (A2); a
@@ -103,6 +148,11 @@ extension TextReading.Walk {
     var bed: Date?
     var beds: [Int] = []
     var previous: DateInterval?
+    // The row just before is an activity with clock times: a bed after it tells its gap (LT4a).
+    var afterTimedActivity = false
+    // Where the next gap is measured from: the row just above, so after a bed the later of the bed
+    // and the activity before it; one hole is told once (owner, PR #131 round 1).
+    var gapFrom: Date?
     for k in items.indices {
       let ids = reading.itemIDs[indices[k]]
       guard !reading.deleted.contains(ids.row) else { continue }
@@ -135,14 +185,17 @@ extension TextReading.Walk {
           placed.span.flatMap { LocalDay(containing: $0.start, timeZone: zone) }
           ?? pinned ?? segmentDay
         if let span = placed.span {
-          // Against the row before: a gap after it, or the time both hold.
-          if let previous {
-            let gap = Int(span.start.timeIntervalSince(previous.end) / 60)
-            let shared = Int((span.intersection(with: previous)?.duration ?? 0) / 60)
+          // A gap after the row above, or the time it shares with the activity before.
+          if let gapFrom {
+            let gap = Int(span.start.timeIntervalSince(gapFrom) / 60)
             if gap > 0 { placed.facts.append(.gap(minutes: gap)) }
+          }
+          if let previous {
+            let shared = Int((span.intersection(with: previous)?.duration ?? 0) / 60)
             if shared > 0 { placed.facts.append(.overlap(minutes: shared)) }
           }
           previous = span
+          gapFrom = span.end
           chainEnd = span.end
           if span.end > now { placed.problems.append(.endsAfterNow) }
         } else if rowDay > today {
@@ -151,6 +204,7 @@ extension TextReading.Walk {
         acrossWake = false
         anyRow = true
         lastTimed = placed.span != nil
+        afterTimedActivity = placed.span != nil
         if let end = placed.span?.end { timedEnd = max(timedEnd ?? end, end) }
         append(
           .activity, ids: ids, item: indices[k], spans: located[k].spans, day: rowDay,
@@ -172,9 +226,11 @@ extension TextReading.Walk {
           .wake, ids: ids, item: indices[k], spans: located[k].spans, at: at, values: value,
           facts: facts)
         (timedEnd, lastTimed, anyRow, bed, beds) = (nil, false, false, nil, [])
+        afterTimedActivity = false
         acrossWake = at != nil
         chainEnd = at
         previous = nil
+        gapFrom = nil
         segmentDay =
           at.flatMap { LocalDay(containing: $0, timeZone: zone) } ?? day.adding(days: 1) ?? day
       case .bed:
@@ -184,8 +240,14 @@ extension TextReading.Walk {
         if let at {
           bed = max(bed ?? at, at)
           if lastTimed, let timedEnd, at < timedEnd { facts.append(.bedBeforeEnd) }
+          if afterTimedActivity, let previous {
+            let gap = Int(at.timeIntervalSince(previous.end) / 60)
+            if gap > 0 { facts.append(.gap(minutes: gap)) }
+          }
+          gapFrom = max(gapFrom ?? at, at)
           chainEnd = max(chainEnd ?? at, at)
         }
+        afterTimedActivity = false
         beds.append(rows.count)
         boundary(
           .bed, ids: ids, item: indices[k], spans: located[k].spans, at: at, values: value,
@@ -353,6 +415,15 @@ extension TextReading.Walk {
   ) {
     var problems = values.problems + placed.problems + subject.problems
     var facts = values.facts + placed.facts + subject.facts
+    // Against the stored entries of the days given, by Add time's rule; a row waiting for its
+    // line too, never the same entry until it has one (LT4a; owner, 2026-12-26).
+    if let span = placed.span,
+      let overlap = AddTimeOverlap.largest(
+        of: span, subject: subject.subject,
+        among: context.stored.flatMap { $0.blocks.map { ($0.span, $0.subject) } })
+    {
+      facts.append(.overlapsStored(overlap))
+    }
     if problems.isEmpty, let chosen = subject.subject, let day {
       do throws(TimeEntryProblem) {
         if let span = placed.span {
@@ -460,18 +531,31 @@ extension TextReading.Walk {
   }
 
   func result() -> TextReadingCheck {
-    let blocked = !problems.isEmpty || rows.contains { !$0.problems.isEmpty }
-    guard !blocked else {
-      return TextReadingCheck(day: day, problems: problems, rows: rows, command: nil)
+    // The days the timed rows touch, the end's minute included; those not read in full were
+    // compared with nothing (LT4a; owner, 2026-12-26).
+    let days = Set(
+      rows.compactMap(\.span).flatMap { span in
+        [span.start, span.end.addingTimeInterval(-1)].compactMap {
+          LocalDay(containing: $0, timeZone: zone)
+        }
+      })
+    let read = Set(context.stored.filter { $0.readState == .read }.map(\.day))
+    let unchecked = days.subtracting(read)
+    func check(_ problems: [TextReadingProblem], _ command: LogEntries?) -> TextReadingCheck {
+      TextReadingCheck(
+        day: day, problems: problems, rows: rows, command: command, days: days,
+        unchecked: unchecked)
     }
+    let blocked = !problems.isEmpty || rows.contains { !$0.problems.isEmpty }
+    guard !blocked else { return check(problems, nil) }
     do throws(LogEntriesProblem) {
-      let command = try LogEntries(
-        id: reading.commandID, entries: entries, boundaries: boundaries,
-        capture: reading.capture)
-      return TextReadingCheck(day: day, problems: problems, rows: rows, command: command)
+      return check(
+        problems,
+        try LogEntries(
+          id: reading.commandID, entries: entries, boundaries: boundaries,
+          capture: reading.capture))
     } catch {
-      let problem: TextReadingProblem = error == .empty ? .nothingToStore : .list(error)
-      return TextReadingCheck(day: day, problems: [problem], rows: rows, command: nil)
+      return check([error == .empty ? .nothingToStore : .list(error)], nil)
     }
   }
 }

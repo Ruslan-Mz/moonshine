@@ -12,15 +12,19 @@ public struct TextReadingContext: Sendable, Redacted {
   public let activities: ActivityLines
   /// Life ops category names by key, as the workspace names them.
   public let categoryNames: [LifeCategoryKey: String]
+  /// The stored time of the days the window has read, each with its read state; rows are compared
+  /// with their blocks (LT4a). No default: a caller that has none says so (owner, 2026-12-26).
+  public let stored: [AddTimeDay]
 
   public init(
     zone: TimeZone, lines: LinesRead, activities: ActivityLines,
-    categoryNames: [LifeCategoryKey: String] = [:]
+    categoryNames: [LifeCategoryKey: String] = [:], stored: [AddTimeDay]
   ) {
     self.zone = zone
     self.lines = lines
     self.activities = activities
     self.categoryNames = categoryNames
+    self.stored = stored
   }
 }
 
@@ -55,26 +59,32 @@ public struct TextReadingCheck: Sendable, Redacted {
   public let problems: [TextReadingProblem]
   public let rows: [TextRow]
   public let command: LogEntries?
+  /// The days its timed rows touch: the window reads their stored time and rechecks (LT4a).
+  public let days: Set<LocalDay>
+  /// The days among `days` whose stored time was not given, or did not read in full: their rows
+  /// were compared with nothing, and the window says so (owner, 2026-12-26).
+  public let unchecked: Set<LocalDay>
 }
 
 /// Log by text's reading in Core (spec LT1b; plan revision 2 §4): the model's reply checked against
 /// the owner's text, one or two days of rows, and the owner's corrections kept as state, which
-/// `recheck` applies after reading. Ids are made with it and never change, so confirming twice
-/// stores once; a deleted row's ids are never used again.
+/// `recheck` applies after reading. Ids are made with it and stay the same across rechecks, so
+/// confirming twice stores once; they change only through `renewIDs()`, after ⌘Z (LT4a). A deleted
+/// row's ids are never used again.
 public struct TextReading: Hashable, Sendable, Redacted {
   /// The longest Sleep row derived (owner, 2026-12-22).
   public static let maxSleepMinutes = 14 * 60
 
   public let text: String
   public let extraction: Result<TextExtraction, ExtractionProblem>
-  public let commandID: CommandID
+  public private(set) var commandID: CommandID
   /// What the model was given: its candidates count only among these keys (plan revision 2 § 3.3).
   public let sent: SentToModel
   /// The capture the text came from, deleted with the command (§ 3.6).
-  public let capture: CaptureID?
-  let itemIDs: [RowIDs]
+  public private(set) var capture: CaptureID?
+  private(set) var itemIDs: [RowIDs]
   /// Each wake's derived Sleep row's, parallel to `itemIDs` (PR #120 round 1, O5).
-  let sleepIDs: [RowIDs]
+  private(set) var sleepIDs: [RowIDs]
 
   /// The owner's choice of D: replaces the text's.
   public var day: LocalDay?
@@ -82,6 +92,20 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public private(set) var pinned: [TextRowID: LocalDay] = [:]
   public private(set) var times: [TextRowID: String] = [:]
   public private(set) var picked: [TextRowID: TimeSubject] = [:]
+  /// The owner's answers to `valuesDisagree`, by row and field (LT4a).
+  public private(set) var settled: [TextRowID: [TextValueField: TextValueChoice]] = [:]
+  /// The owner's bedtime-or-waking answers (LT4a).
+  public private(set) var answered: [TextRowID: SpokenBoundary] = [:]
+
+  /// A kept reading opened again from its stored reply, with what was sent then, and no call
+  /// (LT4a). Nil for a capture that was never read. A reply that no longer decodes is the
+  /// reading's `extraction` problem; the text stays.
+  public init?(kept capture: Capture) {
+    guard let reply = capture.reply else { return nil }
+    self.init(
+      text: capture.text, extraction: TextExtraction.decode(reply.text), sent: reply.sent,
+      capture: capture.id)
+  }
 
   public init(
     text: String, extraction: Result<TextExtraction, ExtractionProblem>, sent: SentToModel,
@@ -105,6 +129,35 @@ public struct TextReading: Hashable, Sendable, Redacted {
   /// evening's last row, a bed or the wake (owner, PR #120 round 1).
   public mutating func edit(_ id: TextRowID, time: String) { times[id] = time }
   public mutating func pick(_ id: TextRowID, subject: TimeSubject) { picked[id] = subject }
+  /// One of the two values a `valuesDisagree` offers; any other value changes nothing (LT4a, C2).
+  public mutating func settle(_ id: TextRowID, _ field: TextValueField, to value: TextValueChoice) {
+    settled[id, default: [:]][field] = value
+  }
+  /// Whether a wake's or bed's word says a bedtime or a waking, when code's table reads it
+  /// otherwise or not at all (LT4a; owner, 2026-12-26).
+  public mutating func answer(_ id: TextRowID, boundary: SpokenBoundary) { answered[id] = boundary }
+
+  /// New command, row and entry ids and no capture, so a list undone after ⌘Z can be stored again
+  /// (LT2b's rule); every correction stays on its row (owner, 2026-12-26).
+  public mutating func renewIDs() {
+    let old = itemIDs + sleepIDs
+    commandID = .generate()
+    capture = nil
+    itemIDs = itemIDs.map { _ in RowIDs() }
+    sleepIDs = sleepIDs.map { _ in RowIDs() }
+    let moved = Dictionary(
+      uniqueKeysWithValues: zip(old, itemIDs + sleepIDs).map { ($0.row, $1.row) })
+    func move<Value>(_ corrections: [TextRowID: Value]) -> [TextRowID: Value] {
+      Dictionary(
+        uniqueKeysWithValues: corrections.compactMap { id, value in moved[id].map { ($0, value) } })
+    }
+    deleted = Set(deleted.compactMap { moved[$0] })
+    pinned = move(pinned)
+    times = move(times)
+    picked = move(picked)
+    settled = move(settled)
+    answered = move(answered)
+  }
 
   struct RowIDs: Hashable, Sendable {
     let row: TextRowID = .generate()
@@ -126,7 +179,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
   }
 
   private static func refused(_ problem: TextReadingProblem) -> TextReadingCheck {
-    TextReadingCheck(day: nil, problems: [problem], rows: [], command: nil)
+    TextReadingCheck(
+      day: nil, problems: [problem], rows: [], command: nil, days: [], unchecked: [])
   }
 
   /// One row's values, before its time is resolved.
@@ -192,7 +246,15 @@ public struct TextReading: Hashable, Sendable, Redacted {
         problems.append(.dayUnread)
         return
       }
-      let items = extraction.items
+      // A wake or bed the owner answered is the kind he said, from here on (LT4a).
+      let items = extraction.items.enumerated().map { index, item -> ExtractedItem in
+        guard let kind = reading.answered[reading.itemIDs[index].row] else { return item }
+        switch item {
+        case .activity: return item
+        case .wake(let word, let at), .bed(let word, let at):
+          return kind == .wake ? .wake(word: word, at: at) : .bed(word: word, at: at)
+        }
+      }
       // A «встал» after a «проснулся» with no bed between them is no second boundary: dropped
       // before any check. Only a wake or bed the owner kept, whose word is in the text and in
       // code's table, counts (PR #120 round 1).
@@ -211,15 +273,20 @@ public struct TextReading: Hashable, Sendable, Redacted {
           }
           continue
         }
-        guard !reading.deleted.contains(reading.itemIDs[index].row), inText(word),
-          let said = SpokenReaders.boundary(word)
+        let answer = reading.answered[reading.itemIDs[index].row]
+        guard !reading.deleted.contains(reading.itemIDs[index].row),
+          inText(word) || (answer != nil && word.isEmpty),
+          let said = answer ?? SpokenReaders.boundary(word)
         else { continue }
         woke = said == .wake ? index : nil
       }
       let kept = items.indices.filter { !dropped.contains($0) }
       let located = TextSpans.locate(kept.map { items[$0].spans }, in: reading.text)
       var values = zip(kept, located).map { index, place in
-        Self.values(items[index], place)
+        let row = reading.itemIDs[index].row
+        return Self.values(
+          items[index], place, settled: reading.settled[row] ?? [:],
+          answered: reading.answered[row] != nil)
       }
       // A wake's or bed's time the owner corrected: one exact clock time, before D is chosen, so
       // D, the chain and Sleep follow it. Word problems stay (PR #120 round 1, O4).

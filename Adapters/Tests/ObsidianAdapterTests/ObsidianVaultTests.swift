@@ -213,7 +213,7 @@ import Testing
       FileManager.default.enumerator(at: folder, includingPropertiesForKeys: keys))
     return try walker.compactMap { $0 as? URL }.map { url in
       let values = try url.resourceValues(forKeys: Set(keys))
-      let data = (try? Data(contentsOf: url)) ?? Data()
+      let data = (try? readFile(url)) ?? Data()
       return
         "\(url.path) \(values.fileSize ?? -1) \(values.contentModificationDate ?? .distantPast)"
         + " \(data.base64EncodedString())"

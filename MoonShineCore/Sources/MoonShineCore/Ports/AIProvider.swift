@@ -86,6 +86,8 @@ public enum AIFailure: String, Error, Hashable, Sendable {
   /// A redirect, never followed.
   case redirected
   case unauthorized
+  /// The provider's account has a billing problem (402): the owner fixes it there, not here.
+  case billing
   case modelNotFound
   case rateLimited
   case overloaded
@@ -94,7 +96,7 @@ public enum AIFailure: String, Error, Hashable, Sendable {
   case serverError
   /// The model declined.
   case refused
-  /// The reply hit the output limit.
+  /// The reply hit the output limit, or filled the model's context window.
   case cutOff
   /// No reply text, a body too large, or no reply the adapter knows.
   case noReply

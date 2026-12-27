@@ -14,7 +14,7 @@ import Testing
       at: SystemSymbolTests.sources, includingPropertiesForKeys: nil)
     while let file = files?.nextObject() as? URL {
       guard file.pathExtension == "swift" else { continue }
-      let text = try String(contentsOf: file, encoding: .utf8)
+      let text = try readFileText(file)
       #expect(!text.contains("keyCode"), "\(file.lastPathComponent) reads a key code")
       for line in text.components(separatedBy: "\n") {
         for call in ["keyboardShortcut(", "KeyboardShortcut("] {

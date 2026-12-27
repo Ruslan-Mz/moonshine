@@ -62,6 +62,11 @@ let package = Package(
       // A file that does not import EventKit cannot call its members (the second-file case of
       // `scripts/check-calendar-isolation.test.mjs`).
       swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]),
+    // The model behind Log by text (ADR-0005; LT3b). The only target that may use the network
+    // (`scripts/check-network.mjs`). No product yet: LT3c's `moonshine-import` and LT3d's app link it.
+    .target(
+      name: "AIAdapter",
+      dependencies: [.product(name: "MoonShineCore", package: "MoonShineCore")]),
     // Measures the live import and checks the vault; prints counts and timings only.
     .executableTarget(
       name: "moonshine-import",
@@ -71,6 +76,9 @@ let package = Package(
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .testTarget(name: "InputGuardsTests", dependencies: ["InputGuards"]),
+    .testTarget(
+      name: "AIAdapterTests",
+      dependencies: ["AIAdapter", .product(name: "MoonShineCore", package: "MoonShineCore")]),
     .testTarget(
       name: "ExcelAdapterTests",
       dependencies: [
