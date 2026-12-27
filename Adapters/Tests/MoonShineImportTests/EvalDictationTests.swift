@@ -108,14 +108,14 @@ import Testing
         "фортепиано": .success(pianoReply), "practised": .success(spanishReply),
       ],
       seconds: [Double] = [12, 70],
-      set: Data? = set
+      set: Data? = set, ownSet: Bool = true
     ) async -> Run {
       let printed = Printed()
       let provider = FakeProvider(answers, printed: printed)
       let keyReads = Mutex(0)
       let times = Mutex(seconds)
       let code = await EvalDictation.run(
-        arguments: arguments, set: set,
+        arguments: arguments, set: set, ownSet: ownSet,
         readKey: {
           keyReads.withLock { $0 += 1 }
           return key
@@ -145,17 +145,20 @@ import Testing
 
     @Test func theOptionsAreRead() {
       #expect(
-        EvalDictation.options(Self.base + ["--effort", "high", "--runs", "3", "--run"])
-          == EvalDictation.Options(model: "claude-opus-5-5", effort: .high, runs: 3, run: true))
+        EvalDictation.options(
+          Self.base + ["--effort", "high", "--runs", "3", "--run", "--details"])
+          == EvalDictation.Options(
+            model: "claude-opus-5-5", effort: .high, runs: 3, run: true, details: true))
       #expect(
         EvalDictation.options(Self.base)
-          == EvalDictation.Options(model: "claude-opus-5-5", effort: .low, runs: 1, run: false))
+          == EvalDictation.Options(
+            model: "claude-opus-5-5", effort: .low, runs: 1, run: false, details: false))
     }
 
     static let refused: [[String]] = {
       let tails: [[String]] = [
         ["--runs", "0"], ["--runs", "11"], ["--runs", "x"], ["--runs", "+3"], ["--runs", "03"],
-        ["--runs", "٣"], ["--run", "--run"],
+        ["--runs", "٣"], ["--run", "--run"], ["--details", "--details"],
         ["--effort", "max"], ["--verbose"], ["--model", "claude-haiku-5-5"],
       ]
       let others: [[String]] = [
@@ -208,11 +211,13 @@ import Testing
       #expect(run.code == 0)
       #expect(run.keyReads == 0 && run.sends == 0)
       #expect(run.text.contains("cases: 2 scored, 1 skipped"))
-      // 2 calls: output about 2 × 2,600, at most 2 × 16,000.
+      // 2 calls, as the first live run measured at low (lt3c-run1): input about 2 × 1,700 within
+      // the bound, output about 2 × 160; at most 2 × 16,000.
+      let bound = try Self.inputBound()
       #expect(
         run.text.contains(
-          "estimate for 2 calls at low: input at most \(try Self.inputBound()) tokens, "
-            + "output about 5200 tokens, at most 32000 tokens"))
+          "estimate for 2 calls at low: input about \(min(3_400, bound)) tokens, "
+            + "at most \(bound) tokens; output about 320 tokens, at most 32000 tokens"))
       #expect(run.text.contains("cost: about $"))
       #expect(run.text.contains("; at worst $"))
     }
@@ -226,10 +231,11 @@ import Testing
       let high = await Self.run(Self.base + ["--effort", "high"])
       #expect(high.text.contains("output about 13000 tokens"))  // 2 × 6,500
       let three = await Self.run(Self.base + ["--runs", "3"])
+      let bound = try Self.inputBound(runs: 3)
       #expect(
         three.text.contains(
-          "estimate for 6 calls at low: input at most \(try Self.inputBound(runs: 3)) tokens, "
-            + "output about 15600 tokens, at most 96000 tokens"))
+          "estimate for 6 calls at low: input about \(min(10_200, bound)) tokens, "
+            + "at most \(bound) tokens; output about 960 tokens, at most 96000 tokens"))
       let unpriced = await Self.run(["--provider", "claude", "--model", "model-without-price"])
       #expect(unpriced.text.contains("cost: n/a"))
       #expect(unpriced.text.contains("at most 32000 tokens"))
@@ -328,6 +334,65 @@ import Testing
       for word in ["фортепиано", "Spanish", "19:00", "practised", "Гаммы", "sk-invented"] {
         #expect(!run.text.contains(word))
       }
+    }
+
+    // MARK: --details (lt3c-run1 § 4)
+
+    static let oneFails: [String: Result<AIReply, AIFailure>] = [
+      "фортепиано": .success(pianoReply), "practised": .failure(.timeout),
+    ]
+
+    @Test func detailsShowTheFailedCasesRowsAndNoText() async {
+      let run = await Self.run(Self.base + ["--run", "--details"], answers: Self.oneFails)
+      #expect(run.code == 0)
+      #expect(run.text.contains("details en-01:"))
+      #expect(run.text.contains("  read: provider timeout"))
+      #expect(run.text.contains("  1 expected: activity 2027-03-10 18:00-19:10 line:spanish"))
+      #expect(!run.text.contains("details ru-01"))
+      for word in ["фортепиано", "Spanish", "practised", "Гаммы", "sk-invented"] {
+        #expect(!run.text.contains(word))
+      }
+    }
+
+    @Test func withoutDetailsNoRowIsPrinted() async {
+      let run = await Self.run(Self.base + ["--run"], answers: Self.oneFails)
+      #expect(!run.text.contains("details "))
+      #expect(!run.text.contains("18:00"))
+    }
+
+    @Test func detailsAreRefusedForAnyOtherSet() async {
+      for tail in [["--details"], ["--details", "--run"]] {
+        let run = await Self.run(Self.base + tail, ownSet: false)
+        #expect(run.code == 2)
+        #expect(run.keyReads == 0 && run.sends == 0)
+        #expect(run.text.contains("--details: only for the repository's own invented set"))
+        #expect(!run.text.contains("cases:"))
+      }
+      let plain = await Self.run(Self.base, ownSet: false)
+      #expect(plain.code == 0)
+    }
+
+    /// The own set is the file under the repository this tool was built from, a regular file:
+    /// never a copy elsewhere, and never a link in its place.
+    @Test func theOwnSetIsTheRepositorysRegularFile() throws {
+      let own = EvalDictation.repository.appending(path: EvalDictation.setPath)
+      #expect(
+        EvalDictation.isOwnSet(
+          atPath: own.path(percentEncoded: false), repository: EvalDictation.repository))
+      let folder = FileManager.default.temporaryDirectory
+        .appending(path: "eval-own-set-\(UUID().uuidString)")
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let copy = folder.appending(path: EvalDictation.setPath)
+      try FileManager.default.createDirectory(
+        at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try Data("{}".utf8).write(to: copy)
+      let copyPath = copy.path(percentEncoded: false)
+      #expect(!EvalDictation.isOwnSet(atPath: copyPath, repository: EvalDictation.repository))
+      #expect(EvalDictation.isOwnSet(atPath: copyPath, repository: folder))
+      try FileManager.default.removeItem(at: copy)
+      try FileManager.default.createSymbolicLink(at: copy, withDestinationURL: own)
+      #expect(!EvalDictation.isOwnSet(atPath: copyPath, repository: folder))
+      #expect(!EvalDictation.isOwnSet(atPath: copyPath + ".absent", repository: folder))
     }
   }
 

@@ -216,7 +216,27 @@ public enum DictationField: String, CaseIterable, Hashable, Sendable {
   case kind, day, time, subject, blocks
 }
 
-/// One case's score: counts and kinds only.
+/// A row as the eval compares and writes it: kind, day, times, key and block names, never a text.
+public struct DictationRow: Hashable, Sendable {
+  public let kind: TextRow.Kind
+  public let day: LocalDay?
+  public let start: ClockTime?
+  public let end: ClockTime?
+  public let minutes: Int?
+  public let at: ClockTime?
+  public let subject: String?
+  public let blocks: Set<String>
+}
+
+extension DictationSet.ExpectedRow {
+  var row: DictationRow {
+    DictationRow(
+      kind: kind, day: day, start: start, end: end, minutes: minutes, at: at, subject: subject,
+      blocks: blocks)
+  }
+}
+
+/// One case's score: counts and kinds, and the rows read, which only `details` writes.
 public struct DictationCaseScore: Hashable, Sendable {
   public let id: String
   public let passed: Bool
@@ -227,6 +247,8 @@ public struct DictationCaseScore: Hashable, Sendable {
   public let missingRows: Int
   public let extraRows: Int
   public let mismatches: [DictationField: Int]
+  /// Empty when the provider failed or the reading had a problem.
+  public let read: [DictationRow]
 }
 
 /// The eval's scorer (plan LT3c § 3): the app's request, the app's reading, and counts.
@@ -282,7 +304,7 @@ public enum DictationEval {
       DictationCaseScore(
         id: item.id, passed: false, failure: failure, readingProblem: problem,
         rowsExpected: expected.count, rowsMatched: 0, missingRows: 0, extraRows: 0,
-        mismatches: [:])
+        mismatches: [:], read: [])
     }
     let data: Data
     switch reply {
@@ -295,38 +317,75 @@ public enum DictationEval {
     if let problem = check.problems.first { return failed(nil, name(problem)) }
     let keys = Dictionary(
       set.lines.map { ($0.id, $0.key.rawValue) }, uniquingKeysWith: { first, _ in first })
+    let read = check.rows.map { seen($0, zone: item.zone, keys: keys) }
     // Fields are compared only when the counts agree: with a row more or fewer, every later row
     // would differ, and one extra row would be counted in every field (critic 6).
     var mismatches: [DictationField: Int] = [:]
     var matched = 0
-    let aligned = check.rows.count == expected.count
-    for (row, want) in zip(check.rows, expected) {
-      let wrong = fields(row, want, zone: item.zone, keys: keys)
+    let aligned = read.count == expected.count
+    for (row, want) in zip(read, expected) {
+      let wrong = fields(row, want.row)
       if wrong.isEmpty { matched += 1 }
       if aligned { for field in wrong { mismatches[field, default: 0] += 1 } }
     }
-    let missing = max(0, expected.count - check.rows.count)
-    let extra = max(0, check.rows.count - expected.count)
+    let missing = max(0, expected.count - read.count)
+    let extra = max(0, read.count - expected.count)
     return DictationCaseScore(
       id: item.id, passed: matched == expected.count && missing == 0 && extra == 0,
       failure: nil, readingProblem: nil, rowsExpected: expected.count, rowsMatched: matched,
-      missingRows: missing, extraRows: extra, mismatches: mismatches)
+      missingRows: missing, extraRows: extra, mismatches: mismatches, read: read)
   }
 
-  /// The fields in which a read row differs from its expected row.
-  static func fields(
-    _ row: TextRow, _ want: DictationSet.ExpectedRow, zone: TimeZone, keys: [LineID: String]
-  ) -> [DictationField] {
-    var wrong: [DictationField] = []
-    if row.kind != want.kind { wrong.append(.kind) }
-    if row.day != want.day { wrong.append(.day) }
-    let start = row.span.flatMap { ClockTime(of: $0.start, in: zone) }
-    let end = row.span.flatMap { ClockTime(of: $0.end, in: zone) }
-    let at = row.at.flatMap { ClockTime(of: $0, in: zone) }
-    let minutes = row.span == nil ? row.minutes : nil
-    if start != want.start || end != want.end || at != want.at || minutes != want.minutes {
-      wrong.append(.time)
+  /// For a failed case, its expected rows and the rows read, side by side by position, or the
+  /// provider's failure or the reading's problem: kinds, days, times, keys and block names only.
+  /// For the repository's invented set alone (`--details`, lt3c-run1 § 4).
+  public static func details(_ score: DictationCaseScore, expected: [DictationSet.ExpectedRow])
+    -> [String]
+  {
+    guard !score.passed else { return [] }
+    var lines = ["details \(score.id):"]
+    if let failure = score.failure { lines.append("  read: provider \(failure.rawValue)") }
+    if let problem = score.readingProblem { lines.append("  read: reading \(problem)") }
+    let wasRead = score.failure == nil && score.readingProblem == nil
+    for index in 0..<max(expected.count, wasRead ? score.read.count : 0) {
+      let want = index < expected.count ? written(expected[index].row) : "none"
+      lines.append("  \(index + 1) expected: \(want)")
+      if wasRead {
+        let got = index < score.read.count ? written(score.read[index]) : "none"
+        lines.append("  \(index + 1) read: \(got)")
+      }
     }
+    return lines
+  }
+
+  /// `activity 2027-03-10 19:00-20:30 line:piano`, `wake 2027-03-11 at 06:50`, then any blocks.
+  static func written(_ row: DictationRow) -> String {
+    func clock(_ time: ClockTime?) -> String {
+      time.map { String(format: "%02d:%02d", $0.hour, $0.minute) } ?? "?"
+    }
+    var parts = [name(row.kind), row.day?.description ?? "no day"]
+    if row.at != nil {
+      parts.append("at \(clock(row.at))")
+    } else if row.start != nil || row.end != nil {
+      parts.append("\(clock(row.start))-\(clock(row.end))")
+    }
+    if let minutes = row.minutes { parts.append("\(minutes) min") }
+    if row.at == nil, row.start == nil, row.end == nil, row.minutes == nil {
+      parts.append("no time")
+    }
+    if let subject = row.subject {
+      parts.append(subject)
+    } else if row.kind == .activity || row.kind == .sleep {
+      parts.append("no subject")
+    }
+    if !row.blocks.isEmpty {
+      parts.append("blocks: " + row.blocks.sorted().joined(separator: ", "))
+    }
+    return parts.joined(separator: " ")
+  }
+
+  /// A read row as the eval sees it: the zone's clock, the line's key, the block names.
+  static func seen(_ row: TextRow, zone: TimeZone, keys: [LineID: String]) -> DictationRow {
     let subject: String? =
       switch row.subject {
       case .line(let id): "line:" + (keys[id] ?? "?")
@@ -334,8 +393,27 @@ public enum DictationEval {
       case .unmapped: "unmapped"
       case nil: nil
       }
-    if subject != want.subject { wrong.append(.subject) }
-    if Set(row.problems.map { name($0) }) != want.blocks { wrong.append(.blocks) }
+    return DictationRow(
+      kind: row.kind, day: row.day,
+      start: row.span.flatMap { ClockTime(of: $0.start, in: zone) },
+      end: row.span.flatMap { ClockTime(of: $0.end, in: zone) },
+      minutes: row.span == nil ? row.minutes : nil,
+      at: row.at.flatMap { ClockTime(of: $0, in: zone) },
+      subject: subject, blocks: Set(row.problems.map { name($0) }))
+  }
+
+  /// The fields in which a read row differs from its expected row.
+  static func fields(_ row: DictationRow, _ want: DictationRow) -> [DictationField] {
+    var wrong: [DictationField] = []
+    if row.kind != want.kind { wrong.append(.kind) }
+    if row.day != want.day { wrong.append(.day) }
+    if row.start != want.start || row.end != want.end || row.at != want.at
+      || row.minutes != want.minutes
+    {
+      wrong.append(.time)
+    }
+    if row.subject != want.subject { wrong.append(.subject) }
+    if row.blocks != want.blocks { wrong.append(.blocks) }
     return wrong
   }
 }

@@ -7,16 +7,20 @@ import MoonShineCore
 
   /// `moonshine-import eval-dictation` (plan LT3c § 4): the invented set through the app's request
   /// and reading against one model, for the owner's own terminal. Prints counts, kinds, case ids,
-  /// seconds and dollars only: never a dictation, a reply, a name or the key.
+  /// seconds and dollars only: never a dictation, a reply, a name or the key; with `--details`, also
+  /// the invented set's rows of its failed cases (kinds, days, times, keys, block names).
   enum EvalDictation {
     static let setPath = "fixtures/eval/dictations.json"
     static let usage =
       "usage: moonshine-import eval-dictation --provider claude --model <id> "
-      + "[--effort low|medium|high] [--runs 1-10] [--run]"
+      + "[--effort low|medium|high] [--runs 1-10] [--run] [--details]"
 
-    /// The usual output tokens of one call by effort, for "about"; the worst is
-    /// `LogByTextRequest.maxOutputTokens`, and the input is bounded by the requests themselves.
-    static let outputTokens: [AIEffort: Int] = [.low: 2_600, .medium: 4_000, .high: 6_500]
+    /// The usual tokens of one call, for "about": the first live run at `low` (2026-12-27,
+    /// `claude-opus-5-5`, thinking included in what the provider counts) took 30,241 in and 2,881
+    /// out over 18 calls; `medium` and `high` are the plan's guesses until a run measures them. The
+    /// worst is `LogByTextRequest.maxOutputTokens`, and the input is bounded by the requests.
+    static let inputTokens = 1_700
+    static let outputTokens: [AIEffort: Int] = [.low: 160, .medium: 4_000, .high: 6_500]
     static let longCall: Duration = .seconds(60)
     /// The message framing a call adds to its request, in tokens, for the input bound.
     static let framingTokens = 50
@@ -26,6 +30,25 @@ import MoonShineCore
       var effort: AIEffort
       var runs: Int
       var run: Bool
+      var details: Bool
+    }
+
+    /// The repository this tool was built from: four folders above this file.
+    static let repository = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent()
+
+    /// Whether the set at `path` is the repository's own invented one, the only set whose rows
+    /// `--details` prints (lt3c-run1 § 4): the file at `setPath` under `repository`, its folders
+    /// compared after links are followed, the file itself a regular file and never a link.
+    static func isOwnSet(atPath path: String, repository: URL) -> Bool {
+      let read = URL(fileURLWithPath: path).absoluteURL.standardizedFileURL
+      let own = repository.appending(path: setPath).standardizedFileURL
+      let type = try? FileManager.default.attributesOfItem(atPath: read.path)[.type]
+      return type as? FileAttributeType == .typeRegular
+        && read.lastPathComponent == own.lastPathComponent
+        && read.deletingLastPathComponent().resolvingSymlinksInPath()
+          == own.deletingLastPathComponent().resolvingSymlinksInPath()
     }
 
     /// The terminal, through closures, so tests never reach one.
@@ -39,11 +62,17 @@ import MoonShineCore
     static func options(_ arguments: [String]) -> Options? {
       var values: [String: String] = [:]
       var run = false
+      var details = false
       var rest = arguments[...]
       while let flag = rest.popFirst() {
         if flag == "--run" {
           guard !run else { return nil }
           run = true
+          continue
+        }
+        if flag == "--details" {
+          guard !details else { return nil }
+          details = true
           continue
         }
         guard ["--provider", "--model", "--effort", "--runs"].contains(flag),
@@ -59,18 +88,23 @@ import MoonShineCore
         runsText.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }), !runsText.hasPrefix("0"),
         let runs = Int(runsText), (1...10).contains(runs)
       else { return nil }
-      return Options(model: model, effort: effort, runs: runs, run: run)
+      return Options(model: model, effort: effort, runs: runs, run: run, details: details)
     }
 
     /// The command. Every source of the outside world is a parameter with no default; only `main`
     /// passes the live ones (LT3 plan § 3.7).
     static func run(
-      arguments: [String], set data: Data?, readKey: @Sendable () -> KeyRead,
+      arguments: [String], set data: Data?, ownSet: Bool, readKey: @Sendable () -> KeyRead,
       makeProvider: @Sendable (AssistantKey, String) -> Result<any AIProvider, ClaudeSetupProblem>,
       startTimer: @Sendable () -> @Sendable () -> Duration, io: IO
     ) async -> Int32 {
       guard let options = options(arguments), ClaudeProvider.isValidModel(options.model) else {
         io.print(usage)
+        return 2
+      }
+      // The rows it prints are the set's own: only the invented set may be printed so.
+      guard !options.details || ownSet else {
+        io.print("--details: only for the repository's own invented set; nothing was read or sent")
         return 2
       }
       guard let data else {
@@ -99,18 +133,19 @@ import MoonShineCore
           + framingTokens
       }
       let input = inputs.reduce(0, +) * options.runs
+      let aboutIn = min(inputTokens * calls, input)
       let aboutOut = (outputTokens[options.effort] ?? 0) * calls
       let worstOut = LogByTextRequest.maxOutputTokens * calls
       io.print(
-        "estimate for \(calls) calls at \(options.effort.rawValue): input at most \(input) tokens, "
-          + "output about \(aboutOut) tokens, at most \(worstOut) tokens")
+        "estimate for \(calls) calls at \(options.effort.rawValue): input about \(aboutIn) tokens, "
+          + "at most \(input) tokens; output about \(aboutOut) tokens, at most \(worstOut) tokens")
       let price = ClaudePrices.perMillion(model: options.model)
       let worstCall = price.map {
         cost(input: inputs.max() ?? 0, output: LogByTextRequest.maxOutputTokens, $0)
       }
       if let price {
         io.print(
-          "cost: about \(dollars(cost(input: input, output: aboutOut, price))); "
+          "cost: about \(dollars(cost(input: aboutIn, output: aboutOut, price))); "
             + "at worst \(dollars(cost(input: input, output: worstOut, price)))")
       } else {
         io.print("cost: n/a (no price known for this model; the bound in tokens stands)")
@@ -157,13 +192,14 @@ import MoonShineCore
       for run in 1...options.runs {
         var summary = DictationSummary()
         summary.skipped = skipped
+        var details: [String] = []
         for (item, request) in zip(scored, built) {
+          let score: DictationCaseScore
           switch request {
           case .failure(let failure):
-            summary.add(
-              DictationEval.score(
-                item, in: set, sent: SentToModel(lineKeys: [], categoryKeys: [], names: []),
-                reply: .failure(failure)))
+            score = DictationEval.score(
+              item, in: set, sent: SentToModel(lineKeys: [], categoryKeys: [], names: []),
+              reply: .failure(failure))
           case .success(let (request, sent)):
             let stop = startTimer()
             let result = await provider.send(request)
@@ -173,11 +209,14 @@ import MoonShineCore
               tokensOut += reply.outputTokens
             }
             timings.append((item.id, item.long, time, result.failedWith))
-            summary.add(DictationEval.score(item, in: set, sent: sent, reply: result.map(\.text)))
+            score = DictationEval.score(item, in: set, sent: sent, reply: result.map(\.text))
           }
+          summary.add(score)
+          if options.details { details += DictationEval.details(score, expected: item.expected) }
         }
         io.print("run \(run):")
         for line in summary.lines { io.print(line) }
+        for line in details { io.print(line) }
         for score in summary.scores { all.add(score) }
       }
       if options.runs > 1 {

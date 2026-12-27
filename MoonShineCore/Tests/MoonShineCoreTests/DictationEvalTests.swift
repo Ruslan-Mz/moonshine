@@ -199,6 +199,64 @@ import Testing
     }
   }
 
+  // MARK: Details (`--details`, lt3c-run1 § 4)
+
+  func details(_ reply: Result<Data, AIFailure>) throws -> [String] {
+    let item = try #require(try set().cases.first)
+    return DictationEval.details(try score(reply), expected: item.expected)
+  }
+
+  @Test func aFailedCaseShowsItsExpectedAndReadRowsAndNoText() throws {
+    let wrong = String(decoding: Self.ideal, as: UTF8.self)
+      .replacingOccurrences(of: #""candidates":["piano"]"#, with: #""candidates":["chess"]"#)
+    let lines = try details(.success(Data(wrong.utf8)))
+    #expect(lines.first == "details ru-01:")
+    #expect(lines.contains("  1 expected: activity 2027-03-10 19:00-20:30 line:piano"))
+    #expect(lines.contains("  1 read: activity 2027-03-10 19:00-20:30 line:chess"))
+    #expect(lines.contains("  2 expected: activity 2027-03-10 20:30-21:10 line:chess"))
+    #expect(lines.contains("  2 read: activity 2027-03-10 20:30-21:10 line:chess"))
+    let printed = lines.joined(separator: "\n")
+    for word in ["фортепиано", "шахматы", "Фортепиано", "играл", "потом"] {
+      #expect(!printed.contains(word))
+    }
+  }
+
+  @Test func aPassedCaseHasNoDetails() throws {
+    #expect(try details(.success(Self.ideal)).isEmpty)
+  }
+
+  @Test func aProviderFailureShowsItsKindAndTheExpectedRowsOnly() throws {
+    let lines = try details(.failure(.timeout))
+    #expect(lines.contains("  read: provider timeout"))
+    #expect(lines.contains("  1 expected: activity 2027-03-10 19:00-20:30 line:piano"))
+    #expect(!lines.contains { $0.contains(" read: activity") })
+  }
+
+  @Test func anExtraRowIsShownAgainstNone() throws {
+    let extra = String(decoding: Self.ideal, as: UTF8.self)
+      .replacingOccurrences(
+        of: #"],"day":null}"#,
+        with: #",{"kind":"activity","name":"шахматы","then":null,"part":null,"start":null,"#
+          + #""end":null,"duration":{"span":"40 минут","value":40},"candidates":[]}],"day":null}"#)
+    let lines = try details(.success(Data(extra.utf8)))
+    #expect(lines.contains("  3 expected: none"))
+    #expect(lines.contains { $0.hasPrefix("  3 read: activity 2027-03-10 ") })
+  }
+
+  @Test func aRowIsWrittenWithItsTimeSubjectAndBlocks() {
+    let day = LocalDay(year: 2027, month: 3, day: 11)
+    let wake = DictationRow(
+      kind: .wake, day: day, start: nil, end: nil, minutes: nil,
+      at: ClockTime(hour: 6, minute: 50), subject: nil, blocks: [])
+    #expect(DictationEval.written(wake) == "wake 2027-03-11 at 06:50")
+    let ambiguous = DictationRow(
+      kind: .activity, day: nil, start: nil, end: nil, minutes: 15, at: nil, subject: nil,
+      blocks: ["subjectAmbiguous", "noTime"])
+    #expect(
+      DictationEval.written(ambiguous)
+        == "activity no day 15 min no subject blocks: noTime, subjectAmbiguous")
+  }
+
   // MARK: The real set
 
   static let root = URL(filePath: #filePath).deletingLastPathComponent()
@@ -224,6 +282,22 @@ import Testing
       let (_, sent) = try DictationEval.request(item, in: set, effort: .low).get()
       let score = DictationEval.score(item, in: set, sent: sent, reply: .success(data))
       #expect(score.passed, "\(item.id): \(score.mismatches) \(score.readingProblem ?? "")")
+    }
+  }
+
+  /// Code reads no weekday (owner, 2026-12-22), so a scored text that names one blocks however
+  /// well a model reads it; the weekday slice brings its own case (lt3c-run1 § 2).
+  @Test func noScoredTextNamesAWeekday() throws {
+    let set = try DictationSet.decode(try Self.fixture("dictations.json")).get()
+    let weekdays: Set<String> = [
+      "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+      "понедельник", "понедельника", "вторник", "вторника", "среда", "среду", "среды",
+      "четверг", "четверга", "пятница", "пятницу", "пятницы", "суббота", "субботу", "субботы",
+      "воскресенье", "воскресенья",
+    ]
+    for item in set.cases where item.after == nil {
+      let words = item.text.lowercased().split { !$0.isLetter }.map(String.init)
+      #expect(!words.contains { weekdays.contains($0) }, "\(item.id) names a weekday")
     }
   }
 }

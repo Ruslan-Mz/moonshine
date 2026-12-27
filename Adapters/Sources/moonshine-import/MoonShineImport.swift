@@ -119,6 +119,8 @@ import TimeLogAdapter
             await EvalDictation.run(
               arguments: Array(arguments.dropFirst()),
               set: FileManager.default.contents(atPath: EvalDictation.setPath),
+              ownSet: EvalDictation.isOwnSet(
+                atPath: EvalDictation.setPath, repository: EvalDictation.repository),
               readKey: { AssistantKeychain.live(provider: "claude").read() },
               makeProvider: EvalDictation.liveProvider, startTimer: EvalDictation.liveTimer,
               io: EvalDictation.liveIO()))
@@ -139,7 +141,7 @@ import TimeLogAdapter
                              | workbook-import <file> <YYYY-MM> <YYYY-MM>
                              | timelog <folder> <YYYY-MM-DD> [<YYYY-MM-DD>]
                              | eval-dictation --provider claude --model <id> [--effort <e>]
-                               [--runs <n>] [--run]
+                               [--runs <n>] [--run] [--details]
           vault <folder>  reads the vault and prints counts only; writes nothing (no store, no files)
           vault --paths <folder>  also prints each problem's kind, vault-relative path and line;
                           for the owner's own terminal only: never run by an agent, never pasted
@@ -165,7 +167,10 @@ import TimeLogAdapter
                           one model and prints counts, kinds, case ids, seconds and dollars only;
                           without --run it prints the estimate and sends nothing; --run needs the
                           owner's own terminal and a typed yes, then reads the key from the
-                          login keychain ("MoonShine assistant") and makes paid calls
+                          login keychain ("MoonShine assistant") and makes paid calls;
+                          --details also prints each failed case's expected and read rows
+                          (kinds, days, times, keys, blocks): the invented set's only, refused
+                          for any other set
         """)
       exit(2)
     }
