@@ -33,6 +33,7 @@ The first head against `main`: 543 net, 0.96 × the raw estimate of 568.
 - Adapters +131 −20, 111 net: `SQLiteStore/Records.swift` +60 −6, `ObsidianAdapter/VaultArtifacts.swift` +23 −6, `VaultNotes.swift` +23 −6, `Fields.swift` +11, `ObsidianVault.swift` +9, `BudgetLines.swift` +3 −1, `WrittenDate.swift` +2 −1.
 - Not counted: tests (seven new files, five changed), the fixture notes (four new, four changed) and the documents.
 - The head that goes to review merges `origin/main` (`6bad99b`, #133, LT3c), not part of this PR's change; it merged cleanly.
+- CI's first run failed in `docs`, one test: "P-GQ: Derived/ holds only the files the owner placed there" (`scripts/plain-rules.test.mjs`), which lists `Derived/` and did not know `Horizons.swift`. The list gained it, with the plan's approval as its reason, as U-3, X5, R1a, LT2b and L-1 did; the other P-GQ test (no adapter and no Core file outside `Derived/` names what it declares) passed. Not run before the push: the session had run the docs job's other checks, not the guard step's tests. After the fix `scripts/plain-rules.test.mjs` passed alone in the sandbox (849 tests); the whole guard step, run locally in the sandbox, printed nothing for over five minutes and was stopped, so CI is its check.
 
 ## Method log
 
