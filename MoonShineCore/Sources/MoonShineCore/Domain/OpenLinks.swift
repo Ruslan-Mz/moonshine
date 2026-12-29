@@ -17,6 +17,10 @@ public enum OmniFocusLink {
     return (1...6).contains(occurrence.count) && occurrence.allSatisfy { ("0"..."9").contains($0) }
   }
 
+  /// OmniFocus itself, at its root, for Settings' `Open OmniFocus` (ADR-0015, amendment of
+  /// 2026-12-29): no path, no query, no id.
+  public static let app = URL(string: "omnifocus:///")!
+
   public static func task(_ id: String) -> URL? { url("task", id) }
 
   public static func project(_ id: String) -> URL? { url("project", id) }
@@ -37,11 +41,16 @@ public enum OmniFocusLink {
   }
 }
 
-/// The one System Settings pane MoonShine opens (ADR-0015, amendment of 2026-11-27): Privacy &
-/// Security → Calendars, a constant with no input.
+/// The System Settings panes MoonShine opens, constants with no input: Privacy & Security →
+/// Calendars (ADR-0015, amendment of 2026-11-27), and Files and Folders and Automation for
+/// Settings' next steps (amendment of 2026-12-29).
 public enum SystemSettingsLink {
   public static let calendarPrivacy = URL(
     string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!
+  public static let filesAndFolders = URL(
+    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
+  public static let automation = URL(
+    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!
 }
 
 /// MoonShine's own Obsidian URL (ADR-0015, correction of 2026-10-12): `obsidian://open` with

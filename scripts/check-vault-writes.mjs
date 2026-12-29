@@ -5,8 +5,9 @@
 // fails on any outside the allowlist below. From the Write phase the `VaultWriter` implementation joins the allowlist. In `Apps`
 // it also fails on anything that opens a URL: the app opens external URLs through one function
 // with an allowlist of schemes (ADR-0015, amendment of 2026-10-10). Since S4-5 that function is
-// `Links/LinkOpener.swift`: its one `NSWorkspace` call, its one `openURL` line and the
-// declaration that line calls are allowed there once each, and both scenes of
+// `Links/LinkOpener.swift`: its two `NSWorkspace` calls (one opens a URL, one, since U-12,
+// selects items in Finder), its one `openURL` line and the declaration that line calls are
+// allowed there once each, and both scenes of
 // `MoonShineApp.swift` must route links through it, outside comments.
 //
 // Another app's run state is the owner's machine, changed from the Act phase only: a member
@@ -121,10 +122,12 @@ const allowed = {
     "NSWorkspace.didLaunchApplicationNotification",
     "NSWorkspace.didTerminateApplicationNotification",
   ],
-  // The one opener (S4-5): its one URL call, and the root action that drops links from text,
-  // with the declaration of the function it calls.
+  // The one opener (S4-5): its one URL call, its one Finder selection (U-12; ADR-0015, amendment
+  // of 2026-12-29), and the root action that drops links from text, with the declaration of the
+  // function it calls.
   [opener]: [
     "NSWorkspace.shared.open(url)",
+    "NSWorkspace.shared.activateFileViewerSelecting(urls)",
     ".environment(\\.openURL, OpenURLAction { opener.openFromText($0) })",
     "func openFromText(_ url: URL) -> OpenURLAction.Result {",
   ],

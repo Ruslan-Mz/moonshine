@@ -32,7 +32,9 @@ struct CalendarsSettingsView: View {
         .foregroundStyle(.secondary)
     }
     .formStyle(.grouped)
-    .frame(width: 580)
+    // Every tab is 640 wide, so switching tabs changes the window's height only (U-12).
+    .frame(width: 640)
+    .frame(maxHeight: 720)
   }
 
   /// Nothing before the first read, so no state flashes at launch.

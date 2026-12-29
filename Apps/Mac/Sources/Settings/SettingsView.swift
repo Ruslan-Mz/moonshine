@@ -4,139 +4,60 @@ import ObsidianAdapter
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings (⌘,), applied at once (`design/screens/settings.md`): the Data tab, with the Data and
-/// Deadlines groups, and the Calendars tab (S4-3d-2).
+/// Settings (⌘,), applied at once (`design/screens/settings.md` § Tabs; U-12): Data,
+/// Calendars, Rules and Backup, 640 wide. The Data tab is this view's form.
 struct SettingsView: View {
   @Bindable var model: AppModel
   /// What the one file picker chooses: the vault (`Choose…`, and a switch to Live with no folder
-  /// chosen; S4-4d), the hours workbook (X4b) or the backup folder (BK). One picker, so no row's
-  /// hides another's.
+  /// chosen; S4-4d), the hours workbook (X4b), aTimeLogger's folder (AT) or the backup folder
+  /// (BK). One picker on the `TabView`, for Data and Backup, so no row's hides another's.
   private enum Picking {
     case vault, workbook, timeLog, backup
   }
 
   @State private var picking = Picking.vault
   @State private var isPicking = false
-  /// The deadline tag as typed, seeded with the stored one, so a commit before it is edited
-  /// changes nothing; committed on Return, focus loss, any window resigning key and closing,
-  /// never per keystroke. Empty means the language's name, which the placeholder shows (U-5).
-  @State private var tagDraft: String
-  @FocusState private var tagFocused: Bool
-  /// The milestone tag as typed (U-5), committed the same way.
-  @State private var milestoneDraft: String
-  @FocusState private var milestoneFocused: Bool
+  /// The row a note or ⌥⌘, sent the owner to, until the next click or key.
+  @State private var marked: SettingsRow?
+  @FocusState private var focused: SettingsRow?
+  @Environment(\.openTarget) private var openTarget
 
   init(model: AppModel) {
     self.model = model
-    _tagDraft = State(initialValue: model.deadlineRule.typed)
-    _milestoneDraft = State(initialValue: model.milestoneRule.typed)
   }
 
   var body: some View {
-    // Two tabs in phase 1 (owner, 2026-11-27): General and Refresh wait for the usage period.
-    TabView {
-      data.tabItem { Label("Data", systemImage: "externaldrive") }
+    // General, Time and Assistant come later (`settings.md` § Tabs); a tab's title counts its
+    // rows that need a look, as text, since a Settings tab shows no badge.
+    let rows = model.rowsNeedingALook
+    TabView(selection: $model.settingsTab) {
+      data(rows)
+        .tabItem {
+          let count = SettingsTab.data.count(rows)
+          if count > 0 {
+            Label("Data · \(count)", systemImage: "externaldrive")
+          } else {
+            Label("Data", systemImage: "externaldrive")
+          }
+        }
+        .tag(SettingsTab.data)
       CalendarsSettingsView(model: model)
         .tabItem { Label("Calendars", systemImage: "calendar") }
+        .tag(SettingsTab.calendars)
+      RulesSettingsView(model: model)
+        .tabItem { Label("Rules", systemImage: "slider.horizontal.3") }
+        .tag(SettingsTab.rules)
+      BackupSettingsView(model: model, choose: { pick(.backup) }, rows: rows)
+        .tabItem {
+          let count = SettingsTab.backup.count(rows)
+          if count > 0 {
+            Label("Backup · \(count)", systemImage: "clock.arrow.circlepath")
+          } else {
+            Label("Backup", systemImage: "clock.arrow.circlepath")
+          }
+        }
+        .tag(SettingsTab.backup)
     }
-  }
-
-  /// The Data and Deadlines groups.
-  private var data: some View {
-    Form {
-      Section("Data") {
-        Picker(
-          "Source",
-          selection: Binding(
-            get: { model.source },
-            set: { new in
-              model.select(new)
-              // Switching to Live without a vault asks for one, not an error (settings.md).
-              if model.source == .live, model.vaultFolder.chosen == nil { pick(.vault) }
-            })
-        ) {
-          Text("Demo").tag(AppModel.Source.demo)
-          Text("Live").tag(AppModel.Source.live)
-        }
-        .pickerStyle(.segmented)
-        // One grid, so every row's buttons share one trailing column and each state shows in
-        // full, wrapping; a refusal sits in its row, under the state it leaves as it was (U-8).
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 10) {
-          GridRow {
-            Text("Obsidian vault")
-            state {
-              line(VaultLine(model))
-              if let refusal = model.vaultRefusal {
-                Group {
-                  switch VaultRefusalLine(refusal: refusal, chosen: model.vaultFolder.chosen) {
-                  case .notAVault:
-                    Text(
-                      "This folder is not an Obsidian vault — choose the folder that holds .obsidian"
-                    )
-                  case .keptPrevious(let name):
-                    Text("Couldn't keep the new folder — the vault is still \(name)")
-                  case .notKept: Text("Couldn't keep this folder — choose it again")
-                  }
-                }
-                .foregroundStyle(.primary)
-              }
-            }
-            Button("Choose…") { pick(.vault) }
-              .disabled(model.source != .live)
-              .gridColumnAlignment(.trailing)
-          }
-          GridRow {
-            Text("OmniFocus")
-            state {
-              line(
-                OmniFocusLine(
-                  source: model.source, lastImport: model.lastImport, note: model.omniFocusNote,
-                  importing: model.isImporting,
-                  unavailable: TodayPlaceholder(model) == .liveUnavailable))
-            }
-          }
-          GridRow {
-            Text("Tag groups")
-            state { line(TagGroupsLine(model)) }
-          }
-          GridRow {
-            Text("Hours workbook")
-            state {
-              line(WorkbookLine(model))
-              if model.workbookRefused {
-                Text("Couldn't keep this file — choose it again").foregroundStyle(.primary)
-              }
-            }
-            Button("Choose…") { pick(.workbook) }
-              .disabled(model.source != .live)
-          }
-          GridRow {
-            Text("aTimeLogger exports")
-            state { TimeLogState(model: model) }
-            Button("Choose…") { pick(.timeLog) }
-              .disabled(model.source != .live)
-          }
-          GridRow {
-            Text("Backup folder")
-            state { BackupState(model: model) }
-            BackupButtons(model: model) { pick(.backup) }
-          }
-        }
-        BackupCaption()
-        VStack(alignment: .leading, spacing: 2) {
-          Text(
-            "Demo shows bundled sample data — nothing is read from OmniFocus or your vault."
-          )
-          Text("MoonShine only reads the vault; the folder is remembered as a bookmark")
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      }
-      deadlines
-      milestones
-    }
-    .formStyle(.grouped)
-    .frame(width: 580)
     .fileImporter(
       isPresented: $isPicking,
       allowedContentTypes: picking == .workbook ? WorkbookFile.contentTypes : [.folder]
@@ -149,113 +70,143 @@ struct SettingsView: View {
       case .backup: Task { await model.backup.choose(url) }
       }
     }
-    .onChange(of: tagFocused) { _, focused in
-      if !focused { commitTag() }
-    }
-    .onChange(of: milestoneFocused) { _, focused in
-      if !focused { commitMilestone() }
-    }
-    // A click into the main window keeps the field's focus; ⌘W closes without a focus change.
-    // Any window's notification commits: an unchanged draft writes nothing.
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) {
-      _ in commitTags()
-    }
-    .onDisappear(perform: commitTags)
+    // The window closed: ⌥⌘, starts again at the first row (u12-approved.md, 1).
+    .onDisappear { model.settingsClosed() }
   }
 
-  /// `design/screens/settings.md` § Milestones (U-5).
-  private var milestones: some View {
-    Section("Milestones") {
-      TextField("Tag", text: $milestoneDraft, prompt: Text(verbatim: model.milestoneRule.fallback))
-        .focused($milestoneFocused)
-        .onSubmit(commitMilestone)
-      if let line = MilestoneTagLine(rule: model.milestoneRule, workspace: shownWorkspace) {
-        Group {
-          switch line {
-          case .notFound(let tag):
-            Text("No tag is named “\(tag)” — no milestones are shown")
+  /// Source, what MoonShine reads, and MoonShine's own folder (`settings.md` § Settings, Data).
+  private func data(_ rows: [SettingsRow]) -> some View {
+    let accented = SettingsRow.accented(
+      tab: .data, needingALook: rows, lastLooked: model.lastLooked)
+    let omniFocus = OmniFocusLine(
+      source: model.source, lastImport: model.lastImport, note: model.omniFocusNote,
+      importing: model.isImporting, unavailable: TodayPlaceholder(model) == .liveUnavailable)
+    let tagGroups = TagGroupsLine(model)
+    let vault = VaultLine(model)
+    let workbook = WorkbookLine(model)
+    let timeLog = TimeLogLine(model)
+    func source<Content: View>(
+      _ row: SettingsRow, _ name: Text, _ gives: Text, steps: [NextStep], own: [NextStep],
+      @ViewBuilder state: @escaping () -> Content
+    ) -> SourceRow<Content> {
+      SourceRow(
+        row: row, name: name, gives: gives, needsALook: rows.contains(row), steps: steps,
+        own: own, accented: accented == row, marked: marked == row, focus: $focused,
+        act: { act($0, row) }, enabled: enabled, state: state)
+    }
+    return ScrollViewReader { proxy in
+      Form {
+        Section {
+          Picker(
+            "Source",
+            selection: Binding(
+              get: { model.source },
+              set: { new in
+                model.select(new)
+                // Switching to Live without a vault asks for one, not an error (settings.md).
+                if model.source == .live, model.vaultFolder.chosen == nil { pick(.vault) }
+              })
+          ) {
+            Text("Demo").tag(AppModel.Source.demo)
+            Text("Live").tag(AppModel.Source.live)
           }
+          .pickerStyle(.segmented)
+          Text("Demo shows bundled sample data — nothing is read from OmniFocus or your vault.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      }
-      Text("A task, action group or project with this tag and a due date is a milestone.")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-  }
-
-  /// `design/screens/settings.md` § Deadlines.
-  private var deadlines: some View {
-    Section("Deadlines") {
-      Picker(
-        "Deadlines",
-        selection: Binding(
-          get: { model.deadlineRule.mode },
-          set: { mode in
-            // The draft is what was typed: an untouched field stores no name (U-5, finding 1).
-            model.setDeadlineRule(
-              DeadlineRule(mode: mode, tag: tagDraft, fallback: model.deadlineRule.fallback))
-            tagDraft = model.deadlineRule.typed
-          })
-      ) {
-        Text("All due dates").tag(DeadlineRule.Mode.allDueDates)
-        Text("Due date + tag").tag(DeadlineRule.Mode.dueDateAndTag)
-      }
-      .pickerStyle(.radioGroup)
-      .labelsHidden()
-      if model.deadlineRule.mode == .dueDateAndTag {
-        TextField("Tag", text: $tagDraft, prompt: Text(verbatim: model.deadlineRule.fallback))
-          .focused($tagFocused)
-          .onSubmit(commitTag)
-        if let line = DeadlineTagLine(rule: model.deadlineRule, workspace: shownWorkspace) {
-          Group {
-            switch line {
-            case .notFound(let tag):
-              Text("No tag is named “\(tag)” — check the name; no due date is amber now")
+        Section {
+          source(
+            .omniFocus, Text("OmniFocus"), Text("tasks, projects, tags"),
+            steps: NextStep.steps(omniFocus: omniFocus, tagGroups: tagGroups), own: []
+          ) {
+            line(omniFocus)
+            Text("\(Text("Tag groups")) · \(line(tagGroups))")
+          }
+          source(
+            .vault, Text("Obsidian vault"), Text("lines, budgets, period notes"),
+            steps: NextStep.steps(vault: vault, omniFocus: omniFocus), own: [.choose]
+          ) {
+            line(vault)
+            vaultRefusal
+          }
+          source(
+            .workbook, Text("Hours workbook"), Text("hours by day"),
+            steps: NextStep.steps(workbook), own: [.choose]
+          ) {
+            line(workbook)
+            if model.workbookRefused {
+              Text("Couldn't keep this file — choose it again").foregroundStyle(.primary)
             }
           }
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          source(
+            .timeLog, Text("aTimeLogger exports"), Text("the phone’s timers"),
+            steps: NextStep.steps(timeLog), own: [.choose]
+          ) {
+            TimeLogState(model: model)
+          }
+        } header: {
+          Text("What MoonShine reads")
+        } footer: {
+          Text("MoonShine only reads the vault; the folder is remembered as a bookmark")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        Section("MoonShine’s own folder") {
+          // No step: the sentence says what is kept; the row's own button shows the folder.
+          source(
+            .dataFolder, Text("Data folder"), Text("the mapping files"), steps: [],
+            own: [.showInFinder(.dataFolder)]
+          ) {
+            if model.loggedTimeUnreadable {
+              Text("Logged hours can't be read — quiet lines may be off")
+            }
+          }
         }
       }
-      Text("Only deadlines get the amber due badge. Other due dates are shown as plain text.")
-        .font(.caption)
-        .foregroundStyle(.secondary)
+      .formStyle(.grouped)
+      .frame(width: 640)
+      .frame(maxHeight: 720)
+      .modifier(
+        LandsOnRow(tab: .data, model: model, proxy: proxy, marked: $marked, focus: $focused))
     }
   }
 
-  private var shownWorkspace: Workspace? {
-    if case .loaded(let overview) = model.state { overview.workspace } else { nil }
+  /// A picked folder that was not kept, under the vault in use (S4-4d).
+  @ViewBuilder private var vaultRefusal: some View {
+    if let refusal = model.vaultRefusal {
+      Group {
+        switch VaultRefusalLine(refusal: refusal, chosen: model.vaultFolder.chosen) {
+        case .notAVault:
+          Text("This folder is not an Obsidian vault — choose the folder that holds .obsidian")
+        case .keptPrevious(let name):
+          Text("Couldn't keep the new folder — the vault is still \(name)")
+        case .notKept: Text("Couldn't keep this folder — choose it again")
+        }
+      }
+      .foregroundStyle(.primary)
+    }
+  }
+
+  private func act(_ step: NextStep, _ row: SettingsRow) {
+    switch (step, row) {
+    case (.choose, .vault): pick(.vault)
+    case (.choose, .workbook): pick(.workbook)
+    case (.choose, .timeLog): pick(.timeLog)
+    case (.refresh, _): model.refresh()
+    default: if let target = step.target { openTarget(target) }
+    }
+  }
+
+  /// Live only, as `Choose…` was before U-12; in Demo nothing opens. `Refresh` imports as ⌘R
+  /// does, in either source.
+  private func enabled(_ step: NextStep) -> Bool {
+    step == .refresh || model.source == .live
   }
 
   private func pick(_ what: Picking) {
     picking = what
     isPicking = true
-  }
-
-  /// The field shows the stored tag after it; an empty one shows the language's name as its
-  /// placeholder.
-  private func commitTag() {
-    tagDraft = model.commitDeadlineTag(tagDraft)
-  }
-
-  private func commitMilestone() {
-    milestoneDraft = model.commitMilestoneTag(milestoneDraft)
-  }
-
-  private func commitTags() {
-    commitTag()
-    commitMilestone()
-  }
-
-  /// A Data row's state cell: the remaining width, wrapping rather than cut off, in the quiet
-  /// style a labelled row's value had; a problem sets its own primary style.
-  private func state(@ViewBuilder _ content: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: 2, content: content)
-      .foregroundStyle(.secondary)
-      .fixedSize(horizontal: false, vertical: true)
-      .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private func line(_ line: VaultLine) -> some View {
