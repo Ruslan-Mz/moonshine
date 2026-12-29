@@ -67,6 +67,18 @@ import Testing
     }
   }
 
+  /// `essence:` with no value and `essence: null` are no phrase, and no problem (round 1).
+  @Test func anEmptyOrNullPhraseIsNoPhrase() throws {
+    for empty in ["", " null", " ~"] {
+      let read = try read([
+        "n.md": "type: lifetime\nessence:\(empty)", "b.md": budget(essence: "null"),
+      ])
+      #expect(read.notes.first { $0.path == "n.md" }?.essence == nil, "\(empty)")
+      #expect(read.lines.read.map(\.essence) == [nil, nil], "\(empty)")
+      #expect(essenceProblems(read).isEmpty, "\(empty)")
+    }
+  }
+
   /// On any other note, the budget note of another type included, `essence` is an unknown key:
   /// not read and no problem, whatever its value.
   @Test func onAnyOtherNoteThePhraseIsNotRead() throws {

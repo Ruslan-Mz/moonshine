@@ -343,7 +343,7 @@ artifacts:
     status: done
 ```
 
-The quarter note may reference them (optional, the Zoom out phase uses it; phase 1 only shows the trace):
+The quarter note may reference them (optional; Horizons shows a year artifact it names as `in focus` from HZ-1, and the Zoom out phase uses it too):
 
 ```yaml
 type: quarter_focus
@@ -390,7 +390,7 @@ Resolving a `parent` follows ADR-0014 (owner, 2026-10-15): `[[Name]]`, `[[Name|a
 
 - `essence` is 1–120 characters and at most 1 KiB, on one line: no C0 control character (U+0000–U+001F), DEL (U+007F), U+0085, U+2028 or U+2029, the line breaks libyaml knows (§3); characters and bytes as in §1. `null` or absent means no phrase; a list, a mapping or an empty string breaks the rule. It is read on a line and on a `quarter_focus`, `year_artifacts`, `horizon_corridor` or `lifetime` note; on any other note it is an unknown key (§3).
 - **A value that breaks this skips nothing:** the note or the line is read without a phrase, and the problem `essenceInvalid` names the key path (`notes.essence`, `lines.essence`). A long phrase is not cut for the owner. This departs from the rule of 2026-12-13 for the review keys, as `quota_emphasis` and the nudge values do: a phrase of 125 characters would otherwise take the whole year's goals off Today. A read of `lines:` with a bad phrase is still a clean read (§1).
-- **Quotes.** A phrase with a colon and a space, or with a space and `#`, or one that begins with a sign YAML reads (`[ { " ' * & ! | > % @ -`), needs quotes. Without them the note may not be readable at all (`malformedYAML`).
+- **Quotes.** Write the phrase in double quotes. Without them a space and `#` start a comment and cut the phrase there, with no problem reported; a colon and a space, a colon at the end, or a first sign YAML reads (`` [ ] { } , ? " ' * & ! | > % @ - ` ``) can make the whole note unreadable (`malformedYAML`).
 - **A place on the ladder** is the end of the period: of a quarter, a year, a range. A `horizon_corridor` with `horizons` alone stands at the end of its last target year. Its scale and period stay empty until the Zoom out phase, as decided on 2026-10-05; only the years are kept, as `targetYears`, sorted and each once, from `horizons` or from a `period` list of target years (§2). `lifetime` stands above all.
 - **One note for each horizon.** Several target years in one note are one rung with one phrase.
 - The ids in a quarter note's `focus[].artifact`, checked since v0.8, are kept from now on (§2.1).
@@ -414,7 +414,7 @@ essence: "To make things worth repairing, and to know the names of what grows."
 
 - Invalid YAML or a `lines:` item with a missing, invalid or duplicate value (§1) → one calm banner with note path and line number; the rest of the vault still loads. Never a crash.
 - Problems are typed (`VaultProblem`: a kind and, at most, a contract key name) with the note's vault-relative path and line; they never carry note content. A vault-wide problem (`budgetNoteMissing`) belongs to no note, so it is reported without a path (`ImportIssue.vaultWide`).
-- Problems that skip nothing: `essenceInvalid` (§2.4; the line or note is read without its phrase), `unresolvedArtifactLink` (§2.1) and `ambiguousLink` (§2.3).
+- Some problems skip nothing, among them `essenceInvalid` (§2.4; the line or note is read without its phrase), `unresolvedArtifactLink` and `invalidValue` on `focus.artifact` (§2.1), `ambiguousLink` (§2.3), `invalidValue` on `sleep_h_day` (§1), and `missingKey` on the period of a corridor or a `yearly-goals` note (§2).
 - The vault is untrusted input (synced or pasted from elsewhere). One guard per threat:
   - **leaving the vault:** symbolic links are skipped (`symlinkSkipped`); every resolved path must stay under the resolved vault folder (`outsideVault`; defence in depth behind the symlink skip, for a link swapped in during the walk); a folder the walk cannot enter is `unreadable`, never a silent gap;
   - **size:** at most 20,000 notes (more stops the read with a typed error; nothing from the vault is imported, the tasks still are, and the import stores `vaultTooLarge`, S4-4d), frontmatter at most 64 KiB (`frontmatterTooLarge`);

@@ -8,7 +8,8 @@ import Testing
 ///
 /// The page: violin's goal `g-recital`, served by violin's `s-bow` and by math's `s-count` (a step
 /// for another line's goal); math's goal `g-duet`, which names piano too and is in focus with no
-/// step; core's goal `g-quiet`, with no step and not in focus; piano's `s-free`, which serves none.
+/// step; core's goal `g-quiet`, with no step and not in focus; piano's `s-free`, which serves none;
+/// `g-attic` and its step `s-attic`, with no line. Over them a lifetime, a range and a target year.
 @Suite struct HorizonsStaysTests {
   let q4 = TestWorld.quarter(4, 2031)
   let now = TestWorld.date(2031, 11, 2)
@@ -16,10 +17,12 @@ import Testing
   struct Page {
     let page: HorizonsPage
     let core, violin, math, piano: Line
-    let recital, duet, quiet, bow, count, free: Artifact
-    let quarter, year, far: NoteRef
+    let recital, duet, quiet, bow, count, free, attic, atticStep: Artifact
+    let quarter, year, far, range, target: NoteRef
 
-    var rungs: Set<HorizonsItem> { [.rung(quarter.id), .rung(year.id), .rung(far.id)] }
+    var rungs: Set<HorizonsItem> {
+      [quarter, year, far, range, target].reduce(into: []) { $0.insert(.rung($1.id)) }
+    }
     func lines(_ lines: Line...) -> Set<HorizonsItem> { Set(lines.map { .line($0.id) }) }
   }
 
@@ -30,18 +33,31 @@ import Testing
     let math = world.line("math")
     let piano = world.line("piano")
     let far = world.horizonNote("Far.md", type: "lifetime")
+    let range = world.corridor("Range.md", from: (2030, 1), to: (2035, 12))
+    let target = world.horizonNote("Target.md", type: "horizon_corridor", targetYears: [2040])
     let year = world.yearNote(2031, essence: nil)
     let quarter = world.quarterNote(4, 2031, focus: ["g-duet"])
     let recital = world.goal("g-recital", [violin], in: year)
     let duet = world.goal("g-duet", [math, piano], in: year)
     let quiet = world.goal("g-quiet", [core], in: year)
+    let attic = world.goal("g-attic", [], in: year)
     let bow = world.goal("s-bow", [violin], in: quarter, serves: "g-recital")
     let count = world.goal("s-count", [math], in: quarter, serves: "g-recital")
     let free = world.goal("s-free", [piano], in: quarter)
+    let atticStep = world.goal("s-attic", [], in: quarter, serves: "g-attic")
     return Page(
       page: world.overview(at: now).horizons(of: q4), core: core, violin: violin, math: math,
       piano: piano, recital: recital, duet: duet, quiet: quiet, bow: bow, count: count,
-      free: free, quarter: quarter, year: year, far: far)
+      free: free, attic: attic, atticStep: atticStep, quarter: quarter, year: year, far: far,
+      range: range, target: target)
+  }
+
+  /// A goal and its step without a line keep each other and no line.
+  @Test func aGoalWithoutALineKeepsItsStep() {
+    let p = make()
+    let expected = p.rungs.union([.goal(p.attic.id), .goal(p.atticStep.id)])
+    #expect(p.page.stays(with: .goal(p.attic.id)) == expected)
+    #expect(p.page.stays(with: .goal(p.atticStep.id)) == expected)
   }
 
   /// A goal of the year: its cells, its line, every step that serves it and their lines, from
@@ -112,8 +128,11 @@ import Testing
       p.page.stays(with: .rung(p.quarter.id))
         == everything.subtracting([.goal(p.quiet.id), .line(p.core.id)]))
     #expect(p.page.stays(with: .rung(p.year.id)) == everything.subtracting([.goal(p.free.id)]))
-    #expect(p.page.stays(with: .rung(p.far.id)) == everything)
-    #expect(everything.count == 3 + 4 + 9)
+    // Every far rung lights everything: a lifetime, a range, target years (round 1).
+    for far in [p.far, p.range, p.target] {
+      #expect(p.page.stays(with: .rung(far.id)) == everything, "\(far.path)")
+    }
+    #expect(everything.count == 5 + 4 + 11)
   }
 
   /// Something not on the page keeps the ladder only.

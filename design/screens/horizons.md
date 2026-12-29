@@ -2,7 +2,7 @@
 title: Horizons
 status: draft-1 (accepted; the owner's answers of 2026-12-25 applied)
 date: 2026-12-25
-slice: "not planned yet; two, after BH and LT4a, before U-11: HZ-1 Core with the key `essence`, HZ-2 the screen (§ In this order)"
+slice: "two, after BH and LT4a, before U-11: HZ-1 Core with the key `essence` (PR #135), HZ-2 the screen (§ In this order; `docs/specs/phase-2-plan.md`, HZ)"
 artboards:
   [
     mockups/Horizons.dc.html,
@@ -69,15 +69,15 @@ Every name and phrase on the artboards is invented (`demo-data.md` § Horizons).
 
 **Order:** by the end of the period, the farthest on top; for a target year its end, for several the last one; `lifetime` above all. Of two that end together the longer stands higher, then by path. `parent` says the same where it is written. Nothing on the page tells whether it is.
 
-| The note                                  | Its name on the left, 11.5, `secondary` medium, then `tertiary`                      |
-| ----------------------------------------- | ------------------------------------------------------------------------------------ |
-| a quarter                                 | `Q2 2027` `this quarter`, `next quarter`, `last quarter`; farther away without words |
-| a year                                    | `2027` `this year`, `next year`, `last year`                                         |
-| a range of years that holds the shown one | `2027–2030` `4 years`: its length                                                    |
-| a range that has not begun                | `2031–2035`                                                                          |
-| one target year                           | `2037` `in 10 years`, counted from the shown year                                    |
-| several target years in one note          | `2037, 2052, 2077`: one rung, until the note is split                                |
-| a lifetime                                | `A lifetime`                                                                         |
+| The note                                  | Its name on the left, 11.5, `secondary` medium, then `tertiary`                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| a quarter                                 | `Q2 2027` `this quarter`, `next quarter`, `last quarter`; farther away without words   |
+| a year                                    | `2027` `this year`, `next year`, `last year`                                           |
+| a range of years that holds the shown one | `2027–2030` `4 years`: its length                                                      |
+| a range that has not begun                | `2031–2035`                                                                            |
+| one target year                           | `2037` `in 10 years`, counted from the shown year; the shown year itself without words |
+| several target years in one note          | `2037, 2052, 2077`: one rung, until the note is split                                  |
+| a lifetime                                | `A lifetime`                                                                           |
 
 **The phrase** is the note's `essence`; without it the note's title, 14, `secondary`. A phrase is never cut: it breaks into lines.
 
@@ -100,7 +100,7 @@ From left to right a row goes as the ladder goes down, from far to near: why, th
 
 - **All lines, in the vault's order,** Foundation, Active, Maintenance, Paused, with a little more air between the tiers and no names for them. A nested line stands under its parent.
 - **A goal stands once.** Dropped ones and those carried on are left out, done ones stay, and nothing tells the state: that is what the reviews are for. Within a line the starred goals come first, then the note's order.
-- **Several goals on one line** are rows under each other. A step stands beside the goal it serves; one that serves none takes the first free place in its column.
+- **Several goals on one line** are rows under each other. A step stands beside the goal it serves; one that serves none takes the first free place beside a goal of its own line, never beside another line's goal or `in focus`, and with none free a place of its own (HZ-1, 2026-12-29). A second step for the same goal stands under the first, its year cell empty.
 - **A step for another line's goal** has that line's emoji in the year's column: `🧾 Grant papers · 🪵 · Print grant decided`. Its tooltip names the goal. A goal with several `lines` stands with the first, and the others show the first one's emoji.
 - **`in focus`,** `tertiary`, stands in the quarter's column beside a year's goal that the quarter's `focus:` names and that has no step of its own.
 - **A goal without a line,** or with one that the budget note doesn't have, stands at the end, without a name.
@@ -223,7 +223,7 @@ essence: "Always something to play with friends." # optional (v0.9): why this li
 
 - `essence` is 1–120 characters and at most 1 KiB, on one line; characters, bytes and control characters as in § 1. `null` or absent means no phrase.
 - **A value that breaks this skips nothing:** the note or the line is read without a phrase, and the problem `essenceInvalid` names the key path (`notes.essence`, `lines.essence`). A long phrase is not cut for the owner. This departs from the rule of 2026-12-13 for the review keys, as `quota_emphasis` and the nudge values do: a phrase of 125 characters would otherwise take the whole year's goals off Today.
-- **Quotes.** A phrase with a colon and a space, or with a space and `#`, or one that begins with a sign YAML reads (`[ { " ' * & ! | > % @ -`), needs quotes. Without them the note may not be readable at all (`malformedYAML`).
+- **Quotes.** Write the phrase in double quotes. Without them a space and `#` start a comment and cut the phrase there, with no problem reported; a colon and a space, a colon at the end, or a first sign YAML reads (`` [ ] { } , ? " ' * & ! | > % @ - ` ``) can make the whole note unreadable (`malformedYAML`) (round 1 of PR #135).
 - **A place on the ladder** is the end of the period: of a quarter, a year, a range. A `horizon_corridor` with `horizons` alone stands at the end of its last target year. Its scale and period stay empty until the Zoom out phase, as decided on 2026-10-05; only the years are kept, as `targetYears`. `lifetime` stands above all.
 - **One note for each horizon.** Several target years in one note are one rung with one phrase.
 - The ids in a quarter note's `focus[].artifact`, checked since v0.8, are kept from now on.
@@ -320,11 +320,11 @@ Owner, 2026-12-25 (`Claude outputs/next/design-horizons-decisions.md`). Accepted
 2. **A row from far to near** (why, the year, the quarter): yes.
 3. **12 pt rows, so that the page is whole:** yes; a larger window gets 13 by itself.
 4. **First in the sidebar, above Today:** yes. The app still opens on Today, as now.
-5. **In the last 21 days of a quarter ⌘0 opens on the next one,** when it or its year has a note: yes.
+5. **In the last 21 days of a quarter ⌘0 opens on the next one,** when it or its year has a note: yes. Narrowed on 2026-12-29: the year's note counts only for a new year's first quarter (§ Which quarter).
 
 Also:
 
 - **`essence` skips nothing when it is wrong:** accepted as an exception to the rule of 2026-12-13, as § The key `essence` argues. The note or the line is read without its phrase, and `essenceInvalid` names the key.
 - **The contract's number:** BH takes v0.9 (`sleep_h_day`), so the key takes the next free one when HZ-1 writes it into `docs/discovery/vault-contract.md`. The `v0.9` in the passages above reads as that number.
 - **Choosing the size** may not make a resize slow with 30 lines. If `ViewThatFits` over eight pairs does, a pure function chooses the pair from measured heights; HZ-2's plan says how it is measured.
-- **Order:** in the sibling worktree `moonshine-dd`, after BH and LT4a, before U-11. Two slices: HZ-1 the key and Core (risky: the vault's reader and a migration), HZ-2 the screen (§ In this order).
+- **Order:** in the sibling worktree `moonshine-dd`, after BH and LT4a, before U-11. Two slices: HZ-1 the key and Core (risky: the vault's reader and what is stored; no numbered migration, 2026-12-29), HZ-2 the screen (§ In this order).

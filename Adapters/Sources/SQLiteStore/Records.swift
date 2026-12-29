@@ -29,11 +29,12 @@ where Value.RawValue == String {
   return value
 }
 
-/// A stored phrase (HZ-1). Written only when `Essence.isValid`; on read only what no Unicode
-/// version can change is refused (`Essence.isStorable`): a refused row stops the store loading,
-/// and a system update may count characters otherwise.
+/// A stored phrase (HZ-1). Written and read back by `Essence.isStorable`, what no Unicode version
+/// can change: a refused row stops the store loading, and a system update may count characters
+/// otherwise. The reader alone counts the 120 characters, on new phrases; one already stored and
+/// carried as it was is written again (round 1).
 func writtenEssence(_ text: String?) -> String? {
-  text.flatMap { Essence.isValid($0) ? $0 : nil }
+  text.flatMap { Essence.isStorable($0) ? $0 : nil }
 }
 
 func storedEssence(_ text: String?, _ column: String) throws -> String? {

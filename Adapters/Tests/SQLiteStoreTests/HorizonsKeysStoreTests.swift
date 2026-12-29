@@ -196,11 +196,15 @@ import Testing
     }
   }
 
-  /// What the read would refuse is never written: a phrase the reader refuses, a year out of
-  /// range, an id that is no id. Years are sorted, each once; ids each once, in order.
+  /// What the read would refuse is never written: a phrase `Essence.isStorable` refuses, a year
+  /// out of range, an id that is no id. Years are sorted, each once; ids each once, in order.
   @Test func aValueTheReadWouldRefuseIsNeverWritten() throws {
-    #expect(lineRecord(essence: String(repeating: "w", count: 121)).attrs.essence == nil)
+    // The store writes what it reads back: a stored phrase a system update counts as over 120
+    // characters, carried for a note the import skipped, is written again (round 1).
+    let long = String(repeating: "w", count: 121)
+    #expect(lineRecord(essence: long).attrs.essence == long)
     #expect(lineRecord(essence: "a\u{2029}b").attrs.essence == nil)
+    #expect(lineRecord(essence: String(repeating: "w", count: 1025)).attrs.essence == nil)
     #expect(lineRecord(essence: Self.reason).attrs.essence == Self.reason)
     let note = noteRecord(
       essence: "", targetYears: [2055, 1800, 2040, 2055, 2300],

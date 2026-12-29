@@ -95,4 +95,27 @@ import Testing
     #expect(String(describing: page) == "HorizonsPage")
     #expect(!String(reflecting: page).contains("Lanterns"))
   }
+
+  /// A cell's kind names no line: an `elsewhere` cell holds its goal's whole line (round 1).
+  @Test func aCellsKindPrintsNoPhrase() throws {
+    var world = TestWorld()
+    let ponds = Line(
+      id: .generate(), refs: [], key: "ponds", name: "Ponds", emoji: nil, block: "Outside",
+      state: .active, budgetHoursPerWeek: nil, parentLink: nil, taskRules: LineTaskRules(),
+      essence: "Herons at dawn, frogs at dusk.")
+    world.workspace.lines.append(ponds)
+    let reeds = world.line("reeds")
+    let year = world.yearNote(2031, essence: nil)
+    world.goal("y-shared", [ponds, reeds], in: year)
+    let page = world.overview(at: TestWorld.date(2031, 11, 2)).horizons(
+      of: .quarter(year: 2031, quarter: 4))
+    let cell = try #require(page.row("reeds")?.pairs.first?.year)
+    #expect(cell.kind == .elsewhere(ponds))
+    for printed in [
+      String(describing: cell.kind), String(reflecting: cell.kind), String(describing: cell),
+    ] {
+      #expect(!printed.contains("Herons"))
+      #expect(!printed.contains("Ponds"))
+    }
+  }
 }

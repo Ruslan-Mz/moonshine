@@ -40,7 +40,17 @@ import Testing
   @Test func aCorridorEndingInsideTheQuarterIsARung() {
     var world = TestWorld()
     world.corridor("C/Short.md", from: (2028, 1), to: (2031, 10))
-    #expect(world.overview(at: now).horizons(of: q4).rungs.map(\.note.path) == ["C/Short.md"])
+    // A last day that is the quarter's first day still counts (round 1).
+    world.horizonNote(
+      "C/OneDay.md", type: "horizon_corridor", scale: .years(4),
+      period: Horizon(
+        scale: .years(4), start: TestWorld.month(2028, 1),
+        end: TestWorld.calendar.date(
+          from: DateComponents(year: 2031, month: 10, day: 2))!))
+    #expect(
+      world.overview(at: now).horizons(of: q4).rungs.map(\.note.path) == [
+        "C/Short.md", "C/OneDay.md",
+      ])
   }
 
   /// The farthest end on top, a lifetime above all; of two that end together the longer, then
@@ -91,11 +101,47 @@ import Testing
     var world = TestWorld()
     world.corridor("C/Now.md", from: (2029, 3), to: (2033, 6))
     world.corridor("C/Later.md", from: (2034, 1), to: (2036, 12))
+    // The shown year as a range's first year and as its last (round 1).
+    world.corridor("C/Begins.md", from: (2031, 1), to: (2032, 12))
+    world.corridor("C/Ends.md", from: (2027, 1), to: (2031, 12))
     let places = world.overview(at: now).horizons(of: q4).rungs.map(\.place)
     #expect(
       places == [
         .range(first: 2034, last: 2036, length: nil), .range(first: 2029, last: 2033, length: 5),
+        .range(first: 2031, last: 2032, length: 2), .range(first: 2027, last: 2031, length: 5),
       ])
+  }
+
+  /// A target year that is the shown year ends with the year, and is as long as it: in Q4 the
+  /// quarter still stands at the foot. It has no distance (round 1).
+  @Test func aTargetYearOfTheShownYearStandsAboveTheQuarter() {
+    var world = TestWorld()
+    world.quarterNote(4, 2031)
+    world.yearNote(2031, essence: nil)
+    world.horizonNote("C/This.md", type: "horizon_corridor", targetYears: [2031])
+    let rungs = world.overview(at: now).horizons(of: q4).rungs
+    #expect(rungs.map(\.note.path) == ["C/This.md", "Years/Y2031.md", "Years/Q4_2031.md"])
+    #expect(rungs.first?.place == .targetYears([2031], distance: nil))
+  }
+
+  /// Notes kept from an import in another zone (the vault not read since) keep their years and
+  /// quarters: they are read inside the period, not at its edges (round 1).
+  @Test func notesStoredInAnotherZoneKeepTheirYearsAndQuarters() throws {
+    for zone in ["Europe/Berlin", "Asia/Tokyo", "America/Los_Angeles"] {
+      var world = TestWorld()
+      world.quarterNote(4, 2031)
+      world.yearNote(2031, essence: nil)
+      world.yearNote(2032, essence: nil)
+      world.corridor("C/Running.md", from: (2030, 1), to: (2034, 12))
+      world.corridor("C/EndedWithQ3.md", from: (2028, 1), to: (2031, 9))
+      world.workspace.timeZone = try #require(TimeZone(identifier: zone))
+      let page = world.overview(at: now).horizons(of: q4)
+      #expect(page.rungs.map(\.note.path).contains("C/EndedWithQ3.md") == false, "\(zone)")
+      #expect(
+        page.rungs.first { $0.note.path == "C/Running.md" }?.place
+          == .range(first: 2030, last: 2034, length: 5), "\(zone)")
+      #expect(page.steps == [q4, TestWorld.quarter(1, 2032)], "\(zone)")
+    }
   }
 
   /// One target year is counted from the shown year, not from today; several are one rung with

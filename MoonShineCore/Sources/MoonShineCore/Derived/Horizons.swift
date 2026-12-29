@@ -125,7 +125,8 @@ public struct HorizonsPair: Hashable, Sendable, Redacted {
 }
 
 public struct HorizonsCell: Hashable, Sendable, Redacted {
-  public enum Kind: Hashable, Sendable {
+  /// `Redacted`: `elsewhere` holds a whole line, its name and phrase (round 1).
+  public enum Kind: Hashable, Sendable, Redacted {
     case goal
     /// A year goal in another row: `line` is its own row's line, nil when it stands without one.
     case elsewhere(Line?)
@@ -175,13 +176,16 @@ extension Overview {
     var withQuarter: Set<Int> = []
     var withYear: Set<Int> = []
     for note in workspace.notes {
+      // Read at the middle, as `note(for:)` finds a note: a note kept from an import in another
+      // zone keeps its quarter (round 1).
       guard let period = note.period else { continue }
+      let middle = period.start.addingTimeInterval(period.end.timeIntervalSince(period.start) / 2)
       if note.type == "quarter_focus", period.scale == .quarter {
-        let quarter = ReviewPeriod.quarter(containing: period.start, calendar: calendar)
+        let quarter = ReviewPeriod.quarter(containing: middle, calendar: calendar)
         quarters.insert(quarter)
         withQuarter.insert(quarter.year)
       } else if note.type == "year_artifacts", period.scale == .year {
-        withYear.insert(calendar.component(.year, from: period.start))
+        withYear.insert(calendar.component(.year, from: middle))
       }
     }
     for year in withYear.subtracting(withQuarter) {
@@ -194,7 +198,7 @@ extension Overview {
 
   /// The quarter's and the year's notes, and every current corridor and lifetime of no single
   /// line that ends after the quarter begins: the farthest end first, then the longer, then the
-  /// path. A lifetime never ends and has no start; target years alone are as long as nothing.
+  /// path. A lifetime never ends and has no start; target years alone are as long as their last.
   private func rungs(
     _ quarter: ReviewPeriod, quarterNote: NoteRef?, yearNote: NoteRef?
   ) -> [HorizonsRung] {
@@ -222,7 +226,7 @@ extension Overview {
       if note.type == "lifetime" {
         placed.append((HorizonsRung(note: note, place: .lifetime), .distantPast, .distantFuture))
       } else if note.type == "horizon_corridor", let far = farPlace(note, shownYear: year),
-        far.end > begins
+        far.last > begins
       {
         placed.append((HorizonsRung(note: note, place: far.place), far.start, far.end))
       }
@@ -234,22 +238,39 @@ extension Overview {
     }.map(\.rung)
   }
 
-  /// A corridor's place: its period, else its target years ending with the last; with neither it
-  /// has none.
+  /// A stored period is read half a day inside its edges: its years, and whether it ends after a
+  /// quarter begins, then come out as they were stored whenever the zone that stored it and the
+  /// workspace's differ by less than 12 hours (round 1). The next read of the vault stores them
+  /// in the workspace's zone again.
+  private static let zoneMargin: TimeInterval = 12 * 3600
+
+  /// A corridor's place: its period, else its target years, as long as the last of them; with
+  /// neither it has none. `last` is an instant inside the place, to compare with the quarter's
+  /// start. One target year at the shown year has no distance.
   private func farPlace(
     _ note: NoteRef, shownYear: Int
-  ) -> (place: HorizonsRung.Place, start: Date, end: Date)? {
+  ) -> (place: HorizonsRung.Place, start: Date, end: Date, last: Date)? {
     if let period = note.period {
-      let first = calendar.component(.year, from: period.start)
-      let last = calendar.component(.year, from: period.end.addingTimeInterval(-1))
+      // A period kept from an import in another zone is read inside its edges.
+      let middle = period.start.addingTimeInterval(period.end.timeIntervalSince(period.start) / 2)
+      let firstInside = min(period.start.addingTimeInterval(Self.zoneMargin), middle)
+      let lastInside = max(period.end.addingTimeInterval(-Self.zoneMargin), middle)
+      let first = calendar.component(.year, from: firstInside)
+      let last = calendar.component(.year, from: lastInside)
       let length = first <= shownYear && shownYear <= last ? last - first + 1 : nil
-      return (.range(first: first, last: last, length: length), period.start, period.end)
+      return (
+        .range(first: first, last: last, length: length), period.start, period.end, lastInside
+      )
     }
     guard let last = note.targetYears.max(),
+      let start = calendar.date(from: DateComponents(year: last, month: 1, day: 1)),
       let end = calendar.date(from: DateComponents(year: last + 1, month: 1, day: 1))
     else { return nil }
-    let distance = note.targetYears.count == 1 ? last - shownYear : nil
-    return (.targetYears(note.targetYears, distance: distance), end, end)
+    let distance = note.targetYears.count == 1 && last != shownYear ? last - shownYear : nil
+    return (
+      .targetYears(note.targetYears, distance: distance), start, end,
+      end.addingTimeInterval(-Self.zoneMargin)
+    )
   }
 
   // MARK: The rows
@@ -258,11 +279,13 @@ extension Overview {
   private func horizonsRows(
     quarterNote: NoteRef?, yearNote: NoteRef?
   ) -> (rows: [HorizonsRow], goals: [ArtifactID: ArtifactID]) {
-    // Dropped and carried goals are left out; priority first, then the note's order.
+    // Dropped and carried goals are left out, by the reviews' outcome: done wins over carried
+    // (`PeriodReview.swift`, `outcome(of:)`). Priority first, then the note's order.
     func shown(_ note: NoteRef?) -> [Artifact] {
       guard let note else { return [] }
       let artifacts = workspace.artifacts.filter {
-        $0.noteID == note.id && $0.status != .dropped && $0.carriedTo == nil
+        $0.noteID == note.id
+          && ($0.status == .done || ($0.status != .dropped && $0.carriedTo == nil))
       }
       return artifacts.filter(\.priority) + artifacts.filter { !$0.priority }
     }

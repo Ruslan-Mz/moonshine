@@ -56,7 +56,13 @@ import Testing
     world.quarterNote(4, 2034)
     world.yearNote(2034, essence: nil)
     world.yearNote(2036, essence: nil)
-    world.horizonNote("Q.md", type: "quarter_focus", scale: .year)
+    // A quarter note of a year's period and a year note of a quarter's are no steps (round 1).
+    world.horizonNote(
+      "Q.md", type: "quarter_focus", scale: .year,
+      period: ReviewPeriod.year(2037).horizon(TestWorld.calendar))
+    world.horizonNote(
+      "Y.md", type: "year_artifacts", scale: .quarter,
+      period: TestWorld.quarter(3, 2038).horizon(TestWorld.calendar))
     let page = { (now: Date) in world.overview(at: now).horizons(of: TestWorld.quarter(2, 2034)) }
     #expect(
       page(TestWorld.date(2034, 5, 1)).steps == [

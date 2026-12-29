@@ -40,8 +40,14 @@ import Testing
     world.goal("y-starred", [violin], in: year, priority: true)
     world.goal("y-carried", [violin], in: year, carriedTo: "2032")
     world.goal("y-done", [violin], in: year, status: .done)
+    // Done wins over carried, as in the reviews' outcome (round 1).
+    world.goal("y-done-carried", [violin], in: year, status: .done, carriedTo: "2032")
+    world.goal("y-dropped-carried", [violin], in: year, status: .dropped, carriedTo: "2032")
     let yearOnly = world.overview(at: now).horizons(of: q4)
-    #expect(yearOnly.row("violin")?.readable == ["y-starred | ·", "y-first | ·", "y-done | ·"])
+    #expect(
+      yearOnly.row("violin")?.readable == [
+        "y-starred | ·", "y-first | ·", "y-done | ·", "y-done-carried | ·",
+      ])
     #expect(yearOnly.hasYear && !yearOnly.hasQuarter)
 
     var quarterOnly = TestWorld()
