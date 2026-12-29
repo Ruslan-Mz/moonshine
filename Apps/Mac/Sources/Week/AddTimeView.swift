@@ -186,7 +186,7 @@ struct AddTimeView: View {
 /// arrows and the keys beside it never move while it steps (`components.md` § Stepper; U-13).
 /// The samples are laid out hidden, so the width comes from the strings, never a number; equal
 /// inputs skip their layout on every keystroke.
-private struct AddTimeDaySlot: View, Equatable {
+struct AddTimeDaySlot: View, Equatable {
   let title: String?
   let zone: TimeZone
   let locale: Locale
