@@ -64,6 +64,20 @@ import Testing
     #expect(!request.system.contains(Self.text))
   }
 
+  /// The system text asks for candidates as a plain request, with no condition that holds them
+  /// back, and says what the two boundary kinds are (the LT3c runs, 2026-12-27: with "only when no
+  /// name in the text says the line" the model gave none where a phrase held the name; `bed` read
+  /// as getting out of bed).
+  @Test func theSystemTextAsksForCandidatesAndNamesTheBoundaries() {
+    let system = LogByTextRequest.system
+    #expect(system.contains("candidates: for every activity"))
+    #expect(system.contains("the best first"))
+    #expect(system.contains("none when nothing fits"))
+    #expect(!system.contains("only when"))
+    #expect(system.contains("wake (waking or getting up)"))
+    #expect(system.contains("bed (going to sleep)"))
+  }
+
   /// The bytes themselves: a line left out is named nowhere in what is sent (§ 3.3).
   @Test func aLineLeftOutIsNotInTheRequestBytes() throws {
     let (request, sent) = try build(input(leftOut: .read([world.italian.key]))).get()
