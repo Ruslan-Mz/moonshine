@@ -334,10 +334,18 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   4. **Words** as `design/copy.md` § Time strings has them; the RU activity row's VoiceOver label has no preposition.
   - The rule is Core's (`TimeWeek.parts`), over columns of days, so Line detail can later show the same activities over 8 weeks and over a month (the brief's next step, not yet specced).
   - [ ] **The owner's live check after the merge**, in EN and RU:
-    1. A line with several workbook items opens on the chevron and with ⌥→; its activities add up to the row on every day.
-    2. In January, on a day with aTimeLogger's minutes, the row's activities are aTimeLogger's only, and the workbook's items of that day are not among them.
-    3. Open a row, go to another week and back, quit and relaunch: the row is still open (in Live; in Demo a line's row closes, entry 1).
-    4. Choose an activity, press ⌥←: the row closes and stays chosen; the inspector shows the row.
+    1. A line with several workbook items opens on the chevron and with ⌥→; its activities add up to the row on every day. Passed (owner, 2026-12-26).
+    2. In January, on a day with aTimeLogger's minutes, the row's activities are aTimeLogger's only, and the workbook's items of that day are not among them. Waits for January.
+    3. Open a row, go to another week and back, quit and relaunch: the row is still open (in Live; in Demo a line's row closes, entry 1). Passed (owner, 2026-12-26).
+    4. Choose an activity, press ⌥←: the row closes and stays chosen; the inspector shows the row. Passed (owner, 2026-12-26).
+- [x] **U-13 — small things from the owner's live check of 2026-12-26** (plain; ~60 × 1.03 ≈ 62; the actual is in its slice file; brief `Claude outputs/next/u13-start.md`, plan approved by the owner on 2026-12-29):
+  1. **Add time's day stepper stands still**: the day is centred in a slot as wide as the widest `Today · …` or `Yesterday · …` this language shows, measured from the strings, so the arrows and the keys never move (`design/screens/add-time.md` § Layout 1; the rule in `design/components.md` § Stepper). The other steppers (Week, Time, the reviews) have fixed text between their arrows, or none, and nothing moves there.
+  2. **The review gets a sidebar row**, `Review` · `Обзор`, last, after Time; the View menu's ⌘7 item is named the same. From another screen it opens on the default period of the mode shown last, as ⌘7 does: the period is the review's own state, which goes when another screen is chosen, so no reset is written for it.
+  3. **The default quarter**: the previous one in a quarter's first 14 days, otherwise the running one (owner, 2026-12-26; it replaces "the running one only in its last 21 days" of 2026-12-13). Today's invite keeps its two windows, the first 14 and the last 21 days, and has none in between. The default year is unchanged.
+  - [ ] **The owner's live check after the merge**, in EN and RU:
+    1. Open Add time and step back a week with ⌘[, then forward with ⌘]: the arrows and `⌘[ ⌘]` stay where they are.
+    2. The sidebar's last row opens the review. Step to another quarter, choose Today, choose the review again: it is back on the default quarter, in the mode last shown.
+    3. From 15 January the review opens on Q1 2027; until 14 January on Q4 2026, and Today's rail offers Q4's review.
 
 ## Acceptance
 

@@ -40,12 +40,14 @@ import Testing
 
   // MARK: The invite
 
-  /// The previous quarter in the first 14 days, the current one in the last 21, nil between.
+  /// The previous quarter in the first 14 days, the current one in the last 21, nil between:
+  /// the quarter's middle is the default one (U-13) and still has no invite.
   @Test func todayOffersTheReviewInTheFirstFourteenAndTheLastTwentyOneDays() {
     let all = ReviewPeriod.quarter(year: 2025, quarter: 1)...q1
     let cases: [(Date, ReviewPeriod?)] = [
       (TestWorld.date(2026, 10, 1), q3), (TestWorld.date(2026, 10, 14, 23, 59), q3),
-      (TestWorld.date(2026, 10, 15, 0, 1), nil), (TestWorld.date(2026, 12, 10), nil),
+      (TestWorld.date(2026, 10, 15, 0, 1), nil), (TestWorld.date(2026, 11, 15), nil),
+      (TestWorld.date(2026, 12, 10, 23, 59), nil),
       (TestWorld.date(2026, 12, 11, 0, 1), q4), (TestWorld.date(2026, 12, 31), q4),
       (TestWorld.date(2027, 1, 1), q4),
     ]

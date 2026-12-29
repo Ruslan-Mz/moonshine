@@ -58,10 +58,12 @@ struct AddTimeView: View {
       .labelStyle(.iconOnly)
       .keyboardShortcut("[", modifiers: .command)
       .disabled(!model.canStep(by: -1))
-      if let day = model.draft?.day {
-        Text(verbatim: AddTimeWords.dayTitle(day, today: model.today, model.zone, locale))
-          .monospacedDigit()
-      }
+      AddTimeDaySlot(
+        title: model.draft.map {
+          AddTimeWords.dayTitle($0.day, today: model.today, model.zone, locale)
+        }, zone: model.zone, locale: locale
+      )
+      .equatable()
       Button {
         model.step(by: 1)
       } label: {
@@ -177,6 +179,26 @@ struct AddTimeView: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 10)
+  }
+}
+
+/// The header's day, centred in a slot as wide as the widest day this language shows, so the
+/// arrows and the keys beside it never move while it steps (`components.md` § Stepper; U-13).
+/// The samples are laid out hidden, so the width comes from the strings, never a number; equal
+/// inputs skip their layout on every keystroke.
+private struct AddTimeDaySlot: View, Equatable {
+  let title: String?
+  let zone: TimeZone
+  let locale: Locale
+
+  var body: some View {
+    ZStack {
+      ForEach(AddTimeWords.widestDayTitles(zone, locale), id: \.self) {
+        Text(verbatim: $0).hidden().accessibilityHidden(true)
+      }
+      if let title { Text(verbatim: title) }
+    }
+    .monospacedDigit()
   }
 }
 

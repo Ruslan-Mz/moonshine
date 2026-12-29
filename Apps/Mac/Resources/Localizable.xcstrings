@@ -6245,22 +6245,6 @@
         }
       }
     },
-    "Quarterly Review": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quarterly Review"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обзор квартала"
-          }
-        }
-      }
-    },
     "Questions for this review": {
       "localizations": {
         "en": {

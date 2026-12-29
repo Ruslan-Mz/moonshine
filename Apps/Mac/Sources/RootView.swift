@@ -9,7 +9,7 @@ enum SidebarItem: Hashable {
   case week
   case lines
   case time
-  /// No sidebar row (`design/screens/quarterly-review.md`): ⌘7 and the View menu open it.
+  /// The review: the sidebar's last row, ⌘7 and the View menu (U-13; `quarterly-review.md`).
   case quarterReview
 }
 
@@ -66,6 +66,9 @@ struct RootView: View {
         Label("Week", systemImage: "calendar").tag(SidebarItem.week)
         Label("Lines", systemImage: "chart.bar").tag(SidebarItem.lines)
         Label("Time", systemImage: "clock").tag(SidebarItem.time)
+        // From another screen the review opens on its default period, as with ⌘7: its period
+        // is the review's own state, which goes when another screen is chosen (U-13).
+        Label("Review", systemImage: "text.magnifyingglass").tag(SidebarItem.quarterReview)
       }
       .navigationSplitViewColumnWidth(min: 180, ideal: Self.sidebarWidth)
     } detail: {
