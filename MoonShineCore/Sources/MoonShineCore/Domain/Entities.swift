@@ -43,11 +43,14 @@ public struct Line: Hashable, Sendable, Identifiable {
   public let floorHoursPerDay: Double?
   /// BCP-47 tag (vault `language`); stored only, a content-language hint later.
   public let language: String?
+  /// Why the line exists, one phrase (vault `essence`, HZ-1); nil when the note has none.
+  public let essence: String?
 
   public init(
     id: LineID, refs: [ExternalRef], key: LineKey, name: String, emoji: String?, block: String,
     state: LineState, budgetHoursPerWeek: Double?, parentLink: String?, taskRules: LineTaskRules,
-    foundation: Bool = false, floorHoursPerDay: Double? = nil, language: String? = nil
+    foundation: Bool = false, floorHoursPerDay: Double? = nil, language: String? = nil,
+    essence: String? = nil
   ) {
     self.id = id
     self.refs = refs
@@ -62,6 +65,7 @@ public struct Line: Hashable, Sendable, Identifiable {
     self.foundation = foundation
     self.floorHoursPerDay = floorHoursPerDay
     self.language = language
+    self.essence = essence
   }
 }
 
@@ -262,10 +266,21 @@ public struct NoteRef: Hashable, Sendable, Identifiable {
   public let parentLink: String?
   public let lineKey: LineKey?
   public let status: String?
+  /// What this horizon is about, one phrase (vault `essence`, HZ-1); nil when it has none.
+  public let essence: String?
+  /// A corridor's target years (`horizons`, or a `period` list), sorted, each once; empty on
+  /// every other note.
+  public let targetYears: [Int]
+  /// A quarter note's `focus[].artifact` ids, in order, each once; empty on every other note.
+  public let focusArtifacts: [String]
+
+  /// The years a note may name (vault contract §2): the reader's dates and stored target years.
+  public static let years: ClosedRange<Int> = 1900...2199
 
   public init(
     id: NoteID, refs: [ExternalRef], path: String, title: String, type: String?,
-    scale: Scale?, period: Horizon?, parentLink: String?, lineKey: LineKey?, status: String?
+    scale: Scale?, period: Horizon?, parentLink: String?, lineKey: LineKey?, status: String?,
+    essence: String? = nil, targetYears: [Int] = [], focusArtifacts: [String] = []
   ) {
     self.id = id
     self.refs = refs
@@ -277,6 +292,17 @@ public struct NoteRef: Hashable, Sendable, Identifiable {
     self.parentLink = parentLink
     self.lineKey = lineKey
     self.status = status
+    self.essence = essence
+    self.targetYears = targetYears
+    self.focusArtifacts = focusArtifacts
+  }
+
+  /// `archived`, `closed` and `superseded` are past; any other status, or none, is current
+  /// (vault contract §2). Compared trimmed and without case.
+  public var isCurrent: Bool {
+    guard let status = status?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    else { return true }
+    return !["archived", "closed", "superseded"].contains(status)
   }
 }
 
@@ -415,6 +441,9 @@ public struct VaultProblem: Hashable, Sendable, CustomStringConvertible {
     /// A line's `parent` matches more than one note read; the shortest path was taken
     /// (ADR-0014). The line is read as usual.
     case ambiguousLink
+    /// An `essence` that breaks the phrase rule (`Essence.isValid`, vault contract §2.4): the
+    /// line or note is read without it, and nothing is skipped (HZ-1).
+    case essenceInvalid
     /// Vault-wide: no vault folder is chosen, so nothing was read.
     case vaultNotChosen
     /// Vault-wide: the chosen folder cannot be opened, is no longer an Obsidian vault, or its

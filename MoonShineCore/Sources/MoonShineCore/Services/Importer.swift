@@ -34,7 +34,8 @@ public struct Importer: Sendable {
         id: identities.id(for: ref(.obsidian, note.path), now: now),
         refs: [ref(.obsidian, note.path)], path: note.path, title: note.title, type: note.type,
         scale: note.scale, period: note.period, parentLink: note.parentLink,
-        lineKey: note.lineKey, status: note.status)
+        lineKey: note.lineKey, status: note.status, essence: note.essence,
+        targetYears: note.targetYears, focusArtifacts: note.focusArtifacts)
     }
     // A stored note leaves only when its file is gone. One the read saw and could not use
     // stays as it was: unread (the reader has reported why) or no longer recognised (reported
@@ -62,7 +63,7 @@ public struct Importer: Sendable {
         emoji: line.emoji, block: line.block, state: line.state,
         budgetHoursPerWeek: line.budgetHoursPerWeek, parentLink: line.parentLink,
         taskRules: line.taskRules, foundation: line.foundation,
-        floorHoursPerDay: line.floorHoursPerDay, language: line.language)
+        floorHoursPerDay: line.floorHoursPerDay, language: line.language, essence: line.essence)
     }
     // Only a clean read may drop a line, and it takes the order from the note. Otherwise every
     // stored line keeps its position (updated when read, as it was when not, so it still maps

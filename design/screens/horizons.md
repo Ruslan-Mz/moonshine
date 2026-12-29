@@ -109,7 +109,7 @@ From left to right a row goes as the ladder goes down, from far to near: why, th
 
 ## Which quarter
 
-The quarter that holds today; in its last 21 days the next one, once a note for it or for its year is there. It is the window in which the review looks back on this one (`ReviewPeriod.reviewWindowDays`), and so the time in which the next is planned: on 11 December ⌘0 opens on the new year, if that has a note.
+The quarter that holds today; in its last 21 days the next one, once it has a note of its own, or when it begins a new year that has a note (owner, 2026-12-29: in March, June and September a year's note alone does not turn the page, so this quarter's goals stay in sight for its last three weeks). It is the window in which the review looks back on this one (`ReviewPeriod.reviewWindowDays`), and so the time in which the next is planned: on 11 December ⌘0 opens on the new year, if that has a note.
 
 `‹ ›` step through the quarters that have a note, and the running one; a year with a note and no quarter yet stands for its first. The far rungs stay, and their distances are counted anew.
 
@@ -205,7 +205,7 @@ All strings, English and Russian: `copy.md` § Horizons. The page has hardly any
 
 ## The key `essence`: passages for the vault contract
 
-For `docs/discovery/vault-contract.md`, as the next free number (BH took v0.9; `v0.9` below stands for that number), written there by HZ-1 with the reader, at these places: the head, a paragraph after the last version; § 1, the line below in the `lines:` example after `language`, and at the end of the point `Any missing, invalid or duplicate value skips its item` the sentence `` `essence` is the exception (§ 2.4). ``; § 2, the row below in the table of common keys after `line`; § 2's table of recognised types, `horizon_corridor`: `no scale or period until the Zoom out phase; the years are kept from the Horizons slice (§ 2.4)`, and `lifetime` without _(new)_; § 2.1, on `focus[].artifact`: `The ids are stored from the Horizons slice.`; § 2.4, new, after § 2.3; § 3, `essenceInvalid` among the problems that skip nothing. MoonShine reads the key and never writes it.
+For `docs/discovery/vault-contract.md`, as the next free number (BH took v0.9; `v0.9` below stands for that number, v0.10), written there by HZ-1 with the reader, at these places: the head, a paragraph after the last version; § 1, the line below in the `lines:` example after `language`, and at the end of the point `Any missing, invalid or duplicate value skips its item` the sentence `` `essence` is the exception (§ 2.4). ``; § 2, the row below in the table of common keys after `line`; § 2's table of recognised types, `horizon_corridor`: `no scale or period until the Zoom out phase; the years are kept from the Horizons slice (§ 2.4)`, and `lifetime` without _(new)_; § 2.1, on `focus[].artifact`: `The ids are stored from the Horizons slice.`; § 2.4, new, after § 2.3; § 3, `essenceInvalid` among the problems that skip nothing. MoonShine reads the key and never writes it.
 
 **On a line** (§ 1, in the `lines:` example after `language`):
 
@@ -255,7 +255,7 @@ essence: "To make things worth repairing, and to know the names of what grows."
 
 ## What it needs from Core
 
-1. **The key:** `NoteRef.essence`, `NoteRef.targetYears`, `Line.essence`, the ids of a quarter note's `focus`; the reader's rule and `essenceInvalid`; one migration for the four.
+1. **The key:** `NoteRef.essence`, `NoteRef.targetYears`, `Line.essence`, the ids of a quarter note's `focus`; the reader's rule and `essenceInvalid`; the four kept in the rows' `attrs`, with no numbered migration (owner, 2026-12-29, as U-5 and R1).
 2. **`HorizonsPage`,** one value for a quarter, a moment and the store: the rungs with their labels as parts (a period, a distance, a length), the rows with their cells, the bounds of the stepper. Which note speaks for a quarter or a year is the review's rule.
 3. **`HorizonsPage.stays(with:)`:** a chosen id to the ids that stay; the table in § Following a thread is its test.
 4. **The default quarter** by the review's 21 days, forward instead of back.
@@ -263,7 +263,7 @@ essence: "To make things worth repairing, and to know the names of what grows."
 
 ## In this order
 
-1. **HZ-1, Core and the contract** (risky: the vault's reader and a migration): the key, `HorizonsPage`, the demo notes, the passages of § The key `essence` in the vault contract. No screen. He can write his phrases from then on, and the live check counts them.
+1. **HZ-1, Core and the contract** (risky: the vault's reader and what is stored): the key, `HorizonsPage`, the demo notes, the passages of § The key `essence` in the vault contract. No screen. He can write his phrases from then on, and the live check counts them.
 2. **HZ-2, the screen,** with ⌘0 and the sidebar.
 
 It needs none of the slices of the other rounds. It comes after BH and LT4a, before U-11 (owner, 2026-12-25).

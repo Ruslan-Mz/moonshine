@@ -70,6 +70,17 @@ struct Fields {
     present(key).flatMap { checked(key, $0, valid) }
   }
 
+  /// `essence` (contract §2.4, HZ-1): absent or null is no phrase; a value that breaks the rule is
+  /// reported and left out, and skips nothing.
+  mutating func essence() -> String? {
+    guard let child = present("essence") else { return nil }
+    guard let text = child.scalar, Essence.isValid(text) else {
+      report(.essenceInvalid, "\(schema).essence", child.line, skips: false)
+      return nil
+    }
+    return text
+  }
+
   mutating func checked(_ key: String, _ child: FrontNode, _ valid: (String) -> Bool) -> String? {
     guard let text = child.scalar, valid(text) else {
       report(.invalidValue, "\(schema).\(key)", child.line)

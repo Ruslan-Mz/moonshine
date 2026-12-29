@@ -42,6 +42,8 @@ enum VaultArtifacts {
         list.read(node, periodKey: key, calendar: calendar)
       } else {
         list.problem(.duplicatePeriodNote, "notes.period", node.line)
+        // Its `focus` names nothing here, but a value that is no id is still one (HZ-1).
+        if period.scale == .quarter { list.reportFocusShapes(node) }
       }
       lists.append(list)
     }
@@ -108,6 +110,17 @@ enum VaultArtifacts {
     }
   }
 
+  /// Each `focus[].artifact` with its line; nil for one that is not an id. Items that are not
+  /// mappings, or have no `artifact`, and a `focus` that is not a list are not read (R1). The one
+  /// reader of the links: the list checks them, the note keeps the ids (HZ-1).
+  static func focusLinks(_ frontmatter: FrontNode) -> [(id: String?, line: Int)] {
+    guard case .sequence(let entries)? = frontmatter["focus"]?.value else { return [] }
+    return entries.compactMap { entry in
+      guard let link = entry["artifact"], link.value != .null else { return nil }
+      return (link.scalar.flatMap { Fields.isID($0) ? $0 : nil }, link.line)
+    }
+  }
+
   /// `YYYY` for a year, `YYYY-Qn` for a quarter; nil for a period of another scale.
   private static func periodKey(_ period: Horizon, _ calendar: Calendar) -> String? {
     let year = calendar.component(.year, from: period.start)
@@ -164,15 +177,19 @@ private struct List {
     }
   }
 
-  /// Each `focus[].artifact` with its line; nil for one that is not an id. Items that are not
-  /// mappings, or have no `artifact`, and a `focus` that is not a list are not read (R1).
+  /// `VaultArtifacts.focusLinks` of the note, for the link check.
   private var focus: [(id: String?, line: Int)] = []
 
   private mutating func readFocus(_ frontmatter: FrontNode) {
-    guard case .sequence(let entries)? = frontmatter["focus"]?.value else { return }
-    for entry in entries {
-      guard let link = entry["artifact"], link.value != .null else { continue }
-      focus.append((link.scalar.flatMap { Fields.isID($0) ? $0 : nil }, link.line))
+    focus = VaultArtifacts.focusLinks(frontmatter)
+  }
+
+  /// A note that is not the first for its quarter: only a value that is no id is reported, as
+  /// `invalidValue` on `focus.artifact`; nothing is checked against the year note (HZ-1).
+  mutating func reportFocusShapes(_ frontmatter: FrontNode) {
+    for link in VaultArtifacts.focusLinks(frontmatter) where link.id == nil {
+      let problem = VaultProblem(.invalidValue, key: "focus.artifact")
+      issues.append(.vault(path: path, line: link.line, problem: problem))
     }
   }
 

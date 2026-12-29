@@ -324,8 +324,9 @@ func problems(_ issues: [ImportIssue]) -> [String] {
   @Test func readsEveryFixtureNoteWithoutIssues() throws {
     let scan = try VaultScan.notes(in: fixtureVault)
     let (notes, issues) = (scan.notes, scan.issues)
-    #expect(notes.count == 9)
-    #expect(notes.first?.path == "00_Strategy/Hours_budget_by_line.md")
+    #expect(notes.count == 13)
+    // The far notes of Horizons (HZ-1) sort before the budget note.
+    #expect(notes.first?.path == "00_Strategy/Horizons/2037.md")
     #expect(issues.isEmpty)
   }
 

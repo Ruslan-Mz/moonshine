@@ -466,6 +466,17 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
   - Its parts less in parallel always make the days' minutes: sleep, each line (paused last, then the lines no longer in the note as one piece), Life ops, Leaks, Not mapped, Not tracked. Not tracked is the day less the clock's union and the minutes without clock times; a clock past the days' minutes (the autumn hour) is in parallel (owner, 2026-12-25).
   - The chosen line's piece and graduation in `accent`, a click on a piece chooses its line, tooltips, two VoiceOver sentences, `Budget note` (⌘↵), and the note when hours can't be read.
   - Deferred to L-2 (PR #129): the two right-hand numbers standing over each other (`lines-2.md` § 1), and the band's numbers in semibold (`components.md`); the band draws them in one regular style.
+- [ ] **HZ — Horizons** (owner, 2026-12-25 and 2026-12-29; `design/screens/horizons.md`, `hz1-decisions.md`): one page from this quarter to a lifetime, a ladder of phrases over a row for each line. Beside the order and outside the totals of § Timebox, as BK is; after BH and LT4a, before U-11. Two PRs:
+  - [x] **HZ-1 — The key `essence` and Core** (risky: a parsed vault key and stored data; ~568 raw × 1.03 ≈ 585, the factor at `4693d17`; plan `Claude outputs/next/p2-hz1-plan.md` revision 2). `horizons.md` § What it needs from Core. No screen.
+    - `essence` on a line and on a `quarter_focus`, `year_artifacts`, `horizon_corridor` or `lifetime` note (vault contract v0.10): 1–120 characters, at most 1 KiB, no C0 control, DEL, U+0085, U+2028 or U+2029. A bad value skips nothing: the line or note is read without it, with `essenceInvalid`, and a read of `lines:` stays clean. A corridor's target years and a quarter note's `focus` ids are kept.
+    - Stored in the rows' `attrs`, with no numbered migration, as U-5 and R1 (owner, 2026-12-29). The store writes only what the reader takes, and on read refuses only what cannot drift (the bytes, the controls and the separators): a system that counts characters otherwise never locks the store.
+    - `HorizonsPage`: the rungs (the quarter's and the year's notes by the review's rule; every current corridor and lifetime with no `line` that ends after the shown quarter begins), the rows by tier with pairs of a year cell and a quarter cell, `stays(with:)`, and the stepper's quarters, which always hold the default quarter.
+    - The default quarter: the running one; in its last 21 days the next one, when that has a note of its own or begins a new year that has a note (owner, 2026-12-29).
+    - A second step for the same goal in one row stands under the first, with an empty year cell, and so does a second step for another row's goal; a step that serves none takes a free cell only beside a goal of its own row (the author's decision, 2026-12-29).
+    - Demo: a lifetime note and three with one target year each, the corridor's phrase on its 2026–2030 corridor, `essence` on its year and quarter notes and the reasons of ten lines; Italian and `Long horizons` stay without one.
+    - Waits: nested lines (`horizons.md` § The rows), until PL records nesting.
+  - [ ] **HZ-2 — The screen**, with ⌘0 and the sidebar (sized at its planning).
+  - [ ] **The owner's live check** (counts only): `moonshine-import vault` shows the phrases on lines and notes with invalid 0, and the notes that keep target years and focus ids.
 
 **Outside the phase**
 

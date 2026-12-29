@@ -3,6 +3,7 @@ title: Artifacts 2026
 type: year_artifacts
 year: 2026
 status: active
+essence: "A year of steady hands."
 created: 2026-01-04
 updated: 2026-09-28
 review_cadence: quarterly

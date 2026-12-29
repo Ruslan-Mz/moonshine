@@ -213,6 +213,15 @@ public struct VaultRead: Sendable {
         + " · with carried_to: \(artifacts.count { $0.carriedTo != nil })"
         + " · with serves: \(artifacts.count { $0.serves != nil })"
         + " · links that name nothing: \(artifactProblems[.unresolvedArtifactLink, default: 0])",
+      // HZ-1: how many phrases, never one of them.
+      "essence: lines \(lines.read.count { $0.essence != nil })"
+        + " · notes \(notes.count { $0.essence != nil }) ("
+        + VaultNotes.withEssence.map { type in
+          "\(type) \(notes.count { $0.type == type && $0.essence != nil })"
+        }.joined(separator: " · ") + ") · invalid "
+        + "\(lineProblems[.essenceInvalid, default: 0] + noteProblems[.essenceInvalid, default: 0])",
+      "kept: notes with target years \(notes.count { !$0.targetYears.isEmpty })"
+        + " · notes with focus ids \(notes.count { !$0.focusArtifacts.isEmpty })",
       "active_lines: " + activeLinesLabel,
       "sleep_h_day: " + sleepLabel,
       "budget note: " + budgetLabel,

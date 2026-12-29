@@ -4,6 +4,7 @@ type: quarter_focus
 status: active
 period_start: 2026-10-01
 period_end: 2026-12-31
+essence: "Short days, long practice."
 created: 2026-09-28
 review_cadence: monthly
 parent: "[[Artifacts_2026]]"
