@@ -300,6 +300,15 @@ import Testing
     #expect(ClaudeProvider.make(key: Self.key, model: model).map { _ in 0 } == .failure(.model))
   }
 
+  /// The model check alone, which the eval runs before any key is read (plan LT3c § 4).
+  @Test func theModelCheckStandsAlone() {
+    #expect(ClaudeProvider.isValidModel("claude-opus-5-5"))
+    #expect(ClaudeProvider.isValidModel(String(repeating: "m", count: 64)))
+    for model in ["", "Model-Upper", "model x", "model/x", String(repeating: "m", count: 65)] {
+      #expect(!ClaudeProvider.isValidModel(model))
+    }
+  }
+
   @Test func goodShapesMakeAProvider() {
     let made = ClaudeProvider.make(key: String(repeating: "k", count: 512), model: "a-1.5")
     #expect((try? made.get()) != nil)
@@ -333,6 +342,8 @@ import Testing
     #expect(ClaudePrices.perMillion(model: "claude-opus-5-5")?.input == 4)
     #expect(ClaudePrices.perMillion(model: "claude-opus-5-5")?.output == 20)
     #expect(ClaudePrices.perMillion(model: "claude-opus-5-6")?.output == 20)
+    #expect(ClaudePrices.perMillion(model: "claude-sonnet-5-6")?.input == 2)
+    #expect(ClaudePrices.perMillion(model: "claude-sonnet-5-6")?.output == 10)
     #expect(ClaudePrices.perMillion(model: "claude-haiku-5-5")?.input == Decimal(string: "0.10"))
     #expect(ClaudePrices.perMillion(model: "claude-haiku-5-5")?.output == Decimal(string: "0.50"))
     #expect(ClaudePrices.perMillion(model: "model-for-tests") == nil)
