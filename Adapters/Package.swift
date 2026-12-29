@@ -67,15 +67,22 @@ let package = Package(
     .target(
       name: "AIAdapter",
       dependencies: [.product(name: "MoonShineCore", package: "MoonShineCore")]),
+    // The assistant's key in the login keychain (LT3c). Imports Security, which Core may not.
+    .target(
+      name: "AssistantKeychain",
+      dependencies: [.product(name: "MoonShineCore", package: "MoonShineCore")]),
     // Measures the live import and checks the vault; prints counts and timings only.
     .executableTarget(
       name: "moonshine-import",
       dependencies: [
         "OmniFocusAdapter", "ObsidianAdapter", "SQLiteStore", "ExcelAdapter",
-        "TimeLogAdapter",
+        "TimeLogAdapter", "AIAdapter", "AssistantKeychain",
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .testTarget(name: "InputGuardsTests", dependencies: ["InputGuards"]),
+    .testTarget(
+      name: "AssistantKeychainTests",
+      dependencies: ["AssistantKeychain"]),
     .testTarget(
       name: "AIAdapterTests",
       dependencies: ["AIAdapter", .product(name: "MoonShineCore", package: "MoonShineCore")]),
@@ -112,7 +119,7 @@ let package = Package(
       name: "MoonShineImportTests",
       dependencies: [
         "moonshine-import", "SQLiteStore", "OmniFocusAdapter", "ObsidianAdapter", "ExcelAdapter",
-        "TimeLogAdapter",
+        "TimeLogAdapter", "AIAdapter", "AssistantKeychain",
         .product(name: "MoonShineCore", package: "MoonShineCore"),
       ]),
     .testTarget(

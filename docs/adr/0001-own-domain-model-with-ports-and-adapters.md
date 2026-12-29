@@ -45,7 +45,7 @@ MoonShine must show and eventually edit tasks, projects, goals and notes that to
 
 ### Confirmation
 
-`MoonShineCore` has no imports of AppKit (nor Cocoa, Carbon, Quartz, which re-export it)/SwiftUI/SwiftUICore/OSAKit/GRDB/EventKit/Yams, nor, since X1a (2026-11-29), of the workbook frameworks CoreXLSX/ZIPFoundation/XMLCoder (CI: `scripts/check-core-imports.sh`); adapters depend on Core, never the reverse; the Demo-mode app runs entirely on fixture adapters.
+`MoonShineCore` has no imports of AppKit (nor Cocoa, Carbon, Quartz, which re-export it)/SwiftUI/SwiftUICore/OSAKit/GRDB/EventKit/Yams, nor, since X1a (2026-11-29), of the workbook frameworks CoreXLSX/ZIPFoundation/XMLCoder, nor, since LT3c (2026-12-27), of Security (CI: `scripts/check-core-imports.sh`, which bans the imports, not the calls: on Darwin Foundation alone makes the Keychain's calls visible); adapters depend on Core, never the reverse; the Demo-mode app runs entirely on fixture adapters.
 
 ## Pros and Cons of the Options
 
