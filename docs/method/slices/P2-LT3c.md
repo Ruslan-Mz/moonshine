@@ -23,12 +23,13 @@ The third of LT3's four PRs (`docs/specs/phase-2-plan.md`, LT3c). It follows pla
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 947 | 966   | 19      |
-| round-1 | 959 | 978   | 19      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 947 | 966   | 19      |
+| round-1           | 959 | 978   | 19      |
+| round-1 decisions | 959 | 978   | 19      |
 
-The first head against `main` (`4693d17`): 947 net, 1.50 × the estimate of 630. The round-1 head: 959 net (`EvalDictation.swift` +7 for the running totals, `AssistantKeychain.swift` +2 for the empty key, the help text +1, the import check's comment +2).
+The first head against `main` (`4693d17`): 947 net, 1.50 × the estimate of 630. The round-1 head: 959 net (`EvalDictation.swift` +7 for the running totals, `AssistantKeychain.swift` +2 for the empty key, the help text +1, the import check's comment +2). The `round-1 decisions` head changes documents only.
 
 - `MoonShineCore/Sources/MoonShineCore/Services/DictationEval.swift` 464; `LogByTextRequest.swift` +11 −6.
 - `Adapters/Sources/moonshine-import/EvalDictation.swift` 316 and `MoonShineImport.swift` +24; `Adapters/Sources/AssistantKeychain/AssistantKeychain.swift` 126; `Adapters/Sources/AIAdapter/ClaudeProvider.swift` +13 −8; `Adapters/Package.swift` +9 −2; `scripts/check-core-imports.sh` +3 −3.
@@ -67,7 +68,7 @@ Runs 1 and 2 failed on our request, not the models: the candidates rule (`ru-01`
 | **sonnet-5-6** | **54**       | `en-07` three times                                         | **$0.33**  | **1.8 s, 3.2 s**         |
 | haiku-5-5      | 52           | `ru-08` twice, `en-07` twice, `en-05` once; two `dayUnread` | $0.02      | 3.5 s, 4.6 s             |
 
-**The default is `claude-sonnet-5-6` at `low`**: the first three are within two of each other, so the cheaper wins; Haiku is three behind. Its weakness, named to the owner before the choice: on `en-07` it gives two rows without a time for things the text mentions in passing, blocked with `noTime`, every time; its six counted rows were right. One run at `high`, for the time only: 18 of 19, the same `en-07`, $0.14, median 2.6 s, slowest ordinary 3.6 s, the long text 8.5 s. So `low` stays the default, and the 120 s limit holds at both.
+**The default is `claude-sonnet-5-6` at `low`**: the first three are within two of the most passed (55), so the cheapest of them wins; Haiku is three behind. Its weakness, named to the owner before the choice: on `en-07` it gives two rows without a time for things the text mentions in passing, blocked with `noTime`, every time; its six counted rows were right. One run at `high`, for the time only: 18 of 19, the same `en-07`, $0.14, median 2.6 s, slowest ordinary 3.6 s, the long text 8.5 s. So `low` stays the default, and the 120 s limit holds at both.
 
 **The set was used to correct the request, so the score says that a model can follow it, not how it does on the owner's own evenings**; those are judged in LT4b's live check.
 
@@ -94,7 +95,12 @@ Round 1 (headless, `deep`, at `c8be9b9`): 25 found, 17 after merging; the six Me
 - The no-example test also refuses a run of three words of any case's text in the system text (1 issue with a case's phrase put in).
 - Documents: the import check, ADR-0001 and `ARCHITECTURE.md` say the check bans the import, not the calls, which Foundation exposes on Darwin, and ADR-0001 names `Security`; the help text and the spec name the account `claude`, and the dollars only when the price is known; the spec and ADR-0005 say what `--details` prints; the median's convention; this file's comparison table has its slowest calls, and its cost line its runs.
 
-The two owner findings are in `Claude outputs/next/pr133-owner-findings.md`.
+The two owner findings (`Claude outputs/next/pr133-owner-findings.md`), decided in `Claude outputs/next/pr133-round1.md` (2026-12-29), applied in the decisions head, in the spec only:
+
+- `save()` and an item another program made first: `keep`. The risk stands in the spec beside saved by update, and LT3d closes it before Settings saves a key (delete, then add with the app's own access, or the data-protection keychain if the app is signed by then); LT3d's plan says which.
+- The rule for choosing the model: `fix`. Every model within two of the most passed is in, and of those the cheapest wins. That is how it was applied; Sonnet 5.6 stays.
+
+The architect read `pr133-fix.diff` (6fc99bbe): clean. `Security` in `CLAUDE.md` rule 3 goes with the next PR on the guard. No round 2.
 
 ## Method log
 
@@ -105,7 +111,7 @@ The two owner findings are in `Claude outputs/next/pr133-owner-findings.md`.
 | Prompts         | 11 (the plan's request; the plan's approval; then nine during the live runs)                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Δ lines         | +966 −19 production (947 net)                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Accepted as-is  | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Review findings | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Review findings | round 1 deep: 0 High, 6 Medium, 11 Low (2 owner: 1 keep, 1 fix)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Owner time      | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Wall time       | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Tokens / cost   | the plan's critic 189,195 and 184,635 (the second, past ~700 net); the pages' subagent 127,218; the live calls $2.20; the session's cost n/a                                                                                                                                                                                                                                                                                                                                                                |
