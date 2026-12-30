@@ -10,6 +10,41 @@ enum OpenTarget: Hashable {
   case note(NoteID)
   /// System Settings → Privacy & Security → Calendars (S4-3d): needs no workspace.
   case calendarPrivacySettings
+  /// Settings' next steps (U-12; ADR-0015, amendment of 2026-12-29): Privacy & Security → Files
+  /// and Folders and → Automation, OmniFocus itself, and an item selected in Finder.
+  case filesAndFoldersSettings
+  case automationSettings
+  case omniFocusApp
+  case reveal(FinderItem)
+
+  /// Opens with no workspace shown: none of these reads one.
+  var needsNoWorkspace: Bool {
+    switch self {
+    case .task, .project, .note: false
+    case .calendarPrivacySettings, .filesAndFoldersSettings, .automationSettings, .omniFocusApp,
+      .reveal:
+      true
+    }
+  }
+}
+
+/// What `Show in Finder` and `Show Data Folder` select (U-12).
+enum FinderItem: Hashable {
+  case dataFolder, workbook, timeLog
+}
+
+/// MoonShine's data folder and its three mapping files, in the rows' order, from `DataFolder`'s
+/// names (`AppEnvironment.dataFolderFiles(base:)`): the opener does not import the store.
+struct DataFolderFiles: Hashable, Sendable {
+  let folder: URL
+  let mappingFiles: [URL]
+}
+
+/// The model's own bookmarks, which a reveal resolves.
+struct OpenerSources {
+  let vault: VaultFolder
+  let workbook: WorkbookFile
+  let timeLog: TimeLogExports
 }
 
 /// What came of one open. None carries a path, a name, an id or a title.
@@ -32,16 +67,23 @@ enum OpenOutcome: Hashable {
   }
 }
 
-/// Hands a URL to the app that owns its scheme; a recorder in tests.
+/// Hands a URL to the app that owns its scheme, or items to Finder; a recorder in tests.
 protocol URLOpening {
   @MainActor func open(_ url: URL) -> Bool
+  @MainActor func reveal(_ urls: [URL])
 }
 
-/// The one place the app opens a URL (`scripts/check-vault-writes.mjs` allows this call here
-/// once); private, so no other file can reach it without the opener's checks.
+/// The one place the app opens a URL or selects items in Finder (`scripts/check-vault-writes.mjs`
+/// allows each call here once); private, so no other file can reach them without the opener's
+/// checks.
 private struct WorkspaceOpening: URLOpening {
   func open(_ url: URL) -> Bool {
     NSWorkspace.shared.open(url)
+  }
+
+  /// Shows the items in their folder and launches nothing (U-12).
+  func reveal(_ urls: [URL]) {
+    NSWorkspace.shared.activateFileViewerSelecting(urls)
   }
 }
 
@@ -55,6 +97,9 @@ final class LinkOpener {
   @ObservationIgnored private(set) var clearing: Task<Void, Never>?
   @ObservationIgnored private let opening: any URLOpening
   @ObservationIgnored private let vault: VaultFolder
+  @ObservationIgnored private let workbook: WorkbookFile?
+  @ObservationIgnored private let timeLog: TimeLogExports?
+  @ObservationIgnored private let dataFolder: DataFolderFiles?
   @ObservationIgnored private let noticeDelay: Duration
   @ObservationIgnored private let sleep: @Sendable (Duration) async -> Void
   /// The newest open's number: only that open may open or touch the notice.
@@ -63,18 +108,26 @@ final class LinkOpener {
   /// How long a notice stays (owner, 2026-11-25).
   static let noticeDelay: Duration = .seconds(5)
 
-  static func production(vault: VaultFolder) -> LinkOpener {
+  /// `dataFolder` comes from the app's entry point only; with none, the data folder's reveal
+  /// opens nothing (U-12).
+  static func production(_ sources: OpenerSources, dataFolder: DataFolderFiles?) -> LinkOpener {
     LinkOpener(
-      opening: WorkspaceOpening(), vault: vault, noticeDelay: noticeDelay,
+      opening: WorkspaceOpening(), vault: sources.vault, workbook: sources.workbook,
+      timeLog: sources.timeLog, dataFolder: dataFolder, noticeDelay: noticeDelay,
       sleep: { try? await Task.sleep(for: $0) })
   }
 
+  /// No source has a default, so a caller that drops one does not compile (PR #136 round 1).
   init(
-    opening: any URLOpening, vault: VaultFolder, noticeDelay: Duration,
+    opening: any URLOpening, vault: VaultFolder, workbook: WorkbookFile?, timeLog: TimeLogExports?,
+    dataFolder: DataFolderFiles?, noticeDelay: Duration,
     sleep: @escaping @Sendable (Duration) async -> Void
   ) {
     self.opening = opening
     self.vault = vault
+    self.workbook = workbook
+    self.timeLog = timeLog
+    self.dataFolder = dataFolder
     self.noticeDelay = noticeDelay
     self.sleep = sleep
   }
@@ -82,7 +135,8 @@ final class LinkOpener {
   /// Opens `target` from the workspace shown; any outcome but `.opened` becomes the notice, and
   /// `.opened` clears an earlier one, so the bar never reports an older failure. The latest
   /// open wins: one overtaken while it looked its note up is `.superseded` (PR #73 round 2).
-  /// With no overview only System Settings opens (S4-3d).
+  /// With no overview only the targets that need none open (S4-3d, U-12). A reveal is checked
+  /// before Finder is asked, which reports nothing back: with nothing to show it is not opened.
   @discardableResult
   func open(_ target: OpenTarget, in overview: Overview?, isDemo: Bool) async -> OpenOutcome {
     latest += 1
@@ -91,10 +145,13 @@ final class LinkOpener {
     if isDemo {
       outcome = .demo
     } else {
-      let result = await url(target, in: overview?.workspace)
+      let result = await action(target, in: overview?.workspace)
       guard number == latest else { return .superseded }
       switch result {
-      case .success(let url): outcome = opening.open(url) ? .opened : .notOpened
+      case .success(.app(let url)): outcome = opening.open(url) ? .opened : .notOpened
+      case .success(.finder(let urls)):
+        opening.reveal(urls)
+        outcome = .opened
       case .failure(let refusal): outcome = refusal.outcome
       }
     }
@@ -144,19 +201,31 @@ final class LinkOpener {
     let outcome: OpenOutcome
   }
 
-  private func url(_ target: OpenTarget, in workspace: Workspace?) async -> Result<URL, Refusal> {
+  /// What an open does: hand a URL to the app that owns its scheme, or select items in Finder.
+  private enum Action {
+    case app(URL)
+    case finder([URL])
+  }
+
+  private func action(_ target: OpenTarget, in workspace: Workspace?) async -> Result<
+    Action, Refusal
+  > {
     let notOpened = Refusal(outcome: .notOpened)
     switch target {
-    case .calendarPrivacySettings:
-      return .success(SystemSettingsLink.calendarPrivacy)
+    case .calendarPrivacySettings: return .success(.app(SystemSettingsLink.calendarPrivacy))
+    case .filesAndFoldersSettings: return .success(.app(SystemSettingsLink.filesAndFolders))
+    case .automationSettings: return .success(.app(SystemSettingsLink.automation))
+    case .omniFocusApp: return .success(.app(OmniFocusLink.app))
+    case .reveal(let item):
+      return await revealed(item).map { .success(.finder($0)) } ?? .failure(notOpened)
     case .task(let id):
       let task = workspace?.tasks.first { $0.id == id }
-      return Self.omniFocusID(task?.refs).flatMap(OmniFocusLink.task).map { .success($0) }
+      return Self.omniFocusID(task?.refs).flatMap(OmniFocusLink.task).map { .success(.app($0)) }
         ?? .failure(notOpened)
     case .project(let id):
       let project = workspace?.projects.first { $0.id == id }
-      return Self.omniFocusID(project?.refs).flatMap(OmniFocusLink.project).map { .success($0) }
-        ?? .failure(notOpened)
+      return Self.omniFocusID(project?.refs).flatMap(OmniFocusLink.project)
+        .map { .success(.app($0)) } ?? .failure(notOpened)
     case .note(let id):
       guard let note = workspace?.notes.first(where: { $0.id == id }) else {
         return .failure(Refusal(outcome: .noteNotFound))
@@ -171,10 +240,48 @@ final class LinkOpener {
       case .vaultUnreadable: return .failure(Refusal(outcome: .vaultUnavailable(.unreadable)))
       case .notFound: return .failure(Refusal(outcome: .noteNotFound))
       case .file(let vault, let path):
-        return ObsidianLink.open(vault: vault, file: path).map { .success($0) }
+        return ObsidianLink.open(vault: vault, file: path).map { .success(.app($0)) }
           ?? .failure(notOpened)
       }
     }
+  }
+
+  /// What a reveal selects; nil when there is nothing to show: no data folder, a source not
+  /// chosen or whose bookmark does not resolve, or an item no longer there (U-12, critic 3).
+  private func revealed(_ item: FinderItem) async -> [URL]? {
+    switch item {
+    case .dataFolder:
+      guard let dataFolder else { return nil }
+      return await Self.inside(dataFolder)
+    case .workbook:
+      guard case .file(let url) = await workbook?.resolve() else { return nil }
+      return await Self.existing(url).map { [$0] }
+    case .timeLog:
+      guard case .folder(let url) = await timeLog?.resolve() else { return nil }
+      return await Self.existing(url).map { [$0] }
+    }
+  }
+
+  /// The mapping files that are in the data folder, in their order, so Finder stands inside it;
+  /// the folder itself when none is; nil when the folder is not there (decision 3).
+  @concurrent nonisolated static func inside(_ files: DataFolderFiles) async -> [URL]? {
+    guard isItem(files.folder, folder: true) else { return nil }
+    let present = files.mappingFiles.filter { isItem($0, folder: false) }
+    return present.isEmpty ? [files.folder] : present
+  }
+
+  /// The chosen item while it is there, looked up through its bookmark's scope.
+  @concurrent nonisolated static func existing(_ url: URL) async -> URL? {
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
+  }
+
+  nonisolated private static func isItem(_ url: URL, folder: Bool) -> Bool {
+    var isFolder: ObjCBool = false
+    return FileManager.default.fileExists(
+      atPath: url.path(percentEncoded: false), isDirectory: &isFolder)
+      && isFolder.boolValue == folder
   }
 
   /// Where a stored note path leads in the vault.

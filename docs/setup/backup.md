@@ -1,6 +1,6 @@
 # Backups of MoonShine's store, and the CSV of time entries
 
-MoonShine keeps everything in one SQLite file, `~/Library/Application Support/MoonShine/MoonShine.sqlite`. Settings → Data → **Backup folder** makes copies of it by itself; restoring one is done by hand, as below.
+MoonShine keeps everything in one SQLite file, `~/Library/Application Support/MoonShine/MoonShine.sqlite`. Settings → Backup → **Backup folder** makes copies of it by itself; restoring one is done by hand, as below.
 
 ## What a copy is
 

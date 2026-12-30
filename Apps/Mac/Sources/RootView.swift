@@ -368,8 +368,10 @@ enum WorkbookWords {
 struct StatusBar: View {
   let model: AppModel
   @Environment(\.locale) private var locale
+  @Environment(\.openSettings) private var openSettings
 
   var body: some View {
+    let notes = LiveNote.notes(model)
     HStack {
       // In the order of `design/screens/settings.md` § Status bar.
       Text(model.source == .live ? "Live" : "Demo data")
@@ -384,28 +386,26 @@ struct StatusBar: View {
           }
         }
       }
-      ForEach(LiveNote.notes(model), id: \.self) { note in
-        switch note {
-        case .notRunning: Text("OmniFocus is not running — showing the last import")
-        // The one sentence for an invalid file, here and in Settings.
-        case .mappingInvalid: OmniFocusWords.text(.failure(.mappingInvalid))
-        case .omniFocusUnreadable: Text("OmniFocus can't be read — see Settings")
-        case .importUnfinished: OmniFocusWords.text(.failure(.other))
-        case .vault(.notChosen): Text("Vault not chosen")
-        case .vault(.unreadable): Text("Vault can't be read")
-        case .vault(.tooLarge): Text("Vault too large to read")
-        case .vault(.notReadYet): Text("Vault not read yet")
-        case .workbook(let reason): WorkbookWords.short(reason)
-        case .timeLog(let reason): TimeLogWords.short(reason)
-        case .loggedTimeUnreadable: Text("Logged hours can't be read — quiet lines may be off")
-        case .backupUnfinished: Text("Backup didn't finish — see Settings")
+      // Each note opens Settings on its row (U-12; `settings.md` § From the status bar to the row).
+      ForEach(notes, id: \.self) { note in
+        Button {
+          model.lookAt(note.row)
+          openSettings()
+        } label: {
+          HStack(spacing: 0) {
+            Self.words(note)
+            Text(verbatim: " ›")
+          }
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("\(Self.words(note)), opens Settings"))
       }
       if model.isImporting {
         ProgressView().controlSize(.mini)
         Text("Updating…")
       }
       Spacer()
+      if !notes.isEmpty { Text("⌥⌘, what needs a look") }
     }
     .font(.caption)
     .foregroundStyle(.secondary)
@@ -413,6 +413,25 @@ struct StatusBar: View {
     .padding(.vertical, 4)
     .background(.bar)
     .overlay(alignment: .top) { Divider() }
+  }
+
+  /// A note's words, as the status bar has always said them.
+  static func words(_ note: LiveNote) -> Text {
+    switch note {
+    case .notRunning: Text("OmniFocus is not running — showing the last import")
+    // The one sentence for an invalid file, here and in Settings.
+    case .mappingInvalid: OmniFocusWords.text(.failure(.mappingInvalid))
+    case .omniFocusUnreadable: Text("OmniFocus can't be read — see Settings")
+    case .importUnfinished: OmniFocusWords.text(.failure(.other))
+    case .vault(.notChosen): Text("Vault not chosen")
+    case .vault(.unreadable): Text("Vault can't be read")
+    case .vault(.tooLarge): Text("Vault too large to read")
+    case .vault(.notReadYet): Text("Vault not read yet")
+    case .workbook(let reason): WorkbookWords.short(reason)
+    case .timeLog(let reason): TimeLogWords.short(reason)
+    case .loggedTimeUnreadable: Text("Logged hours can't be read — quiet lines may be off")
+    case .backupUnfinished: Text("Backup didn't finish — see Settings")
+    }
   }
 
   private func text(_ freshness: Freshness, timeZone: TimeZone) -> Text {
