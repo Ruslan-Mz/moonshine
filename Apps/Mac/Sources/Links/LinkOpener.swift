@@ -117,9 +117,10 @@ final class LinkOpener {
       sleep: { try? await Task.sleep(for: $0) })
   }
 
+  /// No source has a default, so a caller that drops one does not compile (PR #136 round 1).
   init(
-    opening: any URLOpening, vault: VaultFolder, workbook: WorkbookFile? = nil,
-    timeLog: TimeLogExports? = nil, dataFolder: DataFolderFiles? = nil, noticeDelay: Duration,
+    opening: any URLOpening, vault: VaultFolder, workbook: WorkbookFile?, timeLog: TimeLogExports?,
+    dataFolder: DataFolderFiles?, noticeDelay: Duration,
     sleep: @escaping @Sendable (Duration) async -> Void
   ) {
     self.opening = opening

@@ -2465,6 +2465,22 @@
         }
       }
     },
+    "Calendars · %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendars · %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Календари · %lld"
+          }
+        }
+      }
+    },
     "Data folder": {
       "localizations": {
         "en": {

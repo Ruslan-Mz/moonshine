@@ -24,7 +24,7 @@ import Testing
     .noSpace, .damaged, .unfinished,
   ]
 
-  /// Every `LiveNote`, each reason spelled out (acceptance, `settings.md:210`).
+  /// Every `LiveNote`, each reason spelled out (`design/screens/settings.md` § Acceptance).
   static let everyNote: [LiveNote] =
     [.notRunning, .omniFocusUnreadable, .importUnfinished, .mappingInvalid]
     + vaultReasons.map { .vault($0) } + workbookReasons.map { .workbook($0) }
@@ -57,7 +57,8 @@ import Testing
     #expect(SettingsRow.needingALook([]).isEmpty)
   }
 
-  /// The count is the tab's rows in the list; Rules and Calendars never have one.
+  /// The count is the tab's rows in the list; Rules and Calendars have none of the status bar's
+  /// rows (Calendars counts its access, below).
   @Test func eachTabCountsItsRows() {
     let rows = SettingsRow.needingALook([
       .notRunning, .mappingInvalid, .loggedTimeUnreadable, .backupUnfinished,
@@ -97,10 +98,43 @@ import Testing
     #expect(SettingsRow.next(after: .omniFocus, in: rows) == .workbook)
     #expect(SettingsRow.next(after: .workbook, in: rows) == .backup)
     #expect(SettingsRow.next(after: .backup, in: rows) == .omniFocus)
-    // The row looked at no longer needs a look: the first again.
-    #expect(SettingsRow.next(after: .vault, in: rows) == .omniFocus)
     #expect(SettingsRow.next(after: .omniFocus, in: []) == nil)
     #expect(SettingsRow.next(after: nil, in: []) == nil)
+  }
+
+  /// The row looked at was fixed meanwhile: ⌥⌘, goes on to the next listed after it, in the
+  /// notes' order, and wraps only past the last (PR #136 round 1).
+  @Test func afterAFixedRowWhatNeedsALookGoesOn() {
+    #expect(SettingsRow.next(after: .workbook, in: [.vault, .timeLog]) == .timeLog)
+    #expect(SettingsRow.next(after: .vault, in: [.omniFocus, .workbook, .backup]) == .workbook)
+    #expect(SettingsRow.next(after: .timeLog, in: [.omniFocus, .workbook]) == .omniFocus)
+    #expect(SettingsRow.next(after: .backup, in: [.vault]) == .vault)
+    #expect(
+      SettingsRow.allCases == [.omniFocus, .vault, .workbook, .timeLog, .dataFolder, .backup])
+  }
+
+  /// The model's own list, which the `●`, the counts and ⌥⌘, read: a Live model with no vault
+  /// chosen and nothing opened has the vault's note (PR #136 round 1).
+  @Test func theModelsRowsAreItsNotesRows() {
+    let model = AppModel(
+      isTestHost: false, settings: CountingSettings("live"), environments: { _ in nil })
+    #expect(LiveNote.notes(model) == [.vault(.notChosen)])
+    #expect(model.rowsNeedingALook == [.vault])
+    #expect(model.lookAtNext() == .vault)
+    #expect(model.settingsTarget == .vault)
+    #expect(model.settingsTab == .data)
+  }
+
+  /// Denied or events-only calendar access: the Calendars tab counts it, apart from the status
+  /// bar's rows (`settings-calendars.md` § Layout; PR #136 round 1).
+  @Test func theCalendarsTabCountsAnAccessThatNeedsALook() {
+    #expect(CalendarAccessLine.allCases.filter(\.needsALook) == [.denied, .eventsOnly])
+    #expect(CalendarAccessLine.count(.denied) == 1)
+    #expect(CalendarAccessLine.count(.writeOnly) == 1)
+    for access in [CalendarAccess.granted, .notDetermined, .restricted] {
+      #expect(CalendarAccessLine.count(access) == 0, "\(access)")
+    }
+    #expect(CalendarAccessLine.count(nil) == 0)
   }
 
   /// A note's click and ⌥⌘, set the same three: the tab, the target and the row looked at.
@@ -213,6 +247,24 @@ import Testing
     #expect(NextStep.steps(omniFocus: .lastImport(nil), tagGroups: .missing) == [.showDataFolder])
     #expect(NextStep.steps(omniFocus: .lastImport(nil), tagGroups: .found(4, of: 6)).isEmpty)
     #expect(NextStep.steps(omniFocus: .unavailable, tagGroups: .liveUnavailable).isEmpty)
+  }
+
+  /// `Live data could not be opened.`: no row has a step, whatever its own line says, as when
+  /// the store opens and cannot be read (PR #136 round 1).
+  @Test func liveNotOpenedGivesNoRowAStep() {
+    for tagGroups in [TagGroupsLine.missing, .invalid] {
+      #expect(NextStep.steps(omniFocus: .unavailable, tagGroups: tagGroups).isEmpty)
+    }
+    let steps = [
+      NextStep.steps(WorkbookLine.reason(.notStored)),
+      NextStep.steps(TimeLogLine.reason(.noExport)),
+      NextStep.steps(BackupLine.problem(.unfinished)),
+    ]
+    for row in steps {
+      #expect(!row.isEmpty)
+      #expect(NextStep.shown(row, omniFocus: .unavailable).isEmpty)
+      #expect(NextStep.shown(row, omniFocus: .lastImport(nil)) == row)
+    }
   }
 
   /// A row can have a step and no note: no `●`, so no accent (critic 2).

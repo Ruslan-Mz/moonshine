@@ -503,7 +503,8 @@ import Testing
       isTestHost: true, settings: NoSettings(names: .english),
       linkOpener: { sources in
         LinkOpener(
-          opening: recorder, vault: sources.vault, noticeDelay: .seconds(5),
+          opening: recorder, vault: sources.vault, workbook: sources.workbook,
+          timeLog: sources.timeLog, dataFolder: nil, noticeDelay: .seconds(5),
           sleep: { await sleeper.sleep($0) })
       },
       environments: { $0 == .demo ? environment : nil })
@@ -546,7 +547,8 @@ import Testing
     let (recorder, sleeper) = (recorder, sleeper)
     let opener: @MainActor (OpenerSources) -> LinkOpener = { sources in
       LinkOpener(
-        opening: recorder, vault: sources.vault, noticeDelay: .seconds(5),
+        opening: recorder, vault: sources.vault, workbook: sources.workbook,
+        timeLog: sources.timeLog, dataFolder: nil, noticeDelay: .seconds(5),
         sleep: { await sleeper.sleep($0) })
     }
     let live = AppModel(
@@ -720,7 +722,8 @@ import Testing
       linkOpener: { sources in
         LinkOpener(
           opening: recorder, vault: sources.vault, workbook: sources.workbook,
-          timeLog: sources.timeLog, noticeDelay: .seconds(5), sleep: { await sleeper.sleep($0) })
+          timeLog: sources.timeLog, dataFolder: nil, noticeDelay: .seconds(5),
+          sleep: { await sleeper.sleep($0) })
       },
       environments: { _ in nil })
     #expect(await live.open(.filesAndFoldersSettings)?.value == .opened)
@@ -734,10 +737,11 @@ import Testing
       ])
     #expect(OpenTarget.task(Self.taskID).needsNoWorkspace == false)
     #expect(live.open(.task(Self.taskID)) == nil)
-    if await sleeper.waitFor(1) {
-      for index in 0..<sleeper.count { sleeper.release(index) }
-      await live.linkOpener.clearing?.value
-    }
+    // The two refused reveals each start a timer: both gates are released, so the last timer,
+    // which `clearing` holds, ends (PR #136 round 1).
+    try #require(await sleeper.waitFor(2))
+    for index in 0..<sleeper.count { sleeper.release(index) }
+    await live.linkOpener.clearing?.value
   }
 
   /// The tracked fixture, read from the checkout (CLAUDE.md rule 5).

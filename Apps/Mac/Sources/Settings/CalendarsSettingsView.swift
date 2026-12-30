@@ -70,6 +70,9 @@ struct CalendarsSettingsView: View {
         }
       }
     }
+    .overlay(alignment: .topLeading) {
+      if line?.needsALook == true { NeedsALookMark() }
+    }
     if let line {
       Text(line.caption)
         .font(.caption)
@@ -189,6 +192,15 @@ enum CalendarAccessLine: Equatable, CaseIterable {
     case .restricted?: self = .restricted
     case nil: return nil
     }
+  }
+
+  /// Denied or events only: the tab's title counts it and the access row has the `●`; the status
+  /// bar says nothing of calendars (`settings-calendars.md` § Layout; PR #136 round 1).
+  var needsALook: Bool { self == .denied || self == .eventsOnly }
+
+  /// The Calendars tab's count: one for an access that needs a look, none before the first read.
+  static func count(_ access: CalendarAccess?) -> Int {
+    CalendarAccessLine(access)?.needsALook == true ? 1 : 0
   }
 
   /// None when restricted: the Mac's owner cannot lift it.

@@ -3,12 +3,13 @@ import Testing
 
 /// U-12 moved Settings' rows into four tabs and changed no sentence (`design/screens/settings.md`
 /// § Acceptance: every sentence from before the Assistant round is still in the catalog and still
-/// shown). Each key below is in the app's sources, every Swift file under `Apps/Mac/Sources`, and
-/// in the catalog with its Russian: tracked files only (CLAUDE.md rule 5). Where each one stands
-/// is the plan's table and the owner's live check, not this test.
+/// shown). Each key below is a string literal, outside comments, in Settings' own sources: the
+/// files of `Apps/Mac/Sources/Settings/` and the word enums of `RootView.swift` its rows use, not
+/// the status bar's copies. Each is also in the catalog with its Russian: tracked files only
+/// (CLAUDE.md rule 5). Where each one stands is the plan's table and the owner's live check.
 @Suite struct SettingsSentencesTests {
   /// The English keys of the Data tab, the OmniFocus sentences, the Backup row, Deadlines,
-  /// Milestones and the Calendars tab, as the catalog has them.
+  /// Milestones and four of the Calendars tab's, which U-12 only widened, as the catalog has them.
   static let keys = [
     // Data: the source.
     "Source", "Demo", "Live",
@@ -84,26 +85,57 @@ import Testing
   static let catalog = SystemSymbolTests.sources.deletingLastPathComponent()
     .appending(path: "Resources/Localizable.xcstrings")
 
-  /// Every Swift file under `Apps/Mac/Sources`, as one text.
+  /// The word enums of `RootView.swift` that Settings' rows use: from each start to the next
+  /// type, so the status bar's own sentences are left out.
+  static let rootViewParts = [
+    ("enum OmniFocusWords", "enum LiveNote"), ("enum WorkbookWords", "struct StatusBar"),
+  ]
+
+  /// Settings' own sources as one text, comment lines left out.
   static func sourceText() throws -> String {
     var text = ""
-    let files = FileManager.default.enumerator(
-      at: SystemSymbolTests.sources, includingPropertiesForKeys: nil)
+    let settings = SystemSymbolTests.sources.appending(
+      path: "Settings", directoryHint: .isDirectory)
+    let files = FileManager.default.enumerator(at: settings, includingPropertiesForKeys: nil)
     while let file = files?.nextObject() as? URL {
       guard file.pathExtension == "swift" else { continue }
-      text += try readFileText(file)
+      text += code(try readFileText(file))
+    }
+    let root = try readFileText(SystemSymbolTests.sources.appending(path: "RootView.swift"))
+    for (start, end) in rootViewParts {
+      let from = try #require(root.range(of: start), "no \(start) in RootView.swift")
+      let to = try #require(
+        root.range(of: end, range: from.upperBound..<root.endIndex), "no \(end) after \(start)")
+      text += code(String(root[from.lowerBound..<to.lowerBound]))
     }
     return text
   }
 
-  /// A key's literal parts, between its format specifiers: what the source spells out around
-  /// each interpolation.
+  static func code(_ text: String) -> String {
+    text.split(separator: "\n", omittingEmptySubsequences: false)
+      .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+      .joined(separator: "\n")
+  }
+
+  /// A key's literal parts, between its format specifiers (`%lld`, `%@`, `%.1f`): what the
+  /// source spells out around each interpolation.
   static func parts(_ key: String) -> [String] {
     key.replacing(/%(lld|@|\.1f)/, with: "\u{0}").split(separator: "\u{0}").map(String.init)
   }
 
+  /// The parts as the source spells them: the first opens a literal and the last closes it,
+  /// unless the key starts or ends with a specifier, so a longer string does not count.
+  static func needles(_ key: String) -> [String] {
+    var needles = parts(key)
+    guard !needles.isEmpty else { return [] }
+    if key.prefixMatch(of: /%(lld|@|\.1f)/) == nil { needles[0] = "\"" + needles[0] }
+    if !key.contains(/%(lld|@|\.1f)$/) { needles[needles.count - 1] += "\"" }
+    return needles
+  }
+
   static func isInSources(_ key: String, _ text: String) -> Bool {
-    parts(key).allSatisfy { text.contains($0) }
+    let needles = needles(key)
+    return !needles.isEmpty && needles.allSatisfy { text.contains($0) }
   }
 
   /// A product's name, which the catalog does not hold.
@@ -128,14 +160,20 @@ import Testing
     }
   }
 
-  /// The check can fail: a sentence nobody wrote is not found, and a key's parts are split at
-  /// its specifiers.
+  /// The check can fail: a sentence nobody wrote, one in a comment only, a shorter key inside a
+  /// longer literal, and the status bar's own copy are not found (PR #136 round 1).
   @Test func theCheckFindsWhatIsMissing() throws {
-    #expect(!Self.isInSources("An invented sentence nobody wrote", try Self.sourceText()))
+    let text = try Self.sourceText()
+    #expect(!Self.isInSources("An invented sentence nobody wrote", text))
+    #expect(!Self.isInSources("No tag is named", text))
+    #expect(!Self.isInSources("Backup didn't finish — see Settings", text))
+    #expect(Self.isInSources("An invented sentence", Self.code("x \"An invented sentence\"")))
+    #expect(!Self.isInSources("An invented sentence", Self.code("  // \"An invented sentence\"")))
     #expect(
-      Self.parts("No tag is named “%@” — no milestones are shown") == [
-        "No tag is named “", "” — no milestones are shown",
+      Self.needles("No tag is named “%@” — no milestones are shown") == [
+        "\"No tag is named “", "” — no milestones are shown\"",
       ])
-    #expect(Self.parts("last full import %.1f s") == ["last full import ", " s"])
+    #expect(Self.needles("last copy %@") == ["\"last copy "])
+    #expect(Self.needles("last full import %.1f s") == ["\"last full import ", " s\""])
   }
 }

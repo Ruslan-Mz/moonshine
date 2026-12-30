@@ -42,7 +42,15 @@ struct SettingsView: View {
         }
         .tag(SettingsTab.data)
       CalendarsSettingsView(model: model)
-        .tabItem { Label("Calendars", systemImage: "calendar") }
+        .tabItem {
+          // Its access, apart from the status bar's rows (`settings-calendars.md` § Layout).
+          let count = CalendarAccessLine.count(model.calendar.access)
+          if count > 0 {
+            Label("Calendars · \(count)", systemImage: "calendar")
+          } else {
+            Label("Calendars", systemImage: "calendar")
+          }
+        }
         .tag(SettingsTab.calendars)
       RulesSettingsView(model: model)
         .tabItem { Label("Rules", systemImage: "slider.horizontal.3") }
@@ -78,9 +86,7 @@ struct SettingsView: View {
   private func data(_ rows: [SettingsRow]) -> some View {
     let accented = SettingsRow.accented(
       tab: .data, needingALook: rows, lastLooked: model.lastLooked)
-    let omniFocus = OmniFocusLine(
-      source: model.source, lastImport: model.lastImport, note: model.omniFocusNote,
-      importing: model.isImporting, unavailable: TodayPlaceholder(model) == .liveUnavailable)
+    let omniFocus = OmniFocusLine(model)
     let tagGroups = TagGroupsLine(model)
     let vault = VaultLine(model)
     let workbook = WorkbookLine(model)
@@ -132,7 +138,7 @@ struct SettingsView: View {
           }
           source(
             .workbook, Text("Hours workbook"), Text("hours by day"),
-            steps: NextStep.steps(workbook), own: [.choose]
+            steps: NextStep.shown(NextStep.steps(workbook), omniFocus: omniFocus), own: [.choose]
           ) {
             line(workbook)
             if model.workbookRefused {
@@ -141,7 +147,7 @@ struct SettingsView: View {
           }
           source(
             .timeLog, Text("aTimeLogger exports"), Text("the phone’s timers"),
-            steps: NextStep.steps(timeLog), own: [.choose]
+            steps: NextStep.shown(NextStep.steps(timeLog), omniFocus: omniFocus), own: [.choose]
           ) {
             TimeLogState(model: model)
           }
@@ -483,6 +489,13 @@ enum OmniFocusLine: Equatable {
   /// Where Today says `Live data could not be opened.`: never "not read yet".
   case unavailable
   case note(SourceFeed.OmniFocusNote)
+
+  /// As Settings shows it: `Live data could not be opened.` where Today says so.
+  @MainActor init(_ model: AppModel) {
+    self.init(
+      source: model.source, lastImport: model.lastImport, note: model.omniFocusNote,
+      importing: model.isImporting, unavailable: TodayPlaceholder(model) == .liveUnavailable)
+  }
 
   init(
     source: AppModel.Source, lastImport: ImportRun?, note: SourceFeed.OmniFocusNote?,

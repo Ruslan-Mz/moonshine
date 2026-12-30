@@ -33,11 +33,14 @@ enum SettingsRow: Hashable, CaseIterable {
     }
   }
 
-  /// ⌥⌘,'s row: the one after `last`, wrapping; the first when none was looked at or it no
-  /// longer needs a look.
+  /// ⌥⌘,'s row: the one after `last`, wrapping; the first when none was looked at. When `last`
+  /// no longer needs a look (fixed meanwhile), the first listed after it in the notes' order,
+  /// which is `allCases`', so a row looked at is not visited again (PR #136 round 1).
   static func next(after last: SettingsRow?, in rows: [SettingsRow]) -> SettingsRow? {
-    guard let last, let index = rows.firstIndex(of: last) else { return rows.first }
-    return rows[(index + 1) % rows.count]
+    guard let last else { return rows.first }
+    if let index = rows.firstIndex(of: last) { return rows[(index + 1) % rows.count] }
+    let rank = { (row: SettingsRow) in allCases.firstIndex(of: row) ?? 0 }
+    return rows.first { rank($0) > rank(last) } ?? rows.first
   }
 
   /// The row whose first step is the tab's one accent button: the row looked at while it needs
@@ -122,22 +125,30 @@ enum NextStep: Hashable {
     }
   }
 
-  /// The OmniFocus line's step, then its Tag groups line's; two equal steps are one button.
+  /// The OmniFocus line's step, then its Tag groups line's; two equal steps are one button. None
+  /// while Live could not be opened, whatever the Tag groups line says (PR #136 round 1).
   static func steps(omniFocus: OmniFocusLine, tagGroups: TagGroupsLine) -> [NextStep] {
-    [step(omniFocus), step(tagGroups)].compactMap(\.self).reduce(into: []) { steps, step in
-      if !steps.contains(step) { steps.append(step) }
-    }
+    let steps = [step(omniFocus), step(tagGroups)].compactMap(\.self)
+      .reduce(into: [NextStep]()) { steps, step in
+        if !steps.contains(step) { steps.append(step) }
+      }
+    return shown(steps, omniFocus: omniFocus)
+  }
+
+  /// A row's steps as shown: none in any row while `Live data could not be opened.`, which the
+  /// OmniFocus line says (u12-approved.md, 3; PR #136 round 1).
+  static func shown(_ steps: [NextStep], omniFocus: OmniFocusLine) -> [NextStep] {
+    omniFocus == .unavailable ? [] : steps
   }
 
   /// `Vault not read yet` takes the step of what holds it back, the OmniFocus line's, or
   /// `Refresh`; none while it is read, and none in any row when Live could not be opened
   /// (u12-approved.md, 2 and 3).
   static func steps(vault: VaultLine, omniFocus: OmniFocusLine) -> [NextStep] {
-    guard omniFocus != .unavailable else { return [] }
     switch vault {
-    case .notChosen, .unreadable, .tooLarge: return [.choose]
-    case .notReadYet: return [step(omniFocus) ?? .refresh]
-    case .notReadInDemo, .reading, .folder: return []
+    case .notChosen, .unreadable, .tooLarge: shown([.choose], omniFocus: omniFocus)
+    case .notReadYet: shown([step(omniFocus) ?? .refresh], omniFocus: omniFocus)
+    case .notReadInDemo, .reading, .folder: []
     }
   }
 
@@ -178,8 +189,8 @@ enum NextStep: Hashable {
 }
 
 /// One row of Data or Backup (`design/screens/settings.md` § Settings, Data group): the name with
-/// what it gives, the state, and the buttons, under the state when the row has a next step,
-/// else in the trailing column.
+/// what it gives, the state, and the buttons, under the state when the row has a problem or a
+/// next step, else in the trailing column (PR #136 round 1).
 struct SourceRow<Content: View>: View {
   let row: SettingsRow
   let name: Text
@@ -198,28 +209,34 @@ struct SourceRow<Content: View>: View {
   @ViewBuilder let state: () -> Content
 
   var body: some View {
+    // A row with no button takes the landing's focus itself while marked, so a key reaches the
+    // form and clears the mark (PR #136 round 1).
+    if steps.isEmpty, own.isEmpty {
+      content.focusable(marked).focusEffectDisabled().focused(focus, equals: row)
+    } else {
+      content
+    }
+  }
+
+  private var content: some View {
     HStack(alignment: .firstTextBaseline, spacing: 12) {
       VStack(alignment: .leading, spacing: 1) {
         name
         if let gives { gives.font(.caption).foregroundStyle(.tertiary) }
       }
       .frame(width: 172, alignment: .leading)
-      // In the margin; the row's sentence and the tab's count say it to VoiceOver.
       .overlay(alignment: .topLeading) {
-        if needsALook {
-          Text(verbatim: "●").font(.system(size: 7)).offset(x: -11, y: 4)
-            .accessibilityHidden(true)
-        }
+        if needsALook { NeedsALookMark() }
       }
       VStack(alignment: .leading, spacing: 6) {
         VStack(alignment: .leading, spacing: 2, content: state)
           .foregroundStyle(needsALook ? HierarchicalShapeStyle.primary : .secondary)
           .fontWeight(needsALook ? .medium : nil)
-        if !steps.isEmpty { buttons(steps + own.filter { !steps.contains($0) }) }
+        if underState { buttons(steps + own.filter { !steps.contains($0) }) }
       }
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
-      if steps.isEmpty, !own.isEmpty { buttons(own) }
+      if !underState, !own.isEmpty { buttons(own) }
     }
     .padding(.vertical, 2)
     .background {
@@ -227,6 +244,10 @@ struct SourceRow<Content: View>: View {
     }
     .id(row)
   }
+
+  /// A row with a problem has its buttons under the sentence, the next step first
+  /// (`design/screens/settings.md` § Settings, Data group).
+  private var underState: Bool { needsALook || !steps.isEmpty }
 
   private func buttons(_ list: [NextStep]) -> some View {
     HStack(spacing: 8) {
@@ -240,12 +261,33 @@ struct SourceRow<Content: View>: View {
         if index > 0 {
           button
         } else if accented, !steps.isEmpty {
-          button.buttonStyle(.borderedProminent).focused(focus, equals: row)
+          first(button.buttonStyle(.borderedProminent), step)
         } else {
-          button.focused(focus, equals: row)
+          first(button, step)
         }
       }
     }
+  }
+
+  /// The landing focuses the row's first button; `focusable()` lets it take focus without Full
+  /// Keyboard Access, and ↵ or Space then presses it, as Week's `+ N more` (`WeekView.swift`).
+  private func first(_ button: some View, _ step: NextStep) -> some View {
+    button
+      .focusable()
+      .focused(focus, equals: row)
+      .onKeyPress(keys: [.return, .space]) { _ in
+        guard enabled(step) else { return .ignored }
+        act(step)
+        return .handled
+      }
+  }
+}
+
+/// The `●` in a row's margin (`design/screens/settings.md` § From the status bar to the row, 3);
+/// the row's sentence and the tab's count say it to VoiceOver.
+struct NeedsALookMark: View {
+  var body: some View {
+    Text(verbatim: "●").font(.system(size: 7)).offset(x: -11, y: 4).accessibilityHidden(true)
   }
 }
 

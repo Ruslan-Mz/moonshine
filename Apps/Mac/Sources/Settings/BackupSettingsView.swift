@@ -19,7 +19,9 @@ struct BackupSettingsView: View {
         Section {
           SourceRow(
             row: .backup, name: Text("Backup folder"), gives: nil,
-            needsALook: rows.contains(.backup), steps: NextStep.steps(BackupLine(model)),
+            needsALook: rows.contains(.backup),
+            steps: NextStep.shown(
+              NextStep.steps(BackupLine(model)), omniFocus: OmniFocusLine(model)),
             own: [.choose, .backUpNow],
             accented: SettingsRow.accented(
               tab: .backup, needingALook: rows, lastLooked: model.lastLooked) == .backup,

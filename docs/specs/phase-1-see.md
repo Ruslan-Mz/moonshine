@@ -338,6 +338,12 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     2. In January, on a day with aTimeLogger's minutes, the row's activities are aTimeLogger's only, and the workbook's items of that day are not among them.
     3. Open a row, go to another week and back, quit and relaunch: the row is still open (in Live; in Demo a line's row closes, entry 1).
     4. Choose an activity, press ⌥←: the row closes and stays chosen; the inspector shows the row.
+- [ ] **U-12 — Settings in four tabs, and the way from the status bar to the row** (risky: new opener targets, a second `NSWorkspace` call, a command; ~605 × 1.03 ≈ 623; the actual is in its slice file). Before LT3d adds the Assistant tab (`docs/specs/phase-2-plan.md`, LT3d), Settings gets the tabs and the path from a status note to its row of `design/screens/settings.md` (§ Tabs, § From the status bar to the row, § The next step as a button); brief `Claude outputs/next/u12-start.md`, plan revision 2 approved by the owner on 2026-12-29 with `Claude outputs/next/u12-decisions.md` and `u12-approved.md`:
+  1. **Tabs** Data, Calendars, Rules and Backup, 640 wide; Rules and Backup move out of Data with their sentences; Data after a launch, with no stored key.
+  2. **Each status note opens Settings on its row**, and ⌥⌘, goes through the notes' rows; it starts again at the first row once Settings has closed. The tabs count their rows; Calendars counts a denied or events-only access.
+  3. **The next step is a button**, one accent per tab on the row the owner was sent to. `Vault not read yet` takes the step of what holds it back; `Live data could not be opened.` gives no row a step.
+  4. **What the app may open** gains the Files and Folders and Automation panes, OmniFocus' root and a Finder reveal of the data folder's mapping files, the workbook or the exports folder (ADR-0015, amendment of 2026-12-29); in Demo none opens.
+  - [ ] **The owner's live check before the merge**, in EN and RU: the list in its PR (#136), § Acceptance of `design/screens/settings.md` ticked as it passes.
 
 ## Acceptance
 
