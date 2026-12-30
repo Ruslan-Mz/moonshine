@@ -153,8 +153,8 @@ extension Overview {
       steps: horizonsSteps, goals: goals)
   }
 
-  /// The quarter that holds today; in its last 21 days (counted as `defaultQuarter` counts them)
-  /// the next one, when it has a note of its own or begins a new year that has one (owner,
+  /// The quarter that holds today; in its last 21 days (counted as `ReviewPeriod.invite` counts
+  /// them, since U-13 no longer `defaultQuarter`) the next one, when it has a note of its own or begins a new year that has one (owner,
   /// 2026-12-29): in March, June and September a year's note alone does not turn the page.
   public var defaultHorizonsQuarter: ReviewPeriod {
     let current = ReviewPeriod.quarter(containing: now, calendar: calendar)

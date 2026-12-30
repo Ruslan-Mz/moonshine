@@ -27,7 +27,7 @@ The first of Horizons' two PRs (`docs/specs/phase-2-plan.md`, HZ): the five need
 | ----------------- | --- | ----- | ------- |
 | first             | 543 | 586   | 43      |
 | round-1           | 567 | 610   | 43      |
-| round-1 decisions | 576 | 622   | 46      |
+| round-1 decisions | 576 | 624   | 48      |
 
 The first head against `main`: 543 net, 0.96 × the raw estimate of 568.
 
@@ -38,6 +38,7 @@ The first head against `main`: 543 net, 0.96 × the raw estimate of 568.
 - CI's first run failed in `docs`, one test: "P-GQ: Derived/ holds only the files the owner placed there" (`scripts/plain-rules.test.mjs`), which lists `Derived/` and did not know `Horizons.swift`. The list gained it, with the plan's approval as its reason, as U-3, X5, R1a, LT2b and L-1 did; the other P-GQ test (no adapter and no Core file outside `Derived/` names what it declares) passed. Not run before the push: the session had run the docs job's other checks, not the guard step's tests. After the fix `scripts/plain-rules.test.mjs` passed alone in the sandbox (849 tests); the whole guard step, run locally in the sandbox, printed nothing for over five minutes and was stopped, so CI is its check. The first head is `8ffcbfd`.
 - Round 1's author fixes, `8ffcbfd` to the round-1 head: +43 −19 production (+24 net), 567 net against `main`: `Derived/Horizons.swift` +38 −15 (periods read inside their edges, a target year as long as its last year, done wins over carried, `HorizonsCell.Kind` `Redacted`), `SQLiteStore/Records.swift` +5 −4 (written by `isStorable`).
 - The owner's decisions on round 1 (`Claude outputs/next/pr135-round1.md`, 2026-12-30), round-1 head to the decisions head: +12 −3 production (+9 net), 576 net against `main`, 1.01 × the raw estimate: `Derived/Horizons.swift` +7 −2 (a period inside one calendar year is that target year), `Domain/Essence.swift` +5 −1 (one character that is neither white space nor default-ignorable). Under the ~15 lines the decisions allow without a diff for the architect.
+- `d97d674` merges `origin/main` (`4ae738b`, #136, U-12), cleanly. `21fef43` merges it again (`0fa4663`, #134, U-13), not part of this PR's change, with one conflict, resolved by hand: `horizons.md` § Which quarter, where HZ-1 rewrote the first sentence (the decision of 2026-12-29) and U-13 the second (the 21 days are the window in which Today offers the review). The resolution keeps HZ-1's first sentence and U-13's second (`Claude outputs/next/pr135-merge.diff`, the merge's `git show --remerge-diff`). Since U-13, `ReviewPeriod.defaultQuarter` no longer counts the 21 days; `ReviewPeriod.invite` does, so the comment on `defaultHorizonsQuarter` names it (+2 −2, a comment; the code was right: it counts by `reviewWindowDays`, which U-13 kept).
 
 ## Review
 
