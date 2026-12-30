@@ -352,6 +352,13 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
     1. Open Add time and step back a week with ⌘[, then forward with ⌘]: the arrows and `⌘[ ⌘]` stay where they are.
     2. The sidebar's last row opens the review. Step to another quarter, choose Today, choose the review again: it is back on the default quarter, in the mode last shown.
     3. From 15 January the review opens on Q1 2027; until 14 January on Q4 2026, and Today's rail offers Q4's review.
+- [x] **U-16 — the review of a quarter that is under way** (plain; ~62 × 1.13 ≈ 70; the actual is in its slice file; brief `Claude outputs/next/u16-start.md`, architect on the owner's behalf, 2026-12-29). From 15 January ⌘7 opens the running quarter (U-13), ten weeks before anything in it is due. A running quarter is **under way** until its last 21 days and **in review** from then on and once it has ended (`ReviewPeriod.isUnderWay`, `reviewFrom`; `design/screens/quarterly-review.md` § Under way and in review). In review nothing changes. Under way:
+  1. An unfinished artifact reads `in focus`, the Year review's word and glyph, in secondary; it replaces Q10 of 2026-12-13.
+  2. Section 1's heading is `Q1 focus — so far`.
+  3. `no activity in Q1 so far`.
+  4. Section 3 and the questions are not shown; in their place `Q2 setup and the questions come on 11 March`.
+  - The six phrases of PR #134: `to decide` → 1; `— carry, reshape or drop?`, the budgets question with the next quarter's setup, the active lines, `no hours in Q4` → 4; `what happened` → 2.
+  - [ ] **The owner's live check after the merge**, in EN and RU: from 15 January, ⌘7 on Q1 2027 shows `in focus`, `Q1 focus — so far` and `Q2 setup and the questions come on 11 March`, and no question; ‹ to Q4 2026 shows it as before.
 
 ## Acceptance
 
