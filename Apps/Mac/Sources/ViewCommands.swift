@@ -9,6 +9,7 @@ struct ViewCommands: Commands {
   @FocusedValue(\.yearStepper) private var yearStepper
   @FocusedValue(\.openAddTime) private var openAddTime
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.openSettings) private var openSettings
 
   var body: some Commands {
     CommandGroup(before: .sidebar) {
@@ -80,6 +81,14 @@ struct ViewCommands: Commands {
       Button("Add Time…") { openAddTime?.run() }
         .keyboardShortcut("l", modifiers: .command)
         .disabled(openAddTime == nil)
+      Divider()
+      // ⌥⌘,: Settings on the next row a status note names, in the notes' order; off with no
+      // note (U-12; `design/screens/settings.md` § From the status bar to the row).
+      Button("What Needs a Look") {
+        if model.lookAtNext() != nil { openSettings() }
+      }
+      .keyboardShortcut(",", modifiers: [.option, .command])
+      .disabled(model.rowsNeedingALook.isEmpty)
       Divider()
     }
   }

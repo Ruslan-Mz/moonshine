@@ -1,7 +1,7 @@
 import MoonShineCore
 import SwiftUI
 
-/// The Backup folder row of the Data group (BK): the folder's name only, never its path.
+/// The Backup folder row of the Backup tab (BK, U-12): the folder's name only, never its path.
 enum BackupLine: Equatable {
   case liveOnly
   case liveUnavailable
@@ -53,22 +53,7 @@ enum BackupWords {
   }
 }
 
-/// The Backup folder row's buttons, in the Data grid's trailing column (U-8).
-struct BackupButtons: View {
-  let model: AppModel
-  let choose: () -> Void
-
-  var body: some View {
-    HStack(spacing: 8) {
-      Button("Choose…", action: choose)
-        .disabled(model.source != .live || model.backup.copying == nil)
-      Button("Back Up Now") { model.backup.look(asked: true) }
-        .disabled(!model.canBackUp)
-    }
-  }
-}
-
-/// What a copy holds, under the Data grid.
+/// What a copy holds, under the Backup folder row.
 struct BackupCaption: View {
   var body: some View {
     Text(

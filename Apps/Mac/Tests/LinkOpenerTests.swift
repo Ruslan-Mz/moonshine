@@ -11,11 +11,16 @@ import Testing
 @MainActor @Suite struct LinkOpenerTests {
   final class Recorder: URLOpening {
     var opened: [URL] = []
+    var revealed: [[URL]] = []
     var accepts = true
 
     func open(_ url: URL) -> Bool {
       opened.append(url)
       return accepts
+    }
+
+    func reveal(_ urls: [URL]) {
+      revealed.append(urls)
     }
   }
 
@@ -132,10 +137,14 @@ import Testing
   let recorder = Recorder()
   let sleeper = ManualSleep()
 
-  func opener(vault: VaultFolder) -> LinkOpener {
+  func opener(
+    vault: VaultFolder? = nil, workbook: WorkbookFile? = nil, timeLog: TimeLogExports? = nil,
+    dataFolder: DataFolderFiles? = nil
+  ) -> LinkOpener {
     let sleeper = sleeper
     return LinkOpener(
-      opening: recorder, vault: vault, noticeDelay: .seconds(5),
+      opening: recorder, vault: vault ?? VaultFolder(settings: CountingSettings(nil)),
+      workbook: workbook, timeLog: timeLog, dataFolder: dataFolder, noticeDelay: .seconds(5),
       sleep: { await sleeper.sleep($0) })
   }
 
@@ -492,9 +501,10 @@ import Testing
     let (recorder, sleeper) = (recorder, sleeper)
     let model = AppModel(
       isTestHost: true, settings: NoSettings(names: .english),
-      linkOpener: { vault in
+      linkOpener: { sources in
         LinkOpener(
-          opening: recorder, vault: vault, noticeDelay: .seconds(5),
+          opening: recorder, vault: sources.vault, workbook: sources.workbook,
+          timeLog: sources.timeLog, dataFolder: nil, noticeDelay: .seconds(5),
           sleep: { await sleeper.sleep($0) })
       },
       environments: { $0 == .demo ? environment : nil })
@@ -535,9 +545,10 @@ import Testing
   /// nothing opens, as every link there (owner, 2026-11-27).
   @Test func theModelOpensSystemSettingsBeforeAWorkspaceAndNotInDemo() async throws {
     let (recorder, sleeper) = (recorder, sleeper)
-    let opener: @MainActor (VaultFolder) -> LinkOpener = { vault in
+    let opener: @MainActor (OpenerSources) -> LinkOpener = { sources in
       LinkOpener(
-        opening: recorder, vault: vault, noticeDelay: .seconds(5),
+        opening: recorder, vault: sources.vault, workbook: sources.workbook,
+        timeLog: sources.timeLog, dataFolder: nil, noticeDelay: .seconds(5),
         sleep: { await sleeper.sleep($0) })
     }
     let live = AppModel(
@@ -556,6 +567,181 @@ import Testing
     // fail on the expectations above, not hang.
     for index in 0..<sleeper.count { sleeper.release(index) }
     await demo.linkOpener.clearing?.value
+  }
+
+  // MARK: Settings' next steps (U-12)
+
+  /// A temporary folder standing for Application Support, with invented, empty files only
+  /// (CLAUDE.md rule 5): `DataFolder`'s names, never the owner's files.
+  final class Base {
+    let url: URL
+    var files: DataFolderFiles { AppEnvironment.dataFolderFiles(base: url) }
+
+    init() throws {
+      url = FileManager.default.temporaryDirectory.appending(path: "opener-\(UUID().uuidString)")
+      try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    func makeDataFolder(with mappingFiles: [Int]) throws {
+      try FileManager.default.createDirectory(at: files.folder, withIntermediateDirectories: true)
+      for index in mappingFiles { try Data().write(to: files.mappingFiles[index]) }
+    }
+
+    deinit { try? FileManager.default.removeItem(at: url) }
+  }
+
+  /// The two panes and OmniFocus itself: exactly their constants, with no workspace.
+  @Test func theNextStepsOpenExactlyTheirConstants() async {
+    let opener = opener()
+    for target in [OpenTarget.filesAndFoldersSettings, .automationSettings, .omniFocusApp] {
+      #expect(await opener.open(target, in: nil, isDemo: false) == .opened)
+    }
+    #expect(
+      recorder.opened == [
+        SystemSettingsLink.filesAndFolders, SystemSettingsLink.automation, OmniFocusLink.app,
+      ])
+    #expect(recorder.revealed.isEmpty)
+  }
+
+  /// The data folder's files are the three names `DataFolder` gives, in the rows' order.
+  @Test func theDataFolderFilesAreDataFoldersNames() throws {
+    let base = try Base()
+    let files = base.files
+    #expect(files.folder.lastPathComponent == "MoonShine")
+    #expect(
+      files.folder.deletingLastPathComponent().standardizedFileURL
+        == base.url.standardizedFileURL)
+    #expect(
+      files.mappingFiles.map(\.lastPathComponent) == [
+        "mapping.yaml", "excel-mapping.yaml", "atimelogger-mapping.yaml",
+      ])
+    #expect(files.mappingFiles.allSatisfy { $0.deletingLastPathComponent() == files.folder })
+  }
+
+  /// Finder stands inside the folder: the mapping files there are selected, in their order
+  /// (decision 3).
+  @Test func theDataFolderSelectsTheMappingFilesThatAreThere() async throws {
+    let base = try Base()
+    try base.makeDataFolder(with: [2, 0])
+    let opener = opener(dataFolder: base.files)
+    #expect(await opener.open(.reveal(.dataFolder), in: nil, isDemo: false) == .opened)
+    #expect(recorder.revealed == [[base.files.mappingFiles[0], base.files.mappingFiles[2]]])
+    #expect(recorder.opened.isEmpty)
+  }
+
+  @Test func aDataFolderWithNoMappingFileSelectsTheFolder() async throws {
+    let base = try Base()
+    try base.makeDataFolder(with: [])
+    let opener = opener(dataFolder: base.files)
+    #expect(await opener.open(.reveal(.dataFolder), in: nil, isDemo: false) == .opened)
+    #expect(recorder.revealed == [[base.files.folder]])
+  }
+
+  /// Nothing to show is no open: the notice says so, and Finder is not asked (critic 3).
+  @Test func aDataFolderThatIsNotThereRevealsNothing() async throws {
+    let base = try Base()
+    let missing = opener(dataFolder: base.files)
+    #expect(await missing.open(.reveal(.dataFolder), in: nil, isDemo: false) == .notOpened)
+    #expect(missing.notice == .notOpened)
+    #expect(await opener().open(.reveal(.dataFolder), in: nil, isDemo: false) == .notOpened)
+    // A file where the folder should be.
+    try Data().write(to: base.url.appending(path: "MoonShine", directoryHint: .notDirectory))
+    #expect(await missing.open(.reveal(.dataFolder), in: nil, isDemo: false) == .notOpened)
+    #expect(recorder.revealed.isEmpty)
+  }
+
+  /// The chosen workbook and exports folder are selected while they are there.
+  @Test func theWorkbookAndTheExportsFolderAreSelectedWhileThere() async throws {
+    let base = try Base()
+    let file = base.url.appending(path: "Invented hours.xlsx")
+    try Data().write(to: file)
+    let exports = base.url.appending(path: "Invented exports", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: exports, withIntermediateDirectories: true)
+    let fake = VaultFolderTests.FakeBookmarks()
+    let workbook = WorkbookFile(settings: CountingSettings("live"), bookmarks: fake.bookmarks)
+    try workbook.choose(file)
+    let timeLog = TimeLogExports(settings: CountingSettings("live"), bookmarks: fake.bookmarks)
+    try timeLog.choose(exports)
+    let opener = opener(workbook: workbook, timeLog: timeLog)
+    #expect(await opener.open(.reveal(.workbook), in: nil, isDemo: false) == .opened)
+    #expect(await opener.open(.reveal(.timeLog), in: nil, isDemo: false) == .opened)
+    #expect(
+      recorder.revealed.map { $0.map(\.standardizedFileURL.path) } == [
+        [file.standardizedFileURL.path], [exports.standardizedFileURL.path],
+      ])
+    try FileManager.default.removeItem(at: file)
+    try FileManager.default.removeItem(at: exports)
+    #expect(await opener.open(.reveal(.workbook), in: nil, isDemo: false) == .notOpened)
+    #expect(await opener.open(.reveal(.timeLog), in: nil, isDemo: false) == .notOpened)
+    #expect(recorder.revealed.count == 2)
+  }
+
+  /// Not chosen, a bookmark that does not resolve, or no source given: nothing is revealed.
+  @Test func aWorkbookOrFolderNotChosenOrUnreadableRevealsNothing() async throws {
+    let base = try Base()
+    let fake = VaultFolderTests.FakeBookmarks()
+    let workbook = WorkbookFile(settings: CountingSettings("live"), bookmarks: fake.bookmarks)
+    let timeLog = TimeLogExports(settings: CountingSettings("live"), bookmarks: fake.bookmarks)
+    let opener = opener(workbook: workbook, timeLog: timeLog)
+    #expect(await opener.open(.reveal(.workbook), in: nil, isDemo: false) == .notOpened)
+    #expect(await opener.open(.reveal(.timeLog), in: nil, isDemo: false) == .notOpened)
+    let file = base.url.appending(path: "Invented hours.xlsx")
+    try Data().write(to: file)
+    try workbook.choose(file)
+    try timeLog.choose(base.url)
+    fake.fails = true
+    #expect(await opener.open(.reveal(.workbook), in: nil, isDemo: false) == .notOpened)
+    #expect(await opener.open(.reveal(.timeLog), in: nil, isDemo: false) == .notOpened)
+    let none = self.opener()
+    #expect(await none.open(.reveal(.workbook), in: nil, isDemo: false) == .notOpened)
+    #expect(await none.open(.reveal(.timeLog), in: nil, isDemo: false) == .notOpened)
+    #expect(recorder.revealed.isEmpty)
+  }
+
+  /// In Demo none of them opens (ADR-0015, amendment of 2026-12-29).
+  @Test func inDemoNoNextStepOpens() async throws {
+    let base = try Base()
+    try base.makeDataFolder(with: [0])
+    let opener = opener(dataFolder: base.files)
+    for target in [
+      OpenTarget.filesAndFoldersSettings, .automationSettings, .omniFocusApp,
+      .reveal(.dataFolder), .reveal(.workbook), .reveal(.timeLog),
+    ] {
+      #expect(await opener.open(target, in: nil, isDemo: true) == .demo, "\(target)")
+    }
+    #expect(recorder.opened.isEmpty)
+    #expect(recorder.revealed.isEmpty)
+  }
+
+  /// The model lets every target that needs no workspace through before one is shown; the
+  /// default opener has no data folder.
+  @Test func theModelLetsTheNextStepsThroughBeforeAWorkspace() async throws {
+    let (recorder, sleeper) = (recorder, sleeper)
+    let live = AppModel(
+      isTestHost: false, settings: CountingSettings("live"),
+      linkOpener: { sources in
+        LinkOpener(
+          opening: recorder, vault: sources.vault, workbook: sources.workbook,
+          timeLog: sources.timeLog, dataFolder: nil, noticeDelay: .seconds(5),
+          sleep: { await sleeper.sleep($0) })
+      },
+      environments: { _ in nil })
+    #expect(await live.open(.filesAndFoldersSettings)?.value == .opened)
+    #expect(await live.open(.automationSettings)?.value == .opened)
+    #expect(await live.open(.omniFocusApp)?.value == .opened)
+    #expect(await live.open(.reveal(.dataFolder))?.value == .notOpened)
+    #expect(await live.open(.reveal(.workbook))?.value == .notOpened)
+    #expect(
+      recorder.opened == [
+        SystemSettingsLink.filesAndFolders, SystemSettingsLink.automation, OmniFocusLink.app,
+      ])
+    #expect(OpenTarget.task(Self.taskID).needsNoWorkspace == false)
+    #expect(live.open(.task(Self.taskID)) == nil)
+    // The two refused reveals each start a timer: both gates are released, so the last timer,
+    // which `clearing` holds, ends (PR #136 round 1).
+    try #require(await sleeper.waitFor(2))
+    for index in 0..<sleeper.count { sleeper.release(index) }
+    await live.linkOpener.clearing?.value
   }
 
   /// The tracked fixture, read from the checkout (CLAUDE.md rule 5).

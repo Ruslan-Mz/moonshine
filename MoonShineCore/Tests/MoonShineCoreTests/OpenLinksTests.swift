@@ -97,4 +97,33 @@ import Testing
     #expect(parts.query == "Privacy_Calendars")
     #expect(parts.fragment == nil)
   }
+
+  /// U-12: the panes the Data and Backup rows' `Open System Settings…` open, exactly, with no
+  /// input (ADR-0015, amendment of 2026-12-29).
+  @Test(arguments: [
+    (SystemSettingsLink.filesAndFolders, "Privacy_FilesAndFolders"),
+    (SystemSettingsLink.automation, "Privacy_Automation"),
+  ])
+  func aPrivacyPaneIsExactlyItsURL(_ url: URL, _ pane: String) throws {
+    #expect(
+      url.absoluteString == "x-apple.systempreferences:com.apple.preference.security?\(pane)")
+    let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+    #expect(parts.scheme == "x-apple.systempreferences")
+    #expect(parts.host == nil)
+    #expect(parts.path == "com.apple.preference.security")
+    #expect(parts.query == pane)
+    #expect(parts.fragment == nil)
+  }
+
+  /// U-12: `Open OmniFocus` opens the app at its root, with no path, query or id.
+  @Test func omniFocusItselfIsExactlyItsRoot() throws {
+    let url = OmniFocusLink.app
+    #expect(url.absoluteString == "omnifocus:///")
+    let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+    #expect(parts.scheme == "omnifocus")
+    #expect(parts.host ?? "" == "")
+    #expect(parts.path == "/")
+    #expect(parts.query == nil)
+    #expect(parts.fragment == nil)
+  }
 }

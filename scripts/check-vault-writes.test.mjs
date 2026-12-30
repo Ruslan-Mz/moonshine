@@ -467,6 +467,23 @@ test("S4-5: the opener's three texts pass once in its own file, never twice or e
   fails("@Environment(\\.openURL) private var openURL", opener, "URL opener");
 });
 
+test("U-12: the opener's one Finder reveal passes once in its own file, never twice or elsewhere", () => {
+  const opener = "Apps/Mac/Sources/Links/LinkOpener.swift";
+  const line = "    NSWorkspace.shared.activateFileViewerSelecting(urls)";
+  passes(line, opener);
+  fails(line.trim(), app, "process or script");
+  fails(line.trim(), signals, "process or script");
+  const twice = check({ [opener]: `import AppKit\n${line}\n${line}\n` });
+  assert.equal(twice.status, 1, twice.stdout);
+  assert.match(twice.stdout, /LinkOpener\.swift: allowed text more than once/);
+  // Only the exact text: another selection or another Finder call in the opener still fails.
+  fails("NSWorkspace.shared.activateFileViewerSelecting(others)", opener, "process or script");
+  fails("NSWorkspace.shared.selectFile(path, inFileViewerRootedAtPath: root)", opener, "process or script");
+  // It changes no app's run state: the `activate` member rule does not take it.
+  const result = check({ [opener]: `import AppKit\n${line}\n` });
+  assert.doesNotMatch(result.stdout, /app run state/);
+});
+
 test("S4-5: both scenes of the app route their links through the opener", () => {
   const appFile = "Apps/Mac/Sources/MoonShineApp.swift";
   const both = [
