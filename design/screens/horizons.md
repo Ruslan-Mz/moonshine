@@ -109,7 +109,7 @@ From left to right a row goes as the ladder goes down, from far to near: why, th
 
 ## Which quarter
 
-The quarter that holds today; in its last 21 days the next one, once it has a note of its own, or when it begins a new year that has a note (owner, 2026-12-29: in March, June and September a year's note alone does not turn the page, so this quarter's goals stay in sight for its last three weeks). It is the window in which the review looks back on this one (`ReviewPeriod.reviewWindowDays`), and so the time in which the next is planned: on 11 December ⌘0 opens on the new year, if that has a note.
+The quarter that holds today; in its last 21 days the next one, once it has a note of its own, or when it begins a new year that has a note (owner, 2026-12-29: in March, June and September a year's note alone does not turn the page, so this quarter's goals stay in sight for its last three weeks). It is the window in which Today offers this quarter's review (`ReviewPeriod.reviewWindowDays`), and so the time in which the next is planned: on 11 December ⌘0 opens on the new year, if that has a note.
 
 `‹ ›` step through the quarters that have a note, and the running one; a year with a note and no quarter yet stands for its first. The far rungs stay, and their distances are counted anew.
 
@@ -258,7 +258,7 @@ essence: "To make things worth repairing, and to know the names of what grows."
 1. **The key:** `NoteRef.essence`, `NoteRef.targetYears`, `Line.essence`, the ids of a quarter note's `focus`; the reader's rule and `essenceInvalid`; the four kept in the rows' `attrs`, with no numbered migration (owner, 2026-12-29, as U-5 and R1).
 2. **`HorizonsPage`,** one value for a quarter, a moment and the store: the rungs with their labels as parts (a period, a distance, a length), the rows with their cells, the bounds of the stepper. Which note speaks for a quarter or a year is the review's rule.
 3. **`HorizonsPage.stays(with:)`:** a chosen id to the ids that stay; the table in § Following a thread is its test.
-4. **The default quarter** by the review's 21 days, forward instead of back.
+4. **The default quarter** by the 21 days in which Today offers a quarter's review (`reviewWindowDays`), forward instead of back; not by the review's own default (`defaultQuarter`), which turns on a quarter's 15th day since U-13.
 5. **DemoVault:** the notes of the seven horizons and the lines' reasons (`demo-data.md` § Horizons).
 
 ## In this order

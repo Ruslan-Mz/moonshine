@@ -31,9 +31,9 @@ struct ViewCommands: Commands {
         weekStepper?.goToThisWeek()
       }
       .keyboardShortcut("6", modifiers: .command)
-      // No sidebar row; ⌘7 on the review goes back to the default quarter (R1, owner 2026-12-13),
-      // or in Year mode to the default year (R1-Y).
-      Button("Quarterly Review") {
+      // As the sidebar's last row (U-13); ⌘7 on the review goes back to the default quarter (R1,
+      // owner 2026-12-13), or in Year mode to the default year (R1-Y).
+      Button("Review") {
         model.selection = .quarterReview
         quarterStepper?.goToDefault()
         yearStepper?.goToDefault()
