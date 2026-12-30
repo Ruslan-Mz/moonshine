@@ -5,6 +5,8 @@ import SwiftUI
 /// The sidebar's entries; a plain path for auto-merge (scripts/guard/plain-rules.mjs), so a slice
 /// that adds a screen need not touch AppModel.swift.
 enum SidebarItem: Hashable {
+  /// The sidebar's first row and ⌘0; the app still opens on Today (HZ-2; `horizons.md`).
+  case horizons
   case today
   case week
   case lines
@@ -24,6 +26,8 @@ struct RootView: View {
   /// The review's mode, remembered per window (`design/screens/year-review.md`); here, not in
   /// the review, so ⌃⌘1 / ⌃⌘2 set it from any screen (U-8).
   @SceneStorage("review.mode") private var reviewMode = ReviewMode.quarter
+  /// Horizons' quarter, choice and open Line detail while the window is open; never stored.
+  @State private var horizons = HorizonsWindowState()
   /// This window, brought forward when ⌃⌘1 / ⌃⌘2 come from Settings.
   @State private var window: NSWindow?
 
@@ -62,6 +66,7 @@ struct RootView: View {
     NavigationSplitView {
       // Month joins with its view in the usage period (owner, 2026-10-28).
       List(selection: $model.selection) {
+        Label("Horizons", systemImage: "mountain.2").tag(SidebarItem.horizons)
         Label("Today", systemImage: "sun.max").tag(SidebarItem.today)
         Label("Week", systemImage: "calendar").tag(SidebarItem.week)
         Label("Lines", systemImage: "chart.bar").tag(SidebarItem.lines)
@@ -98,6 +103,8 @@ struct RootView: View {
       }
     )
     // Every main window sees the request; only the one it is for applies it (U-8 round 1).
+    // Demo and Live are other workspaces: Horizons starts again (owner, 2026-12-30, HZ-2).
+    .onChange(of: model.source) { horizons = HorizonsWindowState() }
     .onChange(of: model.reviewModeRequest, initial: true) { takeReviewRequest() }
     .onChange(of: window) { takeReviewRequest() }
   }
@@ -122,6 +129,8 @@ struct RootView: View {
       let zone = overview.workspace.timeZone
       Group {
         switch model.selection {
+        case .horizons:
+          HorizonsDetail(overview: overview, workbook: model.lineWorkbook, state: $horizons)
         case .week: WeekView(overview: overview)
         case .lines:
           LinesDetail(
@@ -405,6 +414,7 @@ struct StatusBar: View {
         Text("Updating…")
       }
       Spacer()
+      if model.selection == .horizons { Text("↑ ↓ ← → Follow · ↵ Open · esc All") }
       if !notes.isEmpty { Text("⌥⌘, what needs a look") }
     }
     .font(.caption)

@@ -1,0 +1,145 @@
+import Foundation
+import MoonShineCore
+import Testing
+
+@testable import MoonShineMac
+
+/// The arrows and ⇥ on Horizons (`design/screens/horizons.md` § Keys; HZ-2): every line, goal
+/// and phrase is reachable, an empty cell is passed over, and a choice from another page counts
+/// as nothing chosen.
+@Suite(.serialized) struct HorizonsMovesTests {
+  let small = HorizonsSmall()
+
+  var moves: HorizonsMoves { HorizonsMoves(small.screen()) }
+
+  /// The small page's grid, as `HorizonsSmall` draws it.
+  @Test func theGridHasALineColumnAndTwoGoalColumns() {
+    let alder = HorizonsItem.line(small.alder.id)
+    let cedar = HorizonsItem.line(small.cedar.id)
+    #expect(
+      moves.grid == [
+        [alder, .goal(small.boat.id), .goal(small.hull.id)],
+        [alder, .elsewhere(small.shed.id, row: small.alder.id), .goal(small.roof.id)],
+        [.line(small.birch.id), .goal(small.kiln.id), .goal(small.stray.id)],
+        [cedar, .goal(small.solo.id), .inFocus(small.solo.id)],
+        [cedar, .elsewhere(small.kiln.id, row: small.cedar.id), .goal(small.glaze.id)],
+        [.line(small.dune.id), nil, nil],
+        [nil, .goal(small.shed.id), nil],
+      ])
+    #expect(
+      moves.rungs == [
+        .rung(small.quarterNote.id), .rung(small.year.id), .rung(small.corridor.id),
+        .rung(small.lifetime.id),
+      ])
+  }
+
+  @Test func withNothingChosenDownTakesTheFirstLine() {
+    #expect(moves.moved(from: nil, .down) == .line(small.alder.id))
+    #expect(moves.moved(from: nil, .right) == .line(small.alder.id))
+    #expect(moves.moved(from: nil, .up) == .rung(small.quarterNote.id))
+    #expect(moves.moved(from: nil, .left) == nil)
+    // A choice from another page is nothing chosen (the critic's finding 2).
+    #expect(moves.moved(from: .goal(.generate()), .down) == .line(small.alder.id))
+  }
+
+  @Test func downAndUpGoThroughAColumnOverEmptyCells() {
+    let lines = [small.alder, small.birch, small.cedar, small.dune].map { HorizonsItem.line($0.id) }
+    for (from, to) in zip(lines, lines.dropFirst()) {
+      #expect(moves.moved(from: from, .down) == to)
+      #expect(moves.moved(from: to, .up) == from)
+    }
+    #expect(moves.moved(from: lines[3], .down) == lines[3])
+    let years: [HorizonsItem] = [
+      .goal(small.boat.id), .elsewhere(small.shed.id, row: small.alder.id),
+      .goal(small.kiln.id), .goal(small.solo.id), .elsewhere(small.kiln.id, row: small.cedar.id),
+      .goal(small.shed.id),
+    ]
+    for (from, to) in zip(years, years.dropFirst()) {
+      #expect(moves.moved(from: from, .down) == to, "\(from)")
+    }
+    let quarters: [HorizonsItem] = [
+      .goal(small.hull.id), .goal(small.roof.id), .goal(small.stray.id), .inFocus(small.solo.id),
+      .goal(small.glaze.id),
+    ]
+    for (from, to) in zip(quarters, quarters.dropFirst()) {
+      #expect(moves.moved(from: from, .down) == to, "\(from)")
+    }
+    #expect(moves.moved(from: .goal(small.glaze.id), .down) == .goal(small.glaze.id))
+  }
+
+  /// Above a column's first item ↑ climbs the ladder from this quarter to a lifetime; ↓ from the
+  /// lowest rung comes back to the first line.
+  @Test func upFromTheTopClimbsTheLadder() {
+    #expect(moves.moved(from: .line(small.alder.id), .up) == .rung(small.quarterNote.id))
+    #expect(moves.moved(from: .goal(small.hull.id), .up) == .rung(small.quarterNote.id))
+    #expect(moves.moved(from: .rung(small.quarterNote.id), .up) == .rung(small.year.id))
+    #expect(moves.moved(from: .rung(small.year.id), .up) == .rung(small.corridor.id))
+    #expect(moves.moved(from: .rung(small.corridor.id), .up) == .rung(small.lifetime.id))
+    #expect(moves.moved(from: .rung(small.lifetime.id), .up) == .rung(small.lifetime.id))
+    #expect(moves.moved(from: .rung(small.year.id), .down) == .rung(small.quarterNote.id))
+    #expect(moves.moved(from: .rung(small.quarterNote.id), .down) == .line(small.alder.id))
+    #expect(moves.moved(from: .rung(small.year.id), .left) == .rung(small.year.id))
+    #expect(moves.moved(from: .rung(small.year.id), .right) == .rung(small.year.id))
+  }
+
+  @Test func rightAndLeftGoAlongTheRow() {
+    let alder = HorizonsItem.line(small.alder.id)
+    #expect(moves.moved(from: alder, .right) == .goal(small.boat.id))
+    #expect(moves.moved(from: .goal(small.boat.id), .right) == .goal(small.hull.id))
+    #expect(moves.moved(from: .goal(small.hull.id), .right) == .goal(small.hull.id))
+    #expect(moves.moved(from: .goal(small.hull.id), .left) == .goal(small.boat.id))
+    #expect(moves.moved(from: .goal(small.boat.id), .left) == alder)
+    #expect(moves.moved(from: alder, .left) == alder)
+    // From a second goal ← reaches its line.
+    #expect(
+      moves.moved(from: .elsewhere(small.shed.id, row: small.alder.id), .left) == alder)
+    #expect(
+      moves.moved(from: .goal(small.roof.id), .left)
+        == .elsewhere(small.shed.id, row: small.alder.id))
+    // The row of the goals without a line has no line to reach.
+    #expect(moves.moved(from: .goal(small.shed.id), .left) == .goal(small.shed.id))
+    #expect(moves.moved(from: .line(small.dune.id), .right) == .line(small.dune.id))
+  }
+
+  @Test func tabGoesBetweenTheLadderAndTheRows() {
+    #expect(moves.tabbed(from: nil, backward: false) == .line(small.alder.id))
+    #expect(moves.tabbed(from: .rung(small.year.id), backward: false) == .line(small.alder.id))
+    #expect(moves.tabbed(from: .goal(small.boat.id), backward: false) == nil)
+    #expect(moves.tabbed(from: .goal(small.boat.id), backward: true) == .rung(small.quarterNote.id))
+    #expect(moves.tabbed(from: nil, backward: true) == nil)
+    #expect(moves.tabbed(from: .rung(small.year.id), backward: true) == nil)
+  }
+
+  /// From nothing chosen the arrows reach every rung, line and cell, and never an empty one.
+  @MainActor @Test func everyItemIsReachable() async throws {
+    let demo = try await demoOverview()
+    let stress = HorizonsStress.overview
+    let screens = [
+      small.screen(),
+      HorizonsScreen(
+        demo, page: demo.horizons(of: demo.defaultHorizonsQuarter), locale: HorizonsWorld.en),
+      HorizonsScreen(
+        stress, page: stress.horizons(of: HorizonsStress.quarter), locale: HorizonsWorld.en),
+    ]
+    for screen in screens {
+      let moves = HorizonsMoves(screen)
+      var all = Set(screen.rungs.map(\.item))
+      for line in screen.lines {
+        if let item = line.line?.item { all.insert(item) }
+        if let item = line.year?.item { all.insert(item) }
+        if let item = line.quarter?.item { all.insert(item) }
+      }
+      var reached: Set<HorizonsItem> = []
+      var queue: [HorizonsItem?] = [nil]
+      while let next = queue.popLast() {
+        for key in [HorizonsMoves.Key.up, .down, .left, .right] {
+          guard let item = moves.moved(from: next, key), !reached.contains(item) else { continue }
+          #expect(all.contains(item), "an arrow chose \(item), which stands nowhere")
+          reached.insert(item)
+          queue.append(item)
+        }
+      }
+      #expect(reached == all, "\(all.subtracting(reached).count) unreachable")
+    }
+  }
+}

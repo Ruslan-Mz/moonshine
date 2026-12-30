@@ -101,7 +101,7 @@ From left to right a row goes as the ladder goes down, from far to near: why, th
 - **All lines, in the vault's order,** Foundation, Active, Maintenance, Paused, with a little more air between the tiers and no names for them. A nested line stands under its parent.
 - **A goal stands once.** Dropped ones and those carried on are left out, done ones stay, and nothing tells the state: that is what the reviews are for. Within a line the starred goals come first, then the note's order.
 - **Several goals on one line** are rows under each other. A step stands beside the goal it serves; one that serves none takes the first free place beside a goal of its own line, never beside another line's goal or `in focus`, and with none free a place of its own (HZ-1, 2026-12-29). A second step for the same goal stands under the first, its year cell empty.
-- **A step for another line's goal** has that line's emoji in the year's column: `🧾 Grant papers · 🪵 · Print grant decided`. Its tooltip names the goal. A goal with several `lines` stands with the first, and the others show the first one's emoji.
+- **A step for another line's goal** has that line's emoji in the year's column: `🧾 Grant papers · 🪵 · Print grant decided`. Its tooltip names the goal. A goal with several `lines` stands with the first, and the others show the first one's emoji. A line without an emoji shows its name, `tertiary`; a goal without a line shows `•`, `tertiary`, with the same tooltip and VoiceOver's words. The cell is never blank (owner, 2026-12-30, HZ-2).
 - **`in focus`,** `tertiary`, stands in the quarter's column beside a year's goal that the quarter's `focus:` names and that has no step of its own.
 - **A goal without a line,** or with one that the budget note doesn't have, stands at the end, without a name.
 - **A column stands there when its note does.** Without a year's note the quarter's goals follow the reasons.
@@ -195,7 +195,7 @@ Right of the sidebar, with rows in 12 pt; in 13 pt the first two columns are 213
 - **No horizon note at all** (`Horizons-Empty`): the lines, and in the ladder's place one line: ``Put `type: lifetime` and `essence: "…"` at the top of a note, and your phrase stands here.`` It is there as long as the ladder is empty, and it goes with the first note. The quotes are part of it: a phrase often holds a colon.
 - **No budget note:** the ladder and the goals, without names.
 - **The vault was not read:** what was shown stays, with the status bar's sentence, as on the other screens. With nothing stored yet the ladder's place has the quarterly review's `The vault was not read — the status bar says why`.
-- **A phrase that can't be taken** (too long, broken into lines): the title stands, and Settings → Data names the note and the key.
+- **A phrase that can't be taken** (too long, broken into lines): the title stands. Settings → Data will name the note and the key once it lists problems by note; until then the live check counts them (owner, 2026-12-30, HZ-2).
 
 ## Words
 
@@ -244,8 +244,8 @@ essence: "To make things worth repairing, and to know the names of what grows."
 
 ## SwiftUI
 
-- `SidebarItem.horizons`, first; `Button("Horizons")` with `.keyboardShortcut("0", modifiers: .command)` in `ViewCommands`; `quarterStepper` for `‹ ›` and ⌘← ⌘→.
-- `ViewThatFits(in: .vertical)` over the eight pairs of § Whole in the window, and last the one with its rows in a `ScrollView`. The choice depends on the window and the data, never on what is chosen, so following a thread can't change a size.
+- `SidebarItem.horizons`, first; `Button("Horizons")` with `.keyboardShortcut("0", modifiers: .command)` in `ViewCommands`; `HorizonsStepper` for `‹ ›` and ⌘← ⌘→, its own steps beside the review's `quarterStepper`. The arrows stand before the title, which names the page and its quarters, as U-13 places a stepper (`components.md` § Stepper `‹ ›`); the artboards draw them after it (HZ-2). On Horizons ⌘↵ reads `Open in Obsidian`.
+- `ViewThatFits(in: .vertical)` over the eight pairs of § Whole in the window, and last the one with its rows in a `ScrollView`. The choice depends on the window and the data, never on what is chosen, so following a thread can't change a size. Built otherwise (HZ-2): `ViewThatFits` over the candidates was measured too slow on 30 lines and nine rungs, so the text's heights, measured once for a width, choose the candidate by the same rule, and only that one is built, in a scroll view at least as high as the window (`docs/method/slices/P2-HZ2.md`).
 - `HorizonsSheet(page:size:widths:)` is a `VStack(alignment: .leading, spacing: 0)`: rungs, air, rows. A rung is an `HStack(alignment: .firstTextBaseline)`; the air is `Spacer(minLength: size * 0.5).frame(maxHeight: size * 0.8)`; the rows are one `Grid(alignment: .leadingFirstTextBaseline)`, and a reason across two columns is `.gridCellColumns(2)`. Not `Table`, not `List`: one left edge runs through both parts.
 - Two pure functions with the tables above as their tests: `HorizonsWidths(available:rowSize:)` and `HorizonsSize.phrases(count:highest:)`.
 - `Font.system(size:weight:)` with `.light` for the far rungs when the highest is 22 or more. With Bold Text or Increase Contrast all are regular, and the rest steps back to 50 %.

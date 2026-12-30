@@ -1,0 +1,180 @@
+import AppKit
+import MoonShineCore
+import SwiftUI
+import Testing
+
+@testable import MoonShineMac
+
+/// § Whole in the window (`design/screens/horizons.md`; HZ-2): the page, hosted offscreen,
+/// takes the candidate its window has room for, and the time a resize or a change of the
+/// choice takes is printed. No bound on time is asserted (CLAUDE.md, "no tight wall-clock
+/// bound"): the numbers go into the slice file.
+@MainActor @Suite(.serialized) struct HorizonsFitTests {
+  @MainActor final class Box {
+    var choice: HorizonsFitChoice?
+  }
+
+  /// A borderless offscreen window holding the page.
+  @MainActor struct Hosted {
+    let window: NSWindow
+    let view: NSHostingView<AnyView>
+    let box: Box
+
+    init(_ screen: HorizonsScreen, look: HorizonsLook = .none, size: CGSize) {
+      box = Box()
+      view = NSHostingView(rootView: Self.root(screen, look: look, box: box))
+      window = NSWindow(
+        contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless],
+        backing: .buffered, defer: false)
+      window.contentView = view
+      view.layoutSubtreeIfNeeded()
+    }
+
+    static func root(_ screen: HorizonsScreen, look: HorizonsLook, box: Box) -> AnyView {
+      AnyView(
+        HorizonsCanvas(screen: screen, look: look)
+          .onPreferenceChange(HorizonsFitKey.self) { value in
+            MainActor.assumeIsolated { box.choice = value }
+          })
+    }
+
+    func resize(_ size: CGSize) {
+      window.setContentSize(size)
+      view.layoutSubtreeIfNeeded()
+    }
+
+    /// The candidate that stands, once SwiftUI has passed it up; a broken run waits 2 s.
+    func choice() async -> HorizonsFitChoice? {
+      for _ in 0..<40 where box.choice == nil {
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+      return box.choice
+    }
+  }
+
+  static func stress() -> HorizonsScreen {
+    let overview = HorizonsStress.overview
+    return HorizonsScreen(
+      overview, page: overview.horizons(of: HorizonsStress.quarter), locale: HorizonsWorld.en)
+  }
+
+  @Test func demoStandsWholeInATallWindow() async throws {
+    let overview = try await demoOverview()
+    let screen = HorizonsScreen(
+      overview, page: overview.horizons(of: overview.defaultHorizonsQuarter),
+      locale: HorizonsWorld.en)
+    let hosted = Hosted(screen, size: CGSize(width: 1204, height: 1200))
+    #expect(hosted.view.frame.size == CGSize(width: 1204, height: 1200))
+    let choice = await hosted.choice()
+    guard case .pair = choice else {
+      Issue.record("Demo at 1204 × 1200 took \(String(describing: choice))")
+      return
+    }
+  }
+
+  /// The stress page has no pair with room at 1440 × 900: the ladder is pinned over the rows.
+  @Test func theStressPagePinsItsLadder() async {
+    let hosted = Hosted(Self.stress(), size: CGSize(width: 1204, height: 816))
+    #expect(hosted.view.frame.size == CGSize(width: 1204, height: 816))
+    let choice = await hosted.choice()
+    guard case .pinned(_, let share) = choice else {
+      Issue.record("the stress page at 1204 × 816 took \(String(describing: choice))")
+      return
+    }
+    #expect(share == 0.4 || share == 0.5)
+  }
+
+  /// In a very low window even a ladder at 14 takes more than half: the whole page scrolls.
+  @Test func aVeryLowWindowScrollsTheWholePage() async {
+    let hosted = Hosted(Self.stress(), size: CGSize(width: 864, height: 300))
+    #expect(await hosted.choice() == .scrolled)
+  }
+
+  /// The size choice reads measured heights: they are the page SwiftUI lays out, to within a
+  /// tenth, for Demo and the stress page, wide and narrow, at three pairs.
+  @Test func theMeasuredHeightsAreThePages() async throws {
+    let demo = try await demoOverview()
+    let demoScreen = HorizonsScreen(
+      demo, page: demo.horizons(of: demo.defaultHorizonsQuarter), locale: HorizonsWorld.en)
+    let cases: [(HorizonsScreen, CGFloat)] = [
+      (demoScreen, 1204), (Self.stress(), 1204), (Self.stress(), 864),
+    ]
+    for (screen, width) in cases {
+      let heights = HorizonsHeights(screen: screen, available: width, plain: false)
+      for index in [0, 4, 7] {
+        let pair = HorizonsSize.pairs[index]
+        let estimate =
+          heights.ladder(pair.highest, pair.rows) + HorizonsSize.ladderToRows.lowerBound
+          + heights.heads + heights.rows(pair.rows)
+        let sheet = HorizonsSheet(
+          screen: screen, highest: pair.highest,
+          widths: HorizonsWidths(available: width, rows: pair.rows), rows: pair.rows, look: .none)
+        let laidOut = NSHostingView(rootView: sheet.frame(width: width)).fittingSize.height
+        #expect(
+          abs(estimate - laidOut) <= laidOut / 10,
+          "\(width) pair \(index): measured \(estimate), laid out \(laidOut)")
+      }
+    }
+  }
+
+  /// One left edge: offered more room than it needs, the rows' grid is exactly its columns
+  /// wide, so no column drifts off the phrases' edge or from under its head (found in the
+  /// pictures of 2026-12-30: a spacer row spanning every column widened them all).
+  @Test func theGridIsItsColumnsWide() {
+    let screen = Self.stress()
+    let cases: [(CGFloat, HorizonsRows)] = [(1204, .large), (1204, .small), (864, .small)]
+    for (available, rows) in cases {
+      let widths = HorizonsWidths(available: available, rows: rows)
+      let grid = HorizonsGrid(screen: screen, widths: widths, rows: rows, look: .none)
+      let size = NSHostingController(rootView: grid).sizeThatFits(
+        in: CGSize(width: available, height: 10_000))
+      let columns =
+        widths.line + widths.gap + (widths.why.map { $0 + widths.gap } ?? 0) + widths.goals
+      #expect(abs(size.width - columns) <= 1, "\(available) \(rows): \(size.width), \(columns)")
+    }
+  }
+
+  /// Printed for the slice file: the median and the longest layout pass of a vertical drag, a
+  /// horizontal drag and a run of changes of the choice, on the stress page.
+  @Test func resizingAndChoosingAreTimed() async {
+    let screen = Self.stress()
+    let hosted = Hosted(screen, size: CGSize(width: 1204, height: 816))
+    let clock = ContinuousClock()
+    func timed(_ step: () -> Void) -> Double {
+      let elapsed = clock.measure(step).components
+      return Double(elapsed.seconds) * 1e3 + Double(elapsed.attoseconds) / 1e15
+    }
+    var vertical: [Double] = []
+    for height in stride(from: CGFloat(600), through: 900, by: 10) {
+      vertical.append(timed { hosted.resize(CGSize(width: 1204, height: height)) })
+    }
+    var horizontal: [Double] = []
+    for width in stride(from: CGFloat(864), through: 1684, by: 40) {
+      horizontal.append(timed { hosted.resize(CGSize(width: width, height: 816)) })
+    }
+    hosted.resize(CGSize(width: 1204, height: 816))
+    let goal = screen.lines.compactMap(\.year).first?.item
+    var choosing: [Double] = []
+    for index in 0..<20 {
+      let chosen = index.isMultiple(of: 2) ? goal : nil
+      let look = HorizonsLook(
+        chosen: chosen, lit: screen.lit(chosen), faint: 0.3, plain: false, choose: { _ in },
+        open: { _ in })
+      choosing.append(
+        timed {
+          hosted.view.rootView = Hosted.root(screen, look: look, box: hosted.box)
+          hosted.view.layoutSubtreeIfNeeded()
+        })
+    }
+    func summary(_ name: String, _ times: [Double]) -> String {
+      let sorted = times.sorted()
+      return String(
+        format: "%@: %d passes, median %.2f ms, max %.2f ms", name, times.count,
+        sorted[sorted.count / 2], sorted.last ?? 0)
+    }
+    print("HorizonsFit timing (Debug):", summary("vertical", vertical))
+    print("HorizonsFit timing (Debug):", summary("horizontal", horizontal))
+    print("HorizonsFit timing (Debug):", summary("choice", choosing))
+    #expect(vertical.count == 31 && horizontal.count == 21 && choosing.count == 20)
+  }
+}

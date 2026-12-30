@@ -355,6 +355,14 @@ extension EnvironmentValues {
 extension FocusedValues {
   /// The project ⌘↵ opens: set by Line detail only, so it is nil on every other screen.
   @Entry var lineProject: OpenTarget?
+  /// Set by Horizons while its page shows (HZ-2): ⌘↵ opens the chosen's note in Obsidian.
+  @Entry var obsidianTarget: ObsidianTarget?
+}
+
+/// The note ⌘↵ opens on Horizons: a rung's, a goal's, the budget note for a line; nil with
+/// nothing to open, which disables the item.
+struct ObsidianTarget: Equatable {
+  let note: NoteID?
 }
 
 /// Open in OmniFocus, ⌘↵, beside Refresh: the line's first project, as Line detail's toolbar
@@ -363,6 +371,7 @@ extension FocusedValues {
 struct OpenCommands: Commands {
   let model: AppModel
   @FocusedValue(\.lineProject) private var project
+  @FocusedValue(\.obsidianTarget) private var obsidian
 
   /// ⌘↵: opens in the other app everywhere (design/principles.md).
   static let shortcut = KeyboardShortcut(.return, modifiers: .command)
@@ -374,11 +383,20 @@ struct OpenCommands: Commands {
 
   var body: some Commands {
     CommandGroup(after: .toolbar) {
-      Button("Open in OmniFocus") {
-        if let project { model.open(project) }
+      // Line detail's project wins; on Horizons the chosen's note in Obsidian (HZ-2).
+      if project == nil, let obsidian {
+        Button("Open in Obsidian") {
+          if let note = obsidian.note { model.open(.note(note)) }
+        }
+        .keyboardShortcut(Self.shortcut)
+        .disabled(obsidian.note == nil)
+      } else {
+        Button("Open in OmniFocus") {
+          if let project { model.open(project) }
+        }
+        .keyboardShortcut(Self.shortcut)
+        .disabled(project == nil)
       }
-      .keyboardShortcut(Self.shortcut)
-      .disabled(project == nil)
     }
   }
 }

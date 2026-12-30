@@ -14,18 +14,32 @@ enum LineDetailColumns {
   }
 }
 
-/// Line detail pushed from Lines: its own back button, `Lines` with ⌘[ (rule 9).
+/// The screen Line detail goes back to: its back button, the button's help and the title name
+/// it (HZ-2: Horizons opens Line detail too).
+enum BackTo {
+  case lines, horizons
+
+  var label: Text { self == .lines ? Text("Lines") : Text("Horizons") }
+  var help: Text { self == .lines ? Text("Back to Lines (⌘[)") : Text("Back to Horizons (⌘[)") }
+
+  func title(_ name: String) -> Text {
+    self == .lines ? Text("Lines › \(name)") : Text("Horizons › \(name)")
+  }
+}
+
+/// Line detail pushed from Lines or Horizons: its own back button, with ⌘[ (rule 9).
 struct LineDetailDestination: View {
   let overview: Overview
   let workbook: LineDetailScreen.WorkbookSource
   let id: LineID
   @Binding var path: [LineID]
+  var back: BackTo = .lines
 
   var body: some View {
     let screen = LineDetailScreen(overview, line: id, workbook: workbook)
     Group {
       if let screen {
-        LineDetailView(screen: screen)
+        LineDetailView(screen: screen, back: back)
       } else {
         // A line that left the workspace while its detail was open.
         ContentUnavailableView("This line is not in the data shown.", systemImage: "tray")
@@ -39,10 +53,14 @@ struct LineDetailDestination: View {
         Button {
           if !path.isEmpty { path.removeLast() }
         } label: {
-          Label("Lines", systemImage: "chevron.left")
+          Label {
+            back.label
+          } icon: {
+            Image(systemName: "chevron.left")
+          }
         }
         .keyboardShortcut("[", modifiers: .command)
-        .help(Text("Back to Lines (⌘[)"))
+        .help(back.help)
       }
     }
   }
@@ -54,6 +72,7 @@ struct LineDetailDestination: View {
 /// in Obsidian (S4-5).
 struct LineDetailView: View {
   let screen: LineDetailScreen
+  var back: BackTo = .lines
   @Environment(\.openTarget) private var openTarget
   /// Shown by default, as Today's rail; ⌃⌘I hides it (`InspectorCommands`).
   @SceneStorage("lineDetail.inspectorShown") private var inspectorShown = true
@@ -74,7 +93,7 @@ struct LineDetailView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .frame(minWidth: LineDetailColumns.minimumWidth)
-    .navigationTitle(Text("Lines › \(screen.title)"))
+    .navigationTitle(back.title(screen.title))
     .navigationSubtitle(LinesView.joined([Text("Line detail")] + screen.counts.map(Self.count)))
     .inspector(isPresented: $inspectorShown) {
       LineDetailInspector(screen: screen)

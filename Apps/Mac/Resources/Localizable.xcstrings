@@ -545,6 +545,70 @@
         }
       }
     },
+    "%@, goal of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@"
+          }
+        }
+      }
+    },
+    "%@, goal of %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@, %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@, goal of year %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@ года"
+          }
+        }
+      }
+    },
+    "%@, goal of year %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@, %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@ года, %3$@"
+          }
+        }
+      }
+    },
     "%@, in %@": {
       "localizations": {
         "en": {
@@ -2065,6 +2129,22 @@
         }
       }
     },
+    "↑ ↓ ← → Follow · ↵ Open · esc All": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ ↓ ← → Follow · ↵ Open · esc All"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ ↓ ← → нить · ↵ открыть · esc всё"
+          }
+        }
+      }
+    },
     "+ %lld more": {
       "localizations": {
         "en": {
@@ -2125,6 +2205,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Копия содержит всё, что хранит MoonShine, включая названия задач и заметок, личные и временные тексты, и не зашифрована. Облачная папка отправляет её в свой сервис. MoonShine не видит, завершена ли отправка."
+          }
+        }
+      }
+    },
+    "a lifetime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a lifetime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вся жизнь"
+          }
+        }
+      }
+    },
+    "A lifetime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A lifetime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вся жизнь"
           }
         }
       }
@@ -2433,6 +2545,22 @@
         }
       }
     },
+    "Back to Horizons (⌘[)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Horizons (⌘[)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назад к горизонтам (⌘[)"
+          }
+        }
+      }
+    },
     "Backup": {
       "localizations": {
         "en": {
@@ -2529,6 +2657,102 @@
         }
       }
     },
+    "For": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ради"
+          }
+        }
+      }
+    },
+    "For: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ради: %@"
+          }
+        }
+      }
+    },
+    "Horizons": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizons"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горизонты"
+          }
+        }
+      }
+    },
+    "Horizons › %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizons › %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горизонты › %@"
+          }
+        }
+      }
+    },
+    "last quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "прошлый квартал"
+          }
+        }
+      }
+    },
+    "last year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "прошлый год"
+          }
+        }
+      }
+    },
     "MoonShine’s own folder": {
       "localizations": {
         "en": {
@@ -2545,6 +2769,70 @@
         }
       }
     },
+    "next quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "next quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "следующий квартал"
+          }
+        }
+      }
+    },
+    "next year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "next year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "следующий год"
+          }
+        }
+      }
+    },
+    "Open Line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Line"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть линию"
+          }
+        }
+      }
+    },
+    "Open Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть заметку"
+          }
+        }
+      }
+    },
     "Open OmniFocus": {
       "localizations": {
         "en": {
@@ -2557,6 +2845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть OmniFocus"
+          }
+        }
+      }
+    },
+    "Put `type: lifetime` and `essence: \"…\"` at the top of a note, and your phrase stands here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put `type: lifetime` and `essence: \"…\"` at the top of a note, and your phrase stands here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Впишите `type: lifetime` и `essence: \"…\"` в начало любой заметки — и ваша фраза встанет здесь."
           }
         }
       }
@@ -2605,6 +2909,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать в Finder"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаги"
+          }
+        }
+      }
+    },
+    "this quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "этот квартал"
+          }
+        }
+      }
+    },
+    "this year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "этот год"
           }
         }
       }
