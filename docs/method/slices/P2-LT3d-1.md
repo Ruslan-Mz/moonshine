@@ -28,7 +28,7 @@ The first of LT3d's two PRs (`docs/specs/phase-2-plan.md`, LT3d-1). It follows p
 
 | Head  | Net  | Added | Removed |
 | ----- | ---- | ----- | ------- |
-| first | 1193 | 1243  | 50      |
+| first | 1193 | 1246  | 53      |
 
 The first head, against the branch point `4ae738b`: 1193 net, 1.41 × the estimate.
 
@@ -60,6 +60,8 @@ Not counted: the tests (two new files in the app and one in the adapters, change
 - **Not shown failing:** the other app tests, among them the queue off the main actor and the snapshot. The first broken by hand could hang the run.
 - **Green**, with `main` (#134, #135) merged in: Core 1,179 and the fixtures package's 20; the adapters 739; the app 570 of 570. The merge had one conflict, in `docs/specs/phase-1-see.md`, where both sides wrote next to U-12's live check; the factor at `4cc66d9` is still 1.13.
 
+**From U-12's live check** (owner, 2026-12-30, before this PR was opened): `omnifocus:///` opened OmniFocus with an error, so `OmniFocusLink.app` is `omnifocus:///inbox`, as ADR-0015's amendment of 2026-12-29 foresaw. Its test first, red on the old address (1 issue), then green. Three lines replaced by three, so the net does not change; Added and Removed count them.
+
 One rename on the way: the view's helper `link(_:_:)` read as the C call `link(` in `scripts/check-vault-writes.mjs`. It is now `pageButton(_:_:)`; behaviour is unchanged.
 
 **What stays open:** that looking at the key, and deleting an item another program made, raise no dialog (the owner's live check); that a rebuild with the same certificate is not asked (LT4b's live check). Two keys saved within the date's resolution would share a modification date, so a late answer about the first could be taken for the second's. A key the host refused is not blocked by code: the row says so, and a Read can still try it.
@@ -71,7 +73,7 @@ One rename on the way: the view's helper `link(_:_:)` read as the C call `link(`
 | Date            | 2026-12-30                                                                                                                  |
 | Agent           | Claude Code (Opus 5.6); plan-critic once; three subagents read the provider's pages, Apple's documentation and the key page |
 | Prompts         | 3 to the first head (the brief; the plan's decisions; the size)                                                             |
-| Δ lines         | first head: production +1243 −50 (net 1193); String Catalog +1074 −54                                                       |
+| Δ lines         | first head: production +1246 −53 (net 1193); String Catalog +1074 −54                                                       |
 | Accepted as-is  | n/a                                                                                                                         |
 | Review findings | n/a                                                                                                                         |
 | Owner time      | n/a                                                                                                                         |

@@ -209,12 +209,12 @@ On the right of the main window's toolbar (`design/principles.md`): **Refresh**,
 - [ ] Switching the deadline rule changes which due dates are amber on Today, Week and Line detail, and nothing else (strong quotas stay amber whatever the rule: owner, 2026-10-27; ADR-0020).
 - [ ] Changing the reminder tag moves those tasks between the Reminders strip and the task lists and counts; nothing else changes (unless the bridge is cut).
 - [ ] Language picker switches the whole UI; user data stays untranslated; dates and plurals follow the chosen language. Not in phase 1, with the picker (owner, 2026-11-25).
-- [ ] Every note of the status bar opens Settings on the row that carries its sentence; a test walks `LiveNote`'s cases and finds a tab and a row for each.
-- [ ] Every sentence of § Settings from before the Assistant round is still in the catalog and still shown, in the place § Where each thing went gives.
-- [ ] A row's button does what its sentence says; one accent button at most in the tab.
-- [ ] With several problems, ⌥⌘, goes through them in the status bar's order and the tabs' counts agree with it.
-- [ ] Switching tabs changes the window's height only.
-- [ ] At 1100 × 700 the Data tab with one problem shows without scrolling, in Russian too.
+- [x] Every note of the status bar opens Settings on the row that carries its sentence; a test walks `LiveNote`'s cases and finds a tab and a row for each.
+- [x] Every sentence of § Settings from before the Assistant round is still in the catalog and still shown, in the place § Where each thing went gives.
+- [x] A row's button does what its sentence says; one accent button at most in the tab.
+- [x] With several problems, ⌥⌘, goes through them in the status bar's order and the tabs' counts agree with it.
+- [x] Switching tabs changes the window's height only.
+- [x] At 1100 × 700 the Data tab with one problem shows without scrolling, in Russian too.
 
 ## SwiftUI (the tabs)
 

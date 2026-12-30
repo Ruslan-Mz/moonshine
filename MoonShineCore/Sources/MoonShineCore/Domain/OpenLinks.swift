@@ -17,9 +17,9 @@ public enum OmniFocusLink {
     return (1...6).contains(occurrence.count) && occurrence.allSatisfy { ("0"..."9").contains($0) }
   }
 
-  /// OmniFocus itself, at its root, for Settings' `Open OmniFocus` (ADR-0015, amendment of
-  /// 2026-12-29): no path, no query, no id.
-  public static let app = URL(string: "omnifocus:///")!
+  /// OmniFocus itself, at its Inbox, for Settings' `Open OmniFocus` (ADR-0015, amendment of
+  /// 2026-12-29): no query, no id. It only shows a place; the bare root opens with an error.
+  public static let app = URL(string: "omnifocus:///inbox")!
 
   public static func task(_ id: String) -> URL? { url("task", id) }
 
