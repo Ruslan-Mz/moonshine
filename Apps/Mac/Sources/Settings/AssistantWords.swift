@@ -1,11 +1,10 @@
-import AIAdapter
 import Foundation
 import MoonShineCore
 
 /// The sentences of Settings → Assistant that say a state (`design/copy.md` § Settings: tabs and
 /// the Assistant), in a locale and a zone given, so tests read them in both languages. The two
-/// facts about the provider are its pages' of `ClaudeFacts.pagesRead`: a change of one raises its
-/// version there.
+/// facts about the provider are its pages' of `AssistantProvider.pagesRead`: a change of one raises
+/// its version in the adapter's facts.
 struct AssistantWords {
   let locale: Locale
   let zone: TimeZone
@@ -59,7 +58,7 @@ struct AssistantWords {
     }
   }
 
-  var modelNotOffered: String { text("\(ClaudeFacts.host) doesn’t offer this model") }
+  var modelNotOffered: String { text("\(AssistantProvider.host) doesn’t offer this model") }
 
   // MARK: The facts
 
@@ -73,7 +72,7 @@ struct AssistantWords {
     )
   }
 
-  func keptThere(_ terms: ClaudeFacts.Terms) -> String {
+  func keptThere(_ terms: AssistantProvider.Terms) -> String {
     switch terms {
     case .standard:
       text(
@@ -83,7 +82,7 @@ struct AssistantWords {
     }
   }
 
-  func training(_ terms: ClaudeFacts.Terms) -> String {
+  func training(_ terms: AssistantProvider.Terms) -> String {
     switch terms {
     case .standard: text("Not used to train models")
     case .unknown: unchecked
@@ -101,17 +100,17 @@ struct AssistantWords {
   var pagesRead: String {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = .gmt
-    let date = calendar.date(from: ClaudeFacts.pagesRead) ?? .distantPast
+    let date = calendar.date(from: AssistantProvider.pagesRead) ?? .distantPast
     return text("“Kept there” and “Training” as their pages said on \(day(date, zone: .gmt)).")
   }
 
   // MARK: The consent and the key
 
   /// `Off since` points at "Kept there", so it is said only while that fact is the one he agreed
-  /// to; after a move to other terms the plain sentence stands.
+  /// to; after a move to other terms, or a new version of the fact, the plain sentence stands.
   func consent(_ consent: AssistantConsent?, isOn: Bool, model: String?) -> String {
     if let consent, isOn { return text("On since \(day(consent.day))") }
-    if let consent, !consent.isOn, let model, consent.covers(model) {
+    if let consent, !consent.isOn, consent.isKeptThereCurrent, let model, consent.covers(model) {
       return text(
         "Off since \(day(consent.day)). Texts read before that stay there as long as “Kept there” says"
       )
@@ -126,7 +125,7 @@ struct AssistantWords {
     case .saved(let date): text("Saved in the Keychain on \(day(date))")
     case .refused(let date):
       text(
-        "\(ClaudeFacts.host) did not accept this key on \(TodayFormat.lastDate(date, today: now, timeZone: zone, locale: locale)), \(TodayFormat.time(date, timeZone: zone, locale: locale)) — replace it"
+        "\(AssistantProvider.host) did not accept this key on \(TodayFormat.lastDate(date, today: now, timeZone: zone, locale: locale)), \(TodayFormat.time(date, timeZone: zone, locale: locale)) — replace it"
       )
     case .unreadable:
       text(

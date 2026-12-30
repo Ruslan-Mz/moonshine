@@ -1,4 +1,3 @@
-import AIAdapter
 import AssistantKeychain
 import Foundation
 import MoonShineCore
@@ -6,6 +5,7 @@ import MoonShineFixtures
 import Synchronization
 import Testing
 
+@testable import AIAdapter
 @testable import MoonShineMac
 
 /// Settings → Assistant's state (LT3d-1): consent, key, model, the snapshot a Read takes and what
@@ -25,6 +25,8 @@ import Testing
       var lookFails = false
       var saveProblem: KeySaveProblem?
       var deleteFails = false
+      /// Another program removes the item before it is read.
+      var vanishes = false
       var saves = 0
       var onMain = false
     }
@@ -58,7 +60,10 @@ import Testing
     func read() -> KeyRead {
       log("read")
       readGate.withLock { $0 }?.wait()
-      return state.withLock { $0.item?.read ?? .absent }
+      return state.withLock { state in
+        if state.vanishes { state.item = nil }
+        return state.item?.read ?? .absent
+      }
     }
 
     func save(_ key: AssistantKey) -> KeySaveProblem? {
@@ -197,6 +202,23 @@ import Testing
     #expect(model.isConsentOn)
   }
 
+  /// The switch shows off because the model in use is not the one agreed to (a later build stopped
+  /// offering it) or does not read: picking an offered model is no press of it (PR #138 round 1).
+  @Test(arguments: [typed, "Not An Id"])
+  func aPickDoesNotTurnOnWhatShowedOff(stored: String) {
+    let storage = RecordingStorage()
+    Self.stored(
+      AssistantConsent(isOn: true, day: Self.noon, model: ClaudeFacts.defaultModel), in: storage)
+    storage.set(stored, forKey: "assistantModel.logByText")
+    let model = Self.model(storage)
+    #expect(!model.isConsentOn)
+    _ = model.commitModel("claude-opus-5-5")
+    #expect(!model.isConsentOn)
+    #expect(!Self.model(storage).isConsentOn)
+    model.setConsent(true)
+    #expect(model.isConsentOn)
+  }
+
   // MARK: The stored settings
 
   /// Nothing stored is the default; anything stored that is no model id is no model, whatever its
@@ -291,7 +313,7 @@ import Testing
     #expect(!model.isKeyBusy)
     #expect(keys.calls == ["save", "look"])
     #expect(keys.state.withLock { $0.item?.read } == .found(AssistantKey(Self.key)))
-    model.record(.unauthorized, of: await Self.used(model))
+    await model.record(.unauthorized, of: Self.used(model))
     #expect(!storage.printed.contains("invented-key"))
     var dumped = ""
     dump(KeyReading(keys), to: &dumped)
@@ -373,6 +395,8 @@ import Testing
     await model.saveKey(Self.key)
     await model.removeKey()
     let looking = Task { await model.lookAtKey() }
+    // Long enough for the look to reach the queue, and to run if the queue let it.
+    for _ in 0..<20 { try? await Task.sleep(for: .milliseconds(5)) }
     #expect(keys.calls == ["look", "read"])
     gate.signal()
     await trying.value
@@ -380,6 +404,16 @@ import Testing
     #expect(keys.calls == ["look", "read", "look"])
     #expect(!model.isKeyBusy)
     #expect(!keys.state.withLock { $0.onMain })
+  }
+
+  /// Gone between the look and the read of `Try Again`: the row goes back to the field.
+  @Test func aKeyThatDisappearsWhileItIsReadIsNone() async {
+    let keys = FakeKeys(.found(AssistantKey(Self.key)))
+    keys.state.withLock { $0.vanishes = true }
+    let model = Self.model(keys)
+    await model.tryKeyAgain()
+    #expect(model.key == AssistantModel.KeyState.none)
+    #expect(keys.calls == ["look", "read", "look"])
   }
 
   // MARK: A Read's snapshot
@@ -395,15 +429,19 @@ import Testing
     return reading
   }
 
+  /// The provider has this reading's model, not the default, and the key that is stored.
   @Test func aReadingMakesTheProviderOfItsModel() async throws {
     let model = Self.model(FakeKeys(.found(AssistantKey(Self.key))))
+    _ = model.commitModel("claude-haiku-5-5")
     model.setConsent(true)
     model.setEffort(.medium)
     let reading = model.reading(isDemo: false)
     #expect(reading.consent)
     #expect(reading.effort == .medium)
-    #expect(reading.model == "claude-sonnet-5-6")
-    #expect(try await reading.makeProvider().get() is ClaudeProvider)
+    #expect(reading.model == "claude-haiku-5-5")
+    let provider = try #require(try await reading.makeProvider().get() as? ClaudeProvider)
+    #expect(provider.model == "claude-haiku-5-5")
+    #expect(provider.key == Self.key)
     #expect(reading.item == Self.noon)
   }
 
@@ -434,7 +472,8 @@ import Testing
     _ = model.commitModel(Self.typed)
     #expect(pressed.consent)
     #expect(pressed.model == "claude-sonnet-5-6")
-    #expect(Self.failure(await pressed.makeProvider()) == nil)
+    #expect(
+      (try? await pressed.makeProvider().get() as? ClaudeProvider)?.model == "claude-sonnet-5-6")
     let next = model.reading(isDemo: false)
     #expect(!next.consent)
     #expect(next.model == Self.typed)
@@ -457,16 +496,16 @@ import Testing
     let storage = RecordingStorage()
     let (model, keys) = await Self.ready(storage)
     let reading = await Self.used(model)
-    model.record(.unauthorized, of: reading)
+    await model.record(.unauthorized, of: reading)
     #expect(model.key == .refused(Self.noon + 3600))
     #expect(model.answer(Self.input()) == .stopped([.keyRefused]))
     // Kept over a relaunch.
     let again = Self.model(keys, storage)
     await again.lookAtKey()
     #expect(again.key == .refused(Self.noon + 3600))
-    model.record(nil, of: reading)
+    await model.record(nil, of: reading)
     #expect(model.key == .saved(Self.noon))
-    model.record(.unauthorized, of: reading)
+    await model.record(.unauthorized, of: reading)
     await model.saveKey(Self.key)
     #expect(model.key == .saved(Self.noon + 60))
   }
@@ -474,9 +513,35 @@ import Testing
   /// A key that reads is no key the host accepts: `Try Again` does not clear a refusal.
   @Test func readingARefusedKeyDoesNotClearTheRefusal() async {
     let (model, _) = await Self.ready()
-    model.record(.unauthorized, of: await Self.used(model))
+    await model.record(.unauthorized, of: Self.used(model))
     await model.tryKeyAgain()
     #expect(model.key == .refused(Self.noon + 3600))
+  }
+
+  /// Refused, then he denies macOS's dialog, in a Read or in `Try Again`, then allows it: the key
+  /// is still the one the host refused (PR #138 round 1).
+  @Test func aKeyThatDoesNotReadKeepsItsRefusal() async {
+    let (model, keys) = await Self.ready()
+    await model.record(.unauthorized, of: Self.used(model))
+    keys.state.withLock { $0.item?.read = .failed(.denied) }
+    await model.record(.keyUnreadable, of: Self.used(model))
+    #expect(model.key == .refused(Self.noon + 3600))
+    await model.tryKeyAgain()
+    #expect(model.key == .refused(Self.noon + 3600))
+    keys.state.withLock { $0.item?.read = .found(AssistantKey(Self.key)) }
+    await model.tryKeyAgain()
+    #expect(model.key == .refused(Self.noon + 3600))
+  }
+
+  /// Removed or replaced outside the app while the tab is open: a Read that sees it says so.
+  @Test func whatAReadSawInTheKeychainReachesTheTab() async {
+    let (model, keys) = await Self.ready()
+    keys.state.withLock { $0.item = (Self.noon + 600, .found(AssistantKey(Self.key))) }
+    await model.record(nil, of: Self.used(model))
+    #expect(model.key == .saved(Self.noon + 600))
+    keys.state.withLock { $0.item = nil }
+    await model.record(.noKey, of: Self.used(model))
+    #expect(model.key == AssistantModel.KeyState.none)
   }
 
   /// The old key's refusal comes after the new key is saved: it says nothing of the new one, and
@@ -486,12 +551,12 @@ import Testing
     let (model, _) = await Self.ready(storage)
     let old = await Self.used(model)
     await model.saveKey(Self.key)
-    model.record(.unauthorized, of: old)
+    await model.record(.unauthorized, of: old)
     #expect(model.key == .saved(Self.noon + 60))
     let new = await Self.used(model)
-    model.record(.unauthorized, of: new)
-    model.record(.keyUnreadable, of: old)
-    model.record(nil, of: old)
+    await model.record(.unauthorized, of: new)
+    await model.record(.keyUnreadable, of: old)
+    await model.record(nil, of: old)
     #expect(model.key == .refused(Self.noon + 3600))
   }
 
@@ -499,9 +564,9 @@ import Testing
   @Test func aModelTheHostDoesNotOfferIsKeptApartFromTheKey() async {
     let (model, _) = await Self.ready()
     let reading = await Self.used(model)
-    model.record(.modelNotFound, of: reading)
+    await model.record(.modelNotFound, of: reading)
     #expect(model.modelNotOffered)
-    model.record(.unauthorized, of: reading)
+    await model.record(.unauthorized, of: reading)
     #expect(model.answer(Self.input()) == .stopped([.keyRefused, .modelNotOffered]))
     #expect(model.rowsNeedingALook == [.assistantKey, .assistantModel])
     await model.saveKey(Self.key)
@@ -509,12 +574,12 @@ import Testing
     _ = model.commitModel("claude-haiku-5-5")
     #expect(!model.modelNotOffered)
     // A late answer about the model used before changes nothing; an accepted one clears its own.
-    model.record(.modelNotFound, of: reading)
+    await model.record(.modelNotFound, of: reading)
     #expect(!model.modelNotOffered)
     let now = await Self.used(model)
-    model.record(.modelNotFound, of: now)
+    await model.record(.modelNotFound, of: now)
     #expect(model.modelNotOffered)
-    model.record(nil, of: now)
+    await model.record(nil, of: now)
     #expect(model.answer(Self.input()) == .ready)
   }
 
@@ -523,7 +588,7 @@ import Testing
   ])
   func anyOtherFailureLeavesTheTabAsItIs(failure: AIFailure) async {
     let (model, _) = await Self.ready()
-    model.record(failure, of: await Self.used(model))
+    await model.record(failure, of: Self.used(model))
     #expect(model.answer(Self.input()) == .ready)
   }
 
@@ -597,6 +662,35 @@ import Testing
     #expect(Self.failure(await model.assistantReading().makeProvider()) == .notConfigured)
     #expect(keys.calls == calls)
     #expect(storage.writes == writes)
+  }
+
+  /// In Live the reading and the count are the assistant's own.
+  @Test func liveUsesTheAssistantsKeyAndCountsItsRows() async {
+    let assistant = Self.model(FakeKeys(.found(AssistantKey(Self.key))))
+    assistant.setConsent(true)
+    let model = AppModel(
+      isTestHost: false, settings: CountingSettings("live"), assistant: assistant,
+      environments: { _ in nil })
+    await model.lookAtAssistantKey()
+    #expect(assistant.key == .saved(Self.noon))
+    #expect(model.assistantRowsNeedingALook.isEmpty)
+    let reading = model.assistantReading()
+    #expect(Self.failure(await reading.makeProvider()) == nil)
+    await assistant.record(.unauthorized, of: reading)
+    #expect(model.assistantRowsNeedingALook == [.assistantKey])
+  }
+
+  /// A test host never builds the assistant of the owner's settings and Keychain (rule 5).
+  @Test func aTestHostNeverBuildsTheLiveAssistant() {
+    var built = 0
+    let live = {
+      built += 1
+      return Self.model()
+    }
+    #expect(AppModel.assistantModel(isTestHost: true, live: live) == nil)
+    #expect(built == 0)
+    #expect(AppModel.assistantModel(isTestHost: false, live: live) != nil)
+    #expect(built == 1)
   }
 
   /// With no workspace shown the lines have not been read; without a store nobody was named.

@@ -29,8 +29,9 @@ enum SettingsRow: Hashable, CaseIterable {
     }
   }
 
-  /// The rows of the status bar's notes, once each, in the notes' order: the `●`, the tabs'
-  /// counts and ⌥⌘, read this one list.
+  /// The rows of the status bar's notes, once each, in the notes' order: their `●`, the counts of
+  /// Data and Backup and ⌥⌘, read this one list. Calendars and Assistant, of which the status bar
+  /// says nothing, count their own rows, and ⌥⌘, does not go there.
   static func needingALook(_ notes: [LiveNote]) -> [SettingsRow] {
     notes.reduce(into: []) { rows, note in
       if !rows.contains(note.row) { rows.append(note.row) }

@@ -118,6 +118,20 @@ import Testing
     #expect(Self.english.consent(off, isOn: false, model: nil) == plain)
   }
 
+  /// Turned off under an older "Kept there": the sentence would point at words he never saw.
+  @Test func offSinceIsNotSaidOfAnOlderFact() throws {
+    let model = ClaudeFacts.defaultModel
+    let off = AssistantConsent(isOn: false, day: Self.day, model: model)
+    var object = try #require(
+      try JSONSerialization.jsonObject(with: JSONEncoder().encode(off)) as? [String: Any])
+    object["keptThere"] = 0
+    let older = try JSONDecoder().decode(
+      AssistantConsent.self, from: JSONSerialization.data(withJSONObject: object))
+    #expect(
+      Self.english.consent(older, isOn: false, model: model)
+        == "Off. Nothing goes there until you turn this on")
+  }
+
   @Test func theKeysRow() {
     let now = Self.day + 3600
     #expect(Self.english.key(.none, now: now) == nil)

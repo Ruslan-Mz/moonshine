@@ -1,5 +1,3 @@
-import AIAdapter
-import AppKit
 import MoonShineCore
 import SwiftUI
 
@@ -54,10 +52,8 @@ struct AssistantSettingsView: View {
     .onChange(of: focused) { old, new in
       if old == .assistantModel, new != .assistantModel { commitModel() }
     }
-    // As the tag fields of Rules: ⌘W and a switch of tabs may come without a focus change.
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) {
-      _ in commitModel()
-    }
+    // As the tag fields of Rules: ⌘W and a switch of tabs may come without a focus change. Not
+    // when another window takes over, as they do: a half-typed id would turn the consent off.
     .onChange(of: model.settingsTab) { _, tab in
       if tab != .assistant { leave() }
     }
@@ -93,7 +89,7 @@ struct AssistantSettingsView: View {
               .focused($focused, equals: .assistantModel)
               .onSubmit(commitModel)
             Menu {
-              ForEach(ClaudeFacts.models, id: \.self) { id in
+              ForEach(AssistantProvider.models, id: \.self) { id in
                 Button {
                   modelDraft = assistant.commitModel(id)
                 } label: {
@@ -138,30 +134,28 @@ struct AssistantSettingsView: View {
       consent
       key
     } header: {
-      Text(verbatim: "\(ClaudeFacts.name) · \(ClaudeFacts.host)")
+      Text(verbatim: "\(AssistantProvider.name) · \(AssistantProvider.host)")
     } footer: {
       caption(Text(verbatim: words.pagesRead))
     }
   }
 
   private var facts: some View {
-    // An id nobody checked, and no id at all, have no known terms.
-    let terms = assistant.model.map(ClaudeFacts.terms) ?? .unknown
-    return Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
+    Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
       fact(Text("When"), Text("Only when you press Read, one text at a time"))
       fact(Text("What goes"), Text(verbatim: words.goes(model.assistantInput(locale).goes)))
       fact(Text("What never goes"), Text("Logged hours, tasks, notes, calendars"))
       fact(
-        Text("Kept there"), Text(verbatim: words.keptThere(terms)), page: .retention,
+        Text("Kept there"), Text(verbatim: words.keptThere(assistant.terms)), page: .retention,
         changed: assistant.changedSince(.keptThere))
       fact(
-        Text("Training"), Text(verbatim: words.training(terms)), page: .training,
+        Text("Training"), Text(verbatim: words.training(assistant.terms)), page: .training,
         changed: assistant.changedSince(.training))
     }
   }
 
   private func fact(
-    _ name: Text, _ says: Text, page: ClaudeFacts.Page? = nil, changed: Date? = nil
+    _ name: Text, _ says: Text, page: AssistantProvider.Page? = nil, changed: Date? = nil
   ) -> some View {
     GridRow {
       name.foregroundStyle(.secondary).frame(width: 112, alignment: .leading)
@@ -175,7 +169,7 @@ struct AssistantSettingsView: View {
     .accessibilityElement(children: .contain)
   }
 
-  private func pageButton(_ label: Text, _ page: ClaudeFacts.Page) -> some View {
+  private func pageButton(_ label: Text, _ page: AssistantProvider.Page) -> some View {
     Button {
       openTarget(.providerPage(page))
     } label: {
@@ -190,7 +184,7 @@ struct AssistantSettingsView: View {
         Toggle(
           isOn: Binding(get: { assistant.isConsentOn }, set: { setConsent($0) })
         ) {
-          Text("Send my texts to \(ClaudeFacts.host)")
+          Text("Send my texts to \(AssistantProvider.host)")
         }
         .toggleStyle(.switch)
         .disabled(assistant.model == nil)

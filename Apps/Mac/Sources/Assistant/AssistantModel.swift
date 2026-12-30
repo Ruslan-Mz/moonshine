@@ -69,7 +69,7 @@ final class AssistantReading: Sendable {
   let effort: AIEffort
   private let isDemo: Bool
   private let keys: KeyQueue
-  private let usedItem = Mutex<Date?>(nil)
+  private let seen = Mutex<KeyLook?>(nil)
 
   init(consent: Bool, model: String?, effort: AIEffort, isDemo: Bool, keys: KeyQueue) {
     self.consent = consent
@@ -79,8 +79,11 @@ final class AssistantReading: Sendable {
     self.keys = keys
   }
 
-  /// The Keychain item the key was read from, by its date; nil before that.
-  var item: Date? { usedItem.withLock { $0 } }
+  /// What the Keychain said when the key was read; nil before that.
+  var look: KeyLook? { seen.withLock { $0 } }
+
+  /// The Keychain item the key was read from, by its date.
+  var item: Date? { look?.savedOn }
 
   /// `LogByTextFlow`'s factory. The key is touched last, and in Demo never.
   func makeProvider() async -> Result<any AIProvider, AIFailure> {
@@ -88,7 +91,7 @@ final class AssistantReading: Sendable {
     guard consent else { return .failure(.noConsent) }
     guard let model, ClaudeProvider.isValidModel(model) else { return .failure(.notConfigured) }
     let read = await keys.run { KeyReading($0) }
-    usedItem.withLock { $0 = read.item }
+    seen.withLock { $0 = read.look }
     switch read.key {
     case .failure(let failure): return .failure(failure)
     case .success(let key):
@@ -122,7 +125,11 @@ struct KeyReading: Sendable, Redacted {
     }
   }
 
-  var item: Date? { if case .saved(let day) = look { day } else { nil } }
+  var item: Date? { look.savedOn }
+}
+
+extension KeyLook {
+  fileprivate var savedOn: Date? { if case .saved(let day) = self { day } else { nil } }
 }
 
 /// Settings → Assistant's state (`design/screens/settings-assistant.md`): consent, key, model and
@@ -249,7 +256,7 @@ final class AssistantModel {
     switch read.key {
     case .success: if keyTrouble?.kind == .unreadable { setKeyTrouble(nil) }
     case .failure(.keyUnreadable):
-      setKeyTrouble(KeyTrouble(kind: .unreadable, at: now(), item: item))
+      if !isRefused(item) { setKeyTrouble(KeyTrouble(kind: .unreadable, at: now(), item: item)) }
     // Gone between the look and the read.
     case .failure: await lookAtKey()
     }
@@ -312,12 +319,16 @@ final class AssistantModel {
 
   // MARK: Model and effort
 
+  /// The terms of the model in use; an id nobody checked, and no id at all, have no known ones.
+  var terms: AssistantProvider.Terms { model.map(ClaudeFacts.terms) ?? .unknown }
+
   /// The model's trouble, while its model is the one in use.
   var modelNotOffered: Bool { modelTrouble != nil && modelTrouble?.model == model }
 
   /// Return, and leaving the field; gives back what the field then shows. An unchanged id changes
   /// nothing. A model whose terms the consent was not given for writes it off, in both directions,
-  /// so only a press turns it on again (owner, 2026-12-30).
+  /// so only a press turns it on again (owner, 2026-12-30). So does a move away from such a model,
+  /// or from none: the switch showed off, and a pick in the menu is no press of it.
   func commitModel(_ typed: String) -> String {
     let id = typed.trimmingCharacters(in: .whitespacesAndNewlines)
     guard id != (model ?? "") else { return id }
@@ -326,10 +337,11 @@ final class AssistantModel {
       return model ?? ""
     }
     modelRefused = false
+    let covered = model.map { consent?.covers($0) == true } ?? false
     settings.setModel(id)
     model = id
     setModelTrouble(nil)
-    if var off = consent, off.isOn, !off.covers(id) {
+    if var off = consent, off.isOn, !covered || !off.covers(id) {
       off.isOn = false
       off.day = now()
       consent = off
@@ -354,8 +366,9 @@ final class AssistantModel {
   }
 
   /// What a Read came to, nil when it was answered (LT4b). An answer about a key or a model no
-  /// longer in use changes nothing.
-  func record(_ failure: AIFailure?, of reading: AssistantReading) {
+  /// longer in use changes nothing. When the Read saw another item than the tab shows, or none,
+  /// the tab looks again.
+  func record(_ failure: AIFailure?, of reading: AssistantReading) async {
     switch failure {
     case nil:
       if let item = reading.item, keyTrouble?.item == item { setKeyTrouble(nil) }
@@ -366,11 +379,19 @@ final class AssistantModel {
       if let id = reading.model, id == model { setModelTrouble(ModelTrouble(model: id, at: now())) }
     default: break
     }
+    if let seen = reading.look, seen != look { await lookAtKey() }
   }
 
   private func setKeyTrouble(_ kind: KeyTrouble.Kind, _ item: Date?) {
     guard let item, keyTrouble.map({ $0.item <= item }) ?? true else { return }
+    if kind == .unreadable, isRefused(item) { return }
     setKeyTrouble(KeyTrouble(kind: kind, at: now(), item: item))
+  }
+
+  /// The host did not accept the key of this item. "Can't be read" never takes that place: it
+  /// would go with the next `Try Again`, and the refusal with it.
+  private func isRefused(_ item: Date) -> Bool {
+    keyTrouble?.kind == .refused && keyTrouble?.item == item
   }
 
   // MARK: What the tab says

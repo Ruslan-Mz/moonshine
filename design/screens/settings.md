@@ -212,7 +212,7 @@ On the right of the main window's toolbar (`design/principles.md`): **Refresh**,
 - [x] Every note of the status bar opens Settings on the row that carries its sentence; a test walks `LiveNote`'s cases and finds a tab and a row for each.
 - [x] Every sentence of § Settings from before the Assistant round is still in the catalog and still shown, in the place § Where each thing went gives.
 - [x] A row's button does what its sentence says; one accent button at most in the tab.
-- [x] With several problems, ⌥⌘, goes through them in the status bar's order and the tabs' counts agree with it.
+- [x] With several problems, ⌥⌘, goes through them in the status bar's order and the counts of Data and Backup agree with it. Calendars and Assistant count their own rows, which no status note names, so ⌥⌘, does not visit them.
 - [x] Switching tabs changes the window's height only.
 - [x] At 1100 × 700 the Data tab with one problem shows without scrolling, in Russian too.
 

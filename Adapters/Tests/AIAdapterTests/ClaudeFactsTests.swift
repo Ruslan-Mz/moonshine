@@ -31,13 +31,18 @@ import Testing
     #expect(ClaudeFacts.host == "api.anthropic.com")
   }
 
-  @Test func everyPageIsAConstantHTTPSAddressOfTheProvider() {
-    let hosts = ClaudeFacts.Page.allCases.map { page in
-      #expect(page.url.scheme == "https", "\(page)")
-      #expect(page.url.query() == nil && page.url.fragment() == nil, "\(page)")
-      return page.url.host()
+  /// Each page is its own address, whole: two of them swapped would send him to the wrong fact.
+  @Test func everyPageIsExactlyItsAddress() {
+    let addresses: [ClaudeFacts.Page: String] = [
+      .retention:
+        "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
+      .training:
+        "https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training",
+      .makeKey: "https://platform.claude.com/docs/en/get-api-key",
+    ]
+    for page in ClaudeFacts.Page.allCases {
+      #expect(page.url.absoluteString == addresses[page], "\(page)")
     }
-    #expect(hosts == ["privacy.claude.com", "privacy.claude.com", "platform.claude.com"])
   }
 
   @Test func theKeysShapeIsTheProvidersOwn() {

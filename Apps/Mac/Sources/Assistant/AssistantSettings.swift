@@ -2,6 +2,17 @@ import AIAdapter
 import Foundation
 import MoonShineCore
 
+/// The provider as the views say it, so that no view reads an adapter (ADR-0001).
+enum AssistantProvider {
+  typealias Terms = ClaudeFacts.Terms
+  typealias Page = ClaudeFacts.Page
+
+  static let name = ClaudeFacts.name
+  static let host = ClaudeFacts.host
+  static let models = ClaudeFacts.models
+  static let pagesRead = ClaudeFacts.pagesRead
+}
+
 /// The owner's consent for one host: on or off since a day, and what it was given to (LT3d;
 /// `design/screens/settings-assistant.md` § What the tab needs, 2). There is one record.
 struct AssistantConsent: Codable, Hashable, Sendable {
@@ -31,10 +42,12 @@ struct AssistantConsent: Codable, Hashable, Sendable {
       && (terms == .standard || self.model == model)
   }
 
+  /// "Kept there" still says what he agreed to.
+  var isKeptThereCurrent: Bool { keptThere == ClaudeFacts.keptThereVersion }
+
   /// On, for this model, and for what the facts say now.
   func holds(for model: String) -> Bool {
-    isOn && covers(model) && keptThere == ClaudeFacts.keptThereVersion
-      && training == ClaudeFacts.trainingVersion
+    isOn && covers(model) && isKeptThereCurrent && training == ClaudeFacts.trainingVersion
   }
 }
 
@@ -77,10 +90,11 @@ struct AssistantSettings {
   }
 
   /// The default while nothing is stored. Anything stored that is no model id, of any type, is no
-  /// model: never the default, which would send to a model he did not choose.
+  /// model: never the default, which would send to a model he did not choose. Read as stored, since
+  /// `string(forKey:)` turns a number into text.
   var model: String? {
-    guard let storage, storage.holds(Key.model) else { return ClaudeFacts.defaultModel }
-    return storage.string(forKey: Key.model).flatMap { ClaudeProvider.isValidModel($0) ? $0 : nil }
+    guard let stored = storage?.object(forKey: Key.model) else { return ClaudeFacts.defaultModel }
+    return (stored as? String).flatMap { ClaudeProvider.isValidModel($0) ? $0 : nil }
   }
 
   func setModel(_ value: String) { storage?.set(value, forKey: Key.model) }

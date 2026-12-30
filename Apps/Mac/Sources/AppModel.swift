@@ -60,13 +60,11 @@ protocol SettingsStorage {
   func string(forKey key: String) -> String?
   func data(forKey key: String) -> Data?
   func set(_ value: Any?, forKey key: String)
-  /// Something of any type is stored under it: a value of the wrong type is not "none" (LT3d).
-  func holds(_ key: String) -> Bool
+  /// As stored, of any type: a value of the wrong type is not "none" (LT3d).
+  func object(forKey key: String) -> Any?
 }
 
-extension UserDefaults: SettingsStorage {
-  func holds(_ key: String) -> Bool { object(forKey: key) != nil }
-}
+extension UserDefaults: SettingsStorage {}
 
 struct StandardSettings: AppSettings {
   private static let sourceKey = "source"
@@ -371,6 +369,12 @@ final class AppModel {
     source == .live && !isTestHost ? live() : DemoEnvironment.calendarProvider()
   }
 
+  /// The assistant over the owner's stored settings and Keychain; none in a test host, which
+  /// touches neither (CLAUDE.md rule 5).
+  static func assistantModel(isTestHost: Bool, live: () -> AssistantModel) -> AssistantModel? {
+    isTestHost ? nil : live()
+  }
+
   /// `environments` builds a source's environment on its first selection, once per process.
   /// Live's environment reads `vaultFolder`, which keeps its bookmark in `settings`. `calendars`
   /// builds a source's calendar provider on its first use; only `production()` names the
@@ -445,14 +449,14 @@ final class AppModel {
     // a path in the home folder (CLAUDE.md rule 5).
     let dataFolder =
       isTestHost ? nil : applicationSupport().map { AppEnvironment.dataFolderFiles(base: $0) }
-    // The one place that names the real Keychain and the assistant's stored settings, never in a
-    // test host, which touches neither (CLAUDE.md rule 5).
-    let assistant =
-      isTestHost
-      ? nil
-      : AssistantModel(
-        settings: AssistantSettings(storage: UserDefaults.standard),
-        keys: AssistantKeychain.live(provider: ClaudeFacts.account))
+    // The one place that names the real Keychain and the assistant's stored settings.
+    let assistant = assistantModel(
+      isTestHost: isTestHost,
+      live: {
+        AssistantModel(
+          settings: AssistantSettings(storage: UserDefaults.standard),
+          keys: AssistantKeychain.live(provider: ClaudeFacts.account))
+      })
     let model = AppModel(
       settings: settings, vaultFolder: vault, workbookFile: workbook, timeLogExports: timeLog,
       assistant: assistant,
