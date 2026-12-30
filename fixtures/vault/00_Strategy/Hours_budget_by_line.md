@@ -11,6 +11,7 @@ sleep_h_day: 7.5
 lines:
   - id: core
     name: Core practice
+    essence: "The quiet everything else stands on."
     emoji: "🧘"
     block: Foundation
     state: active
@@ -21,6 +22,7 @@ lines:
       tags: [practice]
   - id: calisthenics
     name: Calisthenics
+    essence: "Strong enough to carry the press upstairs."
     emoji: "💪"
     block: Foundation
     state: active
@@ -31,6 +33,7 @@ lines:
       tags: [calisthenics]
   - id: ai
     name: AI/ML
+    essence: "To see how a machine comes to know."
     emoji: "🤖"
     block: Profession
     state: active
@@ -40,6 +43,7 @@ lines:
       projects: [Eval toolkit, Paper reading, Workshop 2026]
   - id: research
     name: Research
+    essence: "To leave one thing better measured than I found it."
     emoji: "🔬"
     block: Profession
     state: active
@@ -49,6 +53,7 @@ lines:
       tags: [исследование]
   - id: violin
     name: Violin
+    essence: "Always something to play with friends."
     emoji: "🎻"
     block: Creative
     state: active
@@ -60,6 +65,7 @@ lines:
       projects: []
   - id: piano
     name: Piano
+    essence: "To hear the other voices."
     emoji: "🎹"
     block: Creative
     state: maintenance
@@ -69,6 +75,7 @@ lines:
       tags: [piano]
   - id: calligraphy
     name: Calligraphy
+    essence: "A steady hand."
     emoji: "✒️"
     block: Creative
     state: paused
@@ -86,6 +93,7 @@ lines:
       tags: [italian]
   - id: japanese
     name: Japanese
+    essence: "To read the woodcut masters in their own words."
     emoji: "🇯🇵"
     block: Languages
     state: active
@@ -96,6 +104,7 @@ lines:
       tags: [japanese]
   - id: math
     name: Math
+    essence: "For the joy of an exact thought."
     emoji: "📐"
     block: Science
     state: active
@@ -106,6 +115,7 @@ lines:
       folders: [Study]
   - id: family
     name: Family
+    essence: "The people all of this is with."
     emoji: "👨‍👩‍👧"
     block: Life
     state: active

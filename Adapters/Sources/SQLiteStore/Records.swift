@@ -29,6 +29,20 @@ where Value.RawValue == String {
   return value
 }
 
+/// A stored phrase (HZ-1). Written and read back by `Essence.isStorable`, what no Unicode version
+/// can change: a refused row stops the store loading, and a system update may count characters
+/// otherwise. The reader alone counts the 120 characters, on new phrases; one already stored and
+/// carried as it was is written again (round 1).
+func writtenEssence(_ text: String?) -> String? {
+  text.flatMap { Essence.isStorable($0) ? $0 : nil }
+}
+
+func storedEssence(_ text: String?, _ column: String) throws -> String? {
+  guard let text else { return nil }
+  guard Essence.isStorable(text) else { throw SQLiteStoreError.unknownValue(column: column) }
+  return text
+}
+
 /// A row of an entity table: core columns, `attrs` JSON, source order and soft delete.
 protocol EntityRecord: Codable, Equatable, FetchableRecord, PersistableRecord, Sendable {
   associatedtype Entity: Hashable & Sendable
@@ -73,6 +87,8 @@ struct LineRecord: EntityRecord {
     var foundation: Bool?
     var floorHoursPerDay: Double?
     var language: String?
+    /// HZ-1; absent in rows stored before it, and while the line has none.
+    var essence: String?
   }
   var id: UUID
   var ordinal: Int
@@ -96,7 +112,8 @@ struct LineRecord: EntityRecord {
     attrs = Attrs(
       parentLink: line.parentLink, tags: line.taskRules.tags, folders: line.taskRules.folders,
       projects: line.taskRules.projects, foundation: line.foundation ? true : nil,
-      floorHoursPerDay: line.floorHoursPerDay, language: line.language)
+      floorHoursPerDay: line.floorHoursPerDay, language: line.language,
+      essence: writtenEssence(line.essence))
   }
 
   func entity(refs: [ExternalRef]) throws -> Line {
@@ -107,7 +124,7 @@ struct LineRecord: EntityRecord {
       taskRules: LineTaskRules(
         tags: attrs.tags, folders: attrs.folders, projects: attrs.projects),
       foundation: attrs.foundation ?? false, floorHoursPerDay: attrs.floorHoursPerDay,
-      language: attrs.language)
+      language: attrs.language, essence: try storedEssence(attrs.essence, "line.attrs.essence"))
   }
 }
 
@@ -121,6 +138,10 @@ struct NoteRecord: EntityRecord {
     var scale: String?
     var period: Period?
     var parentLink: String?
+    /// HZ-1; each absent in rows stored before it, and while the note has none.
+    var essence: String?
+    var targetYears: [Int]?
+    var focus: [String]?
   }
   var id: UUID
   var ordinal: Int
@@ -143,7 +164,9 @@ struct NoteRecord: EntityRecord {
       period: note.period.map {
         Period(scale: Self.encode($0.scale), start: $0.start.millis, end: $0.end.millis)
       },
-      parentLink: note.parentLink)
+      parentLink: note.parentLink, essence: writtenEssence(note.essence),
+      targetYears: Self.written(years: note.targetYears),
+      focus: Self.written(ids: note.focusArtifacts))
   }
 
   func entity(refs: [ExternalRef]) throws -> NoteRef {
@@ -155,7 +178,39 @@ struct NoteRecord: EntityRecord {
           scale: try Self.decode($0.scale), start: Date(millis: $0.start),
           end: Date(millis: $0.end))
       },
-      parentLink: attrs.parentLink, lineKey: lineKey.map { LineKey($0) }, status: status)
+      parentLink: attrs.parentLink, lineKey: lineKey.map { LineKey($0) }, status: status,
+      essence: try storedEssence(attrs.essence, "note.attrs.essence"),
+      targetYears: try Self.stored(years: attrs.targetYears ?? []),
+      focusArtifacts: try Self.stored(ids: attrs.focus ?? []))
+  }
+
+  /// Target years in range, sorted, each once; nil when none, so a note without keeps its row.
+  static func written(years: [Int]) -> [Int]? {
+    let kept = Set(years.filter(NoteRef.years.contains)).sorted()
+    return kept.isEmpty ? nil : kept
+  }
+
+  /// Focus ids that are ids, each once, in order; nil when none.
+  static func written(ids: [String]) -> [String]? {
+    var seen: Set<String> = []
+    let kept = ids.filter { ArtifactRecord.isID($0) && seen.insert($0).inserted }
+    return kept.isEmpty ? nil : kept
+  }
+
+  /// What `written(years:)` writes, or the read throws: years in range, strictly increasing.
+  private static func stored(years: [Int]) throws -> [Int] {
+    guard years.allSatisfy(NoteRef.years.contains),
+      zip(years, years.dropFirst()).allSatisfy({ $0 < $1 })
+    else { throw SQLiteStoreError.unknownValue(column: "note.attrs.targetYears") }
+    return years
+  }
+
+  /// What `written(ids:)` writes, or the read throws: ids, each once.
+  private static func stored(ids: [String]) throws -> [String] {
+    guard ids.allSatisfy(ArtifactRecord.isID), Set(ids).count == ids.count else {
+      throw SQLiteStoreError.unknownValue(column: "note.attrs.focus")
+    }
+    return ids
   }
 
   static func encode(_ scale: Scale) -> String {
@@ -238,8 +293,8 @@ struct ArtifactRecord: EntityRecord {
     text.utf8.allSatisfy { $0 < 0x80 } && text.wholeMatch(of: #/[0-9]{4}(-Q[1-4])?/#) != nil
   }
 
-  /// `[a-z0-9-]`, 1 to 64 bytes: the vault's id rule.
-  private static func isID(_ text: String) -> Bool {
+  /// `[a-z0-9-]`, 1 to 64 bytes: the vault's id rule; a quarter note's focus ids too (HZ-1).
+  static func isID(_ text: String) -> Bool {
     text.utf8.count <= 64 && text.utf8.allSatisfy { $0 < 0x80 }
       && text.wholeMatch(of: #/[a-z0-9-]+/#) != nil
   }

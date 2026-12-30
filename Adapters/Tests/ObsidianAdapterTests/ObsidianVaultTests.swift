@@ -8,8 +8,8 @@ import Testing
   @Test func findsTheFixtureBudgetNoteByItsMarker() throws {
     let read = try ObsidianVault(root: fixtureVault, timeZone: moscow).read()
     #expect(read.budget == .found)
-    #expect(read.notesFound == 9)
-    #expect(read.frontmatterRead == 9)
+    #expect(read.notesFound == 13)
+    #expect(read.frontmatterRead == 13)
     #expect(read.issues.isEmpty)
   }
 
@@ -135,7 +135,7 @@ import Testing
         "note problems: missingKey 0 · invalidValue 0",
         "note problems by key: title 0 · type 0 · parent 0 · line 0 · status 0 · scale 0"
           + " · period 0 · month 0 · quarter 0 · year 0 · period_start 0 · period_end 0"
-          + " · horizons 0",
+          + " · horizons 0 · essence 0",
         "kept as unread: 4 paths · not recognised: 3 files",
         "artifacts: 0 read (year_artifacts 0 · quarter_focus 0) · without a status: 0"
           + " · ids in more than one period: 0",
@@ -143,6 +143,9 @@ import Testing
         "artifact problems: missingKey 0 · invalidValue 0 · duplicateArtifactId 0"
           + " · duplicatePeriodNote 0",
         "artifacts with done: 0 · with carried_to: 0 · with serves: 0 · links that name nothing: 0",
+        "essence: lines 0 · notes 0 (quarter_focus 0 · year_artifacts 0 · horizon_corridor 0"
+          + " · lifetime 0) · invalid 0",
+        "kept: notes with target years 0 · notes with focus ids 0",
         "active_lines: not read",
         "sleep_h_day: not read",
         "budget note: missing",

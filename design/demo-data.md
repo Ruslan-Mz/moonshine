@@ -946,4 +946,4 @@ In Russian, with longer names for everything:
 
 ### For Demo
 
-`DemoVault` lives in the autumn of 2026. It gets the five far notes as they are above, 2037, 2052 and 2077 being 11, 26 and 51 years away from there; `essence` on its year's note, `A year of steady hands.`, and on its quarter's, `Short days, long practice.`; and the reasons of the lines that both worlds have. One line and one far note stay without a phrase, so that the two cases are in Demo and in the golden test. Its artifacts stay as they are.
+`DemoVault` lives in the autumn of 2026. It gets the far notes above: the lifetime, and 2037, 2052 and 2077 as notes of one target year each, 11, 26 and 51 years away from there; the corridor's phrase stands on Demo's own `Corridor 2026–2030`, and `Long horizons` keeps its three target years and no phrase (owner, 2026-12-29); `essence` on its year's note, `A year of steady hands.`, and on its quarter's, `Short days, long practice.`; and the reasons of the lines that both worlds have. One line and one far note stay without a phrase, so that the two cases are in Demo and in the golden test. Its artifacts stay as they are.

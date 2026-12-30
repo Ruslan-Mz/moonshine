@@ -6,7 +6,8 @@ import MoonShineCore
 struct WrittenDate: Equatable {
   enum Shape: Equatable { case year, month, day, week, quarter }
 
-  static let years = 1900...2199
+  /// The contract's years, one value with the store's check of target years (HZ-1).
+  static let years = NoteRef.years
 
   let shape: Shape
   let year: Int

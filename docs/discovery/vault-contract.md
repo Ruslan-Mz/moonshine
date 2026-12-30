@@ -1,4 +1,4 @@
-# Vault contract (Obsidian → MoonShine), v0.9
+# Vault contract (Obsidian → MoonShine), v0.10
 
 Status: **draft from phase-0 discovery** (see `data-report.md`). Implements ADR-0004: YAML frontmatter is the machine-readable truth; markdown bodies stay human text and are read for links and tags only, never for values (from the Hub slice; ADR-0014). Two exceptions (v0.4): a memo's two sections are read (§6.1), and an entry note's body is never read (§6.3).
 
@@ -29,6 +29,8 @@ v0.7 (2026-11-01, ADR-0023, ADR-0024, owner): `moonshine: routine` and `moonshin
 v0.8 (2026-12-13, R1a, owner): the R1 keys read: `done`, `carried_to` and the new `serves` on artifact items, a quarter note's `focus[].artifact` checked, and the budget note's `active_lines` (§2.1 "Review keys", §1). A bad value skips its item, as every other bad value does (owner, 2026-12-13, Q3 (b)); a link that names nothing is the new problem `unresolvedArtifactLink`, which skips nothing.
 
 v0.9 (2026-12-25, BH, owner): the budget note's optional `sleep_h_day` (§1), hours a night, read into the record of the plan (`docs/specs/phase-2-plan.md` → BH).
+
+v0.10 (2026-12-29, HZ-1, Horizons round, owner 2026-12-25 and 2026-12-29): the optional key `essence` on a line and on a horizon note (§1, §2, §2.4), the target years of a corridor kept (§2.4), the ids of a quarter note's `focus` kept (§2.1). A bad `essence` skips nothing (`docs/specs/phase-2-plan.md` → HZ).
 
 Scope: what the phase-1 `ObsidianAdapter` reads. It never writes (no vault writes before the Write phase; ADR-0015).
 
@@ -65,6 +67,7 @@ lines: # order = display order within a block
     break_after_min: null # optional integer 10…240 (v0.6, reserved; read from the Timer slice, ADR-0016); the break nudge's N for this line
     check_after_h: null # optional number 1…24 (v0.6, reserved; read from the Timer slice, ADR-0016); the check-mark limit for this line
     language: it # optional BCP-47 tag (v0.2); language lines only. Parsed and stored; a content-language detection hint
+    essence: "Always something to play with friends." # optional (v0.10): why this line exists, one phrase of at most 120 characters (§2.4)
     parent: "[[Artifacts_2026]]" # optional wikilink to the note that holds this line's artifact(s)
     omnifocus: # how OmniFocus items map to this line (see snapshot-contract.md §Mapping)
       tags: [violin] # tag names, exact match on the tag's own name (not full path)
@@ -87,7 +90,7 @@ Validation of `lines:` (owner, 2026-10-07 and 2026-10-08):
 - Numbers match `^[0-9]+(\.[0-9]+)?$` (no sign, exponent, hex, `nan`, `inf` or decimal comma); `budget_h_week` 0…168, `floor_h_day` 0…24.
 - `id` `[a-z0-9-]+`, at most 64 characters, unique; `name` 1–120 characters and at most 1 KiB, `block` 1–60 characters and at most 512 bytes, `emoji` 1–8 characters and at most 256 bytes; characters are grapheme clusters (what a limit means to a reader), bytes are UTF-8, and a value over either limit is invalid (owner, 2026-10-08: a cluster can hold any number of combining marks); `state` one of the three values; `foundation` only `true` / `false`; `language` shaped `^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`, at most 35 characters; each `omnifocus` list at most 100 names of at most 200 characters and 1 KiB; no string value (`name`, `block`, `emoji`, `language`, `parent`, `omnifocus` names) may hold a C0 control character (U+0000–U+001F) or DEL (U+007F): the store's text columns end at a NUL; `parent` is stored as written.
 - `null` is the same as an absent key.
-- Any missing, invalid or duplicate value skips its item: the stored line stays exactly as it was and the read is incomplete (no stored line is removed). Problems: `missingKey`, `invalidValue`, `duplicateLineId` (every item with that `id`; none wins), each with its key path (`lines.state`, `lines.omnifocus.tags`) and line; every problem of an item is reported.
+- Any missing, invalid or duplicate value skips its item: the stored line stays exactly as it was and the read is incomplete (no stored line is removed). Problems: `missingKey`, `invalidValue`, `duplicateLineId` (every item with that `id`; none wins), each with its key path (`lines.state`, `lines.omnifocus.tags`) and line; every problem of an item is reported. `essence` is the exception (§2.4).
 - `active_lines` (v0.8, R1a): a mapping with exactly the keys `min` and `max`, each one to three ASCII digits, 1 ≤ min ≤ max ≤ 100 (a quoted `"3"` reads as `3`, as every number does). Absent or null in the one budget note read → no rule. Anything else (a missing or extra key, `3.0`, a sign, min > max, a list, a scalar) → `invalidValue` on `active_lines`, and the stored rule stays. With no budget note read (missing, rejected, ambiguous) the stored rule stays too. The live check says only whether it is present, absent or invalid, never its numbers.
 - `sleep_h_day` (v0.9, BH): a number by the rule above, above 0 and at most 24 (a quoted `"8"` reads as `8`). Absent or null in the one budget note read → none: sleep is as slept. Anything else (`0`, `25`, a sign, `7,5`, a list, a mapping) → `invalidValue` on `sleep_h_day` alone: the lines are read all the same, and the record of the plan keeps the last recorded sleep, or none on its first record. With no budget note read the last recorded sleep stays too. The live check says only whether it is present, absent, invalid or not read, never the number.
 - `lines:` absent or `null` → `missingKey`; not a list, or an empty list (`lines: []`) → `invalidValue`. Each leaves the lines unavailable: an empty list is more often a broken edit than "no lines", and as a clean read it would remove every stored line.
@@ -199,26 +202,27 @@ Rules
 
 Common frontmatter keys (all notes MoonShine reads as `NoteRef`):
 
-| Key       | Type     | Meaning                                                                                                                                                                              |
-| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `type`    | string   | Required for recognition. Values below. A comma list (`"a, b"`) is read as its first item.                                                                                           |
-| `scale`   | enum     | `week` · `month` · `quarter` · `year` · `years` · `lifetime`. Optional when derivable (table below).                                                                                 |
-| `horizon` | —        | Not read by MoonShine; stays free text for the owner.                                                                                                                                |
-| `period`  | string   | `YYYY-Www` · `YYYY-MM` · `YYYY-Qn` · `YYYY` · `YYYY..YYYY` (range) · on a `horizon_corridor` only, `YYYY,YYYY,…` (list of target years). At most 256 bytes. Optional when derivable. |
-| `parent`  | wikilink | Next note up the thread (month → quarter → year → corridor → long horizons). Path-qualified links allowed.                                                                           |
-| `line`    | line id  | Optional. Ties a note to one line.                                                                                                                                                   |
-| `status`  | string   | Passed through; MoonShine maps `active`/`draft`/`living` → current, `archived`/`closed`/`superseded` → past. Unknown values → current.                                               |
+| Key       | Type     | Meaning                                                                                                                                                                                                     |
+| --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`    | string   | Required for recognition. Values below. A comma list (`"a, b"`) is read as its first item.                                                                                                                  |
+| `scale`   | enum     | `week` · `month` · `quarter` · `year` · `years` · `lifetime`. Optional when derivable (table below).                                                                                                        |
+| `horizon` | —        | Not read by MoonShine; stays free text for the owner.                                                                                                                                                       |
+| `period`  | string   | `YYYY-Www` · `YYYY-MM` · `YYYY-Qn` · `YYYY` · `YYYY..YYYY` (range) · on a `horizon_corridor` only, `YYYY,YYYY,…` (list of target years). At most 256 bytes. Optional when derivable.                        |
+| `parent`  | wikilink | Next note up the thread (month → quarter → year → corridor → long horizons). Path-qualified links allowed.                                                                                                  |
+| `line`    | line id  | Optional. Ties a note to one line.                                                                                                                                                                          |
+| `essence` | string   | Optional (v0.10). What this horizon is about, one phrase in the owner's words. Read on `quarter_focus`, `year_artifacts`, `horizon_corridor` and `lifetime`; Horizons shows it in place of the title (§2.4) |
+| `status`  | string   | Passed through; MoonShine maps `active`/`draft`/`living` → current, `archived`/`closed`/`superseded` → past, compared trimmed and without case (HZ-1). Unknown values → current.                            |
 
 Recognised types and derivation of `scale` / `period` when they are absent:
 
-| `type`                  | Derived `scale` | Derived `period` from                                                                                                                   | Found in vault                                   |
-| ----------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `month_plan`            | `month`         | `month: YYYY-MM`, else `period_start`                                                                                                   | 3 notes, name `Месяц_YYYY-MM`                    |
-| `quarter_focus`         | `quarter`       | `quarter`, else `period_start` → `YYYY-Qn`                                                                                              | 2 notes, name `Qn_YYYY_focus`                    |
-| `year_artifacts`        | `year`          | `year: YYYY`                                                                                                                            | 1 note, name `Артефакты_YYYY`                    |
-| `horizon_corridor`      | `years`         | `period_start..period_end` (ints or dates); only `horizons: [YYYY,…]` → no scale or period until the Zoom out phase (owner, 2026-10-05) | 2 notes                                          |
-| `yearly-goals`, `focus` | `year`          | `year`, else 4-digit year in filename                                                                                                   | 2 legacy journal notes (read-only, low priority) |
-| `lifetime` _(new)_      | `lifetime`      | —                                                                                                                                       | 0                                                |
+| `type`                  | Derived `scale` | Derived `period` from                                                                                                                                                                      | Found in vault                                   |
+| ----------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `month_plan`            | `month`         | `month: YYYY-MM`, else `period_start`                                                                                                                                                      | 3 notes, name `Месяц_YYYY-MM`                    |
+| `quarter_focus`         | `quarter`       | `quarter`, else `period_start` → `YYYY-Qn`                                                                                                                                                 | 2 notes, name `Qn_YYYY_focus`                    |
+| `year_artifacts`        | `year`          | `year: YYYY`                                                                                                                                                                               | 1 note, name `Артефакты_YYYY`                    |
+| `horizon_corridor`      | `years`         | `period_start..period_end` (ints or dates); only `horizons: [YYYY,…]` → no scale or period until the Zoom out phase; the years are kept from the Horizons slice (§2.4) (owner, 2026-10-05) | 2 notes                                          |
+| `yearly-goals`, `focus` | `year`          | `year`, else 4-digit year in filename                                                                                                                                                      | 2 legacy journal notes (read-only, low priority) |
+| `lifetime`              | `lifetime`      | —                                                                                                                                                                                          | 0                                                |
 
 Weekly review notes (`YYYY-Www`, journal) currently have no frontmatter; phase 1 does not need them.
 
@@ -277,7 +281,7 @@ Made precise in S3b-3c (owner, 2026-10-14):
 - `serves`: on a quarter item only, the `id` of the year artifact it serves (`[a-z0-9-]`, 1–64 bytes). On a year item it is invalid.
 - A missing key is no value. A value of the wrong shape is `invalidValue` on `artifacts.done`, `artifacts.carried_to` or `artifacts.serves`, and **the item is skipped**, as for every other bad value (Q3 (b)): the stored artifact stays whole, and a new item with a typo shows only as the problem until it is fixed.
 - `serves` resolves against the `artifacts:` of the year note of the same year, the first by path (§2.1, several notes for one period): every item there with a valid `id` counts, a skipped one included, as the duplicate check counts. An id that none carries is `unresolvedArtifactLink` on `artifacts.serves`; the item is still read, and its `serves` stored as written. With no year note read for that year (none, rejected, unreadable, its `artifacts:` not a list or over the cap) nothing is checked: a note that could not be read names nothing either way.
-- A quarter note's `focus[].artifact` (the example below) is checked the same way, against the same year note: an id that names nothing is `unresolvedArtifactLink` on `focus.artifact`, a value that is not an id `invalidValue` there. Neither skips anything nor leaves the note's list unread, so an item removed from the same note still leaves the store. Items that are not mappings or have no `artifact`, and a `focus:` that is not a list, are not read.
+- A quarter note's `focus[].artifact` (the example below) is checked the same way, against the same year note: an id that names nothing is `unresolvedArtifactLink` on `focus.artifact`, a value that is not an id `invalidValue` there. Neither skips anything nor leaves the note's list unread, so an item removed from the same note still leaves the store. Items that are not mappings or have no `artifact`, and a `focus:` that is not a list, are not read. The ids are stored from the Horizons slice (HZ-1), in order and each once, with no cap of their own; a value that is not an id is reported on a second note for the same quarter too (§2.1, several notes for one period), which is not checked for links.
 - The same `id` in a year note and in one of its quarters stays `duplicateArtifactId` (above); `serves` is how a quarter artifact names its year artifact.
 
 **Identity and carries (owner, 2026-10-10).** An artifact is identified by its `id` plus the period of the note it is in (a year or a quarter). An artifact that is not finished in its period is carried: the owner copies the item into the next note with the same `id` and marks the old one with `carried_to`. Each appearance is stored separately, so the history survives: the first appearance, the number of carries, the outcome in each period. Trace and the Quarter focus card use the appearance whose period contains "now".
@@ -339,7 +343,7 @@ artifacts:
     status: done
 ```
 
-The quarter note may reference them (optional, the Zoom out phase uses it; phase 1 only shows the trace):
+The quarter note may reference them (optional; Horizons shows a year artifact it names as `in focus` from HZ-1, and the Zoom out phase uses it too):
 
 ```yaml
 type: quarter_focus
@@ -382,10 +386,35 @@ artifacts:
 
 Resolving a `parent` follows ADR-0014 (owner, 2026-10-15): `[[Name]]`, `[[Name|alias]]` and `[[Name#heading]]` match a note whose file name is `Name`; a path-qualified `[[Folder/Name]]` matches a note whose path equals it or ends with `/Folder/Name` (so `A/Name` never matches `BA/Name`); `[[/Folder/Name]]` matches from the vault root only. Case is ignored in every script (Cyrillic included), and `.md` is optional. Of several matching notes the shortest path wins (then the first by path), and the link is ambiguous: the reader reports `ambiguousLink` on `lines.parent` and still reads the line. The trace resolves a parent against the stored notes (read, or kept while unread, §3); a parent that matches none ends the trace at the line, with no problem. The live check, which has no store, counts the line parents that match no note read, and the ambiguous ones.
 
+### 2.4 The phrase, and a horizon's place (v0.10; read from the Horizons slice, HZ-1)
+
+- `essence` is 1–120 characters and at most 1 KiB, on one line: no C0 control character (U+0000–U+001F), DEL (U+007F), U+0085, U+2028 or U+2029, the line breaks libyaml knows (§3); characters and bytes as in §1. It shows something: one of its characters is neither white space nor a default-ignorable code point (U+200B, U+FEFF and the like); a phrase of blanks breaks the rule, and the title stands (round 1 of PR #135). The store checks only what no Unicode version can change: not empty, the 1 KiB and the line breaks. `null` or absent means no phrase; a list, a mapping or an empty string breaks the rule. It is read on a line and on a `quarter_focus`, `year_artifacts`, `horizon_corridor` or `lifetime` note; on any other note it is an unknown key (§3).
+- **A value that breaks this skips nothing:** the note or the line is read without a phrase, and the problem `essenceInvalid` names the key path (`notes.essence`, `lines.essence`). A long phrase is not cut for the owner. This departs from the rule of 2026-12-13 for the review keys, as `quota_emphasis` and the nudge values do: a phrase of 125 characters would otherwise take the whole year's goals off Today. A read of `lines:` with a bad phrase is still a clean read (§1).
+- **Quotes.** Write the phrase in double quotes. Without them a space and `#` start a comment and cut the phrase there, with no problem reported; a colon and a space, a colon at the end, or a first sign YAML reads (`` [ ] { } , ? " ' * & ! | > % @ - ` ``) can make the whole note unreadable (`malformedYAML`).
+- **A place on the ladder** is the end of the period: of a quarter, a year, a range. A `horizon_corridor` with `horizons` alone stands at the end of its last target year. Its scale and period stay empty until the Zoom out phase, as decided on 2026-10-05; only the years are kept, as `targetYears`, sorted and each once, from `horizons` or from a `period` list of target years (§2). A corridor whose period lies inside one calendar year (`period: 2037`, or `period_start` and `period_end` in 2037) stands as that one target year, as `horizons: [2037]` does, and its period orders it (round 1 of PR #135). `lifetime` stands above all.
+- **One note for each horizon.** Several target years in one note are one rung with one phrase.
+- The ids in a quarter note's `focus[].artifact`, checked since v0.8, are kept from now on (§2.1).
+- MoonShine reads the key and never writes it.
+
+```yaml
+# 2037.md
+type: horizon_corridor
+horizons: [2037]
+essence: "One table for science, print and music."
+parent: "[[Lifetime]]" # optional
+```
+
+```yaml
+# Lifetime.md
+type: lifetime
+essence: "To make things worth repairing, and to know the names of what grows."
+```
+
 ## 3. Validation
 
 - Invalid YAML or a `lines:` item with a missing, invalid or duplicate value (§1) → one calm banner with note path and line number; the rest of the vault still loads. Never a crash.
 - Problems are typed (`VaultProblem`: a kind and, at most, a contract key name) with the note's vault-relative path and line; they never carry note content. A vault-wide problem (`budgetNoteMissing`) belongs to no note, so it is reported without a path (`ImportIssue.vaultWide`).
+- Some problems skip nothing, among them `essenceInvalid` (§2.4; the line or note is read without its phrase), `unresolvedArtifactLink` and `invalidValue` on `focus.artifact` (§2.1), `ambiguousLink` (§2.3), `invalidValue` on `sleep_h_day` (§1), and `missingKey` on the period of a corridor or a `yearly-goals` note (§2).
 - The vault is untrusted input (synced or pasted from elsewhere). One guard per threat:
   - **leaving the vault:** symbolic links are skipped (`symlinkSkipped`); every resolved path must stay under the resolved vault folder (`outsideVault`; defence in depth behind the symlink skip, for a link swapped in during the walk); a folder the walk cannot enter is `unreadable`, never a silent gap;
   - **size:** at most 20,000 notes (more stops the read with a typed error; nothing from the vault is imported, the tasks still are, and the import stores `vaultTooLarge`, S4-4d), frontmatter at most 64 KiB (`frontmatterTooLarge`);
