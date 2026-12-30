@@ -292,6 +292,8 @@ private struct FixedWorkbook: TimeSource {
     #expect(model.workbookStatus == .unavailable(.mappingMissing))
     #expect(WorkbookLine(model) == .reason(.mappingMissing))
     #expect(LiveNote.notes(model).contains(.workbook(.mappingMissing)))
+    // U-15: the copied week names it too; no mapping file was read, so no date (PR #137).
+    #expect(WeekHoursText.reads(model) == [.workbook(.mappingMissing, until: nil)])
   }
 
   // MARK: The Settings row

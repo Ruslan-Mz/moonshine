@@ -3,8 +3,8 @@ import MoonShineCore
 
 /// The shown week's hours as Markdown, for the planning chat (U-15; the hours part of
 /// `design/screens/weekly-review.md` § The copied text). Every figure is Core's (`TimeWeek`) in
-/// Time's words; names are escaped; no ids and no links. WR-3 calls it as it is and adds its own
-/// parts around it.
+/// Time's words; names are escaped; no ids and no links. WR-3 reuses its parts and extends By
+/// line with its own columns and rows (PR #137 round 1).
 enum WeekHoursText {
   /// A source whose last read did not go through, as the status bar says it, with the day that
   /// bounds the weeks that can hold its hours; nil when its mapping file was not read (decision A).
@@ -18,12 +18,17 @@ enum WeekHoursText {
   /// The status bar's workbook and aTimeLogger notes, with the dates of their mapping files as
   /// U-9 reads them (Line detail's Sources).
   @MainActor static func reads(_ model: AppModel) -> [Read] {
-    let sources = model.lineWorkbook
+    reads(LiveNote.notes(model), sources: model.lineWorkbook)
+  }
+
+  /// The notes' workbook and aTimeLogger reasons, in their order, each with its mapping file's
+  /// date; nil when that file was not read.
+  static func reads(_ notes: [LiveNote], sources: LineDetailScreen.WorkbookSource) -> [Read] {
     var until: LocalDay?
     if case .success(let mapping)? = sources.mapping { until = mapping.until }
     var from: LocalDay?
     if case .success(let mapping)? = sources.timeLog?.mapping { from = mapping.from }
-    return LiveNote.notes(model).compactMap { note in
+    return notes.compactMap { note in
       switch note {
       case .workbook(let reason): .workbook(reason, until: until)
       case .timeLog(let reason): .timeLog(reason, from: from)
@@ -243,10 +248,15 @@ enum WeekHoursText {
   }
 
   /// A name as text, never as Markdown (plan C4): a backslash before each character GFM acts on
-  /// inside a line and before a `#` that starts it; line breaks, controls and bidi controls become
-  /// spaces, so a name never starts a line or turns around the text after it.
+  /// inside a line, and before what would start a block where the name starts an item (`#`, `-`,
+  /// `+`, `>`, and the `.` or `)` after leading digits; PR #137 round 1). Line breaks, controls
+  /// and bidi controls become spaces, so a name never starts a line or turns around the text
+  /// after it; tag characters, which no one sees, go, but a flag's own (round 1).
   static func escaped(_ name: String) -> String {
     var text = String.UnicodeScalarView()
+    var start = true
+    var digits = false
+    var flag = false
     for scalar in name.unicodeScalars {
       let kind = scalar.properties.generalCategory
       if [.control, .lineSeparator, .paragraphSeparator].contains(kind)
@@ -255,8 +265,19 @@ enum WeekHoursText {
         text.append(" ")
         continue
       }
-      if marks.contains(scalar) || (scalar == "#" && text.isEmpty) { text.append("\\") }
+      let tag = (0xE0000...0xE007F).contains(scalar.value)
+      if tag && !flag { continue }
+      flag = scalar.value == 0x1F3F4 || (flag && tag)
+      if marks.contains(scalar) || (start && blockMarks.contains(scalar))
+        || (digits && (scalar == "." || scalar == ")"))
+      {
+        text.append("\\")
+      }
       text.append(scalar)
+      if scalar != " " {
+        digits = (start || digits) && ("0"..."9").contains(scalar)
+        start = false
+      }
     }
     return String(text)
   }
@@ -264,6 +285,7 @@ enum WeekHoursText {
   private static let marks: Set<Unicode.Scalar> = [
     "\\", "`", "*", "_", "[", "]", "|", "~", "<", "&",
   ]
+  private static let blockMarks: Set<Unicode.Scalar> = ["#", "-", "+", ">"]
 
   private static func row(_ cells: [String]) -> String {
     "| " + cells.joined(separator: " | ") + " |"

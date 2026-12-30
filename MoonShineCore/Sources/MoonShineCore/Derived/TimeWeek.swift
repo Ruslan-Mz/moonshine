@@ -302,7 +302,10 @@ public struct TimeWeek: Sendable {
   }
 
   /// The week's counted Sleep entries: with clock times as nights, without as days. Only this
-  /// week's entries: a piece at its edges stands alone.
+  /// week's entries: a piece at its edges stands alone. A piece joins the earliest-starting
+  /// night that ends at its day's end at the piece's start, whatever overlaps it; pieces go by
+  /// start, the longer first, so two overlapping nights join outer with outer in any input order
+  /// (PR #137 round 1).
   public var nights: Nights {
     let sleep = entries.filter { $0.subject == .lifeOps(.sleep) && Self.counts($0, in: ledger) }
     let pieces = sleep.compactMap { entry in
@@ -312,18 +315,17 @@ public struct TimeWeek: Sendable {
           end: Self.point(entry.day, clock.end, clock.timeZone))
       }
     }
-    .sorted { $0.start.date < $1.start.date }
+    .sorted { ($0.start.date, $1.end.date) < ($1.start.date, $0.end.date) }
     var items: [Night] = []
-    var open: Night?
     for piece in pieces {
-      if let night = open, night.end.isDayEnd, night.end.date == piece.start.date {
-        open = Night(start: night.start, end: piece.end)
+      if let index = items.firstIndex(where: {
+        $0.end.isDayEnd && $0.end.date == piece.start.date
+      }) {
+        items[index] = Night(start: items[index].start, end: piece.end)
       } else {
-        if let night = open { items.append(night) }
-        open = Night(start: piece.start, end: piece.end)
+        items.append(piece)
       }
     }
-    if let night = open { items.append(night) }
     let unclocked = Set(sleep.filter { $0.clock == nil }.map(\.day))
     return Nights(items: items, daysWithoutClock: unclocked.count)
   }

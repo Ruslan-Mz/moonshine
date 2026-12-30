@@ -116,6 +116,55 @@ import Testing
       ])
   }
 
+  /// PR #137 round 1: pieces that touch inside a day stay two; only a day's end joins.
+  @Test func piecesTouchingInsideADayStayTwo() throws {
+    let week = table([try sleep(10, 1, (1, 0), (3, 0)), try sleep(10, 1, (3, 0), (6, 0))])
+    #expect(
+      week.nights.items == [
+        Self.night(try Self.point(10, 1, 1, 0), try Self.point(10, 1, 3, 0)),
+        Self.night(try Self.point(10, 1, 3, 0), try Self.point(10, 1, 6, 0)),
+      ])
+  }
+
+  /// PR #137 round 1: an entry that overlaps the evening's piece leaves the night joined.
+  @Test func anEntryInsideTheEveningLeavesTheNightJoined() throws {
+    let week = table([
+      try sleep(9, 29, (22, 40), (24, 0)), try sleep(9, 29, (23, 0), (23, 20)),
+      try sleep(9, 30, (0, 0), (6, 5)),
+    ])
+    #expect(
+      week.nights.items == [
+        Self.night(try Self.point(9, 29, 22, 40), try Self.point(9, 30, 6, 5)),
+        Self.night(try Self.point(9, 29, 23, 0), try Self.point(9, 29, 23, 20)),
+      ])
+  }
+
+  /// PR #137 round 1: two overlapping nights join outer with outer, whatever the entries' order.
+  @Test(arguments: [false, true])
+  func twoOverlappingNightsJoinTheSameWayInEitherOrder(reversed: Bool) throws {
+    let entries = [
+      try sleep(9, 29, (22, 40), (24, 0)), try sleep(9, 29, (23, 0), (24, 0)),
+      try sleep(9, 30, (0, 0), (5, 30)), try sleep(9, 30, (0, 0), (6, 5)),
+    ]
+    let week = table(reversed ? entries.reversed() : entries)
+    #expect(
+      week.nights.items == [
+        Self.night(try Self.point(9, 29, 22, 40), try Self.point(9, 30, 6, 5)),
+        Self.night(try Self.point(9, 29, 23, 0), try Self.point(9, 30, 5, 30)),
+      ])
+  }
+
+  /// PR #137 round 1: days are counted, not entries.
+  @Test func twoUnclockedEntriesOnOneDayAreOneDay() throws {
+    func typed(_ m: Int, _ d: Int, _ minutes: Int) throws -> TimeEntry {
+      try TimeEntry.validated(
+        day: try Self.day(m, d), clock: nil, minutes: minutes, subject: .lifeOps(.sleep),
+        source: .manual)
+    }
+    let week = table([try typed(10, 1, 300), try typed(10, 1, 90), try typed(10, 2, 420)])
+    #expect(week.nights.daysWithoutClock == 2)
+  }
+
   @Test func aNapEndingBeforeTheEveningsSleepIsItsOwnItem() throws {
     let week = table([
       try sleep(9, 29, (22, 40), (24, 0)), try sleep(9, 30, (0, 0), (6, 5)),

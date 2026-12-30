@@ -31,8 +31,8 @@ import Testing
     try #require(LocalDay(year: 2026, month: m, day: d))
   }
 
-  /// `h:min` of the day in Moscow; `24:00` is its end.
-  static func at(_ day: LocalDay, _ h: Int, _ min: Int) throws -> Date {
+  /// `h:min` of the day in `zone`, Moscow unless named; `24:00` is its end.
+  static func at(_ day: LocalDay, _ h: Int, _ min: Int, _ zone: TimeZone = zone) throws -> Date {
     let interval = try #require(day.interval(in: zone))
     if h == 24 { return interval.end }
     return try #require(
@@ -41,11 +41,11 @@ import Testing
 
   static func clocked(
     _ subject: TimeSubject, _ m: Int, _ d: Int, _ from: (Int, Int), _ to: (Int, Int),
-    activity: String? = nil
+    activity: String? = nil, zone: TimeZone = zone
   ) throws -> TimeEntry {
     let day = try day(m, d)
-    let start = try at(day, from.0, from.1)
-    let end = try at(day, to.0, to.1)
+    let start = try at(day, from.0, from.1, zone)
+    let end = try at(day, to.0, to.1, zone)
     return try TimeEntry.validated(
       day: day, clock: ClockSpan(start: start, end: end, timeZone: zone),
       minutes: Int(end.timeIntervalSince(start) / 60), subject: subject,
@@ -244,6 +244,44 @@ import Testing
     #expect(
       WeekFormat.range(start, end, timeZone: Self.zone, locale: Self.en)
         == "5 October – 11 October 2026")
+    // PR #137 round 1: a language that writes the month first keeps both months.
+    for identifier in ["en_US", "en"] {
+      let locale = Locale(identifier: identifier)
+      #expect(
+        WeekFormat.range(start, end, timeZone: Self.zone, locale: locale, oneMonth: true)
+          == "October 5 – October 11, 2026")
+    }
+    #expect(
+      WeekFormat.range(start, end, timeZone: Self.zone, locale: Self.ru, oneMonth: true)
+        == "5 – 11 октября 2026\u{202F}г.")
+  }
+
+  /// PR #137 round 1: entries captured in another zone than the workspace's keep their own
+  /// clock in the nights and in `Hours up to`; Berlin's 22:40 is Moscow's 23:40.
+  @Test func aNightCapturedInAnotherZoneReadsInItsOwn() throws {
+    let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+    let entries = [
+      try Self.clocked(.lifeOps(.sleep), 10, 6, (22, 40), (24, 0), zone: berlin),
+      try Self.clocked(.lifeOps(.sleep), 10, 7, (0, 0), (6, 5), zone: berlin),
+    ]
+    let text = Self.text(try Self.screen(entries))
+    #expect(
+      text.split(separator: "\n")[1] == "As of Monday 12 October, 08:40. Hours up to Wed 06:05.")
+    #expect(text.hasSuffix("### Nights\n\n- Tue 22:40–06:05"))
+  }
+
+  /// PR #137 round 1: a line the workspace no longer lists has its row before Sleep, and
+  /// Tracked holds it.
+  @Test func linesNoLongerListedHaveTheirRow() throws {
+    let gone = Self.line("gone", "Gone", nil)
+    let entries = [
+      try Self.workbook(.line(gone.id), 10, 6, 50, "Old item"),
+      try Self.workbook(.line(Self.math.id), 10, 6, 90, "Proofs"),
+    ]
+    let text = Self.text(try Self.screen(entries, lines: [Self.math]))
+    #expect(text.contains("| 📐 Math |  | 1:30 |"))
+    #expect(text.contains("| Lines no longer listed |  | 0:50 |  |  |  |  |  | 0:50 |  |"))
+    #expect(text.contains("| **Tracked** |  | 2:20 |  |  |  |  |  | 2:20 |  |"))
   }
 
   // MARK: Every number is Time's
@@ -286,6 +324,28 @@ import Testing
     #expect(
       WeekHoursText.escaped("a\nb\tc\u{2028}d\u{202E}e\r\nf\u{85}g\u{2029}h") == "a b c d e  f g h")
     #expect(WeekHoursText.escaped("🎻 Violin") == "🎻 Violin")
+    // PR #137 round 1: what would start a block where a name starts an item.
+    #expect(WeekHoursText.escaped("1. Pottery") == "1\\. Pottery")
+    #expect(WeekHoursText.escaped("12) Pottery") == "12\\) Pottery")
+    #expect(WeekHoursText.escaped("> Pottery") == "\\> Pottery")
+    #expect(WeekHoursText.escaped("- Pottery") == "\\- Pottery")
+    #expect(WeekHoursText.escaped("+ Pottery") == "\\+ Pottery")
+    #expect(WeekHoursText.escaped("  #tag") == "  \\#tag")
+    #expect(WeekHoursText.escaped("Pre-war 1.5 > 1") == "Pre-war 1.5 > 1")
+    // Tag characters no one sees go; a flag's own stay.
+    #expect(WeekHoursText.escaped("a\u{E0041}\u{E0042}\u{E007F}b") == "ab")
+    let scotland = "🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}"
+    #expect(WeekHoursText.escaped(scotland) == scotland)
+  }
+
+  @Test func aNumberedNameIsNoListInActivities() throws {
+    let pottery = Self.line("pottery", "1. Pottery", nil)
+    let entries = [
+      try Self.clocked(.line(pottery.id), 10, 5, (7, 0), (8, 0), activity: "Wheel"),
+      try Self.clocked(.line(pottery.id), 10, 6, (7, 0), (7, 30), activity: "Glaze"),
+    ]
+    let text = Self.text(try Self.screen(entries, lines: [pottery]))
+    #expect(text.contains("- 1\\. Pottery: Wheel 1:00 · Glaze 0:30"))
   }
 
   @Test func namesAreEscapedInTheTableActivitiesAndNothingThisWeek() throws {
@@ -327,6 +387,55 @@ import Testing
         == Substring(
           base
             + " Workbook mapping file can't be read. aTimeLogger mapping file not found."))
+  }
+
+  @Test func aRefusedReadIsNamedInTheTextsLanguage() throws {
+    let screen = try Self.screen([try Self.workbook(.line(Self.math.id), 10, 6, 90, "Proofs")])
+    let reads: [WeekHoursText.Read] = [
+      .workbook(.fileMissing, until: nil), .timeLog(.folderMissing, from: nil),
+    ]
+    #expect(
+      Self.text(screen, Self.ru, reads: reads).split(separator: "\n")[1]
+        == "Понедельник, 12 октября, 08:40. Таблица не найдена. Папка aTimeLogger не найдена.")
+  }
+
+  /// PR #137 round 1: the status bar's workbook and aTimeLogger notes, in their order, with
+  /// the dates of the mapping files that were read; every other note left out.
+  @Test func theReadsComeFromTheNotesWithTheirMappingDates() throws {
+    let notes: [LiveNote] = [
+      .notRunning, .workbook(.fileMissing), .vault(.notChosen), .timeLog(.folderMissing),
+      .loggedTimeUnreadable, .backupUnfinished,
+    ]
+    let until = try Self.day(12, 31)
+    let from = try Self.day(11, 1)
+    let workbook = try WorkbookMapping.validated(
+      markers: WorkbookMarkers(context: "📝", totals: "TOTAL", indicators: ["SIGNALS"]),
+      versions: [
+        WorkbookMappingVersion(
+          from: try #require(CalendarMonth(year: 2026, month: 1)),
+          groups: [WorkbookGroupRule(group: "Music", target: .line("violin"))], items: [])
+      ], until: until)
+    let timeLog = try TimeLogMapping.validated(from: from, timeZone: Self.zone, rules: [])
+    let read = LineDetailScreen.WorkbookSource(
+      mapping: .success(workbook), workbookChosen: true,
+      timeLog: .init(mapping: .success(timeLog), folderChosen: true))
+    #expect(
+      WeekHoursText.reads(notes, sources: read) == [
+        .workbook(.fileMissing, until: until), .timeLog(.folderMissing, from: from),
+      ])
+    let unread = LineDetailScreen.WorkbookSource(
+      mapping: .failure(.mappingInvalid), workbookChosen: true,
+      timeLog: .init(mapping: .failure(.mappingMissing), folderChosen: true))
+    #expect(
+      WeekHoursText.reads(notes, sources: unread) == [
+        .workbook(.fileMissing, until: nil), .timeLog(.folderMissing, from: nil),
+      ])
+    #expect(WeekHoursText.reads([.notRunning, .backupUnfinished], sources: read).isEmpty)
+  }
+
+  /// Demo has no status notes, so no reads.
+  @MainActor @Test func demoHasNoReads() {
+    #expect(WeekHoursText.reads(AppModel(isTestHost: true)).isEmpty)
   }
 
   @Test func demoSaysItsHoursAreInvented() throws {
