@@ -208,7 +208,7 @@ All strings, English and Russian: `copy.md` § Today on a wide window. The words
 
 ## What it needs from Core
 
-1. **The month's focus.** `focus:` on a `month_plan` note, `title` and `line`, read as the quarter's list is; T-2 writes its passage for `docs/discovery/vault-contract.md` (a new § 2.4: at most 10 items, `title` required and 1–200 characters, `line` optional; an item with a missing title or an invalid value is skipped with its problem, more than 10 is `invalidValue` on `notes.focus` and none is read). The month whose period holds now; the first by path.
+1. **The month's focus.** `focus:` on a `month_plan` note, `title` and `line`, read as the quarter's list is; T-2 writes its passage for `docs/discovery/vault-contract.md` (a new § 2.5, since HZ-1 took § 2.4: at most 10 items, `title` required and 1–200 characters, `line` optional; an item with a missing title or an invalid value is skipped with its problem, more than 10 is `invalidValue` on `notes.focus` and none is read). The month whose period holds now; the first by path.
 2. **A goal's fact** for a set of lines: its one-off tasks on Today, open and done; its next dated task after today; the last activity (`latest`); the first next action.
 3. **A line's week:** sessions and tasks so far, hours by day, the last day before today that holds an entry. Week needs the same (`week-2.md` § What it needs from Core, 3).
 4. **"It or a parent repeats"** as one walk, as in `week-2.md`.

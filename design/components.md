@@ -155,6 +155,10 @@ The week by line on the `rail` fill, 332, 480 or 660 wide. Row 22. Column widths
 
 Native `Picker(.segmented)` and `Slider`. Drawn segmented: track `ctrl`, the selected segment raised.
 
+## Stepper `‹ ›`
+
+A stepper's arrows never move while it steps (owner, 2026-12-26, U-13): the pointer stays on the arrow it clicked. Text between the arrows, or before them on the same line, is fixed (`Today`, `This week`), or stands in a slot as wide as the widest text it can show, measured from the strings of each language, never a number typed in (Add time's day, `screens/add-time.md` § Layout 1). The period's name sits in the window's title, after the arrows. Week, Time and the reviews keep fixed text or none between their arrows, so nothing moves there.
+
 ## AnchorStrip (draft-2)
 
 40 high. Label `Anchors` 12 semibold + `3 of 5 done` 12 tertiary, then up to 5 chips — the count covers all anchors, further anchors stay in their line sections (radius 6, `chipFill`, padding 3×8): checkbox 14 + title 12.5 (one line, ≤ 22 characters, tail truncation) + line emoji. Done = checked, title in `doneText`. Read-only in phase 1 (click opens in OmniFocus; built in S4-5).

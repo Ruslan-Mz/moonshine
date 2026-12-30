@@ -45,13 +45,15 @@ import Testing
     #expect(q4Weeks.filter(\.isPartial).count == 2)
   }
 
-  /// The current quarter once it ends within 21 days, measured to its exclusive end (owner,
-  /// 2026-12-13): 11 Dec is the first day of Q4's review, 10 Dec still reviews Q3.
-  @Test func theDefaultQuarterTurnsTwentyOneDaysBeforeTheEnd() {
+  /// The previous quarter in the running one's first 14 days, else the running one (owner,
+  /// 2026-12-26, U-13; replaces "the running one only in its last 21 days" of 2026-12-13): 14
+  /// Oct still reviews Q3, 15 Oct is Q4's, and so is its middle.
+  @Test func theDefaultQuarterTurnsFourteenDaysAfterTheStart() {
     let cases: [(Date, ReviewPeriod)] = [
-      (TestWorld.date(2026, 12, 10, 23, 59), q3), (TestWorld.date(2026, 12, 11, 0, 1), q4),
-      (TestWorld.date(2026, 12, 28), q4), (TestWorld.date(2026, 10, 2), q3),
-      (TestWorld.date(2026, 10, 1, 16, 20), q3),
+      (TestWorld.date(2026, 10, 1, 0, 1), q3), (TestWorld.date(2026, 10, 1, 16, 20), q3),
+      (TestWorld.date(2026, 10, 14, 23, 59), q3), (TestWorld.date(2026, 10, 15, 0, 1), q4),
+      (TestWorld.date(2026, 11, 15), q4), (TestWorld.date(2026, 12, 10, 23, 59), q4),
+      (TestWorld.date(2026, 12, 11, 0, 1), q4), (TestWorld.date(2026, 12, 31, 23, 59), q4),
       (TestWorld.date(2027, 1, 5), q4),
     ]
     for (now, expected) in cases {
