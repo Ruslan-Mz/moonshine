@@ -20,7 +20,7 @@ The first of LT3d's two PRs (`docs/specs/phase-2-plan.md`, LT3d-1). It follows p
 
 **Size.** The factor at `4ae738b`, as `node scripts/method/slices.mjs` printed it, is 1.13: the median of U-12 1.13, P2-LT3c 1.52, P2-L1 1.82, P2-LT4a 0.59 and P2-LT3b 1.03. The plan was 845 raw, ≈ 955 factored, under the limit then of ~1050. The first build came to 1193 net, past the stop at ~1100, so the work stopped and the owner was asked. On 2026-12-30 the owner raised the limits for risky slices to ~1300 in the plan and ~1500 net while building, and kept this slice as one PR (`Claude outputs/next/size-limits.md`).
 
-**It is the first of the three PRs that measure the new limit** (over 1100 lines at round 1's head). The limit goes back to ~1050 if two of the three show one of: the review ran into its time or money limit; High + Medium under 0.4 per 100 lines; a defect found after the merge that the review should have seen. What this one showed is in § Review.
+**It is the first of the three PRs that measure the new limit** (over 1100 lines at round 1's head). The limit goes back to ~1050 if two of the three show one of: the review ran into its time or money limit; High + Medium under 0.4 per 100 lines; a defect found after the merge that the review should have seen. What this one showed is added after round 1.
 
 **Class: risky**: a secret, consent, stored settings, the assistant. Reviewed `deep`; the owner merges.
 
@@ -45,11 +45,6 @@ Why it passed 1.4: the plan counted the model's and the view's states, not what 
 
 Not counted: the tests (two new files in the app and one in the adapters, changes in four others), the documents, and the String Catalog: 57 new keys in EN and RU, +1074 −54. A scratchpad script placed the keys, after checking that the file round-trips byte for byte.
 
-## Review
-
-| Round | Mode | High | Medium | Low | Owner |
-| ----- | ---- | ---- | ------ | --- | ----- |
-
 ## Red and green
 
 - **The adapters, tests first** against stubs that compile: `AssistantKeychainTests` failed on assertions (15 issues in 13 tests), `ClaudeFactsTests` too (9 issues in 5 tests); then green.
@@ -63,7 +58,7 @@ Not counted: the tests (two new files in the app and one in the adapters, change
   - a budget note that was read, with no line, counts as unread;
   - Demo looks at the key.
 - **Not shown failing:** the other app tests, among them the queue off the main actor and the snapshot. The first broken by hand could hang the run.
-- **Green:** Core 1,138 and the fixtures package's 20; the adapters 720; the app 568 of 568.
+- **Green**, with `main` (#134, #135) merged in: Core 1,179 and the fixtures package's 20; the adapters 739; the app 570 of 570. The merge had one conflict, in `docs/specs/phase-1-see.md`, where both sides wrote next to U-12's live check; the factor at `4cc66d9` is still 1.13.
 
 One rename on the way: the view's helper `link(_:_:)` read as the C call `link(` in `scripts/check-vault-writes.mjs`. It is now `pageButton(_:_:)`; behaviour is unchanged.
 
