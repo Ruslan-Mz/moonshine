@@ -47,11 +47,17 @@ enum HorizonsSize {
   /// to half a point; the lowest exactly.
   static func phrases(count: Int, highest: CGFloat) -> [CGFloat] {
     guard count > 1 else { return count == 1 ? [highest] : [] }
-    let lowest = min(Self.lowest(under: highest), highest)
-    let ratio = pow(lowest / highest, 1 / CGFloat(count - 1))
-    return (0..<count).map { index in
-      index == count - 1 ? lowest : (highest * pow(ratio, CGFloat(index)) * 2).rounded() / 2
+    let lowest: CGFloat = min(Self.lowest(under: highest), highest)
+    let ratio: CGFloat = pow(lowest / highest, 1 / CGFloat(count - 1))
+    var sizes: [CGFloat] = []
+    for index in 0..<(count - 1) {
+      // To half a point; written in steps, which the oldest supported compiler checks in time.
+      let size: CGFloat = highest * pow(ratio, CGFloat(index))
+      let halves: CGFloat = (size * 2).rounded()
+      sizes.append(halves / 2)
     }
+    sizes.append(lowest)
+    return sizes
   }
 
   /// Light for a far rung under a highest of 22 or more; regular for the year and the quarter,
@@ -125,9 +131,11 @@ struct HorizonsWidths: Equatable {
     let gap = mix(lower.gap, higher.gap)
     // In 13 pt the first two columns are 213 and 330 at the 197 and 305 of 12 pt.
     let line = mix(lower.line, higher.line) + (rows.isLarge ? 16 : 0)
-    let why = available >= Self.reasonsFrom ? Self.reason + (rows.isLarge ? 25 : 0) : nil
-    let rest = max(0, available - 2 * edge - line - (why ?? 0) - gap * (why == nil ? 2 : 3))
-    let caps = Self.yearCap + Self.quarterCap
+    let why: CGFloat? = available >= Self.reasonsFrom ? Self.reason + (rows.isLarge ? 25 : 0) : nil
+    let gaps: CGFloat = gap * (why == nil ? 2 : 3)
+    let used: CGFloat = 2 * edge + line + gaps + (why ?? 0)
+    let rest: CGFloat = max(0, available - used)
+    let caps: CGFloat = Self.yearCap + Self.quarterCap
     self.init(
       edge: edge, gap: gap, line: line, why: why,
       year: min(Self.yearCap, rest * Self.yearCap / caps),

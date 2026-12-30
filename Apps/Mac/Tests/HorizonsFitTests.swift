@@ -103,9 +103,9 @@ import Testing
       let heights = HorizonsHeights(screen: screen, available: width, plain: false)
       for index in [0, 4, 7] {
         let pair = HorizonsSize.pairs[index]
-        let estimate =
-          heights.ladder(pair.highest, pair.rows) + HorizonsSize.ladderToRows.lowerBound
-          + heights.heads + heights.rows(pair.rows)
+        let ladder: CGFloat = heights.ladder(pair.highest, pair.rows)
+        let below: CGFloat = heights.heads + heights.rows(pair.rows)
+        let estimate: CGFloat = ladder + HorizonsSize.ladderToRows.lowerBound + below
         let sheet = HorizonsSheet(
           screen: screen, highest: pair.highest,
           widths: HorizonsWidths(available: width, rows: pair.rows), rows: pair.rows, look: .none)
@@ -128,8 +128,8 @@ import Testing
       let grid = HorizonsGrid(screen: screen, widths: widths, rows: rows, look: .none)
       let size = NSHostingController(rootView: grid).sizeThatFits(
         in: CGSize(width: available, height: 10_000))
-      let columns =
-        widths.line + widths.gap + (widths.why.map { $0 + widths.gap } ?? 0) + widths.goals
+      let reason: CGFloat = widths.why.map { $0 + widths.gap } ?? 0
+      let columns: CGFloat = widths.line + widths.gap + reason + widths.goals
       #expect(abs(size.width - columns) <= 1, "\(available) \(rows): \(size.width), \(columns)")
     }
   }

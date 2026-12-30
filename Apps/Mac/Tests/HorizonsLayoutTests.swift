@@ -94,9 +94,8 @@ import Testing
         let widths = HorizonsWidths(available: available, rows: rows)
         #expect(widths.phraseEdge == widths.edge + widths.line + widths.gap)
         #expect(widths.goals == widths.year + widths.gap + widths.quarter)
-        let used =
-          2 * widths.edge + widths.line + widths.gap + (widths.why.map { $0 + widths.gap } ?? 0)
-          + widths.goals
+        let reason: CGFloat = widths.why.map { $0 + widths.gap } ?? 0
+        let used: CGFloat = 2 * widths.edge + widths.line + widths.gap + reason + widths.goals
         #expect(used <= available + 0.01, "\(available) \(rows)")
       }
     }
