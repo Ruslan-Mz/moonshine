@@ -492,12 +492,15 @@ public struct SourceLine: Equatable, Sendable {
   public let foundation: Bool
   public let floorHoursPerDay: Double?
   public let language: String?
+  /// Why the line exists (HZ-1), checked by the reader.
+  public let essence: String?
 
   public init(
     key: LineKey, name: String, emoji: String? = nil, block: String, state: LineState,
     budgetHoursPerWeek: Double? = nil, parentLink: String? = nil,
     tags: [String] = [], folders: [String] = [], projects: [String] = [],
-    foundation: Bool = false, floorHoursPerDay: Double? = nil, language: String? = nil
+    foundation: Bool = false, floorHoursPerDay: Double? = nil, language: String? = nil,
+    essence: String? = nil
   ) {
     self.key = key
     self.name = name
@@ -510,6 +513,7 @@ public struct SourceLine: Equatable, Sendable {
     self.foundation = foundation
     self.floorHoursPerDay = floorHoursPerDay
     self.language = language
+    self.essence = essence
   }
 }
 
@@ -556,11 +560,17 @@ public struct SourceNote: Equatable, Sendable {
   public let parentLink: String?
   public let lineKey: LineKey?
   public let status: String?
+  /// `essence`, `targetYears` and `focusArtifacts` as `NoteRef` holds them (HZ-1), checked by
+  /// the reader.
+  public let essence: String?
+  public let targetYears: [Int]
+  public let focusArtifacts: [String]
 
   public init(
     path: String, title: String, type: String? = nil, scale: Scale? = nil,
     period: Horizon? = nil, parentLink: String? = nil, lineKey: LineKey? = nil,
-    status: String? = nil
+    status: String? = nil, essence: String? = nil, targetYears: [Int] = [],
+    focusArtifacts: [String] = []
   ) {
     self.path = path
     self.title = title
@@ -570,5 +580,8 @@ public struct SourceNote: Equatable, Sendable {
     self.parentLink = parentLink
     self.lineKey = lineKey
     self.status = status
+    self.essence = essence
+    self.targetYears = targetYears
+    self.focusArtifacts = focusArtifacts
   }
 }

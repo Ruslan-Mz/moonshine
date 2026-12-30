@@ -13,8 +13,10 @@ enum VaultNotes {
   /// Every key a note problem can name, after `notes.`.
   static let keys = [
     "title", "type", "parent", "line", "status", "scale", "period", "month", "quarter", "year",
-    "period_start", "period_end", "horizons",
+    "period_start", "period_end", "horizons", "essence",
   ]
+  /// The types whose `essence` is read (contract §2.4); on any other note it is an unknown key.
+  static let withEssence = ["quarter_focus", "year_artifacts", "horizon_corridor", "lifetime"]
   /// Caps of an explicit `period` and of a list of target years (owner, 2026-10-13).
   static let maxPeriodBytes = 256
   static let maxTargetYears = 20
@@ -69,6 +71,8 @@ enum VaultNotes {
 private struct NoteItem {
   var fields: Fields
   let calendar: Calendar
+  /// A corridor's target years, from a valid `period` list or `horizons` (HZ-1).
+  private var targetYears: [Int] = []
 
   init(note: ScannedNote, calendar: Calendar) {
     fields = Fields(path: note.path, node: note.frontmatter, schema: "notes")
@@ -91,11 +95,19 @@ private struct NoteItem {
     let line = fields.optional("line", Fields.isID)
     let status = fields.optional("status") { Fields.text($0, characters: 60, bytes: 512) }
     let span = span(type: type)
+    // HZ-1: a bad phrase skips nothing; the ids are read as the list reads them, each once.
+    let essence = type.map(VaultNotes.withEssence.contains) == true ? fields.essence() : nil
+    var seen: Set<String> = []
+    let focus =
+      type == "quarter_focus"
+      ? VaultArtifacts.focusLinks(fields.node).compactMap(\.id).filter { seen.insert($0).inserted }
+      : []
     guard !fields.skip, let title else { return nil }
     return SourceNote(
       path: fields.path, title: title, type: type.flatMap { $0.isEmpty ? nil : $0 },
       scale: span.scale, period: span.period, parentLink: parent,
-      lineKey: line.map { LineKey($0) }, status: status)
+      lineKey: line.map { LineKey($0) }, status: status, essence: essence,
+      targetYears: Set(targetYears).sorted(), focusArtifacts: focus)
   }
 
   /// `title`, or the file name when it is absent; a file name over the caps skips the note.
@@ -154,9 +166,11 @@ private struct NoteItem {
           return span
         }
       } else if list.count > 1 {
+        let years = list.compactMap { year($0.trimmingCharacters(in: .whitespaces))?.year }
         if type == "horizon_corridor", list.count <= VaultNotes.maxTargetYears,
-          list.allSatisfy({ year($0.trimmingCharacters(in: .whitespaces)) != nil })
+          years.count == list.count
         {
+          targetYears = years
           return (nil, nil)
         }
       } else if let one = Self.date(text, [.week, .month, .quarter, .year], calendar) {
@@ -256,10 +270,13 @@ private struct NoteItem {
     guard let node = fields.present("horizons") else { return false }
     let calendar = calendar
     if case .sequence(let items) = node.value,
-      (1...VaultNotes.maxTargetYears).contains(items.count),
-      items.allSatisfy({ $0.scalar.flatMap { Self.date($0, [.year], calendar) } != nil })
+      (1...VaultNotes.maxTargetYears).contains(items.count)
     {
-      return true
+      let years = items.compactMap { $0.scalar.flatMap { Self.date($0, [.year], calendar)?.year } }
+      if years.count == items.count {
+        targetYears = years
+        return true
+      }
     }
     fields.report(.invalidValue, "notes.horizons", node.line)
     return true

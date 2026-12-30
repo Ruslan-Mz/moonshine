@@ -278,7 +278,14 @@ import Testing
   @Test(arguments: ["2036, 2041,2051", twentyYears, "1900,2199"])
   func aListOfTargetYearsOnACorridorGivesNoScaleAndNoPeriod(list: String) throws {
     let read = try read("type: horizon_corridor\nperiod: \"\(list)\"\nperiod_start: x")
-    #expect(read.notes == [SourceNote(path: "n.md", title: "n", type: "horizon_corridor")])
+    // The years are kept from HZ-1, sorted.
+    let years = list.split(separator: ",").compactMap {
+      Int($0.trimmingCharacters(in: .whitespaces))
+    }.sorted()
+    #expect(
+      read.notes == [
+        SourceNote(path: "n.md", title: "n", type: "horizon_corridor", targetYears: years)
+      ])
     #expect(noteProblems(read).isEmpty)
   }
 
@@ -427,7 +434,12 @@ import Testing
   @Test func twentyHorizonsAtTheEndsOfTheRangeAreRead() throws {
     let years = ([1900, 2199] + Array(2031...2048)).map(String.init).joined(separator: ", ")
     let read = try read("type: horizon_corridor\nhorizons: [\(years)]")
-    #expect(read.notes == [SourceNote(path: "n.md", title: "n", type: "horizon_corridor")])
+    #expect(
+      read.notes == [
+        SourceNote(
+          path: "n.md", title: "n", type: "horizon_corridor",
+          targetYears: [1900] + Array(2031...2048) + [2199])
+      ])
     #expect(noteProblems(read).isEmpty)
   }
 
@@ -542,7 +554,7 @@ import Testing
         "note problems: missingKey 1 · invalidValue 2",
         "note problems by key: title 1 · type 0 · parent 0 · line 0 · status 0 · scale 0"
           + " · period 1 · month 0 · quarter 1 · year 0 · period_start 0 · period_end 0"
-          + " · horizons 0",
+          + " · horizons 0 · essence 0",
         "kept as unread: 2 paths · not recognised: 2 files",
       ])
     #expect(!report.joined().contains("Secret"))
@@ -553,9 +565,9 @@ import Testing
     let report = try ObsidianVault(root: fixtureVault, timeZone: moscow).read().report
     #expect(
       Array(report[5...6]) == [
-        "notes: 9 read (month_plan 1 · quarter_focus 3 · year_artifacts 2 · horizon_corridor 2"
-          + " · yearly-goals 0 · focus 0 · lifetime 0 · budget note 1)",
-        "notes without a period: 2",
+        "notes: 13 read (month_plan 1 · quarter_focus 3 · year_artifacts 2 · horizon_corridor 5"
+          + " · yearly-goals 0 · focus 0 · lifetime 1 · budget note 1)",
+        "notes without a period: 6",
       ])
   }
 }

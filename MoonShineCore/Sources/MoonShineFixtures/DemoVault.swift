@@ -24,39 +24,46 @@ public struct DemoVault: NoteProvider {
       [
         SourceLine(
           key: "core", name: "Core practice", emoji: "🧘", block: "Foundation", state: .active,
-          parentLink: parent, tags: ["practice"], foundation: true, floorHoursPerDay: 3),
+          parentLink: parent, tags: ["practice"], foundation: true, floorHoursPerDay: 3,
+          essence: "The quiet everything else stands on."),
         SourceLine(
           key: "calisthenics", name: "Calisthenics", emoji: "💪", block: "Foundation",
           state: .active, parentLink: parent, tags: ["calisthenics"], foundation: true,
-          floorHoursPerDay: 1),
+          floorHoursPerDay: 1, essence: "Strong enough to carry the press upstairs."),
         SourceLine(
           key: "ai", name: "AI/ML", emoji: "🤖", block: "Profession", state: .active,
           budgetHoursPerWeek: 6, parentLink: parent,
-          projects: ["Eval toolkit", "Paper reading", "Workshop 2026"]),
+          projects: ["Eval toolkit", "Paper reading", "Workshop 2026"],
+          essence: "To see how a machine comes to know."),
         SourceLine(
           key: "research", name: "Research", emoji: "🔬", block: "Profession", state: .active,
-          budgetHoursPerWeek: 3, parentLink: parent, tags: ["исследование"]),
+          budgetHoursPerWeek: 3, parentLink: parent, tags: ["исследование"],
+          essence: "To leave one thing better measured than I found it."),
         SourceLine(
           key: "violin", name: "Violin", emoji: "🎻", block: "Creative", state: .active,
-          budgetHoursPerWeek: 6, parentLink: parent, tags: ["violin"]),
+          budgetHoursPerWeek: 6, parentLink: parent, tags: ["violin"],
+          essence: "Always something to play with friends."),
         SourceLine(
           key: "piano", name: "Piano", emoji: "🎹", block: "Creative", state: .maintenance,
-          budgetHoursPerWeek: 1, parentLink: parent, tags: ["piano"]),
+          budgetHoursPerWeek: 1, parentLink: parent, tags: ["piano"],
+          essence: "To hear the other voices."),
         SourceLine(
           key: "calligraphy", name: "Calligraphy", emoji: "✒️", block: "Creative", state: .paused,
-          tags: ["calligraphy"]),
+          tags: ["calligraphy"], essence: "A steady hand."),
         SourceLine(
           key: "italian", name: "Italian", emoji: "🇮🇹", block: "Languages", state: .active,
           budgetHoursPerWeek: 2, parentLink: parent, tags: ["italian"], language: "it"),
         SourceLine(
           key: "japanese", name: "Japanese", emoji: "🇯🇵", block: "Languages", state: .active,
-          budgetHoursPerWeek: 1, parentLink: parent, tags: ["japanese"], language: "ja"),
+          budgetHoursPerWeek: 1, parentLink: parent, tags: ["japanese"], language: "ja",
+          essence: "To read the woodcut masters in their own words."),
         SourceLine(
           key: "math", name: "Math", emoji: "📐", block: "Science", state: .active,
-          budgetHoursPerWeek: 4, parentLink: parent, folders: ["Study"], floorHoursPerDay: 0.33),
+          budgetHoursPerWeek: 4, parentLink: parent, folders: ["Study"], floorHoursPerDay: 0.33,
+          essence: "For the joy of an exact thought."),
         SourceLine(
           key: "family", name: "Family", emoji: "👨‍👩‍👧", block: "Life", state: .active,
-          parentLink: parent, folders: ["Family"]),
+          parentLink: parent, folders: ["Family"], essence: "The people all of this is with."),
       ], complete: true),
     artifacts: [
       // `Год_2026` as `design/demo-data.md` § Year review has it (R1-Yd).
@@ -111,22 +118,34 @@ public struct DemoVault: NoteProvider {
         "q4-04", "Linear algebra ch. 1–4", "math", .done, in: .q4, serves: "a26-linear-algebra"),
       artifact("q4-05", "10 strict pull-ups", "calisthenics", in: .q4),
     ],
-    // In path order, as the vault reader returns them (its golden test compares the two).
+    // In path order, as the vault reader returns them (its golden test compares the two). The
+    // far notes of Horizons and their phrases are `design/demo-data.md`'s (HZ-1).
     notes: [
+      far(2037, "One table for science, print and music.", parent: "[[2052]]"),
+      far(
+        2052, "A workshop open to the street, where anyone may ask how it is done.",
+        parent: "[[2077]]"),
+      far(2077, "The seed library is older than any of its keepers.", parent: "[[Lifetime]]"),
+      SourceNote(
+        path: "00_Strategy/Horizons/Lifetime.md", title: "Lifetime", type: "lifetime",
+        scale: .lifetime,
+        essence: "To make things worth repairing, and to know the names of what grows."),
       SourceNote(
         path: budget, title: "Hours budget by line", type: "strategic",
         parentLink: "[[_index]]", status: "active"),
-      // `horizons: [2036, 2041, 2051]` is a list of target years; the Zoom out phase models it.
+      // A list of target years: kept from HZ-1, with no scale or period until the Zoom out
+      // phase. The one far note without a phrase.
       SourceNote(
         path: "00_Strategy/Long_horizons.md", title: "Long horizons", type: "horizon_corridor",
-        parentLink: "[[_index]]", status: "draft"),
+        parentLink: "[[_index]]", status: "draft", targetYears: [2036, 2041, 2051]),
       SourceNote(
         path: "00_Strategy/Months/Month_2026-10.md", title: "October 2026 — month plan",
         type: "month_plan", scale: .month, period: period(.month, 2026, 10),
         parentLink: "[[Q4_2026_focus]]", status: "active"),
       SourceNote(
         path: year, title: "Artifacts 2026", type: "year_artifacts", scale: .year,
-        period: period(.year, 2026, 1), parentLink: "[[Corridor_2026-2030]]", status: "active"),
+        period: period(.year, 2026, 1), parentLink: "[[Corridor_2026-2030]]", status: "active",
+        essence: "A year of steady hands."),
       SourceNote(
         path: nextYear, title: "Artifacts 2027", type: "year_artifacts", scale: .year,
         period: period(.year, 2027, 1), parentLink: "[[Corridor_2026-2030]]", status: "draft"),
@@ -135,24 +154,33 @@ public struct DemoVault: NoteProvider {
         type: "horizon_corridor", scale: .years(5),
         period: Horizon(
           scale: .years(5), start: date(2026, 1), end: date(2031, 1)),
-        parentLink: "[[Long_horizons]]", status: "draft"),
+        parentLink: "[[Long_horizons]]", status: "draft",
+        essence: "From many beginnings to four things other people use."),
       SourceNote(
         path: nextQ1, title: "Q1 2027 focus", type: "quarter_focus", scale: .quarter,
         period: period(.quarter, 2027, 1), parentLink: "[[Artifacts_2027]]", status: "draft"),
       SourceNote(
         path: q3, title: "Q3 2026 focus",
         type: "quarter_focus", scale: .quarter, period: period(.quarter, 2026, 7),
-        parentLink: "[[Artifacts_2026]]", status: "done"),
+        parentLink: "[[Artifacts_2026]]", status: "done",
+        focusArtifacts: ["a26-recital-programme"]),
       SourceNote(
         path: quarter, title: "Q4 2026 focus",
         type: "quarter_focus", scale: .quarter, period: period(.quarter, 2026, 10),
-        parentLink: "[[Artifacts_2026]]", status: "active"),
+        parentLink: "[[Artifacts_2026]]", status: "active", essence: "Short days, long practice."),
     ], unread: .nothing, budgetNote: budget,
     activeLines: ActiveLines(min: 3, max: 5).map(ActiveLinesRead.rule) ?? .kept,
     // `sleep_h_day` of Demo's note (BH; `design/demo-data.md`), invented.
     sleep: .hours(7.5))
 
   private enum Period { case year, q3, q4, y2027, q1y2027 }
+
+  /// A far note of one target year (`horizons: [<year>]`), named by it, with no title or status.
+  private static func far(_ year: Int, _ essence: String, parent: String) -> SourceNote {
+    SourceNote(
+      path: "00_Strategy/Horizons/\(year).md", title: "\(year)", type: "horizon_corridor",
+      parentLink: parent, essence: essence, targetYears: [year])
+  }
 
   private static func artifact(
     _ key: String, _ title: String, _ line: LineKey, _ status: ArtifactStatus = .inProgress,

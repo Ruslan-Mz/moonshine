@@ -69,7 +69,8 @@ import Testing
     #expect(q3.compactMap(\.carriedTo) == ["2026-Q4"])
     #expect(vault.activeLines == .rule(ActiveLines(min: 3, max: 5)!))
     // With the clean 2027 notes of R1-Yc: a year note and its Q1 note.
-    #expect(vault.notes.count == 9)
+    // With the far notes of Horizons (HZ-1): a lifetime and three with one target year each.
+    #expect(vault.notes.count == 13)
     let month = vault.notes.first { $0.type == "month_plan" }
     #expect(month?.scale == .month)
     #expect(

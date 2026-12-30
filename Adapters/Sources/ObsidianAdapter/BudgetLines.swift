@@ -84,13 +84,15 @@ private struct Item {
         && $0.wholeMatch(of: #/[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*/#) != nil
     }
     let rules = taskRules()
+    // A bad phrase skips nothing (contract §2.4).
+    let essence = fields.essence()
     guard !fields.skip, let id, let name, let block, let state else { return nil }
     return SourceLine(
       key: LineKey(id), name: name, emoji: emoji, block: block, state: state,
       budgetHoursPerWeek: budget.flatMap { Fields.number($0, max: 168) }, parentLink: parent,
       tags: rules.tags, folders: rules.folders, projects: rules.projects,
       foundation: foundation, floorHoursPerDay: floor.flatMap { Fields.number($0, max: 24) },
-      language: language)
+      language: language, essence: essence)
   }
 
   /// `omnifocus:`: each list at most 100 names of at most 200 characters and 1 KiB, no control.
