@@ -2,12 +2,23 @@ import Foundation
 
 /// Date text for Week, always in the given zone and locale (ADR-0009), never the Mac's zone.
 enum WeekFormat {
-  /// `28 September – 4 October 2026`; `28 December 2026 – 3 January 2027` across a year.
-  static func range(_ first: Date, _ last: Date, timeZone: TimeZone, locale: Locale) -> String {
+  /// `28 September – 4 October 2026`; `28 December 2026 – 3 January 2027` across a year. With
+  /// `oneMonth`, a week inside one month names it once: `4 – 10 January 2027` (U-15's copied
+  /// text; Week's title keeps both).
+  static func range(
+    _ first: Date, _ last: Date, timeZone: TimeZone, locale: Locale, oneMonth: Bool = false
+  ) -> String {
     let calendar = TodayFormat.calendar(timeZone)
     let sameYear = calendar.component(.year, from: first) == calendar.component(.year, from: last)
+    let sameMonth =
+      sameYear && calendar.component(.month, from: first) == calendar.component(.month, from: last)
     let day = style(timeZone, locale).day().month(.wide)
-    let start = first.formatted(sameYear ? day : day.year())
+    let start: String
+    if oneMonth && sameMonth {
+      start = first.formatted(style(timeZone, locale).day())
+    } else {
+      start = first.formatted(sameYear ? day : day.year())
+    }
     return "\(start) – \(last.formatted(day.year()))"
   }
 

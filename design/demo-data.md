@@ -725,7 +725,7 @@ On weeks 8 to 16 of the same year, each whole, the rule lists: week 10 House 4:0
 
 **The tasks, projects, dates and goals** are those of the text below. The deadlines are Tuesday 4 May 17:00 and Friday 7 May; six tasks were added in the week and stand on no day.
 
-**The copied text,** the expected text of its test. The fence says `text` on purpose: inside a `markdown` fence prettier would rewrite the lists and the table.
+**The copied text,** the expected text of its test. The fence says `text` on purpose: inside a `markdown` fence prettier would rewrite the lists and the table. Its By line part is WR-3's later form, with `avg`, Sessions, Tasks and Not tracked, and Budget as hours; the form Time's week copies until then, Budget in Time's words and no averages, is in `screens/weekly-review.md` § The copied text, "Its hours part first" (U-15), and its expected texts are in `Apps/Mac/Tests/WeekHoursTextTests.swift`.
 
 ```text
 ## Week 17 · 26 April – 2 May 2027

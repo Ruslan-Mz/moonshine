@@ -207,6 +207,16 @@ Sleep 6:40 a night (avg 7:21) · Lines 73:15 (avg 70:45) · Life ops 28:50 (avg 
 
 **Only by his action.** Nothing copies by itself, nothing is written to a file. A plain string, on this Mac's clipboard only (`.currentHostOnly`): otherwise it would be offered to his other devices at once.
 
+**Its hours part first (U-15, `docs/specs/phase-1-see.md`).** Until this review exists, Time's week copies the hours part alone: `Copy` in Time's toolbar and `Copy Week as Markdown` in the Edit menu, ⇧⌘C, with no sheet and no ellipsis. It copies at once, and the status bar says `Week 41 copied, 31 lines`, or `Week 41 was not copied — press ⇧⌘C again` when the clipboard refuses. The text, in this order:
+
+1. The title, with one month named once inside it (`## Week 41 · 5 – 11 October 2026`), then one line: `As of …` from when the hours were assembled, `the week still running` if it is, and `Hours up to Sat 18:55.`, where the latest entry with clock times ends, in its own zone. Then what could not be read: the stored hours (`Hours could not be read.`, or Time's `Stored hours can't be read — totals may be short.`), the workbook's and aTimeLogger's notes in the status bar's words for a week that can hold their hours, and in Demo `Demo data: the hours are invented.`
+2. `### By line`: the lines with hours in Time's order, then **Sleep**, **Life ops** (without Sleep and Leaks), **Leaks** and **Not mapped**, then Time's **Tracked** and **By the clock**. Every cell, the Week column too, is `h:mm`; Budget is Time's own words.
+3. `Nothing this week:` the lines of the tiers that are not paused and have no hours.
+4. `### Activities`: one item with Life ops' categories but Sleep and Leaks, then each row Time can open (two activities or more), and Not mapped whenever it has hours.
+5. `### Nights`: each night's Sleep entries with their clock times, `- Tue 22:40–06:05`. A piece that ends at its day's end and the one that starts then are one night; at the week's edges a piece stands alone and its end reads `24:00`. Then `Without clock times: 1 day.`
+
+What it leaves to this review: the averages and `usually`, `Not tracked` (Time has it by week only), sessions, tasks, notes and goals, and the sheet. When the review comes, it calls the same text (`WeekHoursText.text`) for its By line part and takes ⇧⌘C over.
+
 **The place for private lines** (later; nothing of it is drawn). They are in no part by name: no task, no goal, no date, no row under What changed. Their hours stay in the sums, and that is said, as a number: under the parts `2 private lines, only in the sums`, in the text a sentence after `avg = …` and one row under the lines of By line. So the sums still add up, and nothing is absent without a word. The list in Settings → Assistant is a different one: it is about what Log by text sends, and this text goes nowhere.
 
 ## No marks

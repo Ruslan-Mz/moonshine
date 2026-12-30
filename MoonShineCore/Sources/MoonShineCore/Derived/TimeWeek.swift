@@ -102,6 +102,36 @@ public struct TimeWeek: Sendable {
     public let week: Int?
   }
 
+  /// Several rows' minutes added per day (U-15): nil is empty, not zero.
+  public struct Totals: Hashable, Sendable {
+    public let days: [Int?]
+    public let week: Int?
+  }
+
+  /// An instant on an entry's clock, with the entry's day and the zone it was captured in. The
+  /// end of that day is `isDayEnd`, written `24:00`, never the next day's `00:00` (U-15).
+  public struct ClockPoint: Hashable, Sendable {
+    public let day: LocalDay
+    public let date: Date
+    public let timeZone: TimeZone
+    public let isDayEnd: Bool
+  }
+
+  /// Sleep entries with clock times, one item each, but a piece that ends at its day's end and
+  /// the piece that starts at that instant are one night, under the first one's day (U-15,
+  /// decision 6). Nothing else is joined: a waking in the night stays visible.
+  public struct Night: Hashable, Sendable {
+    public let start: ClockPoint
+    public let end: ClockPoint
+  }
+
+  public struct Nights: Hashable, Sendable {
+    /// By start.
+    public let items: [Night]
+    /// The days on which a counted Sleep entry has no clock times, whatever else the day has.
+    public let daysWithoutClock: Int
+  }
+
   /// Monday to Sunday.
   public let days: [LocalDay]
   public let tolerance: Int
@@ -255,6 +285,62 @@ public struct TimeWeek: Sendable {
       twoSources: twoSources, nativeItems: nativeItems,
       hasTimeLogItems: nativeEntries.contains { $0.source == .atimelogger }, groups: groups,
       manySections: Set(groups.map(\.section)).count > 1)
+  }
+
+  // MARK: The copied week (U-15)
+
+  /// The Life ops rows but `excluded`, added per day; uncategorised and keys beyond the defaults
+  /// count. Nil when none has a minute.
+  public func lifeOpsTotal(excluding excluded: Set<LifeCategoryKey>) -> Totals? {
+    let rows = lifeOps.filter { row in
+      guard case .lifeOps(let key?) = row.kind else { return true }
+      return !excluded.contains(key)
+    }
+    let perDay = days.indices.map { index in Self.sum(rows.map { $0.days[index] }) }
+    let week = Self.sum(perDay)
+    return week == nil ? nil : Totals(days: perDay, week: week)
+  }
+
+  /// The week's counted Sleep entries: with clock times as nights, without as days. Only this
+  /// week's entries: a piece at its edges stands alone.
+  public var nights: Nights {
+    let sleep = entries.filter { $0.subject == .lifeOps(.sleep) && Self.counts($0, in: ledger) }
+    let pieces = sleep.compactMap { entry in
+      entry.clock.map { clock in
+        Night(
+          start: Self.point(entry.day, clock.start, clock.timeZone),
+          end: Self.point(entry.day, clock.end, clock.timeZone))
+      }
+    }
+    .sorted { $0.start.date < $1.start.date }
+    var items: [Night] = []
+    var open: Night?
+    for piece in pieces {
+      if let night = open, night.end.isDayEnd, night.end.date == piece.start.date {
+        open = Night(start: night.start, end: piece.end)
+      } else {
+        if let night = open { items.append(night) }
+        open = Night(start: piece.start, end: piece.end)
+      }
+    }
+    if let night = open { items.append(night) }
+    let unclocked = Set(sleep.filter { $0.clock == nil }.map(\.day))
+    return Nights(items: items, daysWithoutClock: unclocked.count)
+  }
+
+  /// Where the latest end among the week's entries with clock times lies: how far the hours go
+  /// (U-15, decision C). Nil when no entry has clock times.
+  public var clockedUntil: ClockPoint? {
+    let ends = entries.compactMap { entry in
+      entry.clock.map { Self.point(entry.day, $0.end, $0.timeZone) }
+    }
+    return ends.max { ($0.date, $0.day) < ($1.date, $1.day) }
+  }
+
+  /// `date` on the entry's `day` in `zone`.
+  private static func point(_ day: LocalDay, _ date: Date, _ zone: TimeZone) -> ClockPoint {
+    ClockPoint(
+      day: day, date: date, timeZone: zone, isDayEnd: day.interval(in: zone)?.end == date)
   }
 
   /// The row's activities, most minutes first, then by name, unnamed last (U-10). Removed lines

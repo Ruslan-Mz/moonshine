@@ -10,6 +10,11 @@ struct TimeWeekView: View {
   let unreadable: Bool
   /// The add-time window (LT2c); nil when the source has no environment.
   var addTime: AddTimeModel?
+  /// ⇧⌘C and the toolbar's Copy (U-15); nil disables both.
+  var copier: WeekCopier? = nil
+  /// The status bar's workbook and aTimeLogger notes, for the copied text (decision A).
+  var reads: [WeekHoursText.Read] = []
+  var demo = false
   @State private var shown: ISOWeek?
   @State private var chosen: TimeCell?
   /// Shown by default; ⌃⌘I hides it (`InspectorCommands`).
@@ -23,6 +28,9 @@ struct TimeWeekView: View {
     let screen = TimeWeekScreen(overview, week: shown, unreadable: unreadable)
     let stepper = WeekStepper(navigation: screen.navigation, shown: $shown)
     let rows = TimeTableRow.rows(screen.table, locale, open: OpenTimeRows(text: openRows))
+    let copy = copier.map {
+      CopyWeek(screen: screen, reads: reads, demo: demo, locale: locale, copier: $0)
+    }
     TimeWeekTable(screen: screen, rows: rows, chosen: $chosen, openRows: $openRows)
       .navigationTitle(Text("Time"))
       .navigationSubtitle(Text(verbatim: screen.subtitle(locale)))
@@ -47,6 +55,15 @@ struct TimeWeekView: View {
             .disabled(!stepper.canStep(by: 1))
           }
         }
+        ToolbarItem {
+          Button {
+            copy?()
+          } label: {
+            Label("Copy", systemImage: "doc.on.doc")
+          }
+          .help(Text("Copy the week as Markdown (⇧⌘C)"))
+          .disabled(copy == nil)
+        }
       }
       .modifier(AddTimeHost(addTime: addTime, zone: overview.workspace.timeZone))
       .inspector(isPresented: $inspectorShown) {
@@ -55,6 +72,7 @@ struct TimeWeekView: View {
             min: TimeColumns.inspectorMinimum, ideal: TimeColumns.inspectorIdeal)
       }
       .focusedSceneValue(\.weekStepper, stepper)
+      .focusedSceneValue(\.copyWeek, copy)
       .onAppear { stepper.hold() }
       .onChange(of: shown) { chosen = nil }
       .onChange(of: rows.compactMap(\.rowID)) { chosen = TimeTableRow.fallback(chosen, in: rows) }
