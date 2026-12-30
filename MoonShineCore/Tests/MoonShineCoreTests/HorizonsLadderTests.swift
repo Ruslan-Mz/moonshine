@@ -163,6 +163,25 @@ import Testing
       ])
   }
 
+  /// A period inside one calendar year, months included, stands as that one target year, counted
+  /// from the shown year and without words at it; its period still orders it (round 1, O1).
+  @Test func aCorridorOfOneCalendarYearStandsAsThatTargetYear() {
+    var world = TestWorld()
+    world.corridor("C/Year.md", from: (2037, 1), to: (2037, 12))
+    world.corridor("C/Months.md", from: (2038, 3), to: (2038, 6))
+    world.corridor("C/Shown.md", from: (2031, 1), to: (2031, 12))
+    world.horizonNote("C/Listed.md", type: "horizon_corridor", targetYears: [2038])
+    #expect(
+      world.overview(at: now).horizons(of: q4).rungs.map(\.place) == [
+        .targetYears([2038], distance: 7), .targetYears([2038], distance: 7),
+        .targetYears([2037], distance: 6), .targetYears([2031], distance: nil),
+      ])
+    #expect(
+      world.overview(at: now).horizons(of: q4).rungs.map(\.note.path) == [
+        "C/Listed.md", "C/Months.md", "C/Year.md", "C/Shown.md",
+      ])
+  }
+
   @Test func aLifetimeIsALifetime() {
     var world = TestWorld()
     world.horizonNote("Life.md", type: "lifetime", essence: "Gardens, and the people in them.")

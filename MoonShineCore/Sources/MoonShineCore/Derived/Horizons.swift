@@ -245,8 +245,9 @@ extension Overview {
   private static let zoneMargin: TimeInterval = 12 * 3600
 
   /// A corridor's place: its period, else its target years, as long as the last of them; with
-  /// neither it has none. `last` is an instant inside the place, to compare with the quarter's
-  /// start. One target year at the shown year has no distance.
+  /// neither it has none. A period inside one calendar year is that target year, still ordered
+  /// by its period (round 1, O1). `last` is an instant inside the place, to compare with the
+  /// quarter's start. One target year at the shown year has no distance.
   private func farPlace(
     _ note: NoteRef, shownYear: Int
   ) -> (place: HorizonsRung.Place, start: Date, end: Date, last: Date)? {
@@ -257,6 +258,10 @@ extension Overview {
       let lastInside = max(period.end.addingTimeInterval(-Self.zoneMargin), middle)
       let first = calendar.component(.year, from: firstInside)
       let last = calendar.component(.year, from: lastInside)
+      if first == last {
+        let distance = first != shownYear ? first - shownYear : nil
+        return (.targetYears([first], distance: distance), period.start, period.end, lastInside)
+      }
       let length = first <= shownYear && shownYear <= last ? last - first + 1 : nil
       return (
         .range(first: first, last: last, length: length), period.start, period.end, lastInside

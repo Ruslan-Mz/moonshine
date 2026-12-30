@@ -8,9 +8,13 @@ public enum Essence {
   /// UTF-8 bytes: a cluster can hold any number of combining marks.
   public static let maxBytes = 1024
 
-  /// The reader's rule, and what the store writes: 1–120 characters and `isStorable`.
+  /// The reader's rule: `isStorable`, 1–120 characters, and one scalar that is neither white
+  /// space nor default-ignorable, so that the phrase shows something (round 1, O2).
   public static func isValid(_ text: String) -> Bool {
     isStorable(text) && text.count <= maxCharacters
+      && text.unicodeScalars.contains {
+        !$0.properties.isWhitespace && !$0.properties.isDefaultIgnorableCodePoint
+      }
   }
 
   /// What no Unicode version can change: not empty, at most 1 KiB, and no C0 control, DEL,

@@ -42,6 +42,20 @@ import Testing
     #expect(Essence.isValid("Tea: then the long walk — #3, \"slowly\""))
   }
 
+  /// A phrase shows something: blanks and invisible characters alone are no phrase, and the
+  /// title stands. The store takes them, as it takes 121 characters (round 1, O2).
+  @Test func aPhraseHoldsOneVisibleCharacter() {
+    for blank in [
+      " ", "   ", "\u{A0}", "\u{200B}", "\u{3000}\u{2009}", "\u{FEFF}", "\u{AD}\u{2060}",
+    ] {
+      #expect(!Essence.isValid(blank), "\(blank.unicodeScalars.map(\.value))")
+      #expect(Essence.isStorable(blank), "\(blank.unicodeScalars.map(\.value))")
+    }
+    for shown in [" x ", "\u{200B}·", "\u{A0}—"] {
+      #expect(Essence.isValid(shown), "\(shown.unicodeScalars.map(\.value))")
+    }
+  }
+
   /// The store refuses only what no Unicode version can change: 121 characters still load.
   @Test func theStoreTakesWhatCannotDrift() {
     #expect(Essence.isStorable(String(repeating: "w", count: 121)))

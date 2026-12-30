@@ -30,10 +30,10 @@ import Testing
   }
 
   /// Values that break the rule: too long, a list, a separator libyaml breaks lines at, a tab,
-  /// empty.
+  /// empty, blanks alone (round 1, O2).
   static let broken = [
     "\"\(String(repeating: "w", count: 121))\"", "[one, two]", "\"one\\u2028two\"",
-    "\"one\\u0085two\"", "\"one\\ttwo\"", "\"\"", "{a: b}",
+    "\"one\\u0085two\"", "\"one\\ttwo\"", "\"\"", "{a: b}", "\" \"", "\"\\u00A0\\u200B\"",
   ]
 
   @Test func aLineCarriesItsPhrase() throws {
@@ -116,6 +116,27 @@ import Testing
     ])
     #expect(read.notes.map(\.targetYears) == [[2036, 2041, 2051], [2035, 2045], [2060], [], []])
     #expect(read.notes[2].scale == .years(5))
+  }
+
+  /// One year, however the corridor writes it, stands as one target year counted from the shown
+  /// year (round 1, O1).
+  @Test(arguments: ["horizons: [2037]", "period: 2037", "period_start: 2037\nperiod_end: 2037"])
+  func oneYearIsOneTargetYearHoweverItIsWritten(_ keys: String) throws {
+    let read = try read(["c.md": "type: horizon_corridor\n\(keys)"])
+    let notes = read.notes.map {
+      NoteRef(
+        id: .generate(), refs: [], path: $0.path, title: $0.title, type: $0.type, scale: $0.scale,
+        period: $0.period, parentLink: $0.parentLink, lineKey: $0.lineKey, status: $0.status,
+        essence: $0.essence, targetYears: $0.targetYears, focusArtifacts: $0.focusArtifacts)
+    }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = moscow
+    let now = try #require(calendar.date(from: DateComponents(year: 2031, month: 11, day: 2)))
+    let overview = Overview(workspace: Workspace(timeZone: moscow, notes: notes), now: now)
+    #expect(
+      overview.horizons(of: .quarter(year: 2031, quarter: 4)).rungs.map(\.place) == [
+        .targetYears([2037], distance: 6)
+      ])
   }
 
   /// `focus[].artifact` ids in order, each once, with no cap of their own; values that are no

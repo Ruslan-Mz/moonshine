@@ -69,15 +69,15 @@ Every name and phrase on the artboards is invented (`demo-data.md` § Horizons).
 
 **Order:** by the end of the period, the farthest on top; for a target year its end, for several the last one; `lifetime` above all. Of two that end together the longer stands higher, then by path. `parent` says the same where it is written. Nothing on the page tells whether it is.
 
-| The note                                  | Its name on the left, 11.5, `secondary` medium, then `tertiary`                        |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- |
-| a quarter                                 | `Q2 2027` `this quarter`, `next quarter`, `last quarter`; farther away without words   |
-| a year                                    | `2027` `this year`, `next year`, `last year`                                           |
-| a range of years that holds the shown one | `2027–2030` `4 years`: its length                                                      |
-| a range that has not begun                | `2031–2035`                                                                            |
-| one target year                           | `2037` `in 10 years`, counted from the shown year; the shown year itself without words |
-| several target years in one note          | `2037, 2052, 2077`: one rung, until the note is split                                  |
-| a lifetime                                | `A lifetime`                                                                           |
+| The note                                              | Its name on the left, 11.5, `secondary` medium, then `tertiary`                        |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| a quarter                                             | `Q2 2027` `this quarter`, `next quarter`, `last quarter`; farther away without words   |
+| a year                                                | `2027` `this year`, `next year`, `last year`                                           |
+| a range of years that holds the shown one             | `2027–2030` `4 years`: its length                                                      |
+| a range that has not begun                            | `2031–2035`                                                                            |
+| one target year, or a period inside one calendar year | `2037` `in 10 years`, counted from the shown year; the shown year itself without words |
+| several target years in one note                      | `2037, 2052, 2077`: one rung, until the note is split                                  |
+| a lifetime                                            | `A lifetime`                                                                           |
 
 **The phrase** is the note's `essence`; without it the note's title, 14, `secondary`. A phrase is never cut: it breaks into lines.
 
@@ -221,10 +221,10 @@ essence: "Always something to play with friends." # optional (v0.9): why this li
 
 **§ 2.4 The phrase, and a horizon's place (v0.9; read from the Horizons slice)**
 
-- `essence` is 1–120 characters and at most 1 KiB, on one line; characters, bytes and control characters as in § 1. `null` or absent means no phrase.
+- `essence` is 1–120 characters and at most 1 KiB, on one line; characters, bytes and control characters as in § 1. It shows something: one of its characters is neither white space nor invisible (a default-ignorable code point, such as U+200B); blanks alone break the rule, and the title stands (round 1 of PR #135). `null` or absent means no phrase.
 - **A value that breaks this skips nothing:** the note or the line is read without a phrase, and the problem `essenceInvalid` names the key path (`notes.essence`, `lines.essence`). A long phrase is not cut for the owner. This departs from the rule of 2026-12-13 for the review keys, as `quota_emphasis` and the nudge values do: a phrase of 125 characters would otherwise take the whole year's goals off Today.
 - **Quotes.** Write the phrase in double quotes. Without them a space and `#` start a comment and cut the phrase there, with no problem reported; a colon and a space, a colon at the end, or a first sign YAML reads (`` [ ] { } , ? " ' * & ! | > % @ - ` ``) can make the whole note unreadable (`malformedYAML`) (round 1 of PR #135).
-- **A place on the ladder** is the end of the period: of a quarter, a year, a range. A `horizon_corridor` with `horizons` alone stands at the end of its last target year. Its scale and period stay empty until the Zoom out phase, as decided on 2026-10-05; only the years are kept, as `targetYears`. `lifetime` stands above all.
+- **A place on the ladder** is the end of the period: of a quarter, a year, a range. A `horizon_corridor` with `horizons` alone stands at the end of its last target year. Its scale and period stay empty until the Zoom out phase, as decided on 2026-10-05; only the years are kept, as `targetYears`. A corridor whose period lies inside one calendar year stands as that one target year, as `horizons: [2037]` does, and its period orders it (round 1 of PR #135). `lifetime` stands above all.
 - **One note for each horizon.** Several target years in one note are one rung with one phrase.
 - The ids in a quarter note's `focus[].artifact`, checked since v0.8, are kept from now on.
 

@@ -23,10 +23,11 @@ The first of Horizons' two PRs (`docs/specs/phase-2-plan.md`, HZ): the five need
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 543 | 586   | 43      |
-| round-1 | 567 | 610   | 43      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 543 | 586   | 43      |
+| round-1           | 567 | 610   | 43      |
+| round-1 decisions | 576 | 622   | 46      |
 
 The first head against `main`: 543 net, 0.96 × the raw estimate of 568.
 
@@ -36,6 +37,7 @@ The first head against `main`: 543 net, 0.96 × the raw estimate of 568.
 - The head that goes to review merges `origin/main` (`6bad99b`, #133, LT3c), not part of this PR's change; it merged cleanly.
 - CI's first run failed in `docs`, one test: "P-GQ: Derived/ holds only the files the owner placed there" (`scripts/plain-rules.test.mjs`), which lists `Derived/` and did not know `Horizons.swift`. The list gained it, with the plan's approval as its reason, as U-3, X5, R1a, LT2b and L-1 did; the other P-GQ test (no adapter and no Core file outside `Derived/` names what it declares) passed. Not run before the push: the session had run the docs job's other checks, not the guard step's tests. After the fix `scripts/plain-rules.test.mjs` passed alone in the sandbox (849 tests); the whole guard step, run locally in the sandbox, printed nothing for over five minutes and was stopped, so CI is its check. The first head is `8ffcbfd`.
 - Round 1's author fixes, `8ffcbfd` to the round-1 head: +43 −19 production (+24 net), 567 net against `main`: `Derived/Horizons.swift` +38 −15 (periods read inside their edges, a target year as long as its last year, done wins over carried, `HorizonsCell.Kind` `Redacted`), `SQLiteStore/Records.swift` +5 −4 (written by `isStorable`).
+- The owner's decisions on round 1 (`Claude outputs/next/pr135-round1.md`, 2026-12-30), round-1 head to the decisions head: +12 −3 production (+9 net), 576 net against `main`, 1.01 × the raw estimate: `Derived/Horizons.swift` +7 −2 (a period inside one calendar year is that target year), `Domain/Essence.swift` +5 −1 (one character that is neither white space nor default-ignorable). Under the ~15 lines the decisions allow without a diff for the architect.
 
 ## Review
 
@@ -48,22 +50,24 @@ Round 1 (headless, `deep`, at `8ffcbfd`; the first start on 2026-12-29 stopped a
 - Mediums: notes kept from an import in another zone gave wrong stepper quarters, corridor years and ends (now read half a day inside their periods); in Q4 a target year at the shown year stood below the quarter (now as long as its last year; at the shown year it has no distance).
 - Lows: tests for a range in its first and last year and for the first day of a quarter, the stays page with both kinds of corridor and a goal and step without a line, the scale checks of the stepper, and `essence:` empty or null; a goal done and carried stays, as in the reviews; `HorizonsCell.Kind` is `Redacted`; the store writes by `isStorable`, so a stored phrase is never erased by a later count; the contract and `horizons.md` say to quote a phrase and that ` #` cuts it, `focus` is used from HZ-1, the problems that skip nothing are a list of some; `horizons.md` aligned with the loose step and second step rules, its slice line and its two old answers; `today-wide.md` gives T-2 § 2.5; this file counts eight new test files.
 
-No High, so no round 2 by the rounds table; the owner decides O1 and O2 (`pr135-round1.md`), and the architect reads `Claude outputs/next/pr135-fix.diff`.
+No High, so no round 2 by the rounds table. The architect read `Claude outputs/next/pr135-fix.diff` (clean) and decided on the owner's behalf (`pr135-round1.md`, 2026-12-30): O1 (a), a corridor whose period lies inside one calendar year stands as that one target year, counted from the shown year and ordered by its period; O2 (a), `Essence.isValid` asks for one character that is neither white space nor default-ignorable, and `isStorable` stays. Contract § 2.4 and `horizons.md` say both.
+
+**The decisions, tests first.** A Core ladder test (a year, months inside a year, the shown year, beside `horizons`), a Core phrase test (blanks, a no-break space, U+200B, U+FEFF and the like) and, through the reader, one test for each of the three ways to write one year, and two blank phrases among the broken values: before the fix Core 2 tests failed with 8 issues and Adapters 3 with 12, all on assertions (`horizons: [2037]` passed, as it should). Then green: Core 1,177 and the fixtures' 20, Adapters 732.
 
 ## Method log
 
-| Column          | Value                                                                                                                                                                                   |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Date            | 2026-12-29                                                                                                                                                                              |
-| Agent           | Claude Code (Opus 5.5); no subagent in this session (revision 1's plan-critic ran on 2026-12-27, its tokens n/a here)                                                                   |
-| Prompts         | 2 in this session: "approved with hz1-decisions.md … Write revision 2, merge the newest main and start, tests first"; "The review gate for #135 is cleared …"; revision 1's session n/a |
-| Δ lines         | +610 −43 production (567 net) at round 1's head; tests, fixtures and documents beside them                                                                                              |
-| Accepted as-is  | n/a                                                                                                                                                                                     |
-| Review findings | round 1: 3 Medium, 15 Low (2 owner)                                                                                                                                                     |
-| Owner time      | n/a                                                                                                                                                                                     |
-| Wall time       | n/a                                                                                                                                                                                     |
-| Tokens / cost   | n/a                                                                                                                                                                                     |
-| Notes           | Tests first (rule 4); red and green below. Revision 2 of the plan took in the decisions and the critic's findings; § 10 of the plan maps each one to its part                           |
+| Column          | Value                                                                                                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-29                                                                                                                                                                                                                            |
+| Agent           | Claude Code (Opus 5.5); no subagent in this session (revision 1's plan-critic ran on 2026-12-27, its tokens n/a here)                                                                                                                 |
+| Prompts         | 3 in this session: "approved with hz1-decisions.md … Write revision 2, merge the newest main and start, tests first"; "The review gate for #135 is cleared …"; "The decisions for #135 are in … Apply them"; revision 1's session n/a |
+| Δ lines         | +622 −46 production (576 net) at the decisions head; tests, fixtures and documents beside them                                                                                                                                        |
+| Accepted as-is  | n/a                                                                                                                                                                                                                                   |
+| Review findings | round 1: 3 Medium, 15 Low (2 owner)                                                                                                                                                                                                   |
+| Owner time      | n/a                                                                                                                                                                                                                                   |
+| Wall time       | n/a                                                                                                                                                                                                                                   |
+| Tokens / cost   | n/a                                                                                                                                                                                                                                   |
+| Notes           | Tests first (rule 4); red and green below. Revision 2 of the plan took in the decisions and the critic's findings; § 10 of the plan maps each one to its part                                                                         |
 
 **Red.** Stubs with the API and no rule (`Essence` true for all, `isCurrent` true, an empty page, `stays` empty, the running quarter as the default; the reader, importer and store not passing the values), then the tests:
 
