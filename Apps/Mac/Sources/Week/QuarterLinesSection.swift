@@ -115,8 +115,7 @@ struct QuarterLinesSection {
   /// One fact, in the words of `design/copy.md` § Quarterly review (R1c); while the quarter is
   /// under way, no activity is `so far` (U-16).
   static func fact(
-    _ fact: QuarterLine.Fact, year: Int, quarter: String, underWay: Bool = false,
-    _ locale: Locale
+    _ fact: QuarterLine.Fact, year: Int, quarter: String, underWay: Bool, _ locale: Locale
   ) -> String {
     let day = { QuarterReviewScreen.day($0, year: year, locale) }
     let week = { (week: ISOWeek) in TodayFormat.localized("W\(week.week)", locale) }

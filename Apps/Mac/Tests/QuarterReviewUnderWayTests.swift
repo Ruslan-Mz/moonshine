@@ -81,7 +81,28 @@ import Testing
       QuarterLinesSection.fact(.noActivity, year: 2027, quarter: "Q1", underWay: true, Self.ru)
         == "в Q1 пока нет активности")
     #expect(
-      QuarterLinesSection.fact(.noActivity, year: 2027, quarter: "Q1", Self.en)
+      QuarterLinesSection.fact(.noActivity, year: 2027, quarter: "Q1", underWay: false, Self.en)
         == "no activity in Q1")
+  }
+
+  /// PR #139 round 1: the page's own rows, so the wiring of `underWay` is held too. Demo's lines
+  /// all have activity before Q4 (`quiet since`), so an invented line with none is added.
+  @Test func theLinesSectionSaysSoFarOnThePage() async throws {
+    let demo = try await demoOverview()
+    var workspace = demo.workspace
+    let fresh = Line(
+      id: .generate(), refs: [], key: "fresh", name: "Fresh", emoji: nil, block: "Invented",
+      state: .active, budgetHoursPerWeek: nil, parentLink: nil, taskRules: LineTaskRules())
+    workspace.lines.append(fresh)
+    func fact(_ d: Int) throws -> String? {
+      let noon = try #require(
+        demo.calendar.date(from: DateComponents(year: 2026, month: 12, day: d, hour: 12)))
+      let screen = QuarterReviewScreen(
+        Overview(workspace: workspace, now: noon, logged: demo.logged), period: q4,
+        locale: Self.en)
+      return screen.lines.groups.flatMap(\.rows).first { $0.id == fresh.id }?.fact
+    }
+    #expect(try fact(10) == "no activity in Q4 so far")
+    #expect(try fact(11) == "no activity in Q4")
   }
 }

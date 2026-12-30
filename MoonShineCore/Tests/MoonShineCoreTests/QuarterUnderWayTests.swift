@@ -52,24 +52,32 @@ import Testing
     let note = world.note(
       "Years/2027-Q1_focus.md", type: "quarter_focus", scale: .quarter,
       period: q1.horizon(calendar))
-    world.workspace.artifacts.append(
-      Artifact(
-        id: .generate(), refs: [], key: "open", title: "Open", lineIDs: [], status: .inProgress,
-        priority: false, noteID: note.id, done: nil, carriedTo: nil, serves: nil))
+    // Open, then done, carried and dropped: only the open one depends on the day (PR #139).
+    let kinds: [(String, ArtifactStatus, LocalDay?, String?)] = [
+      ("open", .inProgress, nil, nil), ("done", .done, LocalDay(year: 2027, month: 2, day: 1), nil),
+      ("carried", .inProgress, nil, "2027-Q2"), ("dropped", .dropped, nil, nil),
+    ]
+    for (key, status, done, carried) in kinds {
+      world.workspace.artifacts.append(
+        Artifact(
+          id: .generate(), refs: [], key: key, title: key, lineIDs: [], status: status,
+          priority: false, noteID: note.id, done: done, carriedTo: carried, serves: nil))
+    }
     return Overview(workspace: world.workspace, now: date).review(of: q1)
   }
 
   @Test func underWayAnUnfinishedArtifactIsInFocusAndNotAskedAbout() {
     let review = Self.review(on: TestWorld.date(2027, 3, 10, 23, 59))
     #expect(review.underWay)
-    #expect(review.outcomes.map(\.outcome) == [.inFocus])
+    #expect(review.outcomes.map(\.outcome) == [.inFocus, .done, .carried(to: "2027-Q2"), .dropped])
     #expect(!review.questions.contains { if case .decide = $0.kind { true } else { false } })
   }
 
   @Test func inReviewAnUnfinishedArtifactIsToDecideAndAskedAbout() {
     let review = Self.review(on: TestWorld.date(2027, 3, 11, 0, 1))
     #expect(!review.underWay)
-    #expect(review.outcomes.map(\.outcome) == [.toDecide])
+    #expect(
+      review.outcomes.map(\.outcome) == [.toDecide, .done, .carried(to: "2027-Q2"), .dropped])
     #expect(review.questions.contains { if case .decide = $0.kind { true } else { false } })
   }
 }
