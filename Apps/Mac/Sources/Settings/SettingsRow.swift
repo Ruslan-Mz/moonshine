@@ -1,10 +1,10 @@
 import MoonShineCore
 import SwiftUI
 
-/// Settings' tabs in the reading order of `design/screens/settings.md` § Tabs (U-12); Assistant
-/// joins with LT3d, General and Time later.
+/// Settings' tabs in the reading order of `design/screens/settings.md` § Tabs (U-12); General and
+/// Time come later.
 enum SettingsTab: Hashable, CaseIterable {
-  case data, calendars, rules, backup
+  case data, calendars, rules, assistant, backup
 
   /// A tab acts on, and clears, only a target among its own rows, so a tab that is going away
   /// leaves the target for the tab that holds it (critic 4).
@@ -14,14 +14,18 @@ enum SettingsTab: Hashable, CaseIterable {
   func count(_ rows: [SettingsRow]) -> Int { rows.filter { $0.tab == self }.count }
 }
 
-/// A row a status note speaks of (`design/screens/settings.md` § From the status bar to the row).
+/// A row Settings can land on. The first six are those a status note speaks of
+/// (`design/screens/settings.md` § From the status bar to the row); no note speaks of the
+/// Assistant's three, which Log by text lands on (LT4b).
 enum SettingsRow: Hashable, CaseIterable {
   case omniFocus, vault, workbook, timeLog, dataFolder, backup
+  case assistantConsent, assistantKey, assistantModel
 
   var tab: SettingsTab {
     switch self {
     case .omniFocus, .vault, .workbook, .timeLog, .dataFolder: .data
     case .backup: .backup
+    case .assistantConsent, .assistantKey, .assistantModel: .assistant
     }
   }
 

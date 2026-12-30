@@ -1,0 +1,114 @@
+import AIAdapter
+import Foundation
+import MoonShineCore
+
+/// The owner's consent for one host: on or off since a day, and what it was given to (LT3d;
+/// `design/screens/settings-assistant.md` § What the tab needs, 2). There is one record.
+struct AssistantConsent: Codable, Hashable, Sendable {
+  var isOn: Bool
+  var day: Date
+  let host: String
+  let terms: ClaudeFacts.Terms
+  /// The id itself when its terms are unknown, so another typed id needs its own yes.
+  let model: String?
+  let keptThere: Int
+  let training: Int
+
+  /// As the facts stand in this build, for `model`.
+  init(isOn: Bool, day: Date, model: String) {
+    self.isOn = isOn
+    self.day = day
+    host = ClaudeFacts.host
+    terms = ClaudeFacts.terms(of: model)
+    self.model = terms == .unknown ? model : nil
+    keptThere = ClaudeFacts.keptThereVersion
+    training = ClaudeFacts.trainingVersion
+  }
+
+  /// Given for this host and for the terms `model` has, whatever their version.
+  func covers(_ model: String) -> Bool {
+    host == ClaudeFacts.host && terms == ClaudeFacts.terms(of: model)
+      && (terms == .standard || self.model == model)
+  }
+
+  /// On, for this model, and for what the facts say now.
+  func holds(for model: String) -> Bool {
+    isOn && covers(model) && keptThere == ClaudeFacts.keptThereVersion
+      && training == ClaudeFacts.trainingVersion
+  }
+}
+
+/// The last thing that was wrong with the key. It speaks of one item only: the one last written
+/// at `item`, so a late answer about the old key says nothing of the new one.
+struct KeyTrouble: Codable, Hashable, Sendable {
+  enum Kind: String, Codable, Sendable {
+    /// The host did not accept it.
+    case refused
+    case unreadable
+  }
+
+  let kind: Kind
+  let at: Date
+  let item: Date
+}
+
+/// The host did not offer this model; kept apart from the key's trouble, so neither erases the
+/// other.
+struct ModelTrouble: Codable, Hashable, Sendable {
+  let model: String
+  let at: Date
+}
+
+/// What Settings → Assistant stores (LT3d plan § 4), each value checked on read. Never the key,
+/// which is in the Keychain only. Without a storage nothing is read or written: a test host's
+/// defaults domain is the owner's app's (CLAUDE.md rule 5).
+struct AssistantSettings {
+  private let storage: (any SettingsStorage)?
+
+  /// No default, so no caller reaches the app's defaults by leaving it out.
+  init(storage: (any SettingsStorage)?) { self.storage = storage }
+
+  private enum Key {
+    static let model = "assistantModel.logByText"
+    static let effort = "assistantEffort.logByText"
+    static let consent = "assistantConsent"
+    static let keyTrouble = "assistantKeyTrouble"
+    static let modelTrouble = "assistantModelTrouble"
+  }
+
+  /// The default while nothing is stored. Anything stored that is no model id, of any type, is no
+  /// model: never the default, which would send to a model he did not choose.
+  var model: String? {
+    guard let storage, storage.holds(Key.model) else { return ClaudeFacts.defaultModel }
+    return storage.string(forKey: Key.model).flatMap { ClaudeProvider.isValidModel($0) ? $0 : nil }
+  }
+
+  func setModel(_ value: String) { storage?.set(value, forKey: Key.model) }
+
+  /// `low`, which LT3c measured, while nothing or nothing known is stored.
+  var effort: AIEffort { storage?.string(forKey: Key.effort).flatMap(AIEffort.init) ?? .low }
+
+  func setEffort(_ value: AIEffort) { storage?.set(value.rawValue, forKey: Key.effort) }
+
+  /// Nil when never given, and when what is stored does not read: both are off.
+  var consent: AssistantConsent? { decoded(Key.consent) }
+
+  func setConsent(_ value: AssistantConsent) { store(value, Key.consent) }
+
+  var keyTrouble: KeyTrouble? { decoded(Key.keyTrouble) }
+
+  func setKeyTrouble(_ value: KeyTrouble?) { store(value, Key.keyTrouble) }
+
+  var modelTrouble: ModelTrouble? { decoded(Key.modelTrouble) }
+
+  func setModelTrouble(_ value: ModelTrouble?) { store(value, Key.modelTrouble) }
+
+  private func decoded<Value: Decodable>(_ key: String) -> Value? {
+    storage?.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+  }
+
+  /// Nil removes the value.
+  private func store<Value: Encodable>(_ value: Value?, _ key: String) {
+    storage?.set(value.flatMap { try? JSONEncoder().encode($0) }, forKey: key)
+  }
+}

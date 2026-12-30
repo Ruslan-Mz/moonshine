@@ -84,6 +84,12 @@ The opener of S4 (S4-5) adds these two forms to its allowlist; its tests cover `
 - `reveal(.dataFolder | .workbook | .timeLog)` selects items in Finder through `NSWorkspace.shared.activateFileViewerSelecting(urls)`, which shows them in their folder and launches nothing (a folder handed to `open` would run a package). The data folder selects the mapping files that are there, in the order `mapping.yaml`, `excel-mapping.yaml`, `atimelogger-mapping.yaml`, so Finder stands inside the folder, and the folder itself when none is; the names come from `DataFolder`, the base from the app's entry point only, never in a test host. The workbook selects the file its bookmark resolves to, aTimeLogger's exports their folder. With nothing to show (no data folder, not chosen, a bookmark that does not resolve, an item no longer there) it reveals nothing and the notice says `Could not open it`. The check allows that one call once, in the opener only.
 - None needs a loaded workspace, and in Demo none opens, as every other target.
 
+**Amendment (2026-12-30, owner; LT3d-1).** Settings → Assistant opens three pages of the assistant's provider in the default browser: how long a text is kept, whether it trains models, and how to make a key.
+
+- The target is `providerPage`, over a closed list of constant `https` addresses in the AI adapter (`ClaudeFacts.Page`), with their tests. It takes no input and carries nothing: no query, no id, no text.
+- It opens only when the owner presses `their page` or `Make a key`, never by itself, and in Demo never. It needs no loaded workspace.
+- The rules about links from text do not change: the 2026-11-25 amendment ("Links from text, phase 1") still drops every one, and the No-network rule's "after its URL is shown" is about an external link in a note. A provider page is neither: its address stands in the code, not in a text.
+
 ### Commands
 
 Vault writes are commands of the provider `vault` and go through the `CommandBus` (ADR-0013), with the activity log and undo.

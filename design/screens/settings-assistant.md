@@ -20,6 +20,8 @@ related: ["[[settings]]", "[[log-by-text]]"]
 
 One tab that answers three questions in this order: **does it work, to whom does my text go, what goes with it.** Every name and number on the artboards is invented (`demo-data.md` § Settings with the Assistant). The two facts about the provider are real and dated.
 
+**Built in two PRs** (owner, 2026-12-30). LT3d-1 has the tab with the first line, `Model`, `Effort`, the provider's card and the key. LT3d-2 adds `What it needs`, the third card (§ 3) with its sheet and its two problems, and Demo's invented state. LT4b, which has the window, adds the landing of § Arriving from Log by text and `⌘W goes back to your text`.
+
 ## Layout
 
 The native `Settings` window, 640 wide as every tab (`settings.md` § Tabs). Drawn at full scroll height; the window itself is at most 720 high and scrolls. At that height consent and key are both in view when the tab opens.
@@ -28,7 +30,7 @@ The native `Settings` window, 640 wide as every tab (`settings.md` § Tabs). Dra
 
 - **First line: the answer.** `Ready · a text is read when you press Read`, `Two things to set up · consent and a key`, or `Nothing is sent now · the key can’t be read, and a line left out has gone`.
 - **What it needs**, as small buttons: `Consent` · `Key` · `Model`. A check for what is there, `○` for what is not set up yet, `●` for what was set up and now stops it, always with a word (`off`, `none`, `can’t be read`). `Lines` joins them only while it stops something. Pressing one goes to its row below.
-- **Model**: an editable field with a menu of the ids MoonShine has measured, the default first. Any other id can be typed; it is stored on Return and on leaving the field, trimmed.
+- **Model**: an editable field with a menu of the ids MoonShine has measured, the default first. Any other id can be typed; it is stored on Return and on leaving the field, trimmed. Text that is no model id is not stored: the field goes back and the row says why. The menu has `claude-sonnet-5-6` (the default), `claude-opus-5-5` and `claude-haiku-5-5`; `claude-opus-5-6` was measured and is not offered (§ What the tab needs from LT3d, 5).
 - **Effort**: `Low` · `Medium` · `High`.
 - A later feature is one more card like this, with its own model and effort. With two providers the card gains `Provider` above `Model`.
 
@@ -38,27 +40,29 @@ The title carries the host as the endpoint rule names it (`docs/specs/phase-2-pl
 
 - **The consent is five facts and a switch.** No paragraph:
 
-  | Fact            | What it says                                                                                                               |
-  | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-  | When            | `Only when you press Read, one text at a time`                                                                             |
-  | What goes       | `The whole text, the names and ids of 9 lines and 9 Life ops categories, and the names of 34 activities`                   |
-  | What never goes | `Logged hours, tasks, notes, calendars`                                                                                    |
-  | Kept there      | `Up to 30 days. Up to 2 years if a text is flagged under their usage policy; longer if the law requires it` · `their page` |
-  | Training        | `Not used to train models` · `their page`                                                                                  |
+  | Fact            | What it says                                                                                                                                                                                                                         |
+  | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | When            | `Only when you press Read, one text at a time`                                                                                                                                                                                       |
+  | What goes       | `The whole text, the names and ids of 9 lines and 9 Life ops categories, and the names of 34 activities`                                                                                                                             |
+  | What never goes | `Logged hours, tasks, notes, calendars`                                                                                                                                                                                              |
+  | Kept there      | `Up to 30 days. If a text is flagged under their usage policy, up to 2 years, and their safety scores for it up to 7 years; longer if the law requires it` · `their page` (owner, 2026-12-30; the artboards show the older sentence) |
+  | Training        | `Not used to train models` · `their page`                                                                                                                                                                                            |
 
-- **`What goes` is always true.** Its numbers follow the choices in the third card at once: leave a line out and the 9 becomes 8. So the text he agreed to and what is sent cannot drift apart.
+- **The terms belong to the model.** The two facts above are for the offered models. For any other id both say `MoonShine hasn’t checked this model’s terms. Read their page before you turn this on`. Moving to a model with other terms turns the switch off, in both directions, and another typed id does too; only a press turns it on again (owner, 2026-12-30).
+- **`What goes` is always true.** Until the lines have been read it has no numbers: `The whole text, the names and ids of your lines and Life ops categories`. Its numbers follow the choices in the third card at once: leave a line out and the 9 becomes 8. So the text he agreed to and what is sent cannot drift apart.
 - **The switch names the act:** `Send my texts to api.anthropic.com`. Off: `Off. Nothing goes there until you turn this on`. On: `On since 5 February 2027`. Turned off again: `Off since 9 February 2027. Texts read before that stay there as long as “Kept there” says`.
-- Under the card: `“Kept there” and “Training” as their pages said on 24 December 2026.` A year later the sentence shows its own age.
-- **Key**, one row, three states and one fact:
+- Under the card: `“Kept there” and “Training” as their pages said on 30 December 2026.` A year later the sentence shows its own age.
+- **Key**, one row; nothing is drawn until the Keychain has answered:
 
-  | State                      | Row                                                                                                                   | Buttons                                  |
-  | -------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-  | none                       | secure field `Paste the key`; `It goes into this Mac’s Keychain, and MoonShine never shows it again.` · `Make a key`  | `Save` (↩), off while the field is empty |
-  | saved                      | `Saved in the Keychain on 5 February 2027`                                                                            | `Replace…` · `Remove`                    |
-  | can’t be read              | `●` `The key is in the Keychain but can’t be read — press Try Again and allow it when macOS asks, or replace the key` | `Try Again` · `Replace…` · `Remove`      |
-  | saved, refused by the host | `●` `api.anthropic.com did not accept this key on 9 February, 09:20 — replace it`                                     | `Replace…` · `Remove`                    |
+  | State                                | Row                                                                                                                   | Buttons                                  |
+  | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+  | none                                 | secure field `Paste the key`; `It goes into this Mac’s Keychain, and MoonShine never shows it again.` · `Make a key`  | `Save` (↩), off while the field is empty |
+  | saved                                | `Saved in the Keychain on 5 February 2027`                                                                            | `Replace…` · `Remove`                    |
+  | can’t be read                        | `●` `The key is in the Keychain but can’t be read — press Try Again and allow it when macOS asks, or replace the key` | `Try Again` · `Replace…` · `Remove`      |
+  | saved, refused by the host           | `●` `api.anthropic.com did not accept this key on 9 February, 09:20 — replace it`                                     | `Replace…` · `Remove`                    |
+  | the Keychain did not answer (LT3d-1) | `●` `The Keychain didn’t answer — try again`                                                                          | `Try Again` · `Replace…` · `Remove`      |
 
-  No dots, no last four characters: nothing of the key is on screen after Save. `Replace…` turns the row back into the secure field; Esc leaves the old key in place. `Remove` asks once, natively: `Remove the key from the Keychain?` `Remove` · `Cancel`.
+  Under any of them, after a press that did not work: `This can’t be a key: …`, `The old key couldn’t be removed from the Keychain — it is still there` or `The Keychain didn’t take the key — try again` (`copy.md`). No dots, no last four characters: nothing of the key is on screen after Save. `Replace…` turns the row back into the secure field; Esc leaves the old key in place. `Remove` asks once, natively: `Remove the key from the Keychain?` `Remove` · `Cancel`.
 
 ### 3. `What goes with a text`
 
@@ -114,7 +118,7 @@ When the last thing is in place the first line turns to `Ready`, and for this vi
 
 ## Demo
 
-The tab opens in Demo and shows what is stored, with one line on top: `Demo never sends anything.` The switch, the key and the model work as in Live, since they belong to the app. `Lines left out` shows `Chosen with Live data`, off: Demo's lines are not the owner's.
+The tab opens in Demo with one line on top: `Demo never sends anything.` Under it stands an invented state, kept in memory only: consent on, a key saved, Sonnet 5.6 at `Low`, Demo's own lines (owner, 2026-12-30; this replaces "shows what is stored"). Demo touches neither the Keychain nor the stored settings, and opens no page. In LT3d-1 the line stands alone; the invented state comes with LT3d-2.
 
 ## Copy
 
@@ -127,10 +131,10 @@ EN and RU for every string: `copy.md` § Settings: tabs and the Assistant. Rules
 ## What the tab needs from LT3d
 
 1. **Look at the key without reading it.** An attributes-only Keychain query gives `saved` and its date, and macOS asks nothing. Reading the key itself only to draw a row would raise macOS's dialog each time Settings opens. `can’t be read` is therefore known from the last Read, or from `Try Again`.
-2. **Consent is a small record, not a flag:** host, the day it was given, and the date of the facts shown.
+2. **Consent is a small record, not a flag:** host, on or off, the day, the version of each fact shown, the terms, and the model id when its terms are unknown (LT3d-1). A version instead of a date: reading the pages again without a change turns nothing off.
 3. **The last refusal by the host,** kind and time, kept until the key is replaced or a reading succeeds.
 4. **The names that would go,** from the same function that builds the request, for the count and for `Show…`.
-5. **Their two pages are read again when this text ships.** On 24 December 2026 the retention page also says that some models ("Covered Models") require retention and review as part of safety work. Which of the offered models do is checked against the provider's page when LT3d's text is written, and `Kept there` says it per model. A model that needs it and whose text does not say so is not offered (owner, 2026-12-24).
+5. **Their two pages are read again when this text ships.** On 24 December 2026 the retention page also says that some models ("Covered Models") require retention and review as part of safety work. Which of the offered models do is checked against the provider's page when LT3d's text is written, and `Kept there` says it per model. A model that needs it and whose text does not say so is not offered (owner, 2026-12-24). **Read again on 2026-12-30:** `claude-opus-5-6` is a Covered Model since 21 December, so it is not offered; the other three are not on the list (sources in `docs/specs/phase-2-plan.md`, LT3d-1).
 
 The first of the five matters most: looking at the key must never read it. All five go into LT3d's plan.
 

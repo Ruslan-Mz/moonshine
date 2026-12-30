@@ -343,7 +343,7 @@ Fixes from the owner's daily use after phase 1's slices (owner, 2026-11-30): one
   2. **Each status note opens Settings on its row**, and ⌥⌘, goes through the notes' rows; it starts again at the first row once Settings has closed. The tabs count their rows; Calendars counts a denied or events-only access.
   3. **The next step is a button**, one accent per tab on the row the owner was sent to. `Vault not read yet` takes the step of what holds it back; `Live data could not be opened.` gives no row a step.
   4. **What the app may open** gains the Files and Folders and Automation panes, OmniFocus' root and a Finder reveal of the data folder's mapping files, the workbook or the exports folder (ADR-0015, amendment of 2026-12-29); in Demo none opens.
-  - [ ] **The owner's live check before the merge**, in EN and RU: the list in its PR (#136), § Acceptance of `design/screens/settings.md` ticked as it passes.
+  - [ ] **The owner's live check, after the merge** (owner, 2026-12-30: on one build with #134 and #135), in EN and RU: the list in its PR (#136), § Acceptance of `design/screens/settings.md` ticked as it passes.
 
 ## Acceptance
 

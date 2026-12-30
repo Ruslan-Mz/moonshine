@@ -59,6 +59,11 @@ targets:
       # Live reads aTimeLogger's exports, read-only (AT).
       - package: Adapters
         product: TimeLogAdapter
+      # Settings → Assistant (LT3d): the provider's facts and its key in the login keychain.
+      - package: Adapters
+        product: AIAdapter
+      - package: Adapters
+        product: AssistantKeychain
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.moonshine.mac

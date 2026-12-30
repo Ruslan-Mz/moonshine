@@ -310,6 +310,18 @@ final class RecordingStorage: SettingsStorage {
     writes.append(key)
     values[key] = value
   }
+
+  func holds(_ key: String) -> Bool {
+    reads.append(key)
+    return values[key] != nil
+  }
+
+  /// Everything stored, printed, to look for a text that must not be there (LT3d).
+  var printed: String {
+    values.values.map { value in
+      (value as? Data).map { String(decoding: $0, as: UTF8.self) } ?? "\(value)"
+    }.joined(separator: "\n")
+  }
 }
 
 /// A Live-like environment over fakes: the clock is Demo's unless given, so the dataset's
