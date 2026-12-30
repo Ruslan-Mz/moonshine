@@ -107,36 +107,46 @@ public enum ReviewPeriod: Hashable, Sendable {
     return .quarter(year: parts.year ?? 0, quarter: ((parts.month ?? 1) - 1) / 3 + 1)
   }
 
-  /// The days before its end from which the running quarter is the one reviewed.
+  /// The days before its end in which Today offers the running quarter's review (Q7).
   public static let reviewWindowDays = 21
 
-  /// The current quarter once it ends within 21 days, measured from today to its exclusive end
-  /// (11 Dec is the first day of Q4's review); otherwise the previous one (owner, 2026-12-13).
-  public static func defaultQuarter(now: Date, calendar: Calendar) -> ReviewPeriod {
-    let current = quarter(containing: now, calendar: calendar)
-    guard let today = LocalDay(containing: now, timeZone: calendar.timeZone),
-      let end = current.next.days?.lowerBound
-    else { return current.previous }
-    return today.days(to: end) <= reviewWindowDays ? current : current.previous
-  }
-
-  /// The days from a quarter's start in which Today offers the previous quarter's review (Q7).
+  /// The days from a quarter's start in which Today offers the previous quarter's review (Q7),
+  /// and in which the previous one is the default.
   public static let inviteAfterStartDays = 14
 
+  /// The previous quarter in the current one's first 14 days, else the current one (owner,
+  /// 2026-12-26, U-13: the review is also a view of where the quarter goes; it replaces "the
+  /// current one only in its last 21 days" of 2026-12-13).
+  public static func defaultQuarter(now: Date, calendar: Calendar) -> ReviewPeriod {
+    let current = quarter(containing: now, calendar: calendar)
+    return isInFirstDays(of: current, now: now, calendar: calendar) ? current.previous : current
+  }
+
+  /// Today is within the quarter's first 14 days.
+  private static func isInFirstDays(of quarter: ReviewPeriod, now: Date, calendar: Calendar)
+    -> Bool
+  {
+    guard let today = LocalDay(containing: now, timeZone: calendar.timeZone),
+      let start = quarter.days?.lowerBound
+    else { return false }
+    return start.days(to: today) < inviteAfterStartDays
+  }
+
   /// The quarter Today offers to review (owner, 2026-12-13, Q7): the previous one in the
-  /// current quarter's first 14 days, the current one in its last 21 (`defaultQuarter`); nil
-  /// in between, and when the stepper's `bounds` would not reach it.
+  /// current quarter's first 14 days, the current one once it ends within 21, measured from
+  /// today to its exclusive end (11 Dec is the first day of Q4's); nil in between, though the
+  /// current one is the default there (U-13), and when the stepper's `bounds` would not reach it.
   public static func invite(
     now: Date, calendar: Calendar, bounds: ClosedRange<ReviewPeriod>
   ) -> ReviewPeriod? {
     let current = quarter(containing: now, calendar: calendar)
     var invited: ReviewPeriod? = nil
-    if defaultQuarter(now: now, calendar: calendar) == current {
-      invited = current
-    } else if let today = LocalDay(containing: now, timeZone: calendar.timeZone),
-      let start = current.days?.lowerBound, start.days(to: today) < inviteAfterStartDays
-    {
+    if isInFirstDays(of: current, now: now, calendar: calendar) {
       invited = current.previous
+    } else if let today = LocalDay(containing: now, timeZone: calendar.timeZone),
+      let end = current.next.days?.lowerBound, today.days(to: end) <= reviewWindowDays
+    {
+      invited = current
     }
     return invited.flatMap { bounds.contains($0) ? $0 : nil }
   }

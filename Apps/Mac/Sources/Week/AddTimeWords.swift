@@ -38,6 +38,20 @@ enum AddTimeWords {
     return date
   }
 
+  /// Every header this language can show at its widest, so the stepper's slot takes the widest
+  /// and its arrows never move (U-13): `Today · …` and `Yesterday · …` for every weekday in
+  /// every month, with a two-digit day; the day alone is narrower than both.
+  static func widestDayTitles(_ zone: TimeZone, _ locale: Locale) -> [String] {
+    (1...12).flatMap { month in
+      (21...27).compactMap { LocalDay(year: 2027, month: month, day: $0) }.flatMap { day in
+        [
+          dayTitle(day, today: day, zone, locale),
+          dayTitle(day, today: day.adding(days: 1), zone, locale),
+        ]
+      }
+    }
+  }
+
   static func length(_ minutes: Int, _ locale: Locale) -> String {
     minutes > 0 ? ActivityWords.length(minutes, locale) : localized("\(0) min", locale)
   }

@@ -418,6 +418,32 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(TimeWeekScreen.category(.leaks, ru) == "Утечки")
   }
 
+  /// The day stepper's slot (U-13): every `Today · …` and `Yesterday · …` of a whole year with a
+  /// two-digit day, its digits folded, is among the samples, so the widest weekday with the
+  /// widest month is too; the day alone ends both. EN and RU, in another year than the samples'.
+  @Test func theDaySlotHoldsEveryWeekdayInEveryMonth() throws {
+    func folded(_ text: String) -> String { String(text.map { $0.isNumber ? "0" : $0 }) }
+    let prefixes = ["en": ("Today · ", "Yesterday · "), "ru": ("Сегодня · ", "Вчера · ")]
+    for (identifier, prefix) in prefixes {
+      let locale = Locale(identifier: identifier)
+      let samples = AddTimeWords.widestDayTitles(.gmt, locale)
+      #expect(samples.count == 12 * 7 * 2)
+      #expect(samples.contains(where: { $0.hasPrefix(prefix.0) }))
+      #expect(samples.contains(where: { $0.hasPrefix(prefix.1) }))
+      let shapes = Set(samples.map(folded))
+      var next = LocalDay(year: 2026, month: 1, day: 1)
+      while let day = next, day.year == 2026 {
+        next = day.adding(days: 1)
+        guard day.day >= 10 else { continue }
+        let today = AddTimeWords.dayTitle(day, today: day, .gmt, locale)
+        let yesterday = AddTimeWords.dayTitle(day, today: next, .gmt, locale)
+        #expect(shapes.contains(folded(today)), "\(identifier) \(day)")
+        #expect(shapes.contains(folded(yesterday)), "\(identifier) \(day)")
+        #expect(today.hasSuffix(AddTimeWords.dayTitle(day, today: nil, .gmt, locale)))
+      }
+    }
+  }
+
   @Test func theWordsSayWhatTheRowLacks() {
     let locale = Locale(identifier: "en")
     #expect(
