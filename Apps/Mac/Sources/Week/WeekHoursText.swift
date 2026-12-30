@@ -13,28 +13,40 @@ enum WeekHoursText {
     case workbook(WorkbookReason, until: LocalDay?)
     /// aTimeLogger holds none before `from`.
     case timeLog(TimeLogReason, from: LocalDay?)
+    /// The status bar says the import did not run or finish, so newer hours from the phone may
+    /// be missing; `last` is when the last committed import ended, nil with no import in this
+    /// run (PR #137 round 1, the owner's decision).
+    case notImported(last: Date?, from: LocalDay?)
   }
 
-  /// The status bar's workbook and aTimeLogger notes, with the dates of their mapping files as
-  /// U-9 reads them (Line detail's Sources).
+  /// The status bar's notes, with the dates of the mapping files as U-9 reads them (Line
+  /// detail's Sources) and the last import when one ended in this run.
   @MainActor static func reads(_ model: AppModel) -> [Read] {
-    reads(LiveNote.notes(model), sources: model.lineWorkbook)
+    reads(
+      LiveNote.notes(model), sources: model.lineWorkbook,
+      lastImport: model.importOutcomes > 0 ? model.lastImport?.finishedAt : nil)
   }
 
-  /// The notes' workbook and aTimeLogger reasons, in their order, each with its mapping file's
-  /// date; nil when that file was not read.
-  static func reads(_ notes: [LiveNote], sources: LineDetailScreen.WorkbookSource) -> [Read] {
+  /// First whether the import did not run or finish, then the notes' workbook and aTimeLogger
+  /// reasons, in their order, each with its mapping file's date; nil when that file was not read.
+  static func reads(
+    _ notes: [LiveNote], sources: LineDetailScreen.WorkbookSource, lastImport: Date?
+  ) -> [Read] {
     var until: LocalDay?
     if case .success(let mapping)? = sources.mapping { until = mapping.until }
     var from: LocalDay?
     if case .success(let mapping)? = sources.timeLog?.mapping { from = mapping.from }
-    return notes.compactMap { note in
-      switch note {
-      case .workbook(let reason): .workbook(reason, until: until)
-      case .timeLog(let reason): .timeLog(reason, from: from)
-      default: nil
+    let stale: [LiveNote] = [.notRunning, .omniFocusUnreadable, .importUnfinished, .mappingInvalid]
+    let imported: [Read] =
+      notes.contains(where: stale.contains) ? [.notImported(last: lastImport, from: from)] : []
+    return imported
+      + notes.compactMap { note in
+        switch note {
+        case .workbook(let reason): .workbook(reason, until: until)
+        case .timeLog(let reason): .timeLog(reason, from: from)
+        default: nil
+        }
       }
-    }
   }
 
   static func text(_ screen: TimeWeekScreen, reads: [Read], demo: Bool, locale: Locale) -> String {
@@ -107,19 +119,35 @@ enum WeekHoursText {
     if let until = screen.table.clockedUntil {
       sentences.append(localized("Hours up to \(point(until, locale)).", locale))
     }
+    let days = screen.table.days
+    let shown = reads.filter { holdsHours($0, days.first, days.last) }
+    for case .notImported(let last, _) in shown where !demo {
+      guard let last else {
+        sentences.append(
+          localized(
+            "No import since MoonShine opened: newer hours from the phone may be missing.", locale))
+        continue
+      }
+      let at =
+        "\(WeekFormat.weekdayInText(last, timeZone: zone, locale: locale)) "
+        + TodayFormat.time(last, timeZone: zone, locale: locale)
+      sentences.append(
+        localized(
+          "The last import was on \(at): newer hours from the phone may be missing.", locale))
+    }
     if screen.notes.contains(.unreadable) {
       sentences.append(
         screen.table.hasEntries
           ? localized("Stored hours can't be read — totals may be short", locale) + "."
           : localized("Hours could not be read.", locale))
     }
-    let days = screen.table.days
-    for read in reads where holdsHours(read, days.first, days.last) {
-      let words =
-        switch read {
-        case .workbook(let reason, _): WorkbookWords.shortWords(reason)
-        case .timeLog(let reason, _): TimeLogWords.shortWords(reason)
-        }
+    for read in shown {
+      let words: LocalizedStringResource
+      switch read {
+      case .workbook(let reason, _): words = WorkbookWords.shortWords(reason)
+      case .timeLog(let reason, _): words = TimeLogWords.shortWords(reason)
+      case .notImported: continue
+      }
       sentences.append(string(words, locale) + ".")
     }
     if demo { sentences.append(localized("Demo data: the hours are invented.", locale)) }
@@ -131,7 +159,8 @@ enum WeekHoursText {
   static func holdsHours(_ read: Read, _ first: LocalDay?, _ last: LocalDay?) -> Bool {
     switch read {
     case .workbook(_, let until): until.flatMap { day in first.map { $0 <= day } } ?? true
-    case .timeLog(_, let from): from.flatMap { day in last.map { $0 >= day } } ?? true
+    case .timeLog(_, let from), .notImported(_, let from):
+      from.flatMap { day in last.map { $0 >= day } } ?? true
     }
   }
 

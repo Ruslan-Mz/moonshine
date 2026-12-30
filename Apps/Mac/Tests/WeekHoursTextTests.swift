@@ -420,17 +420,66 @@ import Testing
       mapping: .success(workbook), workbookChosen: true,
       timeLog: .init(mapping: .success(timeLog), folderChosen: true))
     #expect(
-      WeekHoursText.reads(notes, sources: read) == [
-        .workbook(.fileMissing, until: until), .timeLog(.folderMissing, from: from),
+      WeekHoursText.reads(notes, sources: read, lastImport: nil) == [
+        .notImported(last: nil, from: from), .workbook(.fileMissing, until: until),
+        .timeLog(.folderMissing, from: from),
       ])
     let unread = LineDetailScreen.WorkbookSource(
       mapping: .failure(.mappingInvalid), workbookChosen: true,
       timeLog: .init(mapping: .failure(.mappingMissing), folderChosen: true))
     #expect(
-      WeekHoursText.reads(notes, sources: unread) == [
-        .workbook(.fileMissing, until: nil), .timeLog(.folderMissing, from: nil),
+      WeekHoursText.reads(notes, sources: unread, lastImport: nil) == [
+        .notImported(last: nil, from: nil), .workbook(.fileMissing, until: nil),
+        .timeLog(.folderMissing, from: nil),
       ])
-    #expect(WeekHoursText.reads([.notRunning, .backupUnfinished], sources: read).isEmpty)
+    let quiet: [LiveNote] = [.backupUnfinished, .loggedTimeUnreadable]
+    #expect(WeekHoursText.reads(quiet, sources: read, lastImport: nil).isEmpty)
+    // Each note that says the import did not run or finish gives the one sentence, once.
+    let last = try Self.at(try Self.day(10, 11), 18, 5)
+    for stale: LiveNote in [.notRunning, .omniFocusUnreadable, .importUnfinished, .mappingInvalid] {
+      #expect(
+        WeekHoursText.reads([stale, .importUnfinished], sources: read, lastImport: last)
+          == [.notImported(last: last, from: from)])
+    }
+  }
+
+  /// PR #137 round 1, the owner's decision: while the import did not run or finish, the second
+  /// line says that newer hours from the phone may be missing, after `Hours up to`.
+  @Test func anImportThatDidNotRunIsSaid() throws {
+    let entries = [
+      try Self.clocked(.line(Self.violin.id), 10, 5, (7, 0), (8, 10), activity: "Scales")
+    ]
+    let screen = try Self.screen(entries)
+    let last = try Self.at(try Self.day(10, 11), 18, 5)
+    func second(_ reads: [WeekHoursText.Read], _ locale: Locale = Self.en, demo: Bool = false)
+      -> Substring
+    {
+      Self.text(screen, locale, reads: reads, demo: demo).split(separator: "\n")[1]
+    }
+    #expect(
+      second([.notImported(last: nil, from: nil), .workbook(.fileMissing, until: nil)])
+        == "As of Monday 12 October, 08:40. Hours up to Mon 08:10. No import since MoonShine opened: newer hours from the phone may be missing. Workbook not found."
+    )
+    #expect(
+      second([.notImported(last: last, from: nil)])
+        == "As of Monday 12 October, 08:40. Hours up to Mon 08:10. The last import was on Sun 18:05: newer hours from the phone may be missing."
+    )
+    #expect(
+      second([.notImported(last: nil, from: nil)], Self.ru)
+        == "Понедельник, 12 октября, 08:40. Часы записаны по пн 08:10. С запуска MoonShine импорта не было: свежих часов с телефона может не быть."
+    )
+    #expect(
+      second([.notImported(last: last, from: nil)], Self.ru)
+        == "Понедельник, 12 октября, 08:40. Часы записаны по пн 08:10. Последний импорт — вс 18:05: свежих часов с телефона может не быть."
+    )
+    // Not for a week before aTimeLogger's first day, and not in Demo.
+    let base = "As of Monday 12 October, 08:40. Hours up to Mon 08:10."
+    #expect(second([.notImported(last: nil, from: try Self.day(10, 12))]) == Substring(base))
+    #expect(
+      second([.notImported(last: nil, from: try Self.day(10, 11))]) != Substring(base))
+    #expect(
+      second([.notImported(last: nil, from: nil)], demo: true)
+        == Substring(base + " Demo data: the hours are invented."))
   }
 
   /// Demo has no status notes, so no reads.

@@ -2721,6 +2721,22 @@
         }
       }
     },
+    "No import since MoonShine opened: newer hours from the phone may be missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No import since MoonShine opened: newer hours from the phone may be missing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С запуска MoonShine импорта не было: свежих часов с телефона может не быть."
+          }
+        }
+      }
+    },
     "Nothing this week: %@.": {
       "localizations": {
         "en": {
@@ -2797,6 +2813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать в Finder"
+          }
+        }
+      }
+    },
+    "The last import was on %@: newer hours from the phone may be missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last import was on %@: newer hours from the phone may be missing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последний импорт — %@: свежих часов с телефона может не быть."
           }
         }
       }
