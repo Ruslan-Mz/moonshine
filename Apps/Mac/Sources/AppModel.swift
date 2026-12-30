@@ -334,6 +334,14 @@ final class AppModel {
   private var demoCalendarVisibility = DemoEnvironment.calendarVisibility
   /// When Today's `Not now` was pressed; nil when never.
   private(set) var calendarNotNow: Date?
+  /// The tab Settings shows; Data after a launch, never stored (U-12, decision 5).
+  var settingsTab = SettingsTab.data
+  /// The row a status note or ⌥⌘, sent the owner to; the tab that holds it lands on it and
+  /// clears it.
+  var settingsTarget: SettingsRow?
+  /// The row looked at last: ⌥⌘, goes on after it, and its tab's accent stays on it while it
+  /// needs a look (decision 4). Closing Settings clears it (u12-approved.md, 1).
+  private(set) var lastLooked: SettingsRow?
 
   /// The unit tests run inside the app (`project.yml`), so every test run launches it.
   nonisolated static var isTestHost: Bool {
@@ -363,7 +371,9 @@ final class AppModel {
     isTestHost: Bool = AppModel.isTestHost, settings: any AppSettings,
     vaultFolder: VaultFolder? = nil, workbookFile: WorkbookFile? = nil,
     timeLogExports: TimeLogExports? = nil, backup: StoreBackup? = nil,
-    linkOpener: @MainActor (VaultFolder) -> LinkOpener = LinkOpener.production,
+    linkOpener: @MainActor (OpenerSources) -> LinkOpener = {
+      LinkOpener.production($0, dataFolder: nil)
+    },
     calendars: @escaping @MainActor (Source) -> any CalendarProvider = { _ in
       DemoEnvironment.calendarProvider()
     },
@@ -374,12 +384,15 @@ final class AppModel {
     self.environments = environments
     calendarProviders = calendars
     let vaultFolder = vaultFolder ?? VaultFolder(settings: settings)
+    let workbookFile = workbookFile ?? WorkbookFile(settings: settings)
+    let timeLogExports = timeLogExports ?? TimeLogExports(settings: settings)
     self.vaultFolder = vaultFolder
-    self.workbookFile = workbookFile ?? WorkbookFile(settings: settings)
-    self.timeLogExports = timeLogExports ?? TimeLogExports(settings: settings)
+    self.workbookFile = workbookFile
+    self.timeLogExports = timeLogExports
     self.backup =
       backup ?? StoreBackup(folder: BackupFolder(settings: settings), vault: vaultFolder)
-    self.linkOpener = linkOpener(vaultFolder)
+    self.linkOpener = linkOpener(
+      OpenerSources(vault: vaultFolder, workbook: workbookFile, timeLog: timeLogExports))
     source = Self.source(isTestHost: isTestHost, settings: settings)
     deadlineRule = settings.deadlineRule
     milestoneRule = settings.milestoneRule
@@ -416,8 +429,13 @@ final class AppModel {
     let vault = VaultFolder(settings: settings)
     let workbook = WorkbookFile(settings: settings)
     let timeLog = TimeLogExports(settings: settings)
+    // The data folder's files for `Show in Finder`; none in a test host, which never computes
+    // a path in the home folder (CLAUDE.md rule 5).
+    let dataFolder =
+      isTestHost ? nil : applicationSupport().map { AppEnvironment.dataFolderFiles(base: $0) }
     let model = AppModel(
       settings: settings, vaultFolder: vault, workbookFile: workbook, timeLogExports: timeLog,
+      linkOpener: { LinkOpener.production($0, dataFolder: dataFolder) },
       calendars: {
         calendarProvider(for: $0, isTestHost: isTestHost, live: { EventKitCalendarProvider() })
       },
@@ -568,14 +586,41 @@ final class AppModel {
     source == .live && backup.copying != nil && backup.folder.chosen != nil && !backup.isCopying
   }
 
+  /// The rows the status bar's notes name, in their order (U-12).
+  var rowsNeedingALook: [SettingsRow] { SettingsRow.needingALook(LiveNote.notes(self)) }
+
+  /// A status note's click: Settings on its row.
+  func lookAt(_ row: SettingsRow) {
+    settingsTab = row.tab
+    settingsTarget = row
+    lastLooked = row
+  }
+
+  /// ⌥⌘,: the row after the one looked at last; nil, changing nothing, when none needs a look.
+  @discardableResult
+  func lookAtNext() -> SettingsRow? { lookAtNext(in: rowsNeedingALook) }
+
+  @discardableResult
+  func lookAtNext(in rows: [SettingsRow]) -> SettingsRow? {
+    guard let row = SettingsRow.next(after: lastLooked, in: rows) else { return nil }
+    lookAt(row)
+    return row
+  }
+
+  /// The Settings window closed: ⌥⌘, starts again at the first row; the tab stays.
+  func settingsClosed() {
+    lastLooked = nil
+    settingsTarget = nil
+  }
+
   /// Opens a task, project or note of the workspace shown, through the one opener; nothing
-  /// while no workspace is shown, except System Settings, which needs none (S4-3d); nothing in
-  /// Demo (owner, 2026-11-25). The task is for tests.
+  /// while no workspace is shown, except the targets that need none: System Settings (S4-3d)
+  /// and Settings' next steps (U-12); nothing in Demo (owner, 2026-11-25). The task is for tests.
   @discardableResult
   func open(_ target: OpenTarget) -> Task<OpenOutcome, Never>? {
     var overview: Overview?
     if case .loaded(let shown) = state { overview = shown }
-    guard overview != nil || target == .calendarPrivacySettings else { return nil }
+    guard overview != nil || target.needsNoWorkspace else { return nil }
     let isDemo = source == .demo
     return Task { await linkOpener.open(target, in: overview, isDemo: isDemo) }
   }

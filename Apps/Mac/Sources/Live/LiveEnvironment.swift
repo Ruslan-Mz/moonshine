@@ -48,6 +48,18 @@ extension AppEnvironment {
       copying: .live(StoreCopier(store: store, dataFolder: folder)))
   }
 
+  /// What the data folder's `Show in Finder` selects (U-12): the folder and its three mapping
+  /// files, in the order the rows name them, by `DataFolder`'s names. Nothing is created or read.
+  static func dataFolderFiles(base: URL) -> DataFolderFiles {
+    let folder = DataFolder.url(base: base)
+    return DataFolderFiles(
+      folder: folder,
+      mappingFiles: [
+        DataFolder.mappingFile(in: folder), DataFolder.workbookMappingFile(in: folder),
+        DataFolder.timeLogMappingFile(in: folder),
+      ])
+  }
+
   /// Live's hours workbook: the chosen file and the data folder's mapping file.
   static func liveWorkbook(_ file: WorkbookFile, folder: URL) -> any TimeSource {
     BookmarkedWorkbook(file: file, mappingFile: DataFolder.workbookMappingFile(in: folder))
