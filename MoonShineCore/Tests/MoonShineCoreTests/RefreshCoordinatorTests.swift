@@ -319,6 +319,29 @@ struct Rig {
     #expect(ends == [.committed, .hoursEnded, .committed])
   }
 
+  /// PR #141 round 1: a store that cannot say whether it holds a commit goes on to the run, which
+  /// records that it could not be read and ends as any hours run does.
+  @Test func anHoursRunOverAnUnreadableStoreEndsAndIsRecorded() async throws {
+    let store = UnreadableStore()
+    let service = ImportService(
+      tasks: GatedTaskProvider(open: true), notes: DemoVault(), store: store,
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      workbook: nil, clock: SettableClock(Rig.start).clock)
+    let coordinator = RefreshCoordinator(
+      service: service, timerInterval: RefreshCoordinator.minimumTimerInterval)
+    let log = EventLog()
+    Task { for await event in coordinator.events { await log.append(event) } }
+    await coordinator.handle(.omniFocus(.background))
+    await coordinator.handle(.manual)
+    await eventually { await log.count(.committed) == 1 }
+    await store.setUnreadable(true)
+    await coordinator.handle(.omniFocus(.notRunning))
+    await coordinator.handle(.manual)
+    await eventually { await log.count(.hoursEnded) == 1 }
+    #expect(await log.hoursStarted == [.manual])
+    #expect(await service.hoursStoreUnreadable)
+  }
+
   /// The timer counts from the last commit's start; an hours run is no commit (U-17).
   @Test func anHoursRunDoesNotMoveTheTimersReference() async throws {
     let rig = Rig()

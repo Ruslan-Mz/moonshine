@@ -109,7 +109,7 @@ Rules that follow:
 
 **Amendment (2026-12-31, architect for the owner; U-17, `Claude outputs/next/u17-decisions.md`).** The hours are not OmniFocus'.
 
-- **The hours alone.** While OmniFocus is not running, a launch, ⌘R (a chosen source included) and the timer read the hours' sources alone: the workbook's step, then aTimeLogger's, on the lines the store holds. The tasks and the vault stay as the last import left them. This narrows `:61`, `:68`, `:84` and the dropped tick of the amendment of 2026-11-07 to the tasks and the vault.
+- **The hours alone.** While OmniFocus is not running, a launch, ⌘R (a chosen source included) and the timer read the hours' sources alone: the workbook's step, then aTimeLogger's, on the lines the store holds. The tasks and the vault stay as the last import left them. This narrows `:61`, `:68`, `:82` (a switch back to a source, dropped while OmniFocus is not running), `:84` and the dropped tick of the amendment of 2026-11-07 to the tasks and the vault. The status bar's sentence quoted at `:84` is now `OmniFocus is not running`, with `OmniFocus is not running — tasks and vault from the last import` as its tooltip and VoiceOver label, and `Hours updated …` follows `Updated …` while the hours are newer (`design/screens/settings.md` § Status bar).
 - **A failed import.** An import that does not commit reads the hours the same way, after its failure row, so the row's duration stays the import's. One failure no longer takes the hours with it.
 - **Nothing committed.** With no committed workspace there are no lines to map to, so nothing is read alone, and nothing is said.
 - **Single flight.** The hours alone run on the import's single flight: a follow-up is full when any request in it is.

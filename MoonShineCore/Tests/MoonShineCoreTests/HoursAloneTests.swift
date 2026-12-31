@@ -150,6 +150,61 @@ import Testing
     #expect(!read.changed)
   }
 
+  /// PR #141 round 1: a new export alone, the case the slice is for, is a change; so is a new
+  /// workbook alone. The count of storing passes moves with each, and not with a pass that found
+  /// nothing new.
+  @Test func eitherSourceAloneIsAChangeAndIsCounted() async throws {
+    let setup = Setup()
+    try await setup.service.run(ImportRequest(trigger: .manual))
+    #expect(await setup.service.hoursState.changes == 1)
+    await setup.timeLog.set(stamps: Log.stamps(2))
+    await setup.timeLog.set(input: Self.secondExport)
+    try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
+    #expect(await setup.reads() == [1, 2])
+    #expect(await setup.service.hoursRead?.changed == true)
+    #expect(await setup.service.hoursState.changes == 2)
+    await setup.workbook.set(
+      stamps: WorkbookStamps(workbook: Book.stamp(3), mapping: Book.stamp(2)))
+    await setup.workbook.set(
+      input: .read(mapping: Book.mapping, snapshot: Book.snapshot(minutes: 45)))
+    try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
+    #expect(await setup.reads() == [2, 2])
+    #expect(await setup.service.hoursRead?.changed == true)
+    #expect(await setup.service.hoursState.changes == 3)
+    try await setup.service.run(ImportRequest(trigger: .timer), hoursOnly: true)
+    #expect(await setup.service.hoursRead?.changed == false)
+    let state = await setup.service.hoursState
+    #expect(state.changes == 3)
+    #expect(state.read == (await setup.service.hoursRead))
+    #expect(state.workbook == (await setup.service.workbookStatus))
+    #expect(state.timeLog == (await setup.service.timeLogStatus))
+    #expect(!state.storeUnreadable)
+  }
+
+  /// PR #141 round 1: a failed import's row is written before its hours are read, so the row ends
+  /// when the import did. Every workbook read here takes 30 s on the test clock.
+  @Test func aFailedImportsRowEndsBeforeItsHoursAreRead() async throws {
+    let time = SettableClock(Self.start)
+    let tasks = GatedTaskProvider(open: true)
+    let workbook = FakeWorkbook(
+      stamps: Book.stamps, input: .read(mapping: Book.mapping, snapshot: Book.snapshot()),
+      onRead: { time.advance(by: .seconds(30)) })
+    let store = InMemoryStore()
+    let service = ImportService(
+      tasks: tasks, notes: DemoVault(), store: store, importer: Importer(metaTagGroups: []),
+      vaultTimeZone: { TestWorld.timeZone }, workbook: workbook, clock: time.clock)
+    try await service.run(ImportRequest(trigger: .manual))
+    await workbook.set(stamps: WorkbookStamps(workbook: Book.stamp(3), mapping: Book.stamp(2)))
+    await tasks.setFailing(true)
+    time.advance(by: .seconds(60))
+    let failedAt = Self.start.addingTimeInterval(90)
+    await #expect(throws: GatedTaskProvider.Unreadable.self) {
+      try await service.run(ImportRequest(trigger: .manual))
+    }
+    #expect(try await store.lastImportAttempt()?.finishedAt == failedAt)
+    #expect(await service.hoursRead?.finishedAt == failedAt.addingTimeInterval(30))
+  }
+
   @Test func aSourceNotReadChangesNothingStored() async throws {
     let setup = Setup()
     try await setup.service.run(ImportRequest(trigger: .manual))

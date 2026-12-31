@@ -307,6 +307,18 @@ public struct HoursRead: Equatable, Sendable {
   }
 }
 
+/// What the passes over the hours left, read in one call so a reader never pairs one pass's
+/// status with another's time (U-17, PR #141 round 1).
+public struct HoursState: Equatable, Sendable {
+  public let workbook: WorkbookStatus?
+  public let timeLog: TimeLogStatus?
+  public let read: HoursRead?
+  public let storeUnreadable: Bool
+  /// Counts the passes in this process that stored a change. A reader that compares it with the
+  /// count it last applied misses none, however many passes ran in between.
+  public let changes: Int
+}
+
 /// An hours run found no committed workspace: no lines to map the hours to (U-17).
 public struct NothingCommitted: Error, Equatable, Sendable {
   public init() {}
@@ -353,6 +365,14 @@ public actor ImportService {
   /// The last attempt at that pass could not read the stored lines: the store failed. A pass
   /// clears it.
   public private(set) var hoursStoreUnreadable = false
+  /// The passes that stored a change (`HoursState.changes`).
+  private var hoursChanges = 0
+
+  public var hoursState: HoursState {
+    HoursState(
+      workbook: workbookStatus, timeLog: timeLogStatus, read: hoursRead,
+      storeUnreadable: hoursStoreUnreadable, changes: hoursChanges)
+  }
 
   public init(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store,
@@ -413,6 +433,7 @@ public actor ImportService {
     hoursRead = HoursRead(
       startedAt: startedAt, finishedAt: clock.wall(), committed: committed, changed: book || log)
     hoursStoreUnreadable = false
+    if book || log { hoursChanges += 1 }
   }
 
   /// The pass on the stored lines, after an import that did not commit and for an hours run

@@ -301,7 +301,8 @@ final class SourceFeed {
       hoursStartedAt = at
     case .committed:
       lastFailure = nil
-      await readHoursState()
+      // `reload()` reads the time rows, so every change counted so far is applied.
+      if let changes = await readHoursState() { appliedHoursChanges = changes }
       await reload()
       await readApproval()
       isImporting = false
@@ -334,27 +335,32 @@ final class SourceFeed {
     }
   }
 
-  /// The service's hours state, set together so no reader pairs one pass's status with another's
-  /// time: the rows count a source as read from `hoursRead` (U-17).
-  private func readHoursState() async {
-    let service = environment?.coordinator.service
-    let workbook = await service?.workbookStatus
-    let timeLog = await service?.timeLogStatus
-    let read = await service?.hoursRead
-    let unreadable = await service?.hoursStoreUnreadable ?? false
+  /// The service's hours state in one call, so no reader pairs one pass's status with another's
+  /// time: the rows count a source as read from `hoursRead` (U-17). Returns the count of storing
+  /// passes; nil without an environment.
+  private func readHoursState() async -> Int? {
+    guard let state = await environment?.coordinator.service.hoursState else { return nil }
     (workbookStatus, timeLogStatus, hoursRead, hoursStoreUnreadable) = (
-      workbook, timeLog, read, unreadable
+      state.workbook, state.timeLog, state.read, state.storeUnreadable
     )
+    return state.changes
   }
 
-  /// After a run that did not commit: a new pass reads the mapping files again, and the time rows
-  /// only when a step stored a change (critic 5).
+  /// The count of storing passes whose rows this feed has read (`HoursState.changes`).
+  private var appliedHoursChanges = 0
+
+  /// After a run that did not commit: a new pass reads the mapping files again. The time rows are
+  /// read again when a pass stored a change since the feed last read them, whichever pass it was,
+  /// or when the last read of them did not succeed (critic 5; PR #141 round 1).
   private func readHours() async {
     let before = hoursRead
-    await readHoursState()
-    guard let read = hoursRead, read != before else { return }
-    await readMappings()
-    if read.changed, let store = environment?.store { await readLoggedAgain(store) }
+    guard let changes = await readHoursState() else { return }
+    if hoursRead != before { await readMappings() }
+    guard changes != appliedHoursChanges || loggedTimeUnreadable,
+      let store = environment?.store
+    else { return }
+    appliedHoursChanges = changes
+    await readLoggedAgain(store)
   }
 
   /// A new calendar day, or a wake from sleep past midnight, rebuilds Today from the workspace
