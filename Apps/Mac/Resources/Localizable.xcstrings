@@ -1,6 +1,38 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ focus — so far": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ focus — so far"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фокус %@ — пока"
+          }
+        }
+      }
+    },
+    "%@ setup and the questions come on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ setup and the questions come on %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройка %1$@ и вопросы появятся %2$@"
+          }
+        }
+      }
+    },
     "%@ · budget %@": {
       "localizations": {
         "en": {
@@ -2717,6 +2749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ночи"
+          }
+        }
+      }
+    },
+    "no activity in %@ so far": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no activity in %@ so far"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в %@ пока нет активности"
           }
         }
       }

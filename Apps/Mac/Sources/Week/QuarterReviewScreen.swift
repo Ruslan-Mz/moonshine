@@ -121,10 +121,26 @@ struct QuarterReviewScreen {
     ].compactMap { $0 }.joined(separator: " · ")
   }
 
-  /// `Q3 focus — what happened`.
+  /// `Q3 focus — what happened`; `Q1 focus — so far` while it is under way (U-16).
   var sectionTitle: String {
     let quarter = Self.label(review.period.key, year: review.period.year)
-    return TodayFormat.localized("\(quarter) focus — what happened", locale)
+    return review.underWay
+      ? TodayFormat.localized("\(quarter) focus — so far", locale)
+      : TodayFormat.localized("\(quarter) focus — what happened", locale)
+  }
+
+  /// In section 3's and the questions' place while the quarter is under way (U-16): `Q2 setup
+  /// and the questions come on 11 March`; nil in review.
+  var comesOnText: String? {
+    guard review.underWay, let from = review.period.reviewFrom else { return nil }
+    let parts = DateComponents(year: from.year, month: from.month, day: from.day, hour: 12)
+    guard let noon = TodayFormat.calendar(.gmt).date(from: parts) else { return nil }
+    let calendar = TodayFormat.calendar(.gmt)
+    var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: .gmt)
+      .day().month(.wide)
+    if from.year != review.period.year { style = style.year() }
+    return TodayFormat.localized(
+      "\(nextLabel) setup and the questions come on \(noon.formatted(style))", locale)
   }
 
   /// `Lines over the quarter`, and its caption for a quarter other than the default one.
@@ -282,6 +298,7 @@ struct QuarterReviewScreen {
     case .carried(let key): TodayFormat.localized("carried to \(label(key, year: year))", locale)
     case .dropped: TodayFormat.localized("dropped on purpose", locale)
     case .toDecide: TodayFormat.localized("to decide", locale)
+    case .inFocus: TodayFormat.localized("in focus", locale)
     }
   }
 

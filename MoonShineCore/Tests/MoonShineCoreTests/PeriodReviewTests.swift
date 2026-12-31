@@ -152,7 +152,8 @@ import Testing
     #expect(byKey["open"]?.serves == nil)
   }
 
-  /// An unfinished item says "to decide" even while its quarter runs (owner, 2026-12-13, Q10).
+  /// An unfinished item says "to decide" in its running quarter's last 21 days (Q10 of
+  /// 2026-12-13, since U-16 only once the quarter is in review; under way it is in focus).
   @Test func anUnfinishedItemOfTheRunningQuarterIsToDecide() {
     var world = TestWorld()
     let note = quarterNote(&world, q4)
