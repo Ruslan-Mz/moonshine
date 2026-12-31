@@ -17,6 +17,12 @@ struct HorizonsRows: Hashable {
   var lineSpacing: CGFloat { size * 0.09 }
   /// Between two rows: what the pitch leaves after one line.
   var rowGap: CGFloat { max(0, pitch - size * 1.29) }
+
+  /// Over a row: the gap under the row above, and over a tier's first row 5 pt more in all
+  /// (`components.md` § HorizonRow).
+  func top(first: Bool, tierAbove: Bool) -> CGFloat {
+    (first ? 0 : rowGap) + (tierAbove ? HorizonsSize.tierAir : 0)
+  }
 }
 
 /// One of § Whole in the window's eight pairs: the highest phrase over the rows.
@@ -94,20 +100,13 @@ struct HorizonsWidths: Equatable {
   let why: CGFloat?
   let year: CGFloat
   let quarter: CGFloat
+  /// From `phraseEdge` to the right edge's margin.
+  let phrase: CGFloat
 
   /// The narrowest page; the window keeps at least this right of the sidebar.
   static let minimumAvailable: CGFloat = 600
   /// From this width every line has room for its reason.
   static let reasonsFrom: CGFloat = 1180
-
-  init(edge: CGFloat, gap: CGFloat, line: CGFloat, why: CGFloat?, year: CGFloat, quarter: CGFloat) {
-    self.edge = edge
-    self.gap = gap
-    self.line = line
-    self.why = why
-    self.year = year
-    self.quarter = quarter
-  }
 
   /// The table's stops, right of the sidebar, in 12 pt.
   private static let stops: [(at: CGFloat, edge: CGFloat, gap: CGFloat, line: CGFloat)] = [
@@ -127,19 +126,18 @@ struct HorizonsWidths: Equatable {
     let higher = stops[upper]
     let share = higher.at > lower.at ? (at - lower.at) / (higher.at - lower.at) : 0
     func mix(_ from: CGFloat, _ to: CGFloat) -> CGFloat { from + (to - from) * share }
-    let edge = mix(lower.edge, higher.edge)
-    let gap = mix(lower.gap, higher.gap)
+    edge = mix(lower.edge, higher.edge)
+    gap = mix(lower.gap, higher.gap)
     // In 13 pt the first two columns are 213 and 330 at the 197 and 305 of 12 pt.
-    let line = mix(lower.line, higher.line) + (rows.isLarge ? 16 : 0)
-    let why: CGFloat? = available >= Self.reasonsFrom ? Self.reason + (rows.isLarge ? 25 : 0) : nil
+    line = mix(lower.line, higher.line) + (rows.isLarge ? 16 : 0)
+    why = available >= Self.reasonsFrom ? Self.reason + (rows.isLarge ? 25 : 0) : nil
     let gaps: CGFloat = gap * (why == nil ? 2 : 3)
     let used: CGFloat = 2 * edge + line + gaps + (why ?? 0)
     let rest: CGFloat = max(0, available - used)
     let caps: CGFloat = Self.yearCap + Self.quarterCap
-    self.init(
-      edge: edge, gap: gap, line: line, why: why,
-      year: min(Self.yearCap, rest * Self.yearCap / caps),
-      quarter: min(Self.quarterCap, rest * Self.quarterCap / caps))
+    year = min(Self.yearCap, rest * Self.yearCap / caps)
+    quarter = min(Self.quarterCap, rest * Self.quarterCap / caps)
+    phrase = max(0, available - (edge + line + gap) - edge)
   }
 
   /// Where the phrases, the reasons and a reason across the goal columns begin.
@@ -171,22 +169,51 @@ extension HorizonsSize {
   /// is the ladder's height at a highest phrase over rows of a type, its top margin included;
   /// `rows` the rows' height under their heads, their bottom margin included.
   static func choose(
-    height: CGFloat, heads: CGFloat, ladder: (CGFloat, HorizonsRows) -> CGFloat,
+    height: CGFloat, heads: (HorizonsRows) -> CGFloat, ladder: (CGFloat, HorizonsRows) -> CGFloat,
     rows: (HorizonsRows) -> CGFloat
   ) -> HorizonsFitChoice {
     let air = ladderToRows.lowerBound
-    for (index, pair) in pairs.enumerated()
-    where ladder(pair.highest, pair.rows) + air + heads + rows(pair.rows) <= height {
-      return .pair(index)
+    for (index, pair) in pairs.enumerated() {
+      let below: CGFloat = air + heads(pair.rows) + rows(pair.rows)
+      if ladder(pair.highest, pair.rows) + below <= height { return .pair(index) }
     }
-    for size in pinnedLadders where ladder(size, .small) + air + heads <= height * 2 / 5 {
+    let top: CGFloat = air + heads(.small)
+    for size in pinnedLadders where ladder(size, .small) + top <= height * 2 / 5 {
       return .pinned(size, share: 0.4)
     }
-    return ladder(14, .small) + air + heads <= height / 2 ? .pinned(14, share: 0.5) : .scrolled
+    return ladder(14, .small) + top <= height / 2 ? .pinned(14, share: 0.5) : .scrolled
   }
 
   /// What a phrase's line height adds to the font's own line.
   static func phraseSpacing(_ size: CGFloat) -> CGFloat { max(0, lineHeight(size) - size * 1.2) }
+}
+
+/// A phrase of two lines or more in even lines (PR #140's pictures): the narrowest width, to 4 pt,
+/// that keeps its number of lines, by SwiftUI's own measuring. Only the candidate that stands
+/// builds it.
+struct HorizonsEvenLines: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let text = subviews.first, let width = proposal.width, width.isFinite else {
+      return subviews.first?.sizeThatFits(proposal) ?? .zero
+    }
+    func height(_ width: CGFloat) -> CGFloat {
+      text.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+    }
+    let lines = height(width)
+    let isLong = lines > height(.infinity)
+    var (narrow, wide) = (width / 2, width)
+    while isLong, wide - narrow > 4 {
+      let middle = (narrow + wide) / 2
+      if height(middle) > lines { narrow = middle } else { wide = middle }
+    }
+    return CGSize(width: wide, height: lines)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+  }
 }
 
 /// The page's heights as it sets its text, measured with the system font once for a width: what
@@ -199,12 +226,23 @@ struct HorizonsHeights {
   let plain: Bool
 
   /// The two dates over the goal columns, and their air.
-  var heads: CGFloat { Self.height("", size: HorizonsSize.dateSize, weight: .medium) + 4 }
+  func heads(_ rows: HorizonsRows) -> CGFloat {
+    Self.height("", size: HorizonsSize.dateSize, weight: .medium) + Self.underHeads(rows)
+  }
+
+  /// Under the heads: from their line to the first row's, the rows' own pitch and 8 more, as the
+  /// artboards' 27 over 19 (PR #140's pictures).
+  static func underHeads(_ rows: HorizonsRows) -> CGFloat {
+    let head = NSFont.systemFont(ofSize: HorizonsSize.dateSize, weight: .medium)
+    let row = NSFont.systemFont(ofSize: rows.size)
+    let pitch: CGFloat = row.ascender - row.descender + row.leading + rows.rowGap
+    return pitch + 8 + head.descender - row.ascender
+  }
 
   /// The ladder at `highest` over rows of `rows`, with its top margin; the air at its least.
   func ladder(_ highest: CGFloat, _ rows: HorizonsRows) -> CGFloat {
     let widths = HorizonsWidths(available: available, rows: rows)
-    let phraseWidth = available - widths.phraseEdge
+    let phraseWidth = widths.phrase
     guard !screen.rungs.isEmpty else {
       let line = String(HorizonsScreen.emptyText(locale: screen.locale).characters)
       return HorizonsSheet.top
@@ -238,12 +276,8 @@ struct HorizonsHeights {
         limit: limit)
     }
     var total = HorizonsSheet.bottom
-    var count = 0
-    for line in screen.lines {
-      if line.tierAbove {
-        total += HorizonsSize.tierAir
-        count += 1
-      }
+    for (index, line) in screen.lines.enumerated() {
+      total += rows.top(first: index == 0, tierAbove: line.tierAbove)
       // The name beside its emoji's 23 pt.
       var tallest = text(line.line?.name, widths.line - 23, 2)
       if let why = widths.why { tallest = max(tallest, text(line.line?.reason, why, 3)) }
@@ -257,9 +291,8 @@ struct HorizonsHeights {
         }
       }
       total += tallest
-      count += 1
     }
-    return total + CGFloat(max(count - 1, 0)) * rows.rowGap
+    return total
   }
 
   /// A text's height in the system font at `width`, at most `limit` lines; one line when empty.

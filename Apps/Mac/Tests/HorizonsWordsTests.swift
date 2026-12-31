@@ -81,14 +81,29 @@ import Testing
     return forbidden.contains { lowered.contains($0) }
   }
 
-  @Test func horizonsLogsNothingAndShowsNoRedOrAmber() throws {
+  static func files() throws -> [URL] {
     let folder = SystemSymbolTests.sources.appending(path: "Horizons", directoryHint: .isDirectory)
-    let files = try FileManager.default.contentsOfDirectory(
+    return try FileManager.default.contentsOfDirectory(
       at: folder, includingPropertiesForKeys: nil
     ).filter { $0.pathExtension == "swift" }
+  }
+
+  @Test func horizonsLogsNothingAndShowsNoRedOrAmber() throws {
+    let files = try Self.files()
     #expect(files.count >= 4)
     for file in files {
       #expect(!Self.isForbidden(try readFileText(file)), "\(file.lastPathComponent)")
+    }
+  }
+
+  /// The page's greys are `Tokens.secondary` and `Tokens.tertiary`, never the system's
+  /// (PR #140's pictures).
+  @Test func horizonsTakesItsGreysFromTheTokens() throws {
+    for file in try Self.files() {
+      let text = try readFileText(file)
+      #expect(
+        !text.contains("(.secondary)") && !text.contains("(.tertiary)"),
+        "\(file.lastPathComponent)")
     }
   }
 

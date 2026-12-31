@@ -232,7 +232,6 @@ struct HorizonsCanvas: View {
   private var key: Key?
   private var ladders: [HorizonsSizePair: CGFloat] = [:]
   private var rows: [HorizonsRows: CGFloat] = [:]
-  private var heads: CGFloat = 0
 
   func choice(_ screen: HorizonsScreen, size: CGSize, plain: Bool) -> HorizonsFitChoice {
     let key = Key(
@@ -242,10 +241,9 @@ struct HorizonsCanvas: View {
       self.key = key
       ladders = [:]
       rows = [:]
-      heads = measure.heads
     }
     return HorizonsSize.choose(
-      height: size.height, heads: heads,
+      height: size.height, heads: measure.heads,
       ladder: { highest, type in
         let pair = HorizonsSizePair(highest: highest, rows: type)
         if let known = ladders[pair] { return known }
@@ -290,7 +288,7 @@ struct HorizonsFit: View {
           HorizonsLadder(screen: screen, highest: highest, widths: small, look: look)
           Spacer(minLength: HorizonsSize.ladderToRows.lowerBound)
             .frame(maxHeight: HorizonsSize.ladderToRows.lowerBound)
-          HorizonsHeads(screen: screen, widths: small)
+          HorizonsHeads(screen: screen, widths: small, rows: .small)
         }
         .padding(.top, HorizonsSheet.top)
         .padding(.leading, small.edge)
@@ -339,7 +337,7 @@ struct HorizonsSheet: View {
       HorizonsLadder(screen: screen, highest: highest, widths: widths, look: look)
       Spacer(minLength: HorizonsSize.ladderToRows.lowerBound)
         .frame(maxHeight: HorizonsSize.ladderToRows.upperBound)
-      HorizonsHeads(screen: screen, widths: widths)
+      HorizonsHeads(screen: screen, widths: widths, rows: rows)
       HorizonsGrid(screen: screen, widths: widths, rows: rows, look: look)
       Spacer(minLength: 0)
     }
@@ -363,14 +361,16 @@ struct HorizonsLadder: View {
       switch screen.empty {
       case .noHorizon:
         Text(HorizonsScreen.emptyText(locale: screen.locale))
-          .font(.system(size: HorizonsSize.titleSize)).foregroundStyle(.secondary)
+          .font(.system(size: HorizonsSize.titleSize)).foregroundStyle(Tokens.secondary)
+          .frame(width: widths.phrase, alignment: .leading)
           .padding(.leading, widths.line + widths.gap)
       case .vaultNotRead:
         Text(
           verbatim: TodayFormat.localized(
             "The vault was not read — the status bar says why", screen.locale)
         )
-        .font(.system(size: HorizonsSize.titleSize)).foregroundStyle(.secondary)
+        .font(.system(size: HorizonsSize.titleSize)).foregroundStyle(Tokens.secondary)
+        .frame(width: widths.phrase, alignment: .leading)
         .padding(.leading, widths.line + widths.gap)
       case nil:
         ForEach(Array(screen.rungs.enumerated()), id: \.element.id) { index, rung in
@@ -401,13 +401,17 @@ struct HorizonsRungView: View {
     HStack(alignment: .firstTextBaseline, spacing: widths.gap) {
       HorizonsDate(name: rung.name, words: rung.words)
         .frame(width: widths.line, alignment: .leading)
-      Text(verbatim: rung.phrase)
-        .font(.system(size: phraseSize, weight: light ? .light : .regular))
-        .foregroundStyle(rung.hasPhrase ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-        .lineSpacing(HorizonsSize.phraseSpacing(phraseSize))
-        .fixedSize(horizontal: false, vertical: true)
-        .background { HorizonsTint(shown: look.chosen == rung.item) }
-        .frame(maxWidth: .infinity, alignment: .leading)
+      HorizonsEvenLines {
+        Text(verbatim: rung.phrase)
+          .font(.system(size: phraseSize, weight: light ? .light : .regular))
+          .foregroundStyle(
+            rung.hasPhrase ? AnyShapeStyle(.primary) : AnyShapeStyle(Tokens.secondary)
+          )
+          .lineSpacing(HorizonsSize.phraseSpacing(phraseSize))
+          .fixedSize(horizontal: false, vertical: true)
+          .background { HorizonsTint(shown: look.chosen == rung.item) }
+      }
+      .frame(width: widths.phrase, alignment: .leading)
     }
     .id(rung.item)
     .contentShape(Rectangle())
@@ -429,9 +433,9 @@ struct HorizonsDate: View {
   let words: String?
 
   var body: some View {
-    var text = Text(verbatim: name).fontWeight(.medium).foregroundStyle(.secondary)
+    var text = Text(verbatim: name).fontWeight(.medium).foregroundStyle(Tokens.secondary)
     if let words {
-      text = text + Text(verbatim: "\u{2002}\(words)").foregroundStyle(.tertiary)
+      text = text + Text(verbatim: "\u{2002}\(words)").foregroundStyle(Tokens.tertiary)
     }
     return text.font(.system(size: HorizonsSize.dateSize)).lineLimit(2)
   }
@@ -441,6 +445,7 @@ struct HorizonsDate: View {
 struct HorizonsHeads: View {
   let screen: HorizonsScreen
   let widths: HorizonsWidths
+  let rows: HorizonsRows
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: widths.gap) {
@@ -453,7 +458,7 @@ struct HorizonsHeads: View {
         HorizonsDate(name: quarter, words: nil).frame(width: widths.quarter, alignment: .leading)
       }
     }
-    .padding(.bottom, 4)
+    .padding(.bottom, HorizonsHeights.underHeads(rows))
     .accessibilityHidden(true)
   }
 }
@@ -467,7 +472,6 @@ struct HorizonsGrid: View {
   let look: HorizonsLook
 
   private var goalColumns: Int { (screen.page.hasYear ? 1 : 0) + (screen.page.hasQuarter ? 1 : 0) }
-  private var columns: Int { 1 + (widths.why == nil ? 0 : 1) + goalColumns }
 
   var body: some View {
     Grid(
@@ -475,26 +479,24 @@ struct HorizonsGrid: View {
       verticalSpacing: rows.rowGap
     ) {
       ForEach(screen.lines) { line in
-        if line.tierAbove {
-          GridRow {
-            // Unsized across: a flexible cell spanning every column would widen them all.
-            Color.clear.frame(height: HorizonsSize.tierAir)
-              .gridCellUnsizedAxes(.horizontal).gridCellColumns(columns)
-          }
-        }
+        // A tier's first row stands 5 lower, every cell of it, so none is shifted on the line.
+        let air: CGFloat = line.tierAbove ? HorizonsSize.tierAir : 0
         GridRow {
-          lineCell(line)
+          lineCell(line).padding(.top, air)
           if let why = widths.why {
-            reason(line).frame(width: why, alignment: .leading)
+            reason(line).frame(width: why, alignment: .leading).padding(.top, air)
           }
           if widths.why == nil, !line.rowHasCells, line.line?.reason != nil, goalColumns > 0 {
             // No reason column: a line with no goal shows its reason across the goal columns.
             reason(line)
               .frame(width: goalColumns == 2 ? widths.goals : widths.year, alignment: .leading)
+              .padding(.top, air)
               .gridCellColumns(goalColumns)
           } else {
-            if screen.page.hasYear { goal(line.year, width: widths.year) }
-            if screen.page.hasQuarter { goal(line.quarter, width: widths.quarter) }
+            if screen.page.hasYear { goal(line.year, width: widths.year).padding(.top, air) }
+            if screen.page.hasQuarter {
+              goal(line.quarter, width: widths.quarter).padding(.top, air)
+            }
           }
         }
       }
@@ -537,7 +539,7 @@ struct HorizonsGrid: View {
       .lineLimit(3)
       .fixedSize(horizontal: false, vertical: true)
       .foregroundStyle(
-        line?.tone == .paused ? HorizonsScreen.Tone.paused.style : AnyShapeStyle(.tertiary)
+        line?.tone == .paused ? HorizonsScreen.Tone.paused.style : AnyShapeStyle(Tokens.tertiary)
       )
       .help(Text(verbatim: line?.reason ?? ""))
       .opacity(line.map { look.opacity($0.item) } ?? 1)
@@ -599,8 +601,8 @@ extension HorizonsScreen.Tone {
   var style: AnyShapeStyle {
     switch self {
     case .text: AnyShapeStyle(.primary)
-    case .secondary: AnyShapeStyle(.secondary)
-    case .tertiary: AnyShapeStyle(.tertiary)
+    case .secondary: AnyShapeStyle(Tokens.secondary)
+    case .tertiary: AnyShapeStyle(Tokens.tertiary)
     case .paused: AnyShapeStyle(Tokens.paused)
     }
   }

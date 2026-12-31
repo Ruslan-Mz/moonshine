@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 
 @testable import MoonShineMac
@@ -120,7 +120,7 @@ import Testing
   @Test func theSizeIsChosenFromTheHeights() {
     func choose(_ height: CGFloat) -> HorizonsFitChoice {
       HorizonsSize.choose(
-        height: height, heads: 20, ladder: { highest, _ in highest * 10 },
+        height: height, heads: { _ in 20 }, ladder: { highest, _ in highest * 10 },
         rows: { $0.pitch * 20 })
     }
     // The pairs' pages: 921, 881, 811, 771, 706, 676, 646, 616.
@@ -137,6 +137,86 @@ import Testing
     #expect(choose(450) == .pinned(14, share: 0.5))
     #expect(choose(362) == .pinned(14, share: 0.5))
     #expect(choose(360) == .scrolled)
+  }
+
+  /// A phrase runs to the right edge's margin and no further (PR #140's pictures: at 1100 its ink
+  /// ended 4.5 pt from the window).
+  @Test func thePhrasesStopAtTheRightMargin() {
+    for available in stride(from: CGFloat(600), through: 2000, by: 8) {
+      for rows in [HorizonsRows.small, .medium, .large] {
+        let widths = HorizonsWidths(available: available, rows: rows)
+        let ends: CGFloat = widths.phraseEdge + widths.phrase + widths.edge
+        #expect(abs(ends - available) <= 0.01, "\(available) \(rows): \(ends)")
+      }
+    }
+  }
+
+  /// From the heads' line to the first row's line, the rows' own pitch and 8 more, as the
+  /// artboards' 27 over 19; between two tiers 5 more than between two rows, in all (PR #140's
+  /// pictures: 20 over 25, and 14 more).
+  @Test func theHeadsAndTheTiersHaveTheirAir() {
+    let head = NSFont.systemFont(ofSize: HorizonsSize.dateSize, weight: .medium)
+    for rows in [HorizonsRows.small, .medium, .large] {
+      let row = NSFont.systemFont(ofSize: rows.size)
+      let pitch: CGFloat = row.ascender - row.descender + row.leading + rows.rowGap
+      let under: CGFloat = -head.descender + HorizonsHeights.underHeads(rows) + row.ascender
+      #expect(abs(under - (pitch + 8)) <= 0.01, "\(rows): \(under) under \(pitch)")
+      #expect(rows.top(first: true, tierAbove: false) == 0)
+      #expect(rows.top(first: false, tierAbove: false) == rows.rowGap)
+      #expect(rows.top(first: false, tierAbove: true) == rows.rowGap + 5)
+    }
+  }
+
+  /// `design/tokens.json`'s greys, light and dark, stand at least 4.5 : 1 on its window ground;
+  /// with Increase Contrast `tertiary` takes `secondary`'s value (PR #140's pictures: the
+  /// system's came out at 1.9 : 1 and 2.3 : 1).
+  @MainActor @Test func theGreysAreTheTokensAndReadOnTheWindow() throws {
+    func resolved(_ color: NSColor, _ name: NSAppearance.Name) throws -> NSColor {
+      let appearance = try #require(NSAppearance(named: name))
+      var value: NSColor?
+      appearance.performAsCurrentDrawingAppearance { value = color.usingColorSpace(.sRGB) }
+      return try #require(value)
+    }
+    func hex(_ color: NSColor) -> Int {
+      let parts = [color.redComponent, color.greenComponent, color.blueComponent]
+      return parts.reduce(0) { $0 << 8 | Int(($1 * 255).rounded()) }
+    }
+    func luminance(_ color: NSColor) -> CGFloat {
+      func linear(_ value: CGFloat) -> CGFloat {
+        value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+      }
+      let red: CGFloat = 0.2126 * linear(color.redComponent)
+      let green: CGFloat = 0.7152 * linear(color.greenComponent)
+      return red + green + 0.0722 * linear(color.blueComponent)
+    }
+    // The window: #FFFFFF and #1E1E21.
+    let cases: [(NSAppearance.Name, NSColor, [Int])] = [
+      (.aqua, NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1), [0x5F5F67, 0x74747C]),
+      (
+        .darkAqua, NSColor(srgbRed: 30 / 255, green: 30 / 255, blue: 33 / 255, alpha: 1),
+        [0xA6A6AD, 0x8D8D95]
+      ),
+    ]
+    for (name, ground, values) in cases {
+      let greys = try [Tokens.secondaryColor, Tokens.tertiaryColor].map { try resolved($0, name) }
+      #expect(greys.map(hex) == values, "\(name.rawValue)")
+      for grey in greys {
+        let (ink, paper) = (luminance(grey), luminance(ground))
+        let ratio: CGFloat = (max(ink, paper) + 0.05) / (min(ink, paper) + 0.05)
+        #expect(grey.alphaComponent == 1 && ratio >= 4.5, "\(name.rawValue): \(ratio)")
+      }
+    }
+    // Increase Contrast: an appearance made by its name did not resolve as Increase Contrast in a
+    // test (2026-12-31), so the values for the appearance the system matches are checked.
+    let increased: [(NSAppearance.Name, Int)] = [
+      (.accessibilityHighContrastAqua, 0x5F5F67), (.accessibilityHighContrastDarkAqua, 0xA6A6AD),
+    ]
+    for (name, secondary) in increased {
+      #expect(Tokens.secondaryValue(in: name) == secondary, "\(name.rawValue)")
+      #expect(Tokens.tertiaryValue(in: name) == secondary, "\(name.rawValue)")
+    }
+    #expect(Tokens.tertiaryValue(in: .aqua) == 0x74747C)
+    #expect(Tokens.tertiaryValue(in: nil) == 0x74747C)
   }
 
   @Test func theNarrowestPageKeepsItsGoalColumns() {

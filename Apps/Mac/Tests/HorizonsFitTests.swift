@@ -104,7 +104,7 @@ import Testing
       for index in [0, 4, 7] {
         let pair = HorizonsSize.pairs[index]
         let ladder: CGFloat = heights.ladder(pair.highest, pair.rows)
-        let below: CGFloat = heights.heads + heights.rows(pair.rows)
+        let below: CGFloat = heights.heads(pair.rows) + heights.rows(pair.rows)
         let estimate: CGFloat = ladder + HorizonsSize.ladderToRows.lowerBound + below
         let sheet = HorizonsSheet(
           screen: screen, highest: pair.highest,
@@ -112,7 +112,7 @@ import Testing
         let laidOut = NSHostingView(rootView: sheet.frame(width: width)).fittingSize.height
         #expect(
           abs(estimate - laidOut) <= laidOut / 10,
-          "\(width) pair \(index): measured \(estimate), laid out \(laidOut)")
+          "\(width) pair \(index): measured \(estimate) (ladder \(ladder)), laid out \(laidOut)")
       }
     }
   }
@@ -132,6 +132,44 @@ import Testing
       let columns: CGFloat = widths.line + widths.gap + reason + widths.goals
       #expect(abs(size.width - columns) <= 1, "\(available) \(rows): \(size.width), \(columns)")
     }
+  }
+
+  /// The ladder ends at the right edge's margin: its phrases run no further (PR #140's pictures:
+  /// the ink ended 4.5 pt from the window at 1100).
+  @Test func theLadderEndsAtTheRightMargin() {
+    let screen = Self.stress()
+    let cases: [(CGFloat, HorizonsRows)] = [(864, .small), (1204, .large), (1684, .small)]
+    for (available, rows) in cases {
+      let widths = HorizonsWidths(available: available, rows: rows)
+      let ladder = HorizonsLadder(screen: screen, highest: 22, widths: widths, look: .none)
+      let size = NSHostingController(rootView: ladder).sizeThatFits(
+        in: CGSize(width: available, height: 10_000))
+      let column: CGFloat = available - 2 * widths.edge
+      #expect(abs(size.width - column) <= 1, "\(available): \(size.width), \(column)")
+    }
+  }
+
+  /// A phrase of two lines or more takes the narrowest width that keeps its number of lines, so
+  /// its lines are even; a phrase of one line is left as it is (PR #140's pictures).
+  @Test func aLongPhraseStandsInEvenLines() {
+    let font = Font.system(size: 22, weight: .light)
+    func fitted(_ view: some View, _ width: CGFloat) -> CGSize {
+      NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 10_000))
+    }
+    // Two and three lines at 760, the last one short; a phrase that fills its lines has nothing to
+    // even (one of 240 came out at 742 for 741).
+    for length in [110, 170] {
+      let phrase = HorizonsStress.phrase(length, length: length)
+      let text = Text(verbatim: phrase).font(font).fixedSize(horizontal: false, vertical: true)
+      let ragged = fitted(text, 760)
+      let even = fitted(HorizonsEvenLines { text }, 760)
+      #expect(even.height == ragged.height, "\(length): \(even) for \(ragged)")
+      #expect(even.width < ragged.width - 20, "\(length): \(even) for \(ragged)")
+      // Within 4 pt of the narrowest: 5 less takes another line.
+      #expect(fitted(text, even.width - 5).height > even.height, "\(length): \(even)")
+    }
+    let short = Text(verbatim: "A short one.").font(font)
+    #expect(fitted(HorizonsEvenLines { short }, 760).height == fitted(short, 760).height)
   }
 
   /// Printed for the slice file: the median and the longest layout pass of a vertical drag, a

@@ -87,7 +87,7 @@ Every name and phrase on the artboards is invented (`demo-data.md` § Horizons).
 
 ## The rows
 
-Under the ladder, with two dates as their only heads: `2027`, `Q2 2027`.
+Under the ladder, with two dates as their only heads: `2027`, `Q2 2027`. From their line to the first row's stands the rows' pitch and 8 more, as the artboards' 27 over 19 (HZ-2).
 
 | Column        | Content                                                                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------- |
@@ -98,7 +98,7 @@ Under the ladder, with two dates as their only heads: `2027`, `Q2 2027`.
 
 From left to right a row goes as the ladder goes down, from far to near: why, this year, this quarter. The Year review goes the same way, the goal and then its quarter steps.
 
-- **All lines, in the vault's order,** Foundation, Active, Maintenance, Paused, with a little more air between the tiers and no names for them. A nested line stands under its parent.
+- **All lines, in the vault's order,** Foundation, Active, Maintenance, Paused, with a little more air between the tiers, 5 more than between two rows, and no names for them. A nested line stands under its parent.
 - **A goal stands once.** Dropped ones and those carried on are left out, done ones stay, and nothing tells the state: that is what the reviews are for. Within a line the starred goals come first, then the note's order.
 - **Several goals on one line** are rows under each other. A step stands beside the goal it serves; one that serves none takes the first free place beside a goal of its own line, never beside another line's goal or `in focus`, and with none free a place of its own (HZ-1, 2026-12-29). A second step for the same goal stands under the first, its year cell empty.
 - **A step for another line's goal** has that line's emoji in the year's column: `🧾 Grant papers · 🪵 · Print grant decided`. Its tooltip names the goal. A goal with several `lines` stands with the first, and the others show the first one's emoji. A line without an emoji shows its name, `tertiary`; a goal without a line shows `•`, `tertiary`, with the same tooltip and VoiceOver's words. The cell is never blank (owner, 2026-12-30, HZ-2).
@@ -251,7 +251,7 @@ essence: "To make things worth repairing, and to know the names of what grows."
 - `Font.system(size:weight:)` with `.light` for the far rungs when the highest is 22 or more. With Bold Text or Increase Contrast all are regular, and the rest steps back to 50 %.
 - **Following:** one environment value with the ids that stay, as Today has; the cells read it. The page is one focusable view with `.onKeyPress`; the next id comes from a pure function over the grid of ids, where an empty cell is nil.
 - **VoiceOver:** the ladder is a list, a rung one element: `2077, in 50 years: The seed library is older than any of its keepers.` A line reads its reason; a goal `Two small editions, printed and signed, goal of 2027, Woodcut and small editions`, with its steps as custom content. What steps back is still read.
-- Artboards break a long phrase into even lines; `Text` doesn't, and need not.
+- Artboards break a long phrase into even lines, and so does the page (HZ-2): `HorizonsEvenLines`, a `Layout` around the phrase, gives a phrase of two lines or more the narrowest width that keeps its number of lines; only the candidate that stands builds it.
 
 ## What it needs from Core
 
