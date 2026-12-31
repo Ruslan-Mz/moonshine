@@ -7,16 +7,24 @@ public enum RefreshEvent: Sendable, Equatable {
   case started(ImportTrigger, at: Date)
   case committed
   case notCommitted(ImportFailure)
-  /// A ⌘R or a launch was dropped because OmniFocus is not running (ADR-0011:68).
+  /// A ⌘R or a launch found OmniFocus not running (ADR-0011:68): the tasks are not read; the
+  /// hours are, alone (U-17).
   case omniFocusNotRunning
   /// OmniFocus' first state, and every change after it.
   case omniFocusState(OmniFocusState)
+  /// The hours' sources are read alone, on the stored lines, as OmniFocus is not running (U-17),
+  /// with the wall time as for `started`. Never for a tick, which is silent, nor with nothing
+  /// committed, which reads nothing.
+  case hoursStarted(ImportTrigger, at: Date)
+  /// A read of the hours alone ended; the service holds what it read (`hoursRead`) or that the
+  /// store could not be read (`hoursStoreUnreadable`).
+  case hoursEnded
 }
 
 /// Turns change signals into imports (ADR-0011): never while OmniFocus is frontmost unless ⌘R
-/// asked, never while it is not running, the timer only after its interval. One import at a
-/// time, with at most one request pending behind it; `ImportService`'s own follow-up stays a
-/// guard and is never reached from here.
+/// asked, the timer only after its interval. While it is not running the hours are read alone,
+/// on the stored lines (U-17). One run at a time, with at most one request pending behind it;
+/// `ImportService`'s own follow-up stays a guard and is never reached from here.
 public actor RefreshCoordinator {
   public static let minimumTimerInterval: Duration = .seconds(15 * 60)
 
@@ -148,6 +156,8 @@ public actor RefreshCoordinator {
       if !pending.triggers.isDisjoint(with: [.manual, .launch]) {
         continuation.yield(.omniFocusNotRunning)
       }
+      // The hours are not OmniFocus' (U-17): read alone on the stored lines; a tick silently.
+      startHours(pending.request, silent: pending.triggers == [.timer])
     case .frontmost:
       // Dropped: resign-active brings its own request. A joined ⌘R alone starts it, recorded
       // as ⌘R unless resign-active is in it (owner, 2026-11-05).
@@ -183,6 +193,28 @@ public actor RefreshCoordinator {
     importing = false
     if let started { lastCommittedStart = started }
     continuation.yield(event)
+    decide()
+  }
+
+  /// The hours alone (U-17), as an import holds the next request. With nothing committed there
+  /// are no lines to map to: nothing starts and nothing is said (critic 4). A tick is not shown
+  /// (decisions 2). It never moves `lastCommittedStart`: no commit.
+  private func startHours(_ request: ImportRequest, silent: Bool) {
+    importing = true
+    Task {
+      // A store that cannot say goes on to the run, whose read records it.
+      guard (try? await service.holdsCommittedWorkspace()) != false else {
+        return finishHours(ended: false)
+      }
+      if !silent { continuation.yield(.hoursStarted(request.trigger, at: service.clock.wall())) }
+      _ = try? await service.run(request, hoursOnly: true)
+      finishHours(ended: true)
+    }
+  }
+
+  private func finishHours(ended: Bool) {
+    importing = false
+    if ended { continuation.yield(.hoursEnded) }
     decide()
   }
 }

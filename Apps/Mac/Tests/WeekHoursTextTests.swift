@@ -419,8 +419,15 @@ import Testing
     let read = LineDetailScreen.WorkbookSource(
       mapping: .success(workbook), workbookChosen: true,
       timeLog: .init(mapping: .success(timeLog), folderChosen: true))
+    func reads(
+      _ notes: [LiveNote], _ sources: LineDetailScreen.WorkbookSource, live: Bool = true,
+      at: Date? = nil, unreadable: Bool = false
+    ) -> [WeekHoursText.Read] {
+      WeekHoursText.reads(
+        notes, sources: sources, live: live, hoursReadAt: at, storeUnreadable: unreadable)
+    }
     #expect(
-      WeekHoursText.reads(notes, sources: read, lastImport: nil) == [
+      reads(notes, read) == [
         .notImported(last: nil, from: from), .workbook(.fileMissing, until: until),
         .timeLog(.folderMissing, from: from),
       ])
@@ -428,19 +435,21 @@ import Testing
       mapping: .failure(.mappingInvalid), workbookChosen: true,
       timeLog: .init(mapping: .failure(.mappingMissing), folderChosen: true))
     #expect(
-      WeekHoursText.reads(notes, sources: unread, lastImport: nil) == [
+      reads(notes, unread) == [
         .notImported(last: nil, from: nil), .workbook(.fileMissing, until: nil),
         .timeLog(.folderMissing, from: nil),
       ])
-    let quiet: [LiveNote] = [.backupUnfinished, .loggedTimeUnreadable]
-    #expect(WeekHoursText.reads(quiet, sources: read, lastImport: nil).isEmpty)
-    // Each note that says the import did not run or finish gives the one sentence, once.
+    // U-17: the hours are read without OmniFocus, so its notes no longer say they were not:
+    // after a pass, none gives the sentence; with no pass, even no note does (critic 3).
     let last = try Self.at(try Self.day(10, 11), 18, 5)
     for stale: LiveNote in [.notRunning, .omniFocusUnreadable, .importUnfinished, .mappingInvalid] {
-      #expect(
-        WeekHoursText.reads([stale, .importUnfinished], sources: read, lastImport: last)
-          == [.notImported(last: last, from: from)])
+      #expect(reads([stale], read, at: last).isEmpty)
     }
+    #expect(reads([], read) == [.notImported(last: nil, from: from)])
+    // A pass whose store could not be read keeps it, dated from the last pass that read.
+    #expect(reads([], read, at: last, unreadable: true) == [.notImported(last: last, from: from)])
+    // Demo's hours are invented: no sentence.
+    #expect(reads([], read, live: false).isEmpty)
   }
 
   /// PR #137 round 1, the owner's decision: while the import did not run or finish, the second

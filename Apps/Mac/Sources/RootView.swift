@@ -389,10 +389,18 @@ struct StatusBar: View {
       } else if let copied = model.weekCopier.notice {
         // ⇧⌘C's, in the same place for as long (U-15); an open's comes first.
         Text(verbatim: copied)
-      } else if case .loaded(let overview) = model.state, model.lastImport != nil {
+      } else if case .loaded(let overview) = model.state,
+        model.lastImport != nil || model.hoursRead != nil
+      {
         TimelineView(.everyMinute) { _ in
-          if let freshness = model.freshness() {
-            text(freshness, timeZone: overview.workspace.timeZone)
+          HStack {
+            if let freshness = model.freshness() {
+              text(freshness, timeZone: overview.workspace.timeZone)
+            }
+            // The hours read without a commit are newer than the import (U-17).
+            if let hours = model.hoursFreshness() {
+              hoursText(hours, timeZone: overview.workspace.timeZone)
+            }
           }
         }
       }
@@ -408,9 +416,10 @@ struct StatusBar: View {
           }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("\(Self.words(note)), opens Settings"))
+        .modifier(LongWords(words: Self.longWords(note)))
+        .accessibilityLabel(Text("\(Self.longWords(note) ?? Self.words(note)), opens Settings"))
       }
-      if model.isImporting {
+      if model.isImporting || model.isReadingHours {
         ProgressView().controlSize(.mini)
         Text("Updating…")
       }
@@ -425,10 +434,17 @@ struct StatusBar: View {
     .overlay(alignment: .top) { Divider() }
   }
 
-  /// A note's words, as the status bar has always said them.
+  /// A note's longer words, for its tooltip and VoiceOver, where the bar has no room for them:
+  /// in Russian at 1100 wide beside one more note it cut (u17-decisions A).
+  static func longWords(_ note: LiveNote) -> Text? {
+    guard note == .notRunning else { return nil }
+    return Text("OmniFocus is not running — tasks and vault from the last import")
+  }
+
+  /// A note's words in the bar. Not running: `Updated …` beside it says how old the tasks are.
   static func words(_ note: LiveNote) -> Text {
     switch note {
-    case .notRunning: Text("OmniFocus is not running — showing the last import")
+    case .notRunning: OmniFocusWords.text(.notRunning)
     // The one sentence for an invalid file, here and in Settings.
     case .mappingInvalid: OmniFocusWords.text(.failure(.mappingInvalid))
     case .omniFocusUnreadable: Text("OmniFocus can't be read — see Settings")
@@ -454,5 +470,27 @@ struct StatusBar: View {
         "Updated on \(TodayFormat.lastDate(day, today: model.clock.wall(), timeZone: timeZone, locale: locale))"
       )
     }
+  }
+
+  /// The hours' own freshness, in `Updated …`'s four forms (u17-decisions A).
+  private func hoursText(_ freshness: Freshness, timeZone: TimeZone) -> Text {
+    switch freshness {
+    case .justNow: Text("Hours updated just now")
+    case .minutes(let minutes): Text("Hours updated \(minutes) min ago")
+    case .hours(let hours): Text("Hours updated \(hours) h ago")
+    case .day(let day):
+      Text(
+        "Hours updated on \(TodayFormat.lastDate(day, today: model.clock.wall(), timeZone: timeZone, locale: locale))"
+      )
+    }
+  }
+}
+
+/// A tooltip with a note's longer words, when it has them.
+private struct LongWords: ViewModifier {
+  let words: Text?
+
+  func body(content: Content) -> some View {
+    if let words { content.help(words) } else { content }
   }
 }

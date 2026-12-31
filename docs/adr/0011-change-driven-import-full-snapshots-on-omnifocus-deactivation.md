@@ -107,6 +107,17 @@ Rules that follow:
 - **No conflict between them.** A command writes time rows, its log row and `changes` only, never the workspace version an import's commit checks (ADR-0002, the note of 2026-10-01), so a command between an import's read and its commit does not make the import fail. The store's one writer connection serializes them. The contract test `aCommandLeavesTheImportsVersionAlone` holds it in both stores.
 - **Re-reads.** The model re-reads the time rows after a command and after its undo, as after a committed import. A read started later wins: an older one that lands after it is dropped.
 
+**Amendment (2026-12-31, architect for the owner; U-17, `Claude outputs/next/u17-decisions.md`).** The hours are not OmniFocus'.
+
+- **The hours alone.** While OmniFocus is not running, a launch, ⌘R (a chosen source included) and the timer read the hours' sources alone: the workbook's step, then aTimeLogger's, on the lines the store holds. The tasks and the vault stay as the last import left them. This narrows `:61`, `:68`, `:84` and the dropped tick of the amendment of 2026-11-07 to the tasks and the vault.
+- **A failed import.** An import that does not commit reads the hours the same way, after its failure row, so the row's duration stays the import's. One failure no longer takes the hours with it.
+- **Nothing committed.** With no committed workspace there are no lines to map to, so nothing is read alone, and nothing is said.
+- **Single flight.** The hours alone run on the import's single flight: a follow-up is full when any request in it is.
+- **No record, no timer reference.** A read of the hours alone writes no `imports` row and does not move the timer's reference, the last commit's start. Its outcome is held in memory, as the steps' statuses are.
+- **Shown.** A launch, ⌘R or chosen source shows `Updating…` while the hours are read; a tick does not.
+- **Unchanged.** A frontmost OmniFocus is as above.
+- **The vault stays with the tasks.** Which line a task or project belongs to is decided against the vault's lines, and one rule is the project's top-level folder, which only the snapshot carries (`SourceProject.folderPath`); the store keeps none. A vault read alone would also need a second commit path beside the full snapshot's.
+
 ### Consequences
 
 - Good — fresh data a few seconds after switching apps, with no perceptible freeze in normal use.

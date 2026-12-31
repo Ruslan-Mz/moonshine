@@ -1167,7 +1167,8 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
     await waitFor { model.omniFocusState == .notRunning }
     let dropped = model.droppedRequests
     model.approveHeldRemoval()
-    // Remove's ⌘R reached the coordinator and was dropped, so no import ran.
+    // Remove's ⌘R found OmniFocus not running, so no import ran; the hours are read alone,
+    // which leaves the lines and their hold as they are (U-17).
     await waitFor { model.droppedRequests == dropped + 1 }
     #expect(model.removalApproved)
     #expect(model.omniFocusNote == .notRunning)

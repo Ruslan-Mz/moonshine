@@ -13,11 +13,11 @@ import Testing
 
   static func line(
     _ status: TimeLogStatus?, source: AppModel.Source = .live,
-    chosen: StoredBookmark? = bookmark, run: ImportRun? = later, importStartedAt: Date? = nil
+    chosen: StoredBookmark? = bookmark, run: HoursRead? = later, importStartedAt: Date? = nil
   ) -> TimeLogLine {
     TimeLogLine(
-      source: source, chosen: chosen, status: status, lastImport: run,
-      importStartedAt: importStartedAt)
+      source: source, chosen: chosen, status: status, hoursRead: run,
+      hoursStartedAt: importStartedAt)
   }
 
   /// As the workbook's row (U-8, after #113): Reading… while the import the choice asked for

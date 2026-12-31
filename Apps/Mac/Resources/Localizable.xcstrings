@@ -2385,38 +2385,6 @@
         }
       }
     },
-    "An aTimeLogger activity's line is not in the budget note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An aTimeLogger activity's line is not in the budget note"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Линии одной из активностей aTimeLogger нет в заметке бюджета"
-          }
-        }
-      }
-    },
-    "An aTimeLogger activity's line is not in the budget note — fix atimelogger-mapping.yaml or the note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An aTimeLogger activity's line is not in the budget note — fix atimelogger-mapping.yaml or the note"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Линии одной из активностей aTimeLogger нет в заметке бюджета — исправьте atimelogger-mapping.yaml или заметку"
-          }
-        }
-      }
-    },
     "An earlier ⌘↩ stored this list with other values — nothing was stored now.": {
       "localizations": {
         "en": {
@@ -2721,6 +2689,102 @@
         }
       }
     },
+    "Hours updated %lld h ago": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours updated %lld h ago"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы обновлены %lld ч назад"
+          }
+        }
+      }
+    },
+    "Hours updated %lld min ago": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours updated %lld min ago"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы обновлены %lld мин назад"
+          }
+        }
+      }
+    },
+    "Hours updated just now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours updated just now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы обновлены только что"
+          }
+        }
+      }
+    },
+    "Hours updated on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours updated on %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы обновлены %@"
+          }
+        }
+      }
+    },
+    "MoonShine doesn't know the line of an aTimeLogger activity": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine doesn't know the line of an aTimeLogger activity"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine не знает линию одной из активностей aTimeLogger"
+          }
+        }
+      }
+    },
+    "MoonShine doesn't know the line of an aTimeLogger activity — fix atimelogger-mapping.yaml or the budget note; a line added to the note is read once OmniFocus runs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine doesn't know the line of an aTimeLogger activity — fix atimelogger-mapping.yaml or the budget note; a line added to the note is read once OmniFocus runs"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine не знает линию одной из активностей aTimeLogger — исправьте atimelogger-mapping.yaml или заметку бюджета; новая линия из заметки прочитается, когда запустится OmniFocus"
+          }
+        }
+      }
+    },
     "MoonShine’s own folder": {
       "localizations": {
         "en": {
@@ -2797,6 +2861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "За неделю ничего: %@."
+          }
+        }
+      }
+    },
+    "OmniFocus is not running — tasks and vault from the last import": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OmniFocus is not running — tasks and vault from the last import"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OmniFocus не запущен — задачи и хранилище из последнего импорта"
           }
         }
       }
@@ -6249,22 +6329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "OmniFocus не запущен"
-          }
-        }
-      }
-    },
-    "OmniFocus is not running — showing the last import": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OmniFocus is not running — showing the last import"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OmniFocus не запущен — показан последний импорт"
           }
         }
       }

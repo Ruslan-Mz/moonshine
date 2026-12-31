@@ -495,6 +495,15 @@ final class AppModel {
   var workbookStatus: WorkbookStatus? { feed?.workbookStatus }
   /// The last aTimeLogger step's outcome; nil before one, and in Demo, which has none (AT).
   var timeLogStatus: TimeLogStatus? { feed?.timeLogStatus }
+  /// The last pass over the hours, with or without a commit (U-17); nil before one.
+  var hoursRead: HoursRead? { feed?.hoursRead }
+  /// The last attempt at that pass could not read the store (U-17).
+  var hoursStoreUnreadable: Bool { feed?.hoursStoreUnreadable ?? false }
+  /// The hours are read alone, and it is shown: `Updating…` (U-17).
+  var isReadingHours: Bool { feed?.isReadingHours ?? false }
+  /// When the running read of the hours started; the hours' rows read `Reading…` (U-8, U-17).
+  var hoursStartedAt: Date? { feed?.hoursStartedAt }
+  var hoursOutcomes: Int { feed?.hoursOutcomes ?? 0 }
   /// The last read of the store's time entries did not succeed (U-3).
   var loggedTimeUnreadable: Bool { feed?.loggedTimeUnreadable ?? false }
   /// The shown source's add-time window (LT2c); nil when its environment could not be built.
@@ -743,6 +752,13 @@ final class AppModel {
   /// Read again on every minute's tick of the status bar.
   func freshness() -> Freshness? {
     lastImport.map { Freshness(finishedAt: $0.finishedAt, now: clock.wall()) }
+  }
+
+  /// `Hours updated …`: while the newest pass over the hours was not part of a commit, so they are
+  /// newer than `Updated …` (u17-decisions A).
+  func hoursFreshness() -> Freshness? {
+    guard let read = hoursRead, !read.committed else { return nil }
+    return Freshness(finishedAt: read.finishedAt, now: clock.wall())
   }
 }
 
