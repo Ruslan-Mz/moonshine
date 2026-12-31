@@ -330,6 +330,8 @@ final class AppModel {
   let linkOpener: LinkOpener
   /// Settings → Assistant: consent, key, model and effort (LT3d).
   let assistant: AssistantModel
+  /// ⇧⌘C's copier and its notice (U-15).
+  let weekCopier: WeekCopier
   private let calendarProviders: @MainActor (Source) -> any CalendarProvider
   /// Built on a source's first use, like its feed; ignored, so a view's read may build one.
   @ObservationIgnored private var calendarFeeds: [Source: CalendarFeed] = [:]
@@ -388,6 +390,7 @@ final class AppModel {
     linkOpener: @MainActor (OpenerSources) -> LinkOpener = {
       LinkOpener.production($0, dataFolder: nil)
     },
+    weekCopier: WeekCopier? = nil,
     calendars: @escaping @MainActor (Source) -> any CalendarProvider = { _ in
       DemoEnvironment.calendarProvider()
     },
@@ -409,6 +412,7 @@ final class AppModel {
       backup ?? StoreBackup(folder: BackupFolder(settings: settings), vault: vaultFolder)
     self.linkOpener = linkOpener(
       OpenerSources(vault: vaultFolder, workbook: workbookFile, timeLog: timeLogExports))
+    self.weekCopier = weekCopier ?? .production()
     source = Self.source(isTestHost: isTestHost, settings: settings)
     deadlineRule = settings.deadlineRule
     milestoneRule = settings.milestoneRule

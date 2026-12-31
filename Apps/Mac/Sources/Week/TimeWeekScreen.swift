@@ -28,6 +28,8 @@ struct TimeWeekScreen {
   let table: TimeWeek
   let columns: [Column]
   let isCurrent: Bool
+  /// When the shown hours were assembled (`Overview.now`): the copied text's `As of` (U-15).
+  let now: Date
   let timeZone: TimeZone
   let notes: [Note]
 
@@ -43,6 +45,7 @@ struct TimeWeekScreen {
     let week = navigation.clamped(shown)
     self.week = week
     isCurrent = week == current
+    now = overview.now
     timeZone = overview.workspace.timeZone
     let days = TimeWeek.days(of: week, calendar: calendar)
     table = TimeWeek(
