@@ -2289,6 +2289,22 @@
         }
       }
     },
+    "Activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активности"
+          }
+        }
+      }
+    },
     "Activity": {
       "localizations": {
         "en": {
@@ -2529,6 +2545,38 @@
         }
       }
     },
+    "As of %@, the week still running.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As of %@, the week still running."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, неделя ещё идёт."
+          }
+        }
+      }
+    },
+    "As of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As of %@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@."
+          }
+        }
+      }
+    },
     "Average": {
       "localizations": {
         "en": {
@@ -2593,6 +2641,22 @@
         }
       }
     },
+    "By line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By line"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По линиям"
+          }
+        }
+      }
+    },
     "Calendars · %lld": {
       "localizations": {
         "en": {
@@ -2605,6 +2669,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Календари · %lld"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копировать"
+          }
+        }
+      }
+    },
+    "Copy the week as Markdown (⇧⌘C)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the week as Markdown (⇧⌘C)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копировать неделю как Markdown (⇧⌘C)"
+          }
+        }
+      }
+    },
+    "Copy Week as Markdown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Week as Markdown"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копировать неделю как Markdown"
           }
         }
       }
@@ -2637,6 +2749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Данные · %lld"
+          }
+        }
+      }
+    },
+    "Demo data: the hours are invented.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo data: the hours are invented."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Демо-данные: часы придуманы."
           }
         }
       }
@@ -2721,6 +2849,38 @@
         }
       }
     },
+    "Hours could not be read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours could not be read."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы не удалось прочитать."
+          }
+        }
+      }
+    },
+    "Hours up to %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours up to %@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы записаны по %@."
+          }
+        }
+      }
+    },
     "last quarter": {
       "localizations": {
         "en": {
@@ -2797,6 +2957,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "следующий год"
+          }
+        }
+      }
+    },
+    "Nights": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ночи"
+          }
+        }
+      }
+    },
+    "No import since MoonShine opened: newer hours from the phone may be missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No import since MoonShine opened: newer hours from the phone may be missing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С запуска MoonShine импорта не было: свежих часов с телефона может не быть."
+          }
+        }
+      }
+    },
+    "Nothing this week: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing this week: %@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За неделю ничего: %@."
           }
         }
       }
@@ -2929,6 +3137,22 @@
         }
       }
     },
+    "The last import was on %@: newer hours from the phone may be missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last import was on %@: newer hours from the phone may be missing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последний импорт — %@: свежих часов с телефона может не быть."
+          }
+        }
+      }
+    },
     "this quarter": {
       "localizations": {
         "en": {
@@ -2957,6 +3181,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "этот год"
+          }
+        }
+      }
+    },
+    "Week %lld copied, %lld lines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %1$lld copied, %#@lines@"
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg line"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg lines"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неделя %1$lld скопирована, %#@lines@"
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg строка"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg строки"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg строк"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg строки"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Week %lld was not copied — press ⇧⌘C again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week %lld was not copied — press ⇧⌘C again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неделя %lld не скопирована — нажмите ⇧⌘C ещё раз"
           }
         }
       }
@@ -8861,6 +9173,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Когда"
+          }
+        }
+      }
+    },
+    "Without clock times: %lld days.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Without clock times: %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Without clock times: %lld days."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Без времени: %lld день."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Без времени: %lld дня."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Без времени: %lld дней."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Без времени: %lld дня."
+                }
+              }
+            }
           }
         }
       }
