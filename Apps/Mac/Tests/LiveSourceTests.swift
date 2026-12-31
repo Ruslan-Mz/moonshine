@@ -296,9 +296,10 @@ final class RecordingStorage: SettingsStorage {
   private(set) var writes: [String] = []
   private var values: [String: Any] = [:]
 
+  /// A number comes back as text, as from `UserDefaults`.
   func string(forKey key: String) -> String? {
     reads.append(key)
-    return values[key] as? String
+    return values[key] as? String ?? (values[key] as? NSNumber)?.stringValue
   }
 
   func data(forKey key: String) -> Data? {
@@ -309,6 +310,18 @@ final class RecordingStorage: SettingsStorage {
   func set(_ value: Any?, forKey key: String) {
     writes.append(key)
     values[key] = value
+  }
+
+  func object(forKey key: String) -> Any? {
+    reads.append(key)
+    return values[key]
+  }
+
+  /// Everything stored, printed, to look for a text that must not be there (LT3d).
+  var printed: String {
+    values.values.map { value in
+      (value as? Data).map { String(decoding: $0, as: UTF8.self) } ?? "\(value)"
+    }.joined(separator: "\n")
   }
 }
 
@@ -1446,7 +1459,8 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
   }
 
   /// U-9: aTimeLogger's mapping file is read with the workbook's, at launch and after each
-  /// committed import; Live with no exports folder chosen says so.
+  /// committed import; Live with no exports folder chosen says so. The Assistant's answer line
+  /// takes one that does not read as a stop, and a missing one not (LT3d).
   @MainActor @Test func aTimeLoggersMappingIsReadWithTheWorkbooks() async throws {
     final class TimeLogReads: Sendable {
       let count = Mutex(0)
@@ -1464,10 +1478,12 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(state.count.withLock { $0 } == 2)
     #expect(
       model.lineWorkbook.timeLog == .init(mapping: .failure(.mappingMissing), folderChosen: false))
+    #expect(!model.assistantInput(Locale(identifier: "en_GB")).mappingUnreadable)
     state.result.withLock { $0 = .failure(.mappingInvalid) }
     model.refresh()
     await waitFor { model.importOutcomes == 2 }
     #expect(model.lineWorkbook.timeLog?.mapping == .failure(.mappingInvalid))
+    #expect(model.assistantInput(Locale(identifier: "en_GB")).mappingUnreadable)
   }
 
   /// Demo reads its invented mapping, never a file (X5).

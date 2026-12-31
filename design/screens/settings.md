@@ -21,17 +21,17 @@ related: ["[[settings-calendars]]", "[[settings-assistant]]"]
 
 The owner opens Settings to do one of three things. **Choose a file or a folder** and **see why something is not read** are the same place: the row of that source, in Data. **Change a rule** is another place, Rules. What goes out of MoonShine has its own tab each: Assistant (to a provider), Backup (to a folder).
 
-| Tab           | RU        | Holds                                                                                                                                                                                | When                 |
-| ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| General       | Общие     | Language · Content languages · Refresh timer                                                                                                                                         | the usage period     |
-| **Data**      | Данные    | Source Demo / Live · what MoonShine reads: OmniFocus with its tag groups, Obsidian vault, Hours workbook, aTimeLogger exports, later the Health folder · MoonShine's own data folder | now                  |
-| **Calendars** | Календари | access · calendars · day window (`settings-calendars.md`)                                                                                                                            | now                  |
-| **Rules**     | Правила   | Deadlines · Milestones · Reminders when it is built: which tag means what                                                                                                            | now, moved from Data |
-| Time          | Время     | Work lines · Activity palette · Life ops categories · Nudges (§ Time tab, unchanged)                                                                                                 | Timer (Mac)          |
-| **Assistant** | Ассистент | per feature: model, effort · per provider: consent, key · what goes with a text (`settings-assistant.md`)                                                                            | LT3d                 |
-| **Backup**    | Копии     | Backup folder · `Back Up Now` · what a copy holds                                                                                                                                    | now, moved from Data |
+| Tab           | RU        | Holds                                                                                                                                                                                | When                  |
+| ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
+| General       | Общие     | Language · Content languages · Refresh timer                                                                                                                                         | the usage period      |
+| **Data**      | Данные    | Source Demo / Live · what MoonShine reads: OmniFocus with its tag groups, Obsidian vault, Hours workbook, aTimeLogger exports, later the Health folder · MoonShine's own data folder | now                   |
+| **Calendars** | Календари | access · calendars · day window (`settings-calendars.md`)                                                                                                                            | now                   |
+| **Rules**     | Правила   | Deadlines · Milestones · Reminders when it is built: which tag means what                                                                                                            | now, moved from Data  |
+| Time          | Время     | Work lines · Activity palette · Life ops categories · Nudges (§ Time tab, unchanged)                                                                                                 | Timer (Mac)           |
+| **Assistant** | Ассистент | per feature: model, effort · per provider: consent, key · what goes with a text (`settings-assistant.md`)                                                                            | now; the last, LT3d-2 |
+| **Backup**    | Копии     | Backup folder · `Back Up Now` · what a copy holds                                                                                                                                    | now, moved from Data  |
 
-The order is the reading order above, so a tab that comes later never moves another. Five tabs now, seven at most. **Every tab is 640 wide** (was 580; Calendars drew 780): the window changes height between tabs, never width. It is at most 720 high and scrolls inside.
+The order is the reading order above, so a tab that comes later never moves another. Five tabs since LT3d-1, seven at most. **Every tab is 640 wide** (was 580; Calendars drew 780): the window changes height between tabs, never width. It is at most 720 high and scrolls inside.
 
 **Why Rules is a tab.** A rule changes what a due date means; it never fails to be read. Beside sources that can, it made the form long and hid the row with the problem.
 
@@ -209,12 +209,12 @@ On the right of the main window's toolbar (`design/principles.md`): **Refresh**,
 - [ ] Switching the deadline rule changes which due dates are amber on Today, Week and Line detail, and nothing else (strong quotas stay amber whatever the rule: owner, 2026-10-27; ADR-0020).
 - [ ] Changing the reminder tag moves those tasks between the Reminders strip and the task lists and counts; nothing else changes (unless the bridge is cut).
 - [ ] Language picker switches the whole UI; user data stays untranslated; dates and plurals follow the chosen language. Not in phase 1, with the picker (owner, 2026-11-25).
-- [ ] Every note of the status bar opens Settings on the row that carries its sentence; a test walks `LiveNote`'s cases and finds a tab and a row for each.
-- [ ] Every sentence of § Settings from before the Assistant round is still in the catalog and still shown, in the place § Where each thing went gives.
-- [ ] A row's button does what its sentence says; one accent button at most in the tab.
-- [ ] With several problems, ⌥⌘, goes through them in the status bar's order and the tabs' counts agree with it.
-- [ ] Switching tabs changes the window's height only.
-- [ ] At 1100 × 700 the Data tab with one problem shows without scrolling, in Russian too.
+- [x] Every note of the status bar opens Settings on the row that carries its sentence; a test walks `LiveNote`'s cases and finds a tab and a row for each.
+- [x] Every sentence of § Settings from before the Assistant round is still in the catalog and still shown, in the place § Where each thing went gives.
+- [x] A row's button does what its sentence says; one accent button at most in the tab.
+- [x] With several problems, ⌥⌘, goes through them in the status bar's order and the counts of Data and Backup agree with it. Calendars and Assistant count their own rows, which no status note names, so ⌥⌘, does not visit them.
+- [x] Switching tabs changes the window's height only.
+- [x] At 1100 × 700 the Data tab with one problem shows without scrolling, in Russian too.
 
 ## SwiftUI (the tabs)
 

@@ -1,3 +1,4 @@
+import AIAdapter
 import Foundation
 import MoonShineCore
 import SwiftUI
@@ -601,6 +602,21 @@ import Testing
         SystemSettingsLink.filesAndFolders, SystemSettingsLink.automation, OmniFocusLink.app,
       ])
     #expect(recorder.revealed.isEmpty)
+  }
+
+  /// The assistant provider's pages: exactly their constants, and in Demo none (LT3d; ADR-0015,
+  /// amendment of 2026-12-30).
+  @Test func theProvidersPagesOpenExactlyTheirConstantsAndNotInDemo() async {
+    let opener = opener()
+    for page in ClaudeFacts.Page.allCases {
+      #expect(await opener.open(.providerPage(page), in: nil, isDemo: true) == .demo)
+    }
+    #expect(recorder.opened.isEmpty)
+    for page in ClaudeFacts.Page.allCases {
+      #expect(OpenTarget.providerPage(page).needsNoWorkspace)
+      #expect(await opener.open(.providerPage(page), in: nil, isDemo: false) == .opened)
+    }
+    #expect(recorder.opened == ClaudeFacts.Page.allCases.map(\.url))
   }
 
   /// The data folder's files are the three names `DataFolder` gives, in the rows' order.

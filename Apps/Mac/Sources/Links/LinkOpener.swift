@@ -1,3 +1,4 @@
+import AIAdapter
 import AppKit
 import MoonShineCore
 import SwiftUI
@@ -16,13 +17,16 @@ enum OpenTarget: Hashable {
   case automationSettings
   case omniFocusApp
   case reveal(FinderItem)
+  /// One of the assistant provider's own pages, a closed list of constant addresses (LT3d;
+  /// ADR-0015, amendment of 2026-12-30).
+  case providerPage(ClaudeFacts.Page)
 
   /// Opens with no workspace shown: none of these reads one.
   var needsNoWorkspace: Bool {
     switch self {
     case .task, .project, .note: false
     case .calendarPrivacySettings, .filesAndFoldersSettings, .automationSettings, .omniFocusApp,
-      .reveal:
+      .reveal, .providerPage:
       true
     }
   }
@@ -216,6 +220,7 @@ final class LinkOpener {
     case .filesAndFoldersSettings: return .success(.app(SystemSettingsLink.filesAndFolders))
     case .automationSettings: return .success(.app(SystemSettingsLink.automation))
     case .omniFocusApp: return .success(.app(OmniFocusLink.app))
+    case .providerPage(let page): return .success(.app(page.url))
     case .reveal(let item):
       return await revealed(item).map { .success(.finder($0)) } ?? .failure(notOpened)
     case .task(let id):

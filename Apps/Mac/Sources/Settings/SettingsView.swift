@@ -5,7 +5,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Settings (⌘,), applied at once (`design/screens/settings.md` § Tabs; U-12): Data,
-/// Calendars, Rules and Backup, 640 wide. The Data tab is this view's form.
+/// Calendars, Rules, Assistant (LT3d) and Backup, 640 wide. The Data tab is this view's form.
 struct SettingsView: View {
   @Bindable var model: AppModel
   /// What the one file picker chooses: the vault (`Choose…`, and a switch to Live with no folder
@@ -27,8 +27,8 @@ struct SettingsView: View {
   }
 
   var body: some View {
-    // General, Time and Assistant come later (`settings.md` § Tabs); a tab's title counts its
-    // rows that need a look, as text, since a Settings tab shows no badge.
+    // General and Time come later (`settings.md` § Tabs); a tab's title counts its rows that need
+    // a look, as text, since a Settings tab shows no badge.
     let rows = model.rowsNeedingALook
     TabView(selection: $model.settingsTab) {
       data(rows)
@@ -55,6 +55,17 @@ struct SettingsView: View {
       RulesSettingsView(model: model)
         .tabItem { Label("Rules", systemImage: "slider.horizontal.3") }
         .tag(SettingsTab.rules)
+      AssistantSettingsView(model: model)
+        .tabItem {
+          // Its own rows: no status note speaks of them.
+          let count = SettingsTab.assistant.count(model.assistantRowsNeedingALook)
+          if count > 0 {
+            Label("Assistant · \(count)", systemImage: "text.bubble")
+          } else {
+            Label("Assistant", systemImage: "text.bubble")
+          }
+        }
+        .tag(SettingsTab.assistant)
       BackupSettingsView(model: model, choose: { pick(.backup) }, rows: rows)
         .tabItem {
           let count = SettingsTab.backup.count(rows)
@@ -78,6 +89,8 @@ struct SettingsView: View {
       case .backup: Task { await model.backup.choose(url) }
       }
     }
+    // Whether there is a key, for the Assistant tab and its count; never the key itself.
+    .task(id: model.source) { await model.lookAtAssistantKey() }
     // The window closed: ⌥⌘, starts again at the first row (u12-approved.md, 1).
     .onDisappear { model.settingsClosed() }
   }
