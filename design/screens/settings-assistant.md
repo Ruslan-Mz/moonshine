@@ -28,7 +28,7 @@ The native `Settings` window, 640 wide as every tab (`settings.md` § Tabs). Dra
 
 ### 1. One card per feature: `Log by text`
 
-- **First line: the answer.** `Ready · a text is read when you press Read`, `Two things to set up · consent and a key`, or `Nothing is sent now · the key can’t be read, and a line left out has gone`.
+- **First line: the answer.** `Ready · a text is read when you press Read`, `Two things to set up · consent and a key`, or `Nothing is sent now · the key can’t be read, and a line left out has gone`. A key the host refused and a model it does not offer do not stop a Read: alone they say `The last text wasn’t read · the key isn’t accepted`; beside a stop that does, `Nothing is sent now` leads and names them all (owner, 2026-12-31).
 - **What it needs**, as small buttons: `Consent` · `Key` · `Model`. A check for what is there, `○` for what is not set up yet, `●` for what was set up and now stops it, always with a word (`off`, `none`, `can’t be read`). `Lines` joins them only while it stops something. Pressing one goes to its row below.
 - **Model**: an editable field with a menu of the ids MoonShine has measured, the default first. Any other id can be typed; it is stored on Return and on leaving the field, trimmed. Text that is no model id is not stored: the field goes back and the row says why. The menu has `claude-sonnet-5-6` (the default), `claude-opus-5-5` and `claude-haiku-5-5`; `claude-opus-5-6` was measured and is not offered (§ What the tab needs from LT3d, 5).
 - **Effort**: `Low` · `Medium` · `High`.
@@ -151,7 +151,7 @@ The first of the five matters most: looking at the key must never read it. All f
 
 - [ ] With nothing set up, ⇧⌘↩ in the window lands on the switch; Space, then the pasted key and ↩, and the first line says `Ready`.
 - [ ] With only the key missing it lands on the key field; with an unreadable key, on `Try Again`.
-- [ ] Consent is off on a fresh install and for every provider added. Nothing is sent while it is off.
+- [ ] Consent is off on a fresh install and for every provider added. Nothing is sent while it is off, a Read pressed before it went off included; only a text already on its way cannot be called back (owner, 2026-12-31).
 - [ ] The numbers in `What goes` equal what the request holds, after every change of a line or of the names switch (one test over the request builder).
 - [ ] Opening Settings never raises macOS's Keychain dialog.
 - [ ] After Save no part of the key is on screen, in the defaults, in a log or in the store.

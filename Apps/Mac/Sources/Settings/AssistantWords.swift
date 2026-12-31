@@ -36,7 +36,10 @@ struct AssistantWords {
       case 2: return text("Two things to set up · \(list)")
       default: return text("Three things to set up · \(list)")
       }
-    case .stopped(let stops): return text("Nothing is sent now · \(list(stops.map(stop)))")
+    case .stopped(let stops):
+      let list = list(stops.map(stop))
+      return stops.contains(where: \.stopsARead)
+        ? text("Nothing is sent now · \(list)") : text("The last text wasn’t read · \(list)")
     }
   }
 
@@ -51,8 +54,8 @@ struct AssistantWords {
   private func stop(_ stop: AssistantModel.Answer.Stop) -> String {
     switch stop {
     case .keyUnreadable: text("the key can’t be read")
-    case .keyRefused: text("the key was not accepted")
-    case .modelNotOffered: modelNotOffered
+    case .keyRefused: text("the key isn’t accepted")
+    case .modelNotOffered: text("the model isn’t offered")
     case .mapping: text("the aTimeLogger mapping file can’t be read")
     case .lines: text("the lines haven’t been read")
     }

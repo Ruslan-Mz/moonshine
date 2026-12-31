@@ -3409,6 +3409,22 @@
         }
       }
     },
+    "The last text wasn’t read · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last text wasn’t read · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последний текст не прочитан · %@"
+          }
+        }
+      }
+    },
     "The old key couldn’t be removed from the Keychain — it is still there": {
       "localizations": {
         "en": {
@@ -12305,12 +12321,12 @@
         }
       }
     },
-    "the key was not accepted": {
+    "the key isn’t accepted": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the key was not accepted"
+            "value": "the key isn’t accepted"
           }
         },
         "ru": {
@@ -12349,6 +12365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "файлы соответствий"
+          }
+        }
+      }
+    },
+    "the model isn’t offered": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the model isn’t offered"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "такой модели там нет"
           }
         }
       }

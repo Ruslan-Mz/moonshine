@@ -27,13 +27,40 @@ import Testing
     #expect(
       Self.english.answer(.toSetUp([.consent, .key, .model])).hasPrefix("Three things to set up"))
     #expect(
-      Self.english.answer(.stopped([.keyRefused, .modelNotOffered]))
-        == "Nothing is sent now · the key was not accepted and api.anthropic.com doesn’t offer this model"
-    )
-    #expect(
       Self.russian.answer(.stopped([.mapping, .lines]))
         == "Сейчас ничего не отправляется · файл соответствий aTimeLogger не читается и линии не прочитаны"
     )
+  }
+
+  /// A refused key and a model that is not offered do not stop a Read, so the line speaks of the
+  /// last text; "nothing is sent" leads beside a stop that does (owner, 2026-12-31).
+  @Test func nothingIsSentIsSaidOnlyOfWhatStopsARead() {
+    for (stops, english, russian) in [
+      (
+        [.keyRefused], "The last text wasn’t read · the key isn’t accepted",
+        "Последний текст не прочитан · ключ не принят"
+      ),
+      (
+        [.modelNotOffered], "The last text wasn’t read · the model isn’t offered",
+        "Последний текст не прочитан · такой модели там нет"
+      ),
+      (
+        [.keyRefused, .modelNotOffered],
+        "The last text wasn’t read · the key isn’t accepted and the model isn’t offered",
+        "Последний текст не прочитан · ключ не принят и такой модели там нет"
+      ),
+      (
+        [.keyRefused, .lines],
+        "Nothing is sent now · the key isn’t accepted and the lines haven’t been read",
+        "Сейчас ничего не отправляется · ключ не принят и линии не прочитаны"
+      ),
+    ] as [([AssistantModel.Answer.Stop], String, String)] {
+      #expect(Self.english.answer(.stopped(stops)) == english)
+      #expect(Self.russian.answer(.stopped(stops)) == russian)
+    }
+    for stop in [AssistantModel.Answer.Stop.keyUnreadable, .mapping, .lines] {
+      #expect(Self.english.answer(.stopped([stop])).hasPrefix("Nothing is sent now · "))
+    }
   }
 
   @Test func whatGoesInEveryPlural() {

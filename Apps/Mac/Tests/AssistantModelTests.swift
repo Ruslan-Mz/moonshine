@@ -463,21 +463,50 @@ import Testing
     }
   }
 
-  /// The model changed behind macOS's dialog: the Read that was pressed goes to the model he had
-  /// agreed to, and the next one has no consent (critic finding 3).
+  /// The model changed behind macOS's dialog to another of the same terms: the Read that was
+  /// pressed goes to the model he had chosen then (critic finding 3).
   @Test func aChangeAfterThePressDoesNotReachThatReading() async {
     let model = Self.model(FakeKeys(.found(AssistantKey(Self.key))))
     model.setConsent(true)
     let pressed = model.reading(isDemo: false)
-    _ = model.commitModel(Self.typed)
-    #expect(pressed.consent)
+    _ = model.commitModel("claude-haiku-5-5")
     #expect(pressed.model == "claude-sonnet-5-6")
     #expect(
       (try? await pressed.makeProvider().get() as? ClaudeProvider)?.model == "claude-sonnet-5-6")
     let next = model.reading(isDemo: false)
-    #expect(!next.consent)
-    #expect(next.model == Self.typed)
-    #expect(Self.failure(await next.makeProvider()) == .noConsent)
+    #expect(next.consent)
+    #expect(next.model == "claude-haiku-5-5")
+  }
+
+  enum Withdrawal: CaseIterable { case off, offAndOn, otherTerms }
+
+  /// The consent went off while macOS's dialog waited: that Read sends nothing, also when it is on
+  /// again by then; the next press goes by the consent of its own time (owner, 2026-12-31).
+  @Test(arguments: Withdrawal.allCases)
+  func aConsentWithdrawnWhileTheKeyWaitsStopsThatReading(_ withdrawal: Withdrawal) async {
+    let keys = FakeKeys(.found(AssistantKey(Self.key)))
+    let gate = DispatchSemaphore(value: 0)
+    keys.readGate.withLock { $0 = gate }
+    let model = Self.model(keys)
+    model.setConsent(true)
+    let pressed = model.reading(isDemo: false)
+    let making = Task { await pressed.makeProvider() }
+    for _ in 0..<1_000 where !keys.calls.contains("read") {
+      try? await Task.sleep(for: .milliseconds(5))
+    }
+    #expect(keys.calls == ["look", "read"])
+    switch withdrawal {
+    case .off: model.setConsent(false)
+    case .offAndOn:
+      model.setConsent(false)
+      model.setConsent(true)
+    case .otherTerms: _ = model.commitModel(Self.typed)
+    }
+    gate.signal()
+    #expect(Self.failure(await making.value) == .noConsent)
+    keys.readGate.withLock { $0 = nil }
+    let next = await model.reading(isDemo: false).makeProvider()
+    #expect(Self.failure(next) == (withdrawal == .offAndOn ? nil : .noConsent))
   }
 
   // MARK: The last troubles

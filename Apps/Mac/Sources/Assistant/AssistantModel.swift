@@ -60,23 +60,39 @@ struct AssistantInput: Sendable {
   }
 }
 
+/// How many times the consent went off, so that a Read sees it from off the main actor, also when
+/// it is on again by then.
+final class ConsentWithdrawals: Sendable {
+  private let value = Mutex(0)
+
+  var count: Int { value.withLock { $0 } }
+  func add() { value.withLock { $0 += 1 } }
+}
+
 /// One Read's consent, model and effort, as they were when it was pressed: the provider is made
-/// from these and from nothing read later, so a change of the model behind macOS's dialog sends
-/// nothing under terms he did not agree to (LT3d plan § 4).
+/// from these, so a change of the model behind macOS's dialog sends nothing under terms he did
+/// not agree to (LT3d plan § 4). Only a consent that went off since then is seen, and stops it.
 final class AssistantReading: Sendable {
   let consent: Bool
   let model: String?
   let effort: AIEffort
   private let isDemo: Bool
   private let keys: KeyQueue
+  private let withdrawals: ConsentWithdrawals
+  private let withdrawalsAtPress: Int
   private let seen = Mutex<KeyLook?>(nil)
 
-  init(consent: Bool, model: String?, effort: AIEffort, isDemo: Bool, keys: KeyQueue) {
+  init(
+    consent: Bool, model: String?, effort: AIEffort, isDemo: Bool, keys: KeyQueue,
+    withdrawals: ConsentWithdrawals
+  ) {
     self.consent = consent
     self.model = model
     self.effort = effort
     self.isDemo = isDemo
     self.keys = keys
+    self.withdrawals = withdrawals
+    withdrawalsAtPress = withdrawals.count
   }
 
   /// What the Keychain said when the key was read; nil before that.
@@ -85,13 +101,16 @@ final class AssistantReading: Sendable {
   /// The Keychain item the key was read from, by its date.
   var item: Date? { look?.savedOn }
 
-  /// `LogByTextFlow`'s factory. The key is touched last, and in Demo never.
+  /// `LogByTextFlow`'s factory. The key is touched last, and in Demo never. macOS's dialog may
+  /// have waited, so the consent is checked once more after it, the last thing before sending
+  /// (owner, 2026-12-31).
   func makeProvider() async -> Result<any AIProvider, AIFailure> {
     guard !isDemo else { return .failure(.notConfigured) }
     guard consent else { return .failure(.noConsent) }
     guard let model, ClaudeProvider.isValidModel(model) else { return .failure(.notConfigured) }
     let read = await keys.run { KeyReading($0) }
     seen.withLock { $0 = read.look }
+    guard withdrawals.count == withdrawalsAtPress else { return .failure(.noConsent) }
     switch read.key {
     case .failure(let failure): return .failure(failure)
     case .success(let key):
@@ -157,7 +176,12 @@ final class AssistantModel {
   /// The first card's first line.
   enum Answer: Hashable {
     enum Need: Hashable { case consent, key, model }
-    enum Stop: Hashable { case keyUnreadable, keyRefused, modelNotOffered, mapping, lines }
+    enum Stop: Hashable {
+      case keyUnreadable, keyRefused, modelNotOffered, mapping, lines
+
+      /// The next Read sends nothing. What the host said of the last one does not stop it.
+      var stopsARead: Bool { self != .keyRefused && self != .modelNotOffered }
+    }
 
     case toSetUp([Need])
     case stopped([Stop])
@@ -178,6 +202,7 @@ final class AssistantModel {
   private var modelTrouble: ModelTrouble?
   @ObservationIgnored private let settings: AssistantSettings
   @ObservationIgnored private let keys: KeyQueue
+  @ObservationIgnored private let withdrawals = ConsentWithdrawals()
   @ObservationIgnored private let now: @MainActor () -> Date
   /// The newest call's number: an older one that ends later changes nothing shown.
   @ObservationIgnored private var latestCall = 0
@@ -301,7 +326,11 @@ final class AssistantModel {
   /// The switch. Nothing is agreed to without a model.
   func setConsent(_ isOn: Bool) {
     guard let model, isOn != isConsentOn else { return }
-    let new = AssistantConsent(isOn: isOn, day: now(), model: model)
+    store(AssistantConsent(isOn: isOn, day: now(), model: model))
+  }
+
+  private func store(_ new: AssistantConsent) {
+    if !new.isOn { withdrawals.add() }
     consent = new
     settings.setConsent(new)
   }
@@ -344,8 +373,7 @@ final class AssistantModel {
     if var off = consent, off.isOn, !covered || !off.covers(id) {
       off.isOn = false
       off.day = now()
-      consent = off
-      settings.setConsent(off)
+      store(off)
     }
     return id
   }
@@ -362,7 +390,8 @@ final class AssistantModel {
   /// Taken at the press; see `AssistantReading`.
   func reading(isDemo: Bool) -> AssistantReading {
     AssistantReading(
-      consent: isConsentOn, model: model, effort: effort, isDemo: isDemo, keys: keys)
+      consent: isConsentOn, model: model, effort: effort, isDemo: isDemo, keys: keys,
+      withdrawals: withdrawals)
   }
 
   /// What a Read came to, nil when it was answered (LT4b). An answer about a key or a model no
@@ -407,7 +436,7 @@ final class AssistantModel {
     return rows
   }
 
-  /// The Read's own conditions, in the order the owner meets them; nil until the key was looked at.
+  /// The Read's own conditions, and what the host said of the last one, in the order the owner meets them; nil until the key was looked at.
   func answer(_ input: AssistantInput) -> Answer? {
     guard let key else { return nil }
     var needs: [Answer.Need] = []

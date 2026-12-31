@@ -26,12 +26,15 @@ The first of LT3d's two PRs (`docs/specs/phase-2-plan.md`, LT3d-1). It follows p
 
 ## Heads
 
-| Head    | Net  | Added | Removed |
-| ------- | ---- | ----- | ------- |
-| first   | 1193 | 1246  | 53      |
-| round-1 | 1226 | 1280  | 54      |
+| Head              | Net  | Added | Removed |
+| ----------------- | ---- | ----- | ------- |
+| first             | 1193 | 1246  | 53      |
+| round-1           | 1226 | 1280  | 54      |
+| round-1 decisions | 1258 | 1312  | 54      |
 
 The round-1 head, against `main` (`4cc66d9`): 1226 net, 1.45 × the estimate. Since the reviewed head, +89 −56 in production code: `AssistantModel.swift` +31 −10, `AssistantSettings.swift` +19 −5, `AppModel.swift` +17 −13, `AssistantSettingsView.swift` +10 −16, `AssistantWords.swift` +9 −10, `SettingsRow.swift` +3 −2.
+
+The `round-1 decisions` head, against `main` (`cd93c58`): 1258 net, 1.49 × the estimate; +45 −13 for the two decisions (`AssistantModel.swift` +39 −10, `AssistantWords.swift` +6 −3).
 
 The first head, against the branch point `4ae738b`: 1193 net, 1.41 × the estimate.
 
@@ -46,7 +49,7 @@ The first head, against the branch point `4ae738b`: 1193 net, 1.41 × the estima
 
 Why it passed 1.4: the plan counted the model's and the view's states, not what each needs around it. The model has the queue, the input a request is counted from, the snapshot, and the rules for late answers about an old key or an old model. The view has a landing per row, four ways of committing the model id, and every state of the key's row with its words.
 
-Not counted: the tests (two new files in the app and one in the adapters, changes in five others), the documents, and the String Catalog: 57 new keys in EN and RU, +1074 −54. A scratchpad script placed the keys, after checking that the file round-trips byte for byte.
+Not counted: the tests (two new files in the app and one in the adapters, changes in five others), the documents, and the String Catalog: 57 new keys in EN and RU, +1074 −54 (59 after round 1's decisions, +1074 −22 against `cd93c58`). A scratchpad script placed the keys, after checking that the file round-trips byte for byte.
 
 ## Red and green
 
@@ -67,7 +70,7 @@ Not counted: the tests (two new files in the app and one in the adapters, change
 
 One rename on the way: the view's helper `link(_:_:)` read as the C call `link(` in `scripts/check-vault-writes.mjs`. It is now `pageButton(_:_:)`; behaviour is unchanged.
 
-**What stays open:** that looking at the key, and deleting an item another program made, raise no dialog (the owner's live check); that a rebuild with the same certificate is not asked (LT4b's live check). Two keys saved within the date's resolution would share a modification date, so a late answer about the first could be taken for the second's. A key the host refused is not blocked by code: the row says so, and a Read can still try it (an owner finding of round 1).
+**What stays open:** that looking at the key, and deleting an item another program made, raise no dialog (the owner's live check); that a rebuild with the same certificate is not asked (LT4b's live check). Two keys saved within the date's resolution would share a modification date, so a late answer about the first could be taken for the second's. A key the host refused is not blocked by code: the row says so, and a Read can still try it (decided so in round 1). A text already on its way when the consent goes off cannot be called back.
 
 ## Review
 
@@ -89,19 +92,24 @@ Round 1 (headless, `deep`, at `47297e0`, read-only: no review worktree in the sa
 
 These tests were written with their fixes, not before them; none is in Core. Eleven rules were then broken by hand in one build: 12 tests failed, each on its own rule (25 issues), and the files were restored byte for byte. Not shown failing: the test host's guard (without it the test app would open the owner's settings and Keychain), the page addresses, and the window change, which has no test and is in the live check. Green on the round-1 head: the app 577 of 577, the adapters 739; Core is unchanged since the reviewed head.
 
-The two owner findings wait for the owner's decisions: a consent turned off while the Keychain dialog waits does not stop that Read, and `Nothing is sent now` stands for two states that do not stop one.
+The two owner findings (`Claude outputs/next/pr138-owner-findings.md`), decided in `Claude outputs/next/pr138-round1.md` (2026-12-31), applied in the decisions head, tests first (red: 10 issues in 2 tests; then green, the app 603 of 603):
+
+- The consent is checked once more after the key is read. A Read whose consent went off since the press ends as `.noConsent`, also when it was turned on again in between, and when a move to other terms wrote it off. The earlier test that such a move leaves the pressed Read alone now uses a model of the same terms.
+- A refused key and a model that is not offered say `The last text wasn’t read · …`; `Nothing is sent now` stays for what stops a Read, and leads beside them.
+
+`main` (#137, `cd93c58`) was merged in before the decisions, with two conflicts: the String Catalog (`main`'s file with this branch's keys applied again) and two neighbouring properties in `AppModel.swift` (both kept).
 
 ## Method log
 
-| Column          | Value                                                                                                                       |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Date            | 2026-12-30                                                                                                                  |
-| Agent           | Claude Code (Opus 5.6); plan-critic once; three subagents read the provider's pages, Apple's documentation and the key page |
-| Prompts         | 4 to the round-1 head (the brief; the plan's decisions; the size; the OmniFocus address)                                    |
-| Δ lines         | first head: production +1246 −53 (net 1193); round-1 head: +1280 −54 (net 1226); String Catalog +1074 −54                   |
-| Accepted as-is  | n/a                                                                                                                         |
-| Review findings | round 1 deep: 0 High, 7 Medium, 13 Low (2 owner); the 18 author findings fixed in the round-1 head                          |
-| Owner time      | n/a                                                                                                                         |
-| Wall time       | n/a                                                                                                                         |
-| Tokens / cost   | plan-critic 122,840; the pages 64,776; Apple's documentation 11,090; the key page 26,320; the session's cost n/a            |
-| Notes           | 2026-12-30. No live model call and no real Keychain call in the slice.                                                      |
+| Column          | Value                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-30                                                                                                                                      |
+| Agent           | Claude Code (Opus 5.6); plan-critic once; three subagents read the provider's pages, Apple's documentation and the key page                     |
+| Prompts         | 5 (the brief; the plan's decisions; the size; the OmniFocus address; round 1's decisions)                                                       |
+| Δ lines         | first head: production +1246 −53 (net 1193); round-1 head: +1280 −54 (net 1226); decisions head: +1312 −54 (net 1258); String Catalog +1074 −54 |
+| Accepted as-is  | n/a                                                                                                                                             |
+| Review findings | round 1 deep: 0 High, 7 Medium, 13 Low (2 owner); the 18 author findings fixed in the round-1 head                                              |
+| Owner time      | n/a                                                                                                                                             |
+| Wall time       | n/a                                                                                                                                             |
+| Tokens / cost   | plan-critic 122,840; the pages 64,776; Apple's documentation 11,090; the key page 26,320; the session's cost n/a                                |
+| Notes           | 2026-12-30. No live model call and no real Keychain call in the slice.                                                                          |
