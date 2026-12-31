@@ -646,6 +646,15 @@ RU plurals: артефакт / артефакта / артефактов; лин
 
 RU plural: `1 ISO-неделя`, `2 ISO-недели`, `14 ISO-недель`. Days as Lines writes them, abbreviated, with the year only when it is not the reviewed quarter's.
 
+**A quarter under way** (U-16; `screens/quarterly-review.md` § Under way and in review): until its last 21 days the page says where the quarter goes and asks for nothing.
+
+| Situation                               | EN                                            | RU                                         |
+| --------------------------------------- | --------------------------------------------- | ------------------------------------------ |
+| Section 1                               | `Q1 focus — so far`                           | `Фокус Q1 — пока`                          |
+| Outcome                                 | `in focus` (the Year review's)                | `в фокусе`                                 |
+| Section 2, a line's fact                | `no activity in Q1 so far`                    | `в Q1 пока нет активности`                 |
+| In section 3's and the questions' place | `Q2 setup and the questions come on 11 March` | `Настройка Q2 и вопросы появятся 11 марта` |
+
 ## Quarterly review (R1b)
 
 `design/screens/quarterly-review.md` draft-3: section 3, the questions, the inspector and Today's links. Facts and questions, never a verdict; the active-lines row is a question, not a warning.

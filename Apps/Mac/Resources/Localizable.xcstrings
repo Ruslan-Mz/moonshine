@@ -33,6 +33,38 @@
         }
       }
     },
+    "%@ focus — so far": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ focus — so far"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фокус %@ — пока"
+          }
+        }
+      }
+    },
+    "%@ setup and the questions come on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ setup and the questions come on %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройка %1$@ и вопросы появятся %2$@"
+          }
+        }
+      }
+    },
     "%@ · budget %@": {
       "localizations": {
         "en": {
@@ -2993,22 +3025,6 @@
         }
       }
     },
-    "No import since MoonShine opened: newer hours from the phone may be missing.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No import since MoonShine opened: newer hours from the phone may be missing."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "С запуска MoonShine импорта не было: свежих часов с телефона может не быть."
-          }
-        }
-      }
-    },
     "Not a model id: only a–z, 0–9, “.” and “-”, up to 64": {
       "localizations": {
         "en": {
@@ -3053,22 +3069,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сейчас ничего не отправляется · %@"
-          }
-        }
-      }
-    },
-    "Nothing this week: %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing this week: %@."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "За неделю ничего: %@."
           }
         }
       }
@@ -3153,22 +3153,6 @@
         }
       }
     },
-    "Open OmniFocus": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open OmniFocus"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть OmniFocus"
-          }
-        }
-      }
-    },
     "Paste the key": {
       "localizations": {
         "en": {
@@ -3249,22 +3233,6 @@
         }
       }
     },
-    "Rules": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rules"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Правила"
-          }
-        }
-      }
-    },
     "Save": {
       "localizations": {
         "en": {
@@ -3313,38 +3281,6 @@
         }
       }
     },
-    "Show Data Folder": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show Data Folder"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Показать папку данных"
-          }
-        }
-      }
-    },
-    "Show in Finder": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show in Finder"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Показать в Finder"
-          }
-        }
-      }
-    },
     "The Keychain didn’t answer — try again": {
       "localizations": {
         "en": {
@@ -3389,22 +3325,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ключ есть в Связке ключей, но не читается — нажмите «Ещё раз» и разрешите доступ, когда macOS спросит, или замените ключ"
-          }
-        }
-      }
-    },
-    "The last import was on %@: newer hours from the phone may be missing.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The last import was on %@: newer hours from the phone may be missing."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Последний импорт — %@: свежих часов с телефона может не быть."
           }
         }
       }
@@ -3677,6 +3597,230 @@
         }
       }
     },
+    "What goes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What goes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что уходит"
+          }
+        }
+      }
+    },
+    "What never goes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What never goes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что не уходит"
+          }
+        }
+      }
+    },
+    "a key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a key"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ключ"
+          }
+        }
+      }
+    },
+    "a model": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a model"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "модель"
+          }
+        }
+      }
+    },
+    "changed since %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "changed since %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "изменилось с %@"
+          }
+        }
+      }
+    },
+    "consent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "согласие"
+          }
+        }
+      }
+    },
+    "no activity in %@ so far": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no activity in %@ so far"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в %@ пока нет активности"
+          }
+        }
+      }
+    },
+    "No import since MoonShine opened: newer hours from the phone may be missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No import since MoonShine opened: newer hours from the phone may be missing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С запуска MoonShine импорта не было: свежих часов с телефона может не быть."
+          }
+        }
+      }
+    },
+    "Nothing this week: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing this week: %@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За неделю ничего: %@."
+          }
+        }
+      }
+    },
+    "Open OmniFocus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open OmniFocus"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть OmniFocus"
+          }
+        }
+      }
+    },
+    "Rules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила"
+          }
+        }
+      }
+    },
+    "Show Data Folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Data Folder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать папку данных"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать в Finder"
+          }
+        }
+      }
+    },
+    "The last import was on %@: newer hours from the phone may be missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last import was on %@: newer hours from the phone may be missing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последний импорт — %@: свежих часов с телефона может не быть."
+          }
+        }
+      }
+    },
     "Week %lld copied, %lld lines": {
       "localizations": {
         "en": {
@@ -3793,70 +3937,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что посмотреть"
-          }
-        }
-      }
-    },
-    "What goes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What goes"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Что уходит"
-          }
-        }
-      }
-    },
-    "What never goes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What never goes"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Что не уходит"
-          }
-        }
-      }
-    },
-    "a key": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a key"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ключ"
-          }
-        }
-      }
-    },
-    "a model": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a model"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "модель"
           }
         }
       }
@@ -6733,38 +6813,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Без сопоставления"
-          }
-        }
-      }
-    },
-    "changed since %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "changed since %@"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "изменилось с %@"
-          }
-        }
-      }
-    },
-    "consent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "consent"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "согласие"
           }
         }
       }

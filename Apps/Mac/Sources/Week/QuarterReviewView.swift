@@ -36,7 +36,12 @@ struct QuarterReviewView: View {
       VStack(alignment: .leading, spacing: 16) {
         OutcomesCard(screen: screen)
         QuarterLinesCard(screen: screen)
-        SetupCard(screen: screen)
+        // Under way, section 3 and the questions wait for the quarter's last 21 days (U-16).
+        if let comesOn = screen.comesOnText {
+          Text(verbatim: comesOn).foregroundStyle(.secondary).padding(.horizontal, 14)
+        } else {
+          SetupCard(screen: screen)
+        }
       }
       .padding(20)
       .frame(maxWidth: 1040, alignment: .leading)
@@ -121,13 +126,15 @@ private struct OutcomesCard: View {
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Tokens.cardBorder))
   }
 
-  /// Neutral shapes, never a colour: done, carried, dropped on purpose, to decide.
+  /// Neutral shapes, never a colour: done, carried, dropped on purpose, to decide, and in focus
+  /// with the Year review's glyph (U-16).
   static func glyph(_ outcome: ArtifactOutcome.Outcome) -> String {
     switch outcome {
     case .done: "checkmark.circle"
     case .carried: "arrow.right.circle"
     case .dropped: "minus.circle"
     case .toDecide: "circle.dashed"
+    case .inFocus: "smallcircle.filled.circle"
     }
   }
 }
