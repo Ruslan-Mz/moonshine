@@ -39,7 +39,10 @@ import Testing
       + Array(repeating: .workbook, count: 9) + Array(repeating: .timeLog, count: 11)
       + [.dataFolder, .backup]
     #expect(Self.everyNote.map(\.row) == rows)
-    #expect(SettingsRow.allCases.map(\.tab) == [.data, .data, .data, .data, .data, .backup])
+    #expect(
+      SettingsRow.allCases.map(\.tab) == [
+        .data, .data, .data, .data, .data, .backup, .assistant, .assistant, .assistant,
+      ])
   }
 
   @Test func theRowsThatNeedALookAreTheNotesRowsOnceEachInTheirOrder() {
@@ -67,7 +70,22 @@ import Testing
     #expect(SettingsTab.backup.count(rows) == 1)
     #expect(SettingsTab.rules.count(rows) == 0)
     #expect(SettingsTab.calendars.count(rows) == 0)
-    #expect(SettingsTab.allCases == [.data, .calendars, .rules, .backup])
+    #expect(SettingsTab.allCases == [.data, .calendars, .rules, .assistant, .backup])
+  }
+
+  /// Log by text's way in (LT4b): the consent is a row to land on that no count holds, and none of
+  /// the Assistant's rows is in the status bar's list (LT3d).
+  @Test func theAssistantsRowsAreLandedOnInTheirTab() {
+    let model = AppModel(environment: nil, isTestHost: true)
+    for row in [SettingsRow.assistantConsent, .assistantKey, .assistantModel] {
+      model.lookAt(row)
+      #expect(model.settingsTab == .assistant)
+      #expect(model.settingsTarget == row)
+      #expect(SettingsTab.assistant.takes(row))
+      #expect(!SettingsTab.data.takes(row))
+      #expect(!Self.everyNote.map(\.row).contains(row))
+    }
+    #expect(SettingsTab.assistant.count([.assistantKey, .backup, .assistantModel]) == 2)
   }
 
   /// Demo has no note, so no row needs a look and no tab counts one.
@@ -110,7 +128,10 @@ import Testing
     #expect(SettingsRow.next(after: .timeLog, in: [.omniFocus, .workbook]) == .omniFocus)
     #expect(SettingsRow.next(after: .backup, in: [.vault]) == .vault)
     #expect(
-      SettingsRow.allCases == [.omniFocus, .vault, .workbook, .timeLog, .dataFolder, .backup])
+      SettingsRow.allCases == [
+        .omniFocus, .vault, .workbook, .timeLog, .dataFolder, .backup, .assistantConsent,
+        .assistantKey, .assistantModel,
+      ])
   }
 
   /// The model's own list, which the `●`, the counts and ⌥⌘, read: a Live model with no vault

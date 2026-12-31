@@ -48,11 +48,15 @@ public struct ClaudeProvider: AIProvider, Redacted {
   /// `a-z`, `0-9`, `.` and `-`.
   public static func make(key: String, model: String) -> Result<ClaudeProvider, ClaudeSetupProblem>
   {
-    let keyBytes = Array(key.utf8)
-    guard (1...512).contains(keyBytes.count), keyBytes.allSatisfy({ (0x21...0x7E).contains($0) })
-    else { return .failure(.key) }
+    guard isValidKey(key) else { return .failure(.key) }
     guard isValidModel(model) else { return .failure(.model) }
     return .success(ClaudeProvider(key: key, model: model))
+  }
+
+  /// The key's shape alone, so Settings can refuse a bad paste before the old key is deleted.
+  public static func isValidKey(_ key: String) -> Bool {
+    let bytes = Array(key.utf8)
+    return (1...512).contains(bytes.count) && bytes.allSatisfy { (0x21...0x7E).contains($0) }
   }
 
   /// The model id's shape alone, so a caller can refuse a bad id before any key is read.

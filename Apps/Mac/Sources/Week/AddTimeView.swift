@@ -311,11 +311,7 @@ private struct AddTimeRowView: View {
   }
 
   /// Life ops categories by the names this window shows, so typing one lists its activities.
-  private var categoryNames: [LifeCategoryKey: String] {
-    Dictionary(
-      LifeCategoryKey.defaults.map { ($0, TimeWeekScreen.category($0, locale)) },
-      uniquingKeysWith: { first, _ in first })
-  }
+  private var categoryNames: [LifeCategoryKey: String] { TimeWeekScreen.categoryNames(locale) }
 
   /// The list's chosen item: ↑↓'s, else the field's default (the first name match; the Line
   /// field's first item); nil when nothing is chosen.

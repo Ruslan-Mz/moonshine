@@ -5,8 +5,8 @@ import Testing
 
 @testable import AssistantKeychain
 
-/// The key's reads and writes against fakes of the four Keychain calls (plan LT3c § 2): no test
-/// reaches the Keychain. The key here is invented.
+/// The key's look, read, save and delete against fakes of the four Keychain calls (plans LT3c and
+/// LT3d § 2): no test reaches the Keychain. The key here is invented.
 @Suite struct AssistantKeychainTests {
   static let key = "sk-invented-key-0001"
 
@@ -28,50 +28,67 @@ import Testing
   /// Records every call's dictionaries and answers with the statuses given.
   final class Recorder: Sendable {
     struct Calls {
+      var looked: [Flat] = []
       var copied: [Flat] = []
-      var updated: [(Flat, Flat)] = []
       var added: [Flat] = []
       var deleted: [Flat] = []
+      /// Every call's name, in the order made.
+      var order: [String] = []
     }
 
     let calls = Mutex(Calls())
+    let lookAnswer: (OSStatus, Date?)
     let copyAnswer: (OSStatus, Data?)
-    let updateAnswer: OSStatus
     let addAnswer: OSStatus
     let deleteAnswer: OSStatus
 
     init(
-      copy: (OSStatus, Data?) = (errSecItemNotFound, nil), update: OSStatus = errSecSuccess,
-      add: OSStatus = errSecSuccess, delete: OSStatus = errSecSuccess
+      look: (OSStatus, Date?) = (errSecItemNotFound, nil),
+      copy: (OSStatus, Data?) = (errSecItemNotFound, nil), add: OSStatus = errSecSuccess,
+      delete: OSStatus = errSecSuccess
     ) {
+      lookAnswer = look
       copyAnswer = copy
-      updateAnswer = update
       addAnswer = add
       deleteAnswer = delete
     }
+
+    var order: [String] { calls.withLock { $0.order } }
 
     var keychain: AssistantKeychain {
       AssistantKeychain(
         account: "claude",
         calls: KeychainCalls(
-          copyMatching: { query in
+          copyModified: { query in
             let flat = AssistantKeychainTests.flat(query)
-            self.calls.withLock { $0.copied.append(flat) }
-            return self.copyAnswer
+            self.calls.withLock {
+              $0.looked.append(flat)
+              $0.order.append("look")
+            }
+            return self.lookAnswer
           },
-          update: { query, attributes in
-            let pair = (AssistantKeychainTests.flat(query), AssistantKeychainTests.flat(attributes))
-            self.calls.withLock { $0.updated.append(pair) }
-            return self.updateAnswer
+          copyData: { query in
+            let flat = AssistantKeychainTests.flat(query)
+            self.calls.withLock {
+              $0.copied.append(flat)
+              $0.order.append("read")
+            }
+            return self.copyAnswer
           },
           add: { attributes in
             let flat = AssistantKeychainTests.flat(attributes)
-            self.calls.withLock { $0.added.append(flat) }
+            self.calls.withLock {
+              $0.added.append(flat)
+              $0.order.append("add")
+            }
             return self.addAnswer
           },
           delete: { query in
             let flat = AssistantKeychainTests.flat(query)
-            self.calls.withLock { $0.deleted.append(flat) }
+            self.calls.withLock {
+              $0.deleted.append(flat)
+              $0.order.append("delete")
+            }
             return self.deleteAnswer
           }))
     }
@@ -88,6 +105,29 @@ import Testing
     ]
     #expect(keys == base.union(extra))
     #expect(query[kSecAttrSynchronizable as String] == nil)
+  }
+
+  // MARK: Look
+
+  /// Opening Settings only looks: the attributes, never the data, so macOS asks nothing.
+  @Test func theLookAsksForTheAttributesAndNeverForTheKey() throws {
+    let day = Date(timeIntervalSinceReferenceDate: 820_000_000)
+    let recorder = Recorder(look: (errSecSuccess, day))
+    #expect(recorder.keychain.look() == .saved(day))
+    #expect(recorder.order == ["look"])
+    let query = try #require(recorder.calls.withLock { $0.looked.first })
+    Self.expectBase(query, extra: [kSecReturnAttributes as String, kSecMatchLimit as String])
+    #expect(query[kSecReturnAttributes as String] == "true")
+    #expect(query[kSecMatchLimit as String] == kSecMatchLimitOne as String)
+    #expect(query[kSecReturnData as String] == nil)
+  }
+
+  @Test func theLookSaysNoneOrThatItGotNoAnswer() {
+    #expect(Recorder(look: (errSecItemNotFound, nil)).keychain.look() == .absent)
+    #expect(Recorder(look: (errSecInteractionNotAllowed, nil)).keychain.look() == .failed(.denied))
+    #expect(Recorder(look: (errSecParam, nil)).keychain.look() == .failed(.other))
+    // An item whose date does not come cannot be told from another one: not "saved".
+    #expect(Recorder(look: (errSecSuccess, nil)).keychain.look() == .failed(.other))
   }
 
   // MARK: Read
@@ -124,42 +164,40 @@ import Testing
 
   // MARK: Save and delete
 
-  @Test func saveUpdatesTheItemThatExistsAndAddsNothing() throws {
-    let recorder = Recorder(update: errSecSuccess)
+  /// Never an update: an item another program made would keep its access list, and that program
+  /// would read the new key without a dialog (owner, 2026-12-29, PR #133 round 1).
+  @Test(arguments: [errSecSuccess, errSecItemNotFound])
+  func saveDeletesTheItemThenAddsItsOwn(deleted: OSStatus) throws {
+    let recorder = Recorder(delete: deleted)
     #expect(recorder.keychain.save(AssistantKey(Self.key)) == nil)
+    #expect(recorder.order == ["delete", "add"])
     let calls = recorder.calls.withLock { $0 }
-    #expect(calls.added.isEmpty)
-    let (query, attributes) = try #require(calls.updated.first)
-    Self.expectBase(query)
-    #expect(Set(attributes.keys) == [kSecValueData as String])
-    #expect(attributes[kSecValueData as String] == "data:" + Self.key)
-  }
-
-  @Test func saveAddsOnlyWhenNoItemIsFound() throws {
-    let recorder = Recorder(update: errSecItemNotFound, add: errSecSuccess)
-    #expect(recorder.keychain.save(AssistantKey(Self.key)) == nil)
-    let calls = recorder.calls.withLock { $0 }
-    #expect(calls.updated.count == 1)
+    Self.expectBase(try #require(calls.deleted.first))
     let added = try #require(calls.added.first)
+    // No access list and no access group: the system's default, which trusts the app that adds.
     Self.expectBase(added, extra: [kSecValueData as String])
     #expect(added[kSecValueData as String] == "data:" + Self.key)
   }
 
-  /// An empty key is refused as `read` would report it, and the Keychain is not touched: saved, it
-  /// would read back as `notText`, not as none (review round 1).
-  @Test func anEmptyKeyIsRefusedAndNothingIsWritten() {
-    let recorder = Recorder(update: errSecSuccess, add: errSecSuccess)
-    #expect(recorder.keychain.save(AssistantKey("")) == .notText)
-    let calls = recorder.calls.withLock { $0 }
-    #expect(calls.updated.isEmpty && calls.added.isEmpty)
+  /// An empty key is refused, and the Keychain is not touched: saved, it would read back as
+  /// `notText`, not as none (LT3c, review round 1).
+  @Test func anEmptyKeyIsRefusedAndNothingIsTouched() {
+    let recorder = Recorder()
+    #expect(recorder.keychain.save(AssistantKey("")) == .empty)
+    #expect(recorder.order.isEmpty)
   }
 
-  @Test func aFailedUpdateIsNotAnAdd() {
-    let recorder = Recorder(update: errSecAuthFailed)
-    #expect(recorder.keychain.save(AssistantKey(Self.key)) == .denied)
-    #expect(recorder.calls.withLock { $0.added.isEmpty })
-    let refused = Recorder(update: errSecItemNotFound, add: errSecParam)
-    #expect(refused.keychain.save(AssistantKey(Self.key)) == .other)
+  /// The old key is still there, and nothing was added beside it.
+  @Test func anItemThatCannotBeDeletedStopsTheSave() {
+    let recorder = Recorder(delete: errSecAuthFailed)
+    #expect(recorder.keychain.save(AssistantKey(Self.key)) == .notRemoved(.denied))
+    #expect(recorder.order == ["delete"])
+  }
+
+  @Test func aKeyThatIsNotAddedIsSaidSo() {
+    let recorder = Recorder(add: errSecParam)
+    #expect(recorder.keychain.save(AssistantKey(Self.key)) == .notAdded(.other))
+    #expect(recorder.order == ["delete", "add"])
   }
 
   @Test func deleteSearchesTheItemAndNoItemIsDone() throws {

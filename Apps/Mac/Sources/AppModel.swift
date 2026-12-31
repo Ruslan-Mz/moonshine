@@ -1,4 +1,6 @@
+import AIAdapter
 import AppKit
+import AssistantKeychain
 import CalendarAdapter
 import Foundation
 import MoonShineCore
@@ -58,6 +60,8 @@ protocol SettingsStorage {
   func string(forKey key: String) -> String?
   func data(forKey key: String) -> Data?
   func set(_ value: Any?, forKey key: String)
+  /// As stored, of any type: a value of the wrong type is not "none" (LT3d).
+  func object(forKey key: String) -> Any?
 }
 
 extension UserDefaults: SettingsStorage {}
@@ -324,6 +328,8 @@ final class AppModel {
   private(set) var milestoneRule: MilestoneRule
   /// The one way the app opens a task, project or note (S4-5).
   let linkOpener: LinkOpener
+  /// Settings → Assistant: consent, key, model and effort (LT3d).
+  let assistant: AssistantModel
   /// ⇧⌘C's copier and its notice (U-15).
   let weekCopier: WeekCopier
   private let calendarProviders: @MainActor (Source) -> any CalendarProvider
@@ -365,14 +371,22 @@ final class AppModel {
     source == .live && !isTestHost ? live() : DemoEnvironment.calendarProvider()
   }
 
+  /// The assistant over the owner's stored settings and Keychain; none in a test host, which
+  /// touches neither (CLAUDE.md rule 5).
+  static func assistantModel(isTestHost: Bool, live: () -> AssistantModel) -> AssistantModel? {
+    isTestHost ? nil : live()
+  }
+
   /// `environments` builds a source's environment on its first selection, once per process.
   /// Live's environment reads `vaultFolder`, which keeps its bookmark in `settings`. `calendars`
   /// builds a source's calendar provider on its first use; only `production()` names the
-  /// system's, so no test reaches a live calendar store (CLAUDE.md rule 5).
+  /// system's, so no test reaches a live calendar store (CLAUDE.md rule 5). Without `assistant`
+  /// there is one that stores nothing and has no Keychain.
   init(
     isTestHost: Bool = AppModel.isTestHost, settings: any AppSettings,
     vaultFolder: VaultFolder? = nil, workbookFile: WorkbookFile? = nil,
     timeLogExports: TimeLogExports? = nil, backup: StoreBackup? = nil,
+    assistant: AssistantModel? = nil,
     linkOpener: @MainActor (OpenerSources) -> LinkOpener = {
       LinkOpener.production($0, dataFolder: nil)
     },
@@ -386,6 +400,8 @@ final class AppModel {
     self.settings = settings
     self.environments = environments
     calendarProviders = calendars
+    self.assistant =
+      assistant ?? AssistantModel(settings: AssistantSettings(storage: nil), keys: NoKeyStore())
     let vaultFolder = vaultFolder ?? VaultFolder(settings: settings)
     let workbookFile = workbookFile ?? WorkbookFile(settings: settings)
     let timeLogExports = timeLogExports ?? TimeLogExports(settings: settings)
@@ -437,8 +453,17 @@ final class AppModel {
     // a path in the home folder (CLAUDE.md rule 5).
     let dataFolder =
       isTestHost ? nil : applicationSupport().map { AppEnvironment.dataFolderFiles(base: $0) }
+    // The one place that names the real Keychain and the assistant's stored settings.
+    let assistant = assistantModel(
+      isTestHost: isTestHost,
+      live: {
+        AssistantModel(
+          settings: AssistantSettings(storage: UserDefaults.standard),
+          keys: AssistantKeychain.live(provider: ClaudeFacts.account))
+      })
     let model = AppModel(
       settings: settings, vaultFolder: vault, workbookFile: workbook, timeLogExports: timeLog,
+      assistant: assistant,
       linkOpener: { LinkOpener.production($0, dataFolder: dataFolder) },
       calendars: {
         calendarProvider(for: $0, isTestHost: isTestHost, live: { EventKitCalendarProvider() })
@@ -624,6 +649,34 @@ final class AppModel {
   func settingsClosed() {
     lastLooked = nil
     settingsTarget = nil
+  }
+
+  /// Settings opened, or its source changed: whether there is a key, never the key. Demo touches
+  /// no Keychain (LT3d).
+  func lookAtAssistantKey() async {
+    guard source == .live else { return }
+    await assistant.lookAtKey()
+  }
+
+  /// The Assistant tab's rows with a `●`; none in Demo.
+  var assistantRowsNeedingALook: [SettingsRow] {
+    source == .live ? assistant.rowsNeedingALook : []
+  }
+
+  /// Taken when Read is pressed (LT4b); in Demo it makes no provider.
+  func assistantReading() -> AssistantReading { assistant.reading(isDemo: source == .demo) }
+
+  /// What a request would be built from now.
+  func assistantInput(_ locale: Locale) -> AssistantInput {
+    var workspace: Workspace?
+    if case .loaded(let overview) = state { workspace = overview.workspace }
+    var mappingUnreadable = false
+    if let read = feed?.timeLogMapping, case .invalid = AddTimeModel.mappingState(read) {
+      mappingUnreadable = true
+    }
+    return AssistantInput(
+      lines: AssistantInput.lines(of: workspace),
+      categoryNames: TimeWeekScreen.categoryNames(locale), mappingUnreadable: mappingUnreadable)
   }
 
   /// Opens a task, project or note of the workspace shown, through the one opener; nothing

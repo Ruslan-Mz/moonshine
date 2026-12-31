@@ -1,6 +1,38 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ did not accept this key on %@, %@ — replace it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ did not accept this key on %2$@, %3$@ — replace it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ не принял этот ключ %2$@ в %3$@ — замените его"
+          }
+        }
+      }
+    },
+    "%@ doesn’t offer this model": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ doesn’t offer this model"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ такой модели нет"
+          }
+        }
+      }
+    },
     "%@ focus — so far": {
       "localizations": {
         "en": {
@@ -2465,6 +2497,38 @@
         }
       }
     },
+    "Assistant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ассистент"
+          }
+        }
+      }
+    },
+    "Assistant · %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant · %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ассистент · %lld"
+          }
+        }
+      }
+    },
     "Average": {
       "localizations": {
         "en": {
@@ -2641,6 +2705,38 @@
         }
       }
     },
+    "Demo never sends anything.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo never sends anything."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Демо никогда ничего не отправляет."
+          }
+        }
+      }
+    },
+    "Effort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усилие"
+          }
+        }
+      }
+    },
     "Export Time Entries… is in the File menu": {
       "localizations": {
         "en": {
@@ -2653,6 +2749,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "«Экспортировать записи времени…» — в меню «Файл»"
+          }
+        }
+      }
+    },
+    "High": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высокое"
+          }
+        }
+      }
+    },
+    "Higher effort takes longer and costs more. Any model id of this provider can be typed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Higher effort takes longer and costs more. Any model id of this provider can be typed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чем выше усилие, тем дольше и дороже. Можно ввести id любой модели этого провайдера."
           }
         }
       }
@@ -2753,6 +2881,134 @@
         }
       }
     },
+    "It goes into this Mac’s Keychain, and MoonShine never shows it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It goes into this Mac’s Keychain, and MoonShine never shows it again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ попадёт в Связку ключей этого Mac, и MoonShine больше его не покажет."
+          }
+        }
+      }
+    },
+    "Kept there": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept there"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранится там"
+          }
+        }
+      }
+    },
+    "Log by text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log by text"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись текстом"
+          }
+        }
+      }
+    },
+    "Logged hours, tasks, notes, calendars": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged hours, tasks, notes, calendars"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записанные часы, задачи, заметки, календари"
+          }
+        }
+      }
+    },
+    "Low": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Низкое"
+          }
+        }
+      }
+    },
+    "Make a key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a key"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать ключ"
+          }
+        }
+      }
+    },
+    "Medium": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Среднее"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель"
+          }
+        }
+      }
+    },
     "MoonShine doesn't know the line of an aTimeLogger activity": {
       "localizations": {
         "en": {
@@ -2785,6 +3041,22 @@
         }
       }
     },
+    "MoonShine hasn’t checked this model’s terms. Read their page before you turn this on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine hasn’t checked this model’s terms. Read their page before you turn this on"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MoonShine не проверял условия для этой модели. Прочитайте их страницу, прежде чем включать"
+          }
+        }
+      }
+    },
     "MoonShine’s own folder": {
       "localizations": {
         "en": {
@@ -2813,6 +3085,690 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ночи"
+          }
+        }
+      }
+    },
+    "Not a model id: only a–z, 0–9, “.” and “-”, up to 64": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a model id: only a–z, 0–9, “.” and “-”, up to 64"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не идентификатор модели: только a–z, 0–9, «.» и «-», до 64 знаков"
+          }
+        }
+      }
+    },
+    "Not used to train models": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used to train models"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не используется для обучения моделей"
+          }
+        }
+      }
+    },
+    "Nothing is sent now · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is sent now · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас ничего не отправляется · %@"
+          }
+        }
+      }
+    },
+    "Off since %@. Texts read before that stay there as long as “Kept there” says": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off since %@. Texts read before that stay there as long as “Kept there” says"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выключено с %@ Тексты, прочитанные раньше, хранятся там, сколько сказано в «Хранится там»"
+          }
+        }
+      }
+    },
+    "Off. Nothing goes there until you turn this on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off. Nothing goes there until you turn this on"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выключено. Пока вы это не включите, туда ничего не уходит"
+          }
+        }
+      }
+    },
+    "OmniFocus is not running — tasks and vault from the last import": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OmniFocus is not running — tasks and vault from the last import"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OmniFocus не запущен — задачи и хранилище из последнего импорта"
+          }
+        }
+      }
+    },
+    "On since %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On since %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включено с %@"
+          }
+        }
+      }
+    },
+    "One thing to set up · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One thing to set up · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осталось настроить · %@"
+          }
+        }
+      }
+    },
+    "Only when you press Read, one text at a time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only when you press Read, one text at a time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только когда вы нажимаете «Прочитать», по одному тексту"
+          }
+        }
+      }
+    },
+    "Paste the key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the key"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте ключ"
+          }
+        }
+      }
+    },
+    "Ready · a text is read when you press Read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready · a text is read when you press Read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово · текст читается, когда вы нажимаете «Прочитать»"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить"
+          }
+        }
+      }
+    },
+    "Remove the key from the Keychain?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the key from the Keychain?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить ключ из Связки ключей?"
+          }
+        }
+      }
+    },
+    "Replace…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменить…"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить"
+          }
+        }
+      }
+    },
+    "Saved in the Keychain on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in the Keychain on %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранён в Связке ключей %@"
+          }
+        }
+      }
+    },
+    "Send my texts to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send my texts to %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправлять мои тексты на %@"
+          }
+        }
+      }
+    },
+    "The Keychain didn’t answer — try again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Keychain didn’t answer — try again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связка ключей не ответила — попробуйте ещё раз"
+          }
+        }
+      }
+    },
+    "The Keychain didn’t take the key — try again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Keychain didn’t take the key — try again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связка ключей не приняла ключ — попробуйте ещё раз"
+          }
+        }
+      }
+    },
+    "The key is in the Keychain but can’t be read — press Try Again and allow it when macOS asks, or replace the key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key is in the Keychain but can’t be read — press Try Again and allow it when macOS asks, or replace the key"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ есть в Связке ключей, но не читается — нажмите «Ещё раз» и разрешите доступ, когда macOS спросит, или замените ключ"
+          }
+        }
+      }
+    },
+    "The last text wasn’t read · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last text wasn’t read · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последний текст не прочитан · %@"
+          }
+        }
+      }
+    },
+    "The old key couldn’t be removed from the Keychain — it is still there": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The old key couldn’t be removed from the Keychain — it is still there"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старый ключ не удалось удалить из Связки ключей — он остался на месте"
+          }
+        }
+      }
+    },
+    "The whole text, the names and ids of your %lld lines and %lld Life ops categories": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole text, the names and ids of your %#@lines@ and %#@categories@"
+          },
+          "substitutions": {
+            "categories": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Life ops category"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Life ops categories"
+                    }
+                  }
+                }
+              }
+            },
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg line"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg lines"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь текст, названия и идентификаторы %#@lines@ и %#@categories@ «Быт и система»"
+          },
+          "substitutions": {
+            "categories": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категории"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категорий"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категорий"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категории"
+                    }
+                  }
+                }
+              }
+            },
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg вашей линии"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg ваших линий"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg ваших линий"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg вашей линии"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The whole text, the names and ids of your lines and Life ops categories": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole text, the names and ids of your lines and Life ops categories"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь текст, названия и идентификаторы ваших линий и категорий «Быт и система»"
+          }
+        }
+      }
+    },
+    "This can’t be a key: it has spaces or other characters a key never has": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be a key: it has spaces or other characters a key never has"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не может быть ключом: в нём пробелы или другие знаки, которых в ключе не бывает"
+          }
+        }
+      }
+    },
+    "Three things to set up · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three things to set up · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осталось настроить · %@"
+          }
+        }
+      }
+    },
+    "Training": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обучение"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё раз"
+          }
+        }
+      }
+    },
+    "Two things to set up · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two things to set up · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осталось настроить · %@"
+          }
+        }
+      }
+    },
+    "Up to 30 days. If a text is flagged under their usage policy, up to 2 years, and their safety scores for it up to 7 years; longer if the law requires it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 30 days. If a text is flagged under their usage policy, up to 2 years, and their safety scores for it up to 7 years; longer if the law requires it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До 30 дней. Если текст отмечен по их правилам использования — до 2 лет, а их оценки безопасности для него — до 7 лет; дольше, если этого требует закон"
+          }
+        }
+      }
+    },
+    "What goes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What goes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что уходит"
+          }
+        }
+      }
+    },
+    "What never goes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What never goes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что не уходит"
+          }
+        }
+      }
+    },
+    "a key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a key"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ключ"
+          }
+        }
+      }
+    },
+    "a model": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a model"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "модель"
+          }
+        }
+      }
+    },
+    "changed since %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "changed since %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "изменилось с %@"
+          }
+        }
+      }
+    },
+    "consent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "согласие"
           }
         }
       }
@@ -2861,22 +3817,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "За неделю ничего: %@."
-          }
-        }
-      }
-    },
-    "OmniFocus is not running — tasks and vault from the last import": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OmniFocus is not running — tasks and vault from the last import"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OmniFocus не запущен — задачи и хранилище из последнего импорта"
           }
         }
       }
@@ -11461,6 +12401,70 @@
         }
       }
     },
+    "the aTimeLogger mapping file can’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the aTimeLogger mapping file can’t be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "файл соответствий aTimeLogger не читается"
+          }
+        }
+      }
+    },
+    "the key can’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the key can’t be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ключ не читается"
+          }
+        }
+      }
+    },
+    "the key isn’t accepted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the key isn’t accepted"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ключ не принят"
+          }
+        }
+      }
+    },
+    "the lines haven’t been read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the lines haven’t been read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "линии не прочитаны"
+          }
+        }
+      }
+    },
     "the mapping files": {
       "localizations": {
         "en": {
@@ -11473,6 +12477,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "файлы соответствий"
+          }
+        }
+      }
+    },
+    "the model isn’t offered": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the model isn’t offered"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "такой модели там нет"
           }
         }
       }
@@ -11505,6 +12525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "таймеры телефона"
+          }
+        }
+      }
+    },
+    "their page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "their page"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "их страница"
           }
         }
       }
@@ -11733,6 +12769,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» — не время. Введите 40, 1:20 или 21:40–22:20."
+          }
+        }
+      }
+    },
+    "“Kept there” and “Training” as their pages said on %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Kept there” and “Training” as their pages said on %@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Хранится там» и «Обучение» — как на их страницах %@"
           }
         }
       }

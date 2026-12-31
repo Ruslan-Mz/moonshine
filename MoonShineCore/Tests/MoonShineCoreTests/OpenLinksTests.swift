@@ -115,14 +115,15 @@ import Testing
     #expect(parts.fragment == nil)
   }
 
-  /// U-12: `Open OmniFocus` opens the app at its root, with no path, query or id.
-  @Test func omniFocusItselfIsExactlyItsRoot() throws {
+  /// U-12: `Open OmniFocus` opens the app at its Inbox, with no query or id. OmniFocus answers
+  /// the bare root with an error (the owner's live check, 2026-12-30).
+  @Test func omniFocusItselfIsExactlyItsInbox() throws {
     let url = OmniFocusLink.app
-    #expect(url.absoluteString == "omnifocus:///")
+    #expect(url.absoluteString == "omnifocus:///inbox")
     let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
     #expect(parts.scheme == "omnifocus")
     #expect(parts.host ?? "" == "")
-    #expect(parts.path == "/")
+    #expect(parts.path == "/inbox")
     #expect(parts.query == nil)
     #expect(parts.fragment == nil)
   }

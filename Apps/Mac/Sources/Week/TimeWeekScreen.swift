@@ -184,6 +184,14 @@ struct TimeWeekScreen {
     }
   }
 
+  /// The default categories by the names the app shows: what the add-time window completes and
+  /// what a request names (LT3d).
+  static func categoryNames(_ locale: Locale) -> [LifeCategoryKey: String] {
+    Dictionary(
+      LifeCategoryKey.defaults.map { ($0, category($0, locale)) },
+      uniquingKeysWith: { first, _ in first })
+  }
+
   // MARK: Inspector
 
   /// An activity's name; `Unnamed` for entries with none (U-10).
