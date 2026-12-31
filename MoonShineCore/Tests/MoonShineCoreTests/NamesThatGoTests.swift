@@ -84,6 +84,26 @@ import Testing
         rules: [Self.rule("Arias", .line("italian"))], leftOut: .read(["italian"])) == [])
   }
 
+  /// The same name written another way stays with it: in case, in inner spaces, and as
+  /// aTimeLogger keeps it, with a space at the end. What goes is spelled as stored.
+  @Test func anotherSpellingOfANameThatStaysDoesNotGo() throws {
+    let here = LeftOutRead.read(["italian"])
+    let hidden = try A.typed(.line(world.italian.id), name: "Quiet Hour")
+    for spelling in ["Quiet Hour", "quiet hour", "Quiet  Hour", "QUIET\u{00A0}HOUR"] {
+      let entry = try A.typed(.line(world.ai.id), name: spelling)
+      #expect(try names([hidden, entry], leftOut: here) == [])
+      #expect(
+        try names([entry], rules: [Self.rule("Quiet Hour", .line("italian"))], leftOut: here)
+          == [])
+      #expect(try names([entry], leftOut: here) == [spelling])
+    }
+    let phone = try A.phone(.line(world.italian.id), 9, 0, 9, 30, name: "Podcast ")
+    let typed = try A.typed(.line(world.ai.id), name: "Podcast")
+    #expect(try names([phone, typed], leftOut: here) == [])
+    #expect(
+      try names([typed], rules: [Self.rule("Podcast ", .line("italian"))], leftOut: here) == [])
+  }
+
   @Test func aNameOnALineThatIsGoneDoesNotGo() throws {
     let entries = [
       try A.typed(.line(.generate()), name: "Woodwork"),
@@ -125,6 +145,9 @@ import Testing
     let entries = [try A.typed(.lifeOps(garden), name: "Weeding")]
     #expect(try names(entries) == [])
     #expect(try names(entries, categoryNames: [garden: "Garden"]) == ["Weeding"])
+    let rules = [Self.rule("Weeding", .lifeOps(garden))]
+    #expect(try names([], rules: rules) == [])
+    #expect(try names([], rules: rules, categoryNames: [garden: "Garden"]) == ["Weeding"])
   }
 
   /// Fails closed: without the whole of the stored hours a name could stand on a line left out.
@@ -251,6 +274,10 @@ import Testing
     #expect(row.facts.contains(.proposedName))
     #expect(!row.facts.contains(.proposed))
     #expect(try #require(check.command).entries[0].value.activity == "Prompt drills")
+    let house = try context([try A.typed(.lifeOps(.house), name: "Dusting")])
+    let dusting = reading("Dusting", sent: ["Dusting"]).recheck(house, now: A.now)
+    #expect(dusting.rows.first?.subject == .lifeOps(.house))
+    #expect(dusting.rows.first?.activity == "Dusting")
   }
 
   /// His own word comes first wherever code knows it: the lookup, then a line's own name.

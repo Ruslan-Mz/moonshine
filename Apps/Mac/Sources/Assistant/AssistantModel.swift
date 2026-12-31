@@ -438,10 +438,11 @@ final class AssistantModel {
     settings.setSendsNames(isOn)
   }
 
-  /// The sheet's `Done`, the only way to make again a list that does not read. The sheet shows the
-  /// workspace's lines, so a line that has gone stays on the list until he settles it.
-  func leaveOut(_ ticked: Set<LineKey>, of lines: LinesRead) {
-    store(leftOut: ticked.union(leftOut.gone(from: lines)))
+  /// The sheet's `Done`, the only way to make again a list that does not read. `shown` are the
+  /// lines the sheet drew: one it did not, since it had gone, stays on the list until he settles
+  /// it, also when an import brought it back meanwhile.
+  func leaveOut(_ ticked: Set<LineKey>, shown: Set<LineKey>) {
+    store(leftOut: ticked.union(leftOut.keys.subtracting(shown)))
   }
 
   /// A chip's `×`, `Take It Off the List`, and with `other` a line that has a new name.

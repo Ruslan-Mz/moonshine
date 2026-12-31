@@ -29,22 +29,24 @@ struct LineBlock: Identifiable, Hashable {
 }
 
 /// `Choose Lines…` (`design/screens/settings-assistant.md` § 3): every line in its group, a tick
-/// means left out. Nothing changes before `Done`.
+/// means left out. Nothing changes before `Done`, and an import meanwhile does not change the
+/// sheet: its lines are those it opened with.
 struct LeftOutSheet: View {
-  let groups: [LineBlock]
+  @State private var groups: [LineBlock]
   /// The stored list did not read: the sheet opens with no ticks and says so.
-  let isNewList: Bool
+  @State private var isNewList: Bool
   let words: AssistantWords
-  let done: (Set<LineKey>) -> Void
+  /// The lines ticked, and all the lines shown.
+  let done: (_ ticked: Set<LineKey>, _ shown: Set<LineKey>) -> Void
   @State private var ticked: Set<LineKey>
   @Environment(\.dismiss) private var dismiss
 
   init(
     lines: [Line], leftOut: LeftOutRead, words: AssistantWords,
-    done: @escaping (Set<LineKey>) -> Void
+    done: @escaping (_ ticked: Set<LineKey>, _ shown: Set<LineKey>) -> Void
   ) {
-    groups = LineBlock.groups(lines)
-    isNewList = leftOut == .unreadable
+    _groups = State(initialValue: LineBlock.groups(lines))
+    _isNewList = State(initialValue: leftOut == .unreadable)
     self.words = words
     self.done = done
     _ticked = State(initialValue: leftOut.keys.intersection(lines.map(\.key)))
@@ -77,7 +79,7 @@ struct LeftOutSheet: View {
         Spacer()
         Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
         Button("Done") {
-          done(ticked)
+          done(ticked, Set(groups.flatMap(\.lines).map(\.key)))
           dismiss()
         }
         .keyboardShortcut(.defaultAction)

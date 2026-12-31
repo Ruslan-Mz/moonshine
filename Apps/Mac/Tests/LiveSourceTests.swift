@@ -1447,6 +1447,35 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(!model.loggedTimeUnreadable)
   }
 
+  /// The app hands the rule its entries and lines, and leaving a line out while the names are on
+  /// takes its names away at once (PR #142 round 1).
+  @MainActor @Test func leavingALineOutTakesItsNamesAway() async throws {
+    let store = try await storeWithAnImport()
+    let workspace = try await store.workspace()
+    let italian = try #require(workspace.lines.first { $0.key == "italian" })
+    let other = try #require(workspace.lines.first { $0.key != "italian" })
+    let day = try #require(LocalDay(containing: DemoEnvironment.now, timeZone: workspace.timeZone))
+    let entries = try [(italian, "Verb tables"), (other, "Humming")].map { line, name in
+      Identified(
+        try TimeEntry.validated(
+          day: day, clock: nil, minutes: 20, subject: .line(line.id), source: .manual,
+          activity: name))
+    }
+    try await store.apply(TimeChange(insertedEntries: entries), at: DemoEnvironment.now)
+    let model = liveModel(live(.background, store: store))
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    func input() -> AssistantInput { model.assistantInput(Locale(identifier: "en_GB")) }
+    #expect(input().goes?.names == [])
+    model.assistant.setSendsNames(true)
+    #expect(input().names == .names(["Humming", "Verb tables"]))
+    #expect(input().goes?.names == ["Humming", "Verb tables"])
+    model.assistant.leaveOut(["italian"], shown: Set(workspace.lines.map(\.key)))
+    #expect(input().goes?.names == ["Humming"])
+    model.assistant.putBack("italian")
+    #expect(input().goes?.names == ["Humming", "Verb tables"])
+  }
+
   /// PR #90 round 1 (owner): a read that returns an unreadable row shows the same note, and the
   /// readable rows still count; a later read with none clears it.
   @MainActor @Test func anUnreadableRowShowsTheNoteAndTheRestCounts() async throws {

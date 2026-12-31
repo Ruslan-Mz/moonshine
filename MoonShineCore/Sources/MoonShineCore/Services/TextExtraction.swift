@@ -15,7 +15,7 @@ public enum ExtractionProblem: String, Error, Hashable, Sendable {
   case spanInvalid
   /// The owner's text is empty or over `TextExtraction.maxTextScalars`.
   case textInvalid
-  /// Over `TextExtraction.maxReplyBytes`: no reply of 200 items of bounded spans is that long.
+  /// Over `TextExtraction.maxReplyBytes`, which no real reply reaches.
   case tooLarge
 }
 
@@ -97,7 +97,8 @@ public struct TextExtraction: Hashable, Sendable, Redacted {
   public static let maxSpanScalars = 200
   public static let maxKeyScalars = 64
   public static let maxTextScalars = 4_000
-  /// 200 items of six spans of 200 scalars at four bytes each, with their keys, stay below it.
+  /// Far above any real reply: `LogByTextRequest.maxOutputTokens` ends one long before. Only 200 items
+  /// with every one of their seven spans at its limit, in four-byte scalars, would pass it.
   public static let maxReplyBytes = 1 << 20
 
   public let items: [ExtractedItem]

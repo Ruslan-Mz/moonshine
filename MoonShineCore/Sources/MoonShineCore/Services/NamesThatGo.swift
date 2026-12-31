@@ -19,7 +19,8 @@ extension ActivityLines {
   /// mapping's rules and `entries`, the stored ones of every source, all count, and one line left
   /// out or gone from the workspace keeps the name here (owner, 2026-12-26). So does a rule that
   /// ignores the name, and a line left out named inside it as whole words; an inflected form of
-  /// that name still goes. A name the lookup gives no line for would be of no use, so it stays too.
+  /// that name still goes. A name spelled another way, in case, accents, width or spaces, is the same
+  /// name here. A name the lookup gives no line for would be of no use, so it stays too.
   /// The most stored entries first, then by Unicode scalars.
   public func namesThatGo(
     entries: [TimeEntry], hours: HoursRead, leftOut: LeftOutRead,
@@ -46,7 +47,12 @@ extension ActivityLines {
       name.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
     }
 
+    func alike(_ name: String) -> String {
+      Self.folded(name).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     var counts: [String: Int] = [:]
+    // Folded: only what is sent keeps its spelling.
     var staysHere = Set<String>()
     for rule in mapping?.names ?? [] {
       let name = stored(rule)
@@ -57,13 +63,13 @@ extension ActivityLines {
         case .lifeOps(let category): goes(.lifeOps(category))
         case .ignore, nil: false
         }
-      if !ruleGoes { staysHere.insert(name) }
+      if !ruleGoes { staysHere.insert(alike(name)) }
     }
     for entry in entries {
       guard let said = entry.activity ?? entry.sourceKey?.item else { continue }
       let name = stored(said)
       counts[name, default: 0] += 1
-      if !goes(entry.subject) { staysHere.insert(name) }
+      if !goes(entry.subject) { staysHere.insert(alike(name)) }
     }
 
     let hidden = excluded.flatMap { key in
@@ -71,7 +77,7 @@ extension ActivityLines {
         .map { Self.words(Self.folded($0)) }
     }.filter { !$0.isEmpty }
     let names = counts.filter { name, _ in
-      guard !staysHere.contains(name), TimeEntry.storesActivity(name),
+      guard !staysHere.contains(alike(name)), TimeEntry.storesActivity(name),
         line(for: name).subject != .unmapped
       else { return false }
       let words = Self.words(Self.folded(name))

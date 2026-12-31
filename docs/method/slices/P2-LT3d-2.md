@@ -30,11 +30,12 @@ The second of LT3d's two PRs (`docs/specs/phase-2-plan.md`, LT3d-2). It follows 
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 812 | 906   | 94      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 812 | 906   | 94      |
+| round-1 | 828 | 924   | 96      |
 
-Against the branch point `ea03cf2`. Not counted: the tests (two new files, changes in five others), the documents, the eval's fixtures, and the String Catalog: 39 new keys in EN and RU, +1166 −2. A scratchpad script placed the keys, after checking that the file round-trips byte for byte; another made the documents' replacements, each of a text that occurs once.
+Against the branch point `ea03cf2`, which is still `main`. Since the reviewed head, +36 −20 in five production files. Not counted: the tests (two new files, changes in five others), the documents, the eval's fixtures, and the String Catalog: 39 new keys in EN and RU, +1166 −2. A scratchpad script placed the keys, after checking that the file round-trips byte for byte; another made the documents' replacements, each of a text that occurs once.
 
 ## Red and green
 
@@ -57,17 +58,37 @@ Against the branch point `ea03cf2`. Not counted: the tests (two new files, chang
 
 **What stays open:** an inflected form of a left-out line's name inside an activity name still goes (accepted, owner, 2026-12-30). The stored hours the names are chosen from are those the app holds, at least the last 365 days; an older entry on a line left out is not seen. A line ticked while macOS's key dialog waits does not change the Read already pressed. How well the model uses the names is not known until the owner's one paid run, after the merge and before LT4b. The sheet, the popover and VoiceOver are seen only in the live check.
 
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 7      | 7   | 1     |
+
+Round 1 (headless, `deep`, at `92f70ce`; the reviewers read a copy of the head and could not build the app). No High, so no round 2. The 13 author findings, fixed in the round-1 head:
+
+- **Medium, code:**
+  - a name spelled another way, in case, accents, width or spaces, than one that stays here went; now it stays too (test first: 6 issues, then green);
+  - a left-out line that came back while the sheet was open fell off the list at `Done`; the sheet now keeps the lines it opened with, and what it did not show stays on the list;
+  - the menu of a line that has gone takes the keyboard on landing also while macOS's keyboard navigation is off.
+- **Medium, tests:** the names go away when their line is left out while the switch is on, and exact names pass from the store to the tab (one Live test for both); a space at the end of aTimeLogger's name. The Demo test compared two empty lists; it now says that no name goes there, and so does the design.
+- **Low, tests:** a mapping rule on a category that is not sent; a chosen name on a Life ops category.
+- **Low, documents:** which names go, the order in which the chosen one is tried, what stops a Read, the Assistant's row in `settings.md`, and the comment on `maxReplyBytes`.
+
+Four of the rules with new tests were broken by hand in one build; each made its test fail (5 tests, 6 issues), and the files were restored byte for byte. Not shown failing: the keyboard landing, which has no test and is in the live check, and the space at the end alone, since the comparison of spellings now covers it as well. Green on the round-1 head: Core 1,223 and the fixtures package's 20, the app 626 of 626; the adapters are unchanged.
+
+The owner finding waits for its decision: `Claude outputs/next/pr142-owner-findings.md`.
+
 ## Method log
 
-| Column          | Value                                                                  |
-| --------------- | ---------------------------------------------------------------------- |
-| Date            | 2026-12-31                                                             |
-| Agent           | Claude Code (Opus 5.6)                                                 |
-| Prompts         | 1 (go on to LT3d-2)                                                    |
-| Δ lines         | first head: production +906 −94 (net 812); String Catalog +1166 −2     |
-| Accepted as-is  | n/a                                                                    |
-| Review findings | n/a                                                                    |
-| Owner time      | n/a                                                                    |
-| Wall time       | n/a                                                                    |
-| Tokens / cost   | n/a                                                                    |
-| Notes           | 2026-12-31. No live model call and no real Keychain call in the slice. |
+| Column          | Value                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-31                                                                                           |
+| Agent           | Claude Code (Opus 5.6)                                                                               |
+| Prompts         | 1 (go on to LT3d-2)                                                                                  |
+| Δ lines         | first head: production +906 −94 (net 812); round-1 head: +924 −96 (net 828); String Catalog +1166 −2 |
+| Accepted as-is  | n/a                                                                                                  |
+| Review findings | round 1 deep: 0 High, 7 Medium, 7 Low (1 owner); the 13 author findings fixed in the round-1 head    |
+| Owner time      | n/a                                                                                                  |
+| Wall time       | n/a                                                                                                  |
+| Tokens / cost   | n/a                                                                                                  |
+| Notes           | 2026-12-31. No live model call and no real Keychain call in the slice.                               |

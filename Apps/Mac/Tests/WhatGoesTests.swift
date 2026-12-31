@@ -17,6 +17,8 @@ import Testing
     return lines
   }
 
+  static func keys(_ lines: [Line]) -> Set<LineKey> { Set(lines.map(\.key)) }
+
   // MARK: What is stored
 
   @Test func nothingStoredIsNoneLeftOutAndNoNames() {
@@ -30,12 +32,12 @@ import Testing
     let lines = try await Self.lines()
     let storage = RecordingStorage()
     let model = Helpers.model(.init(), storage)
-    model.leaveOut([lines[0].key, lines[1].key], of: .read(lines))
+    model.leaveOut([lines[0].key, lines[1].key], shown: Self.keys(lines))
     model.setSendsNames(true)
     let again = Helpers.model(.init(), storage)
     #expect(again.leftOut == .read([lines[0].key, lines[1].key]))
     #expect(again.sendsNames)
-    again.leaveOut([], of: .read(lines))
+    again.leaveOut([], shown: Self.keys(lines))
     again.setSendsNames(false)
     #expect(Helpers.model(.init(), storage).leftOut == .read([]))
     #expect(!Helpers.model(.init(), storage).sendsNames)
@@ -121,8 +123,20 @@ import Testing
   @Test func doneKeepsALineThatHasGone() async throws {
     let lines = try await Self.lines()
     let model = await Self.ready(leavingOut: [lines[0].key, "gone-a"])
-    model.leaveOut([lines[1].key], of: .read(lines))
+    model.leaveOut([lines[1].key], shown: Self.keys(lines))
     #expect(model.leftOut == .read([lines[1].key, "gone-a"]))
+  }
+
+  /// An import brings the line back while the sheet is open: it was not shown, so an unticked box
+  /// says nothing of it (PR #142 round 1).
+  @Test func aLineThatReturnsWhileTheSheetIsOpenStaysLeftOut() async throws {
+    let lines = try await Self.lines()
+    let back = lines[0].key
+    let model = await Self.ready(leavingOut: [back])
+    let shown = Self.keys(Array(lines.dropFirst()))
+    model.leaveOut([lines[1].key], shown: shown)
+    #expect(model.leftOut == .read([back, lines[1].key]))
+    #expect(Self.answer(model, .read(lines)) == .ready)
   }
 
   // MARK: A list that does not read
@@ -142,7 +156,7 @@ import Testing
     model.putBack(lines[0].key, leavingOut: lines[1].key)
     #expect(model.leftOut == .unreadable)
     #expect(storage.string(forKey: Self.stored) == "not a list")
-    model.leaveOut([], of: .read(lines))
+    model.leaveOut([], shown: Self.keys(lines))
     #expect(model.leftOut == .read([]))
     #expect(Self.answer(model, .read(lines)) == .ready)
   }
@@ -233,15 +247,12 @@ import Testing
     #expect(model.assistantInput(Helpers.english).names == nil)
     let line = try #require(try await Self.lines().first)
     let before = try #require(model.assistantInput(Helpers.english).goes)
-    demo.leaveOut([line.key], of: model.assistantInput(Helpers.english).lines)
+    demo.leaveOut([line.key], shown: Self.keys(try await Self.lines()))
     demo.setSendsNames(true)
     let after = try #require(model.assistantInput(Helpers.english).goes)
     #expect(after.lines == before.lines - 1)
-    guard case .names(let names) = model.assistantInput(Helpers.english).names else {
-      Issue.record("Demo's names were not chosen")
-      return
-    }
-    #expect(after.names == names)
+    // Demo's hours are the workbook's and name no line, so no name goes until one is typed.
+    #expect(model.assistantInput(Helpers.english).names == .names([]))
     await demo.removeKey()
     #expect(demo.key == AssistantModel.KeyState.none)
     await demo.saveKey(Helpers.key)

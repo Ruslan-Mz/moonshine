@@ -82,7 +82,7 @@ For every provider alike, so a choice is made once.
 - **A line left out has gone from the budget note.** `“calligraphy” was left out and is no longer in the budget note` / `Nothing is sent until you settle this: under a new name it would go.` The reason is said because the stop is otherwise puzzling. Two ways out, and each is an answer:
   - `It Has a New Name…`: a menu of the lines, in their groups; the one chosen is left out instead. A line already left out is not in it.
   - `Take It Off the List`: the line no longer exists.
-  - `Choose Lines…` stays beside them. The sheet shows only the lines there are, so its `Done` keeps the one that has gone on the list until it is settled.
+  - `Choose Lines…` stays beside them. The sheet shows only the lines there are, so its `Done` keeps the one that has gone on the list until it is settled. Its lines are those it opened with, whatever an import brings meanwhile.
 - **The list can’t be read.** `The list of lines left out can’t be read` / `Nothing is sent until you make it again.` One button, `Choose Lines…`: the sheet opens with no ticks and the note `The old list is gone; tick the lines to leave out again`, and only `Done` stores it. `None` is an answer too, once he has pressed Done.
 
 ## Arriving from Log by text
@@ -119,7 +119,7 @@ When the last thing is in place the first line turns to `Ready`, and for this vi
 
 ## Demo
 
-The tab opens in Demo with one line on top: `Demo never sends anything.` Under it stands an invented state, kept in memory only: consent on, a key saved, Sonnet 5.6 at `Low`, Demo's own lines (owner, 2026-12-30; this replaces "shows what is stored"). Demo touches neither the Keychain nor the stored settings, and opens no page. Every control works on that state, a pasted key is dropped and only its day kept, and all of it starts again with the app. A change of source makes the tab anew, so what was typed under one never reaches the other.
+The tab opens in Demo with one line on top: `Demo never sends anything.` Under it stands an invented state, kept in memory only: consent on, a key saved, Sonnet 5.6 at `Low`, Demo's own lines (owner, 2026-12-30; this replaces "shows what is stored"). Demo touches neither the Keychain nor the stored settings, and opens no page. Every control works on that state, a pasted key is dropped and only its day kept, no activity name goes until one is typed there, and all of it starts again with the app. A change of source makes the tab anew, so what was typed under one never reaches the other.
 
 ## Copy
 

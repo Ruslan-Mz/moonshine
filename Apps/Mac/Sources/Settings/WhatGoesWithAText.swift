@@ -106,7 +106,7 @@ extension AssistantSettingsView {
       }
       .sheet(isPresented: $isChoosing) {
         LeftOutSheet(lines: lines, leftOut: input.leftOut, words: words) {
-          assistant.leaveOut($0, of: input.lines)
+          assistant.leaveOut($0, shown: $1)
         }
       }
     } else {
@@ -163,7 +163,13 @@ extension AssistantSettingsView {
           }
         }
         .fixedSize()
-        if isFirst { menu.focused($focused, equals: .assistantLines) } else { menu }
+        // As `first(_:_:_:)`: without `focusable` it takes no focus while macOS's keyboard
+        // navigation is off.
+        if isFirst {
+          menu.focusable().focused($focused, equals: .assistantLines)
+        } else {
+          menu
+        }
         Button("Take It Off the List") { assistant.putBack(key) }
       }
     }
