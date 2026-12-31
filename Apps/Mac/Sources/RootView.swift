@@ -129,7 +129,9 @@ struct RootView: View {
             unreadable: model.loggedTimeUnreadable)
         case .time:
           TimeWeekView(
-            overview: overview, unreadable: model.loggedTimeUnreadable, addTime: model.addTime)
+            overview: overview, unreadable: model.loggedTimeUnreadable, addTime: model.addTime,
+            copier: model.weekCopier, reads: WeekHoursText.reads(model),
+            demo: model.source == .demo)
         case .quarterReview:
           QuarterReviewView(
             overview: overview, unreadable: model.loggedTimeUnreadable, mode: $reviewMode)
@@ -326,16 +328,21 @@ extension LiveNote.VaultReason {
 /// the Settings row's, which adds the next step. None says "failed" (owner, 2026-12-05).
 enum WorkbookWords {
   static func short(_ reason: WorkbookReason) -> Text {
+    Text(shortWords(reason))
+  }
+
+  /// The status bar's words, which the copied week repeats (U-15, decision A).
+  static func shortWords(_ reason: WorkbookReason) -> LocalizedStringResource {
     switch reason {
-    case .fileMissing: Text("Workbook not found")
-    case .permissionDenied: Text("Workbook not allowed")
-    case .notDownloaded: Text("Workbook only in the cloud")
-    case .tooLarge: Text("Workbook too large to read")
-    case .unreadable: Text("Workbook can't be read")
-    case .mappingMissing: Text("Workbook mapping file not found")
-    case .mappingInvalid: Text("Workbook mapping file can't be read")
-    case .notStored: Text("Workbook hours not saved")
-    case .leftAlone: Text("Some workbook months kept as they were")
+    case .fileMissing: "Workbook not found"
+    case .permissionDenied: "Workbook not allowed"
+    case .notDownloaded: "Workbook only in the cloud"
+    case .tooLarge: "Workbook too large to read"
+    case .unreadable: "Workbook can't be read"
+    case .mappingMissing: "Workbook mapping file not found"
+    case .mappingInvalid: "Workbook mapping file can't be read"
+    case .notStored: "Workbook hours not saved"
+    case .leftAlone: "Some workbook months kept as they were"
     }
   }
 
@@ -379,6 +386,9 @@ struct StatusBar: View {
       // (owner, 2026-11-25, S4-5).
       if let notice = model.linkOpener.notice.flatMap(LinkOpener.text) {
         Text(verbatim: notice)
+      } else if let copied = model.weekCopier.notice {
+        // ⇧⌘C's, in the same place for as long (U-15); an open's comes first.
+        Text(verbatim: copied)
       } else if case .loaded(let overview) = model.state, model.lastImport != nil {
         TimelineView(.everyMinute) { _ in
           if let freshness = model.freshness() {
