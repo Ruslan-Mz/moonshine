@@ -80,7 +80,7 @@ struct RootView: View {
       // The bar takes its own height, so no row ends under it (owner, 2026-11-11).
       VStack(spacing: 0) {
         content.frame(maxHeight: .infinity)
-        StatusBar(model: model)
+        StatusBar(model: model, horizonsKeys: horizonsShown)
       }
       .toolbar {
         // The same request as ⌘R, whose shortcut stays on the menu item (S4-3c-2).
@@ -121,6 +121,12 @@ struct RootView: View {
     else { return }
     if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
+  }
+
+  /// Horizons' page itself shows: chosen, read, no Line detail on top (PR #140 round 1).
+  private var horizonsShown: Bool {
+    guard model.selection == .horizons, case .loaded = model.state else { return false }
+    return horizons.path.isEmpty
   }
 
   @ViewBuilder private var content: some View {
@@ -383,6 +389,8 @@ enum WorkbookWords {
 /// counts in minutes. A finished import redraws at once: the body reads `lastImport`.
 struct StatusBar: View {
   let model: AppModel
+  /// Horizons' page shows, so its keys are named.
+  var horizonsKeys = false
   @Environment(\.locale) private var locale
   @Environment(\.openSettings) private var openSettings
 
@@ -424,7 +432,7 @@ struct StatusBar: View {
         Text("Updating…")
       }
       Spacer()
-      if model.selection == .horizons { Text("↑ ↓ ← → Follow · ↵ Open · esc All") }
+      if horizonsKeys { Text("↑ ↓ ← → Follow · ↵ Open · esc All") }
       if !notes.isEmpty { Text("⌥⌘, what needs a look") }
     }
     .font(.caption)

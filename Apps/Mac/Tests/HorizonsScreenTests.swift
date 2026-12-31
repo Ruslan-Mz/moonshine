@@ -155,6 +155,48 @@ import Testing
     #expect(screen.rungs.allSatisfy { lit.contains($0.item) })
   }
 
+  /// What a choice lights stays at full strength and the rest steps back, to 30 %, or 50 % with
+  /// Increase Contrast; with nothing chosen everything is lit (PR #140 round 1).
+  @Test func theRestStepsBackByTheContrast() {
+    let screen = small.screen()
+    let boat = HorizonsItem.goal(small.boat.id)
+    for increased in [false, true] {
+      let look = HorizonsLook(
+        chosen: boat, lit: screen.lit(boat), faint: HorizonsLook.faint(increased: increased),
+        plain: increased, choose: { _ in }, open: { _ in })
+      #expect(look.opacity(.goal(small.hull.id)) == 1)
+      #expect(look.opacity(.line(small.birch.id)) == (increased ? 0.5 : 0.3), "\(increased)")
+    }
+    #expect(HorizonsLook.none.opacity(.line(small.birch.id)) == 1)
+  }
+
+  /// A goal of another row shows its own line's emoji, in `text`; the name and `•` are above
+  /// (PR #140 round 1).
+  @Test func aGoalOfAnotherRowShowsItsLinesEmoji() throws {
+    var world = HorizonsWorld()
+    let (oak, pine) = (world.line("Oak", emoji: "🌳"), world.line("Pine"))
+    let (year, quarter) = (world.yearNote(2031), world.quarterNote(4, 2031))
+    let deck = world.goal("deck", "Deck laid", [oak], in: year)
+    world.goal("plank", "Planks cut", [pine], in: quarter, serves: "deck")
+    let overview = world.overview(at: HorizonsWorld.date(2031, 11, 2))
+    let screen = HorizonsScreen(
+      overview, page: overview.horizons(of: .quarter(year: 2031, quarter: 4)),
+      locale: HorizonsWorld.en)
+    let cell = try #require(screen.lines.first { $0.rowLine == pine.id }?.year)
+    #expect(cell.item == .elsewhere(deck.id, row: pine.id))
+    #expect(cell.text == "🌳")
+    #expect(cell.tone == .text)
+    #expect(cell.help == "For: Deck laid")
+    #expect(cell.voiceOver == "For: Deck laid")
+  }
+
+  /// ⌘0 resets the window it is pressed in: two windows' values differ (PR #140 round 1).
+  @Test func eachWindowHasItsOwnHome() {
+    let (one, other) = (UUID(), UUID())
+    #expect(HorizonsHome(window: one) {} == HorizonsHome(window: one) {})
+    #expect(HorizonsHome(window: one) {} != HorizonsHome(window: other) {})
+  }
+
   @Test func eachItemOpensItsNoteOrItsLine() {
     let screen = small.screen()
     #expect(screen.note(of: .rung(small.corridor.id)) == small.corridor.id)

@@ -36,11 +36,13 @@ struct HorizonsStepper {
 }
 
 /// ⌘0 on Horizons, Line detail included: back to the page it opens on, with everything lit.
-/// Equal for any two, so the menu is not rebuilt on every update.
+/// Equal for one window, so the menu is not rebuilt on every update, and only for one, so ⌘0
+/// resets the window it is pressed in (PR #140 round 1), as `OpenAddTime` compares its model.
 struct HorizonsHome: Equatable {
+  let window: UUID
   let run: @MainActor () -> Void
 
-  static func == (lhs: HorizonsHome, rhs: HorizonsHome) -> Bool { true }
+  static func == (lhs: HorizonsHome, rhs: HorizonsHome) -> Bool { lhs.window == rhs.window }
 }
 
 extension FocusedValues {
@@ -55,6 +57,7 @@ struct HorizonsDetail: View {
   let overview: Overview
   let workbook: LineDetailScreen.WorkbookSource
   @Binding var state: HorizonsWindowState
+  @State private var window = UUID()
 
   var body: some View {
     NavigationStack(path: $state.path) {
@@ -64,7 +67,8 @@ struct HorizonsDetail: View {
             overview: overview, workbook: workbook, id: id, path: $state.path, back: .horizons)
         }
     }
-    .focusedSceneValue(\.horizonsHome, HorizonsHome { state = HorizonsWindowState() })
+    .focusedSceneValue(
+      \.horizonsHome, HorizonsHome(window: window) { state = HorizonsWindowState() })
   }
 }
 
@@ -83,6 +87,9 @@ struct HorizonsLook {
   static var none: HorizonsLook {
     HorizonsLook(chosen: nil, lit: nil, faint: 0.3, plain: false, choose: { _ in }, open: { _ in })
   }
+
+  /// The rest's opacity while a thread is lit.
+  static func faint(increased: Bool) -> Double { increased ? 0.5 : 0.3 }
 
   func opacity(_ item: HorizonsItem) -> Double { lit.map { $0.contains(item) ? 1 : faint } ?? 1 }
 }
@@ -109,7 +116,7 @@ struct HorizonsView: View {
     let moves = HorizonsMoves(screen)
     let increased = contrast == .increased
     let look = HorizonsLook(
-      chosen: chosen, lit: screen.lit(chosen), faint: increased ? 0.5 : 0.3,
+      chosen: chosen, lit: screen.lit(chosen), faint: HorizonsLook.faint(increased: increased),
       plain: increased || legibility == .bold, choose: choose, open: { openItem($0, screen) })
     HorizonsCanvas(screen: screen, look: look)
       .frame(minWidth: HorizonsWidths.minimumAvailable)
@@ -123,9 +130,10 @@ struct HorizonsView: View {
       .focused($focused)
       .focusEffectDisabled()
       .onAppear { focused = true }
+      // The keys are the page's only while it shows, not under Line detail (PR #140 round 1).
       .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
         // ⌘← ⌘→ are the stepper's.
-        guard !press.modifiers.contains(.command) else { return .ignored }
+        guard state.path.isEmpty, !press.modifiers.contains(.command) else { return .ignored }
         let key: HorizonsMoves.Key =
           switch press.key {
           case .upArrow: .up
@@ -139,18 +147,22 @@ struct HorizonsView: View {
       // ⇥ and ⇧⇥ (the backtab character) between the ladder and the rows; past them, the system.
       .onKeyPress(keys: [.tab, KeyEquivalent("\u{19}")]) { press in
         let backward = press.key != .tab || press.modifiers.contains(.shift)
-        guard let next = moves.tabbed(from: chosen, backward: backward) else { return .ignored }
+        guard state.path.isEmpty, let next = moves.tabbed(from: chosen, backward: backward)
+        else { return .ignored }
         state.chosen = next
         return .handled
       }
       .onKeyPress(.escape) {
-        guard chosen != nil else { return .ignored }
+        guard state.path.isEmpty, chosen != nil else { return .ignored }
         state.chosen = nil
         return .handled
       }
-      .onKeyPress(keys: [.return]) { press in
+      // Down only: a held ↵ opens once.
+      .onKeyPress(keys: [.return], phases: .down) { press in
         // ⌘↵ is the menu's.
-        guard !press.modifiers.contains(.command), let chosen else { return .ignored }
+        guard state.path.isEmpty, !press.modifiers.contains(.command), let chosen else {
+          return .ignored
+        }
         openItem(chosen, screen)
         return .handled
       }
@@ -195,7 +207,8 @@ struct HorizonsView: View {
   private func openItem(_ item: HorizonsItem, _ screen: HorizonsScreen) {
     state.chosen = item
     if let line = screen.line(of: item) {
-      state.path.append(line)
+      // Once: Line detail does not stand on itself.
+      if state.path.isEmpty { state.path.append(line) }
     } else if let note = screen.note(of: item) {
       openTarget(.note(note))
     }

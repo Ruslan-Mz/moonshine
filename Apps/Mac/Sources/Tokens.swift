@@ -28,8 +28,8 @@ enum Tokens {
   static let hoursMark = dynamic(light: 0x7F93B9, dark: 0x8291AF)
   static let hatch = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.22, darkAlpha: 0.22)
   /// The text greys, exact, where the system's stand too faint (PR #140's pictures): on Horizons;
-  /// the rest of the app keeps the system's until U-18. With Increase Contrast `tertiary` takes
-  /// `secondary`'s value.
+  /// the rest of the app keeps the system's for now (`design/tokens.md`). With Increase Contrast
+  /// `tertiary` takes `secondary`'s value.
   static let secondary = Color(nsColor: secondaryColor)
   static let tertiary = Color(nsColor: tertiaryColor)
   static var secondaryColor: NSColor { grey(secondaryValue(in:)) }

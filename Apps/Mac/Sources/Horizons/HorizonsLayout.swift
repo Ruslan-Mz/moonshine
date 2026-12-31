@@ -164,8 +164,8 @@ struct HorizonsFitKey: PreferenceKey {
 
 extension HorizonsSize {
   /// § Whole in the window from measured heights: the first pair whose page has room; else the
-  /// ladder pinned over the rows at the largest size whose top (ladder, air, heads) takes at
-  /// most two fifths of the height; at 14 at most half; else the whole page scrolls. `ladder`
+  /// ladder pinned over the rows at the largest size whose ladder alone takes at most two fifths
+  /// of the height (PR #140 round 1); at 14 at most half; else the whole page scrolls. `ladder`
   /// is the ladder's height at a highest phrase over rows of a type, its top margin included;
   /// `rows` the rows' height under their heads, their bottom margin included.
   static func choose(
@@ -177,11 +177,10 @@ extension HorizonsSize {
       let below: CGFloat = air + heads(pair.rows) + rows(pair.rows)
       if ladder(pair.highest, pair.rows) + below <= height { return .pair(index) }
     }
-    let top: CGFloat = air + heads(.small)
-    for size in pinnedLadders where ladder(size, .small) + top <= height * 2 / 5 {
+    for size in pinnedLadders where ladder(size, .small) <= height * 2 / 5 {
       return .pinned(size, share: 0.4)
     }
-    return ladder(14, .small) + top <= height / 2 ? .pinned(14, share: 0.5) : .scrolled
+    return ladder(14, .small) <= height / 2 ? .pinned(14, share: 0.5) : .scrolled
   }
 
   /// What a phrase's line height adds to the font's own line.

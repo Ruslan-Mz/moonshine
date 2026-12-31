@@ -48,7 +48,8 @@ import Testing
       #expect(moves.moved(from: from, .down) == to)
       #expect(moves.moved(from: to, .up) == from)
     }
-    #expect(moves.moved(from: lines[3], .down) == lines[3])
+    // Nothing further in a column: the nearest item of the next row that has one (PR #140 round 1).
+    #expect(moves.moved(from: lines[3], .down) == .goal(small.shed.id))
     let years: [HorizonsItem] = [
       .goal(small.boat.id), .elsewhere(small.shed.id, row: small.alder.id),
       .goal(small.kiln.id), .goal(small.solo.id), .elsewhere(small.kiln.id, row: small.cedar.id),
@@ -64,7 +65,8 @@ import Testing
     for (from, to) in zip(quarters, quarters.dropFirst()) {
       #expect(moves.moved(from: from, .down) == to, "\(from)")
     }
-    #expect(moves.moved(from: .goal(small.glaze.id), .down) == .goal(small.glaze.id))
+    #expect(moves.moved(from: .goal(small.glaze.id), .down) == .line(small.dune.id))
+    #expect(moves.moved(from: .goal(small.shed.id), .down) == .goal(small.shed.id))
   }
 
   /// Above a column's first item ↑ climbs the ladder from this quarter to a lifetime; ↓ from the
@@ -86,7 +88,14 @@ import Testing
     let alder = HorizonsItem.line(small.alder.id)
     #expect(moves.moved(from: alder, .right) == .goal(small.boat.id))
     #expect(moves.moved(from: .goal(small.boat.id), .right) == .goal(small.hull.id))
-    #expect(moves.moved(from: .goal(small.hull.id), .right) == .goal(small.hull.id))
+    // At a pair's end, on through the line's next pair; at its last pair's end, nowhere.
+    #expect(
+      moves.moved(from: .goal(small.hull.id), .right)
+        == .elsewhere(small.shed.id, row: small.alder.id))
+    #expect(moves.moved(from: .goal(small.roof.id), .right) == .goal(small.roof.id))
+    #expect(
+      moves.moved(from: .inFocus(small.solo.id), .right)
+        == .elsewhere(small.kiln.id, row: small.cedar.id))
     #expect(moves.moved(from: .goal(small.hull.id), .left) == .goal(small.boat.id))
     #expect(moves.moved(from: .goal(small.boat.id), .left) == alder)
     #expect(moves.moved(from: alder, .left) == alder)
@@ -101,8 +110,9 @@ import Testing
     #expect(moves.moved(from: .line(small.dune.id), .right) == .line(small.dune.id))
   }
 
+  /// Sidebar, ladder, rows (§ Keys): from nothing chosen ⇥ takes the lowest rung (PR #140 round 1).
   @Test func tabGoesBetweenTheLadderAndTheRows() {
-    #expect(moves.tabbed(from: nil, backward: false) == .line(small.alder.id))
+    #expect(moves.tabbed(from: nil, backward: false) == .rung(small.quarterNote.id))
     #expect(moves.tabbed(from: .rung(small.year.id), backward: false) == .line(small.alder.id))
     #expect(moves.tabbed(from: .goal(small.boat.id), backward: false) == nil)
     #expect(moves.tabbed(from: .goal(small.boat.id), backward: true) == .rung(small.quarterNote.id))
@@ -114,14 +124,15 @@ import Testing
   @MainActor @Test func everyItemIsReachable() async throws {
     let demo = try await demoOverview()
     let stress = HorizonsStress.overview
-    let screens = [
-      small.screen(),
-      HorizonsScreen(
-        demo, page: demo.horizons(of: demo.defaultHorizonsQuarter), locale: HorizonsWorld.en),
-      HorizonsScreen(
-        stress, page: stress.horizons(of: HorizonsStress.quarter), locale: HorizonsWorld.en),
-    ]
-    for screen in screens {
+    let screens =
+      [
+        small.screen(),
+        HorizonsScreen(
+          demo, page: demo.horizons(of: demo.defaultHorizonsQuarter), locale: HorizonsWorld.en),
+        HorizonsScreen(
+          stress, page: stress.horizons(of: HorizonsStress.quarter), locale: HorizonsWorld.en),
+      ] + Self.sparse()
+    for (index, screen) in screens.enumerated() {
       let moves = HorizonsMoves(screen)
       var all = Set(screen.rungs.map(\.item))
       for line in screen.lines {
@@ -139,7 +150,78 @@ import Testing
           queue.append(item)
         }
       }
-      #expect(reached == all, "\(all.subtracting(reached).count) unreachable")
+      #expect(reached == all, "page \(index): \(all.subtracting(reached).count) unreachable")
     }
+  }
+
+  /// Without lines, or without a year note, the page still moves: ↓ and → from nothing take the
+  /// first goal, and a missing note has no head over its column (PR #140 round 1).
+  @Test func aPageWithoutLinesOrAYearNoteStillMoves() throws {
+    let pages = Self.sparse()
+    let noLines = pages[pages.count - 2]
+    let noYear = pages[pages.count - 1]
+    let first = try #require(noLines.lines.compactMap(\.year).first?.item)
+    #expect(noLines.lines.allSatisfy { $0.line == nil })
+    #expect(HorizonsMoves(noLines).moved(from: nil, .down) == first)
+    #expect(HorizonsMoves(noLines).moved(from: nil, .right) == first)
+    #expect(noLines.yearHead != nil && noLines.quarterHead == nil)
+    #expect(noYear.yearHead == nil && noYear.quarterHead != nil)
+    #expect(noYear.lines.allSatisfy { $0.year == nil })
+  }
+
+  /// Invented pages on Q4 2031 (PR #140 round 1): a goal or a step with nothing above it in its
+  /// column, the four the review found; then a page without lines and one without a year note.
+  static func sparse() -> [HorizonsScreen] {
+    func page(_ build: (inout HorizonsWorld) -> Void) -> HorizonsScreen {
+      var world = HorizonsWorld()
+      build(&world)
+      let overview = world.overview(at: HorizonsWorld.date(2031, 11, 2))
+      let page = overview.horizons(of: .quarter(year: 2031, quarter: 4))
+      return HorizonsScreen(overview, page: page, locale: HorizonsWorld.en)
+    }
+    return [
+      // Two lines without goals; a goal and its step without a line.
+      page { world in
+        world.line("Ash")
+        world.line("Beech")
+        let (year, quarter) = (world.yearNote(2031), world.quarterNote(4, 2031))
+        world.goal("gate", "Gate hung", in: year)
+        world.goal("hinge", "Hinges oiled", in: quarter, serves: "gate")
+      },
+      // The lines hold steps only; a goal without a line.
+      page { world in
+        let (ash, beech) = (world.line("Ash"), world.line("Beech"))
+        let (year, quarter) = (world.yearNote(2031), world.quarterNote(4, 2031))
+        world.goal("path", "Path swept", [ash], in: quarter)
+        world.goal("bench", "Bench painted", [beech], in: quarter)
+        world.goal("gate", "Gate hung", in: year)
+      },
+      // The lines hold goals only; a step without a line.
+      page { world in
+        let ash = world.line("Ash")
+        let (year, quarter) = (world.yearNote(2031), world.quarterNote(4, 2031))
+        world.goal("path", "Path swept", [ash], in: year)
+        world.goal("hinge", "Hinges oiled", in: quarter)
+      },
+      // A line's own step on its second pair, its year cell empty: the first holds a goal of
+      // another row that names this line too, so the step has no goal to stand beside.
+      page { world in
+        let (ash, beech) = (world.line("Ash"), world.line("Beech"))
+        let (year, quarter) = (world.yearNote(2031), world.quarterNote(4, 2031))
+        world.goal("gate", "Gate hung", [ash, beech], in: year)
+        world.goal("hinge", "Hinges oiled", [beech], in: quarter)
+      },
+      // No lines: two goals of the year, no quarter note.
+      page { world in
+        let year = world.yearNote(2031)
+        world.goal("path", "Path swept", in: year)
+        world.goal("bench", "Bench painted", in: year)
+      },
+      // No year note: a line's step in the quarter.
+      page { world in
+        let (ash, quarter) = (world.line("Ash"), world.quarterNote(4, 2031))
+        world.goal("hinge", "Hinges oiled", [ash], in: quarter)
+      },
+    ]
   }
 }

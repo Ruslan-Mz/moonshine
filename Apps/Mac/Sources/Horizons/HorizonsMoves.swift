@@ -51,21 +51,56 @@ struct HorizonsMoves {
     let (row, column) = place
     switch key {
     case .down:
-      return grid[(row + 1)...].lazy.compactMap { $0[column] }.first { $0 != chosen } ?? chosen
+      let below: HorizonsItem? = grid[(row + 1)...].lazy.compactMap { $0[column] }
+        .first { $0 != chosen }
+      // Nothing further in the column: the nearest item of the next row that has one, so every
+      // goal can be reached (PR #140 round 1).
+      let next: HorizonsItem? = grid[(row + 1)...].lazy
+        .compactMap { nearest(in: $0, to: column, besides: chosen) }.first
+      return below ?? next ?? chosen
     case .up:
       // Above a column's first item, the ladder, from this quarter up.
-      return grid[..<row].reversed().lazy.compactMap { $0[column] }.first { $0 != chosen }
-        ?? rungs.first ?? chosen
-    case .right: return grid[row][(column + 1)...].lazy.compactMap { $0 }.first ?? chosen
-    case .left: return grid[row][..<column].reversed().lazy.compactMap { $0 }.first ?? chosen
+      let above: HorizonsItem? = grid[..<row].reversed().lazy.compactMap { $0[column] }
+        .first { $0 != chosen }
+      return above ?? rungs.first ?? chosen
+    case .right:
+      let beside: HorizonsItem? = grid[row][(column + 1)...].lazy.compactMap { $0 }.first
+      // At a pair's end, on through the line's next pairs.
+      let later: HorizonsItem? = pairs(of: row, after: true).lazy
+        .compactMap { $0[1...].lazy.compactMap { $0 }.first }.first
+      return beside ?? later ?? chosen
+    case .left:
+      let beside: HorizonsItem? = grid[row][..<column].reversed().lazy.compactMap { $0 }.first
+      // The goals without a line have no line to come back to: back through their pairs.
+      let earlier: HorizonsItem? = pairs(of: row, after: false).lazy
+        .compactMap { $0.reversed().lazy.compactMap { $0 }.first }.first
+      return beside ?? earlier ?? chosen
     }
   }
 
-  /// ⇥ (⇧⇥ `backward`): from the ladder, or with nothing chosen, to the first line; from the rows
-  /// back to the lowest rung. Nil: the key goes on to the system.
+  /// The grid rows of the same row of the page as `row` (the same line, or none), after it or
+  /// before it, nearest first.
+  private func pairs(of row: Int, after: Bool) -> [[HorizonsItem?]] {
+    let rest: [[HorizonsItem?]] = after ? Array(grid[(row + 1)...]) : Array(grid[..<row].reversed())
+    return Array(rest.prefix { $0[0] == grid[row][0] })
+  }
+
+  /// A grid row's item nearest a column, the right one of two as near, other than `chosen`.
+  private func nearest(
+    in items: [HorizonsItem?], to column: Int, besides chosen: HorizonsItem
+  ) -> HorizonsItem? {
+    let order = items.indices.sorted { (abs($0 - column), -$0) < (abs($1 - column), -$1) }
+    return order.lazy.compactMap { items[$0] }.first { $0 != chosen }
+  }
+
+  /// ⇥ (⇧⇥ `backward`), sidebar, ladder, rows (§ Keys): with nothing chosen to the lowest rung,
+  /// from the ladder to the first line; from the rows back to the lowest rung. Nil: the key goes
+  /// on to the system.
   func tabbed(from chosen: HorizonsItem?, backward: Bool) -> HorizonsItem? {
     let inRows = chosen.flatMap(position) != nil
     if backward { return inRows ? rungs.first : nil }
-    return inRows ? nil : first
+    if inRows { return nil }
+    let onLadder = chosen.map(rungs.contains) ?? false
+    return onLadder ? first : rungs.first ?? first
   }
 }

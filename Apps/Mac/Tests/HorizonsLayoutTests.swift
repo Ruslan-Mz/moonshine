@@ -131,12 +131,15 @@ import Testing
     #expect(choose(771) == .pair(3))
     #expect(choose(706) == .pair(4))
     #expect(choose(616) == .pair(7))
-    // Pinned tops of 291, 261, 231, 201, 181 against two fifths of the height.
-    #expect(choose(615) == .pinned(19, share: 0.4))
-    #expect(choose(503) == .pinned(16, share: 0.4))
-    #expect(choose(450) == .pinned(14, share: 0.5))
-    #expect(choose(362) == .pinned(14, share: 0.5))
-    #expect(choose(360) == .scrolled)
+    // The pinned ladder alone, without the air and the heads (PR #140 round 1): 250, 220, 190,
+    // 160 and 140 against two fifths of the height, and 140 against half.
+    #expect(choose(615) == .pinned(22, share: 0.4))
+    #expect(choose(503) == .pinned(19, share: 0.4))
+    #expect(choose(450) == .pinned(16, share: 0.4))
+    #expect(choose(350) == .pinned(14, share: 0.4))
+    #expect(choose(349) == .pinned(14, share: 0.5))
+    #expect(choose(280) == .pinned(14, share: 0.5))
+    #expect(choose(279) == .scrolled)
   }
 
   /// A phrase runs to the right edge's margin and no further (PR #140's pictures: at 1100 its ink

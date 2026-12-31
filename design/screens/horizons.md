@@ -157,16 +157,16 @@ What this gives, measured on the artboards:
 
 ## Keys
 
-| Key               | Does                                                                                                                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ⌘0                | Horizons, from any screen; on it: back to the quarter it opens on, with everything lit                                                                                                       |
-| ↓ ↑               | the next, the previous one in the same column. On opening nothing is chosen, and the first ↓ takes the first line. Above the first line ↑ climbs the ladder, from this quarter to a lifetime |
-| → ←               | along the row: the line, its goal, its step; empty cells are passed over                                                                                                                     |
-| ⇥ ⇧⇥              | sidebar, ladder, rows                                                                                                                                                                        |
-| ↵, a double click | a line: Line detail · a goal, a phrase: its note in Obsidian                                                                                                                                 |
-| ⌘↵                | the note in Obsidian; for a line the budget note                                                                                                                                             |
-| ⌘← ⌘→             | the quarter before, the quarter after                                                                                                                                                        |
-| Esc · ⌘R          | everything lit again · reads again                                                                                                                                                           |
+| Key               | Does                                                                                                                                                                                                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ⌘0                | Horizons, from any screen; on it: back to the quarter it opens on, with everything lit                                                                                                                                                                                                             |
+| ↓ ↑               | the next, the previous one in the same column. On opening nothing is chosen, and the first ↓ takes the first line. Above the first line ↑ climbs the ladder, from this quarter to a lifetime. With nothing further in its column ↓ goes on to the nearest item of the next row that has one (HZ-2) |
+| → ←               | along the row: the line, its goal, its step, on through the line's next goals; empty cells are passed over                                                                                                                                                                                         |
+| ⇥ ⇧⇥              | sidebar, ladder, rows                                                                                                                                                                                                                                                                              |
+| ↵, a double click | a line: Line detail · a goal, a phrase: its note in Obsidian                                                                                                                                                                                                                                       |
+| ⌘↵                | the note in Obsidian; for a line the budget note                                                                                                                                                                                                                                                   |
+| ⌘← ⌘→             | the quarter before, the quarter after                                                                                                                                                                                                                                                              |
+| Esc · ⌘R          | everything lit again · reads again                                                                                                                                                                                                                                                                 |
 
 One new shortcut, a digit; the others are named keys, and none depends on a key's place. ⌘[ comes back from Line detail to the same line.
 
@@ -186,7 +186,7 @@ Right of the sidebar, with rows in 12 pt; in 13 pt the first two columns are 213
 
 - **From 1,180 pt** right of the sidebar every line has room for its reason. Below that the reasons have no column: a line without a goal shows its reason across the two goal columns, on their left edge; for the others it is in the name's tooltip and is read by VoiceOver.
 - The goals grow no wider than 410 and 350, so that a step stays near its goal. What is left is margin on the right.
-- The phrases have the whole width from their edge.
+- The phrases have the width from their edge to the right edge's margin (HZ-2).
 
 ## States
 

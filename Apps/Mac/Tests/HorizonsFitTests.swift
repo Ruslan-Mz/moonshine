@@ -65,11 +65,10 @@ import Testing
       locale: HorizonsWorld.en)
     let hosted = Hosted(screen, size: CGSize(width: 1204, height: 1200))
     #expect(hosted.view.frame.size == CGSize(width: 1204, height: 1200))
-    let choice = await hosted.choice()
-    guard case .pair = choice else {
-      Issue.record("Demo at 1204 × 1200 took \(String(describing: choice))")
-      return
-    }
+    #expect(await hosted.choice() == .pair(0))
+    // At the design's 1440 × 900 too (the pictures of PR #140).
+    let window = Hosted(screen, size: CGSize(width: 1204, height: 816))
+    #expect(await window.choice() == .pair(0))
   }
 
   /// The stress page has no pair with room at 1440 × 900: the ladder is pinned over the rows.
@@ -81,7 +80,34 @@ import Testing
       Issue.record("the stress page at 1204 × 816 took \(String(describing: choice))")
       return
     }
-    #expect(share == 0.4 || share == 0.5)
+    // Within two fifths: half is for a ladder that even at 14 takes more.
+    #expect(share == 0.4)
+  }
+
+  /// The heights are measured again when the page, the width or Bold Text changes, never kept
+  /// from before: the cache chooses as a new one would (PR #140 round 1).
+  @Test func theCacheMeasuresAgainWhenThePageOrTheWidthChanges() async throws {
+    let demo = try await demoOverview()
+    let demoScreen = HorizonsScreen(
+      demo, page: demo.horizons(of: demo.defaultHorizonsQuarter), locale: HorizonsWorld.en)
+    let steps: [(HorizonsScreen, CGSize, Bool)] = [
+      (demoScreen, CGSize(width: 1204, height: 816), false),
+      (Self.stress(), CGSize(width: 1204, height: 816), false),
+      (Self.stress(), CGSize(width: 864, height: 816), false),
+      (Self.stress(), CGSize(width: 864, height: 300), false),
+      (Self.stress(), CGSize(width: 864, height: 300), true),
+      (demoScreen, CGSize(width: 864, height: 616), true),
+    ]
+    let cache = HorizonsHeightsCache()
+    var choices: [String] = []
+    for (screen, size, plain) in steps {
+      let kept = cache.choice(screen, size: size, plain: plain)
+      let fresh = HorizonsHeightsCache().choice(screen, size: size, plain: plain)
+      #expect(kept == fresh, "\(size) \(plain)")
+      choices.append("\(kept)")
+    }
+    // The steps change the choice, so a height kept too long would show.
+    #expect(Set(choices).count >= 3, "\(choices)")
   }
 
   /// In a very low window even a ladder at 14 takes more than half: the whole page scrolls.
