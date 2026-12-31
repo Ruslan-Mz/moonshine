@@ -25,6 +25,8 @@ struct MoonShineApp: App {
       LineRemovalCommands()
       // Show / Hide Inspector, ⌃⌘I, in the View menu.
       InspectorCommands()
+      // Edit ▸ Copy Week as Markdown, ⇧⌘C, on Time (U-15).
+      CopyWeekCommands()
     }
     Settings {
       SettingsView(model: model)

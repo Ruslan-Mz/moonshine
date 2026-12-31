@@ -2,13 +2,32 @@ import Foundation
 
 /// Date text for Week, always in the given zone and locale (ADR-0009), never the Mac's zone.
 enum WeekFormat {
-  /// `28 September – 4 October 2026`; `28 December 2026 – 3 January 2027` across a year.
-  static func range(_ first: Date, _ last: Date, timeZone: TimeZone, locale: Locale) -> String {
+  /// `28 September – 4 October 2026`; `28 December 2026 – 3 January 2027` across a year. With
+  /// `oneMonth`, a week inside one month names it once where the language writes the day first:
+  /// `4 – 10 January 2027`; `January 4 – January 10, 2027` keeps both (U-15's copied text; PR
+  /// #137 round 1). Week's title keeps both.
+  static func range(
+    _ first: Date, _ last: Date, timeZone: TimeZone, locale: Locale, oneMonth: Bool = false
+  ) -> String {
     let calendar = TodayFormat.calendar(timeZone)
     let sameYear = calendar.component(.year, from: first) == calendar.component(.year, from: last)
+    let sameMonth =
+      sameYear && calendar.component(.month, from: first) == calendar.component(.month, from: last)
     let day = style(timeZone, locale).day().month(.wide)
-    let start = first.formatted(sameYear ? day : day.year())
-    return "\(start) – \(last.formatted(day.year()))"
+    let end = last.formatted(day.year())
+    let start: String
+    if oneMonth && sameMonth && dayComesFirst(end, last.formatted(style(timeZone, locale).day())) {
+      start = first.formatted(style(timeZone, locale).day())
+    } else {
+      start = first.formatted(sameYear ? day : day.year())
+    }
+    return "\(start) – \(end)"
+  }
+
+  /// Whether `date` starts with `day` as a number of its own: `10 January 2027`, not
+  /// `January 10, 2027`, nor a year that starts with the same digit.
+  private static func dayComesFirst(_ date: String, _ day: String) -> Bool {
+    date.hasPrefix(day) && date.dropFirst(day.count).first?.isNumber == false
   }
 
   /// `Mon`, `Пн`: a column's header, the stand-alone form.

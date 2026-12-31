@@ -97,18 +97,23 @@ enum TimeLogLine: Equatable {
 /// aTimeLogger's sentences (`design/copy.md` § Live source). None says "failed".
 enum TimeLogWords {
   static func short(_ reason: TimeLogReason) -> Text {
+    Text(shortWords(reason))
+  }
+
+  /// The status bar's words, which the copied week repeats (U-15, decision A).
+  static func shortWords(_ reason: TimeLogReason) -> LocalizedStringResource {
     switch reason {
-    case .folderMissing: Text("aTimeLogger folder not found")
-    case .permissionDenied: Text("aTimeLogger folder not allowed")
-    case .unreadable: Text("aTimeLogger folder can't be read")
-    case .mappingMissing: Text("aTimeLogger mapping file not found")
-    case .mappingInvalid: Text("aTimeLogger mapping file can't be read")
-    case .notStored: Text("aTimeLogger hours not saved")
-    case .noExport: Text("No aTimeLogger export in the folder")
-    case .someNotRead: Text("Some aTimeLogger exports not read")
-    case .leftAlone: Text("Some aTimeLogger days kept as they were")
-    case .problemDays: Text("Some aTimeLogger entries not imported")
-    case .unknownLine: Text("An aTimeLogger activity's line is not in the budget note")
+    case .folderMissing: "aTimeLogger folder not found"
+    case .permissionDenied: "aTimeLogger folder not allowed"
+    case .unreadable: "aTimeLogger folder can't be read"
+    case .mappingMissing: "aTimeLogger mapping file not found"
+    case .mappingInvalid: "aTimeLogger mapping file can't be read"
+    case .notStored: "aTimeLogger hours not saved"
+    case .noExport: "No aTimeLogger export in the folder"
+    case .someNotRead: "Some aTimeLogger exports not read"
+    case .leftAlone: "Some aTimeLogger days kept as they were"
+    case .problemDays: "Some aTimeLogger entries not imported"
+    case .unknownLine: "An aTimeLogger activity's line is not in the budget note"
     }
   }
 
