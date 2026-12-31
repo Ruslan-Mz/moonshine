@@ -87,7 +87,32 @@ struct AssistantSettings {
     static let consent = "assistantConsent"
     static let keyTrouble = "assistantKeyTrouble"
     static let modelTrouble = "assistantModelTrouble"
+    static let leftOut = "assistantLinesLeftOut"
+    static let names = "assistantActivityNames"
   }
+
+  /// More lines than any budget note holds, and longer keys.
+  static let (maxLeftOut, maxLineKey) = (1_000, 200)
+
+  /// The keys of the lines left out. Nothing stored is none; anything stored that is no list of
+  /// such keys, each once, is not "none": it does not read, and nothing is sent.
+  var leftOut: LeftOutRead {
+    guard let stored = storage?.object(forKey: Key.leftOut) else { return .absent }
+    guard let keys = stored as? [String], keys.count <= Self.maxLeftOut,
+      Set(keys).count == keys.count,
+      keys.allSatisfy({ (1...Self.maxLineKey).contains($0.count) })
+    else { return .unreadable }
+    return .read(Set(keys.map { LineKey($0) }))
+  }
+
+  func setLeftOut(_ keys: Set<LineKey>) {
+    storage?.set(keys.map(\.rawValue).sorted(), forKey: Key.leftOut)
+  }
+
+  /// Off unless stored as on: his activity names go only on his press.
+  var sendsNames: Bool { storage?.object(forKey: Key.names) as? Bool ?? false }
+
+  func setSendsNames(_ isOn: Bool) { storage?.set(isOn, forKey: Key.names) }
 
   /// The default while nothing is stored. Anything stored that is no model id, of any type, is no
   /// model: never the default, which would send to a model he did not choose. Read as stored, since

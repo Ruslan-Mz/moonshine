@@ -3,7 +3,7 @@ import Foundation
 /// Why the eval set is refused: a kind, never a value of it.
 public enum DictationSetProblem: String, Error, Hashable, Sendable {
   case notJSON, badLine, duplicateLine, badCategory, badID, duplicateID, badLanguage, badText,
-    badNow, badZone, badAfter, badRow, badSubject, badBlock
+    badNow, badZone, badAfter, badRow, badSubject, badBlock, badName, duplicateName
 }
 
 /// The eval set (plan LT3c § 3, § 5): an invented workspace and the cases, every field validated.
@@ -35,8 +35,16 @@ public struct DictationSet: Sendable, Redacted {
     public let expected: [ExpectedRow]
   }
 
+  /// One of the invented owner's activity names, with the line or category it goes to.
+  public struct Name: Hashable, Sendable, Redacted {
+    public let name: String
+    public let target: WorkbookTarget
+  }
+
   public let lines: [Line]
   public let categoryNames: [LifeCategoryKey: String]
+  /// Sent with every case, in this order (LT3d-2); none in a set that has no `names`.
+  public let names: [Name]
   public let cases: [Case]
 
   /// The set, or the kind of its first bad value. Digits are ASCII only; a time that does not
@@ -57,7 +65,11 @@ public struct DictationSet: Sendable, Redacted {
   struct RawSet: Decodable {
     let lines: [RawLine]
     let categories: [String: String]
+    let names: [RawName]?
     let cases: [RawCase]
+  }
+  struct RawName: Decodable {
+    let name, subject: String
   }
   struct RawLine: Decodable {
     let key: String
@@ -102,7 +114,26 @@ public struct DictationSet: Sendable, Redacted {
       guard ids.insert(item.id).inserted else { throw DictationSetProblem.duplicateID }
       cases.append(try validated(item, lineKeys: keys))
     }
-    return DictationSet(lines: lines, categoryNames: categories, cases: cases)
+    return DictationSet(
+      lines: lines, categoryNames: categories, names: try validated(raw.names ?? [], keys),
+      cases: cases)
+  }
+
+  /// Every name can be sent and stored, and has a line or a category of the set.
+  static func validated(_ raw: [RawName], _ lineKeys: Set<String>) throws -> [Name] {
+    guard raw.count <= LogByTextRequest.maxNames else { throw DictationSetProblem.badName }
+    var seen = Set<String>()
+    return try raw.map { item in
+      guard TimeEntry.storesActivity(item.name) else { throw DictationSetProblem.badName }
+      guard seen.insert(item.name).inserted else { throw DictationSetProblem.duplicateName }
+      guard item.subject != "unmapped", isSubject(item.subject, lineKeys: lineKeys) else {
+        throw DictationSetProblem.badSubject
+      }
+      let isLine = item.subject.hasPrefix("line:")
+      let key = String(item.subject.dropFirst(isLine ? 5 : 4))
+      return Name(
+        name: item.name, target: isLine ? .line(LineKey(key)) : .lifeOps(LifeCategoryKey(key)))
+    }
   }
 
   static func validated(_ raw: RawCase, lineKeys: Set<String>) throws -> Case {
@@ -254,24 +285,32 @@ public struct DictationCaseScore: Hashable, Sendable {
 
 /// The eval's scorer (plan LT3c § 3): the app's request, the app's reading, and counts.
 public enum DictationEval {
-  /// The case's reading context: the set's lines and categories, no mapping, no history and no
-  /// stored time, which the eval says outright (LT4a): it measures the model, not the owner's data.
+  /// The case's reading context: the set's lines, categories and names, the names as an invented
+  /// mapping (LT3d-2); no history and no stored time, which the eval says outright (LT4a): it
+  /// measures the model, not the owner's data.
   public static func context(_ item: DictationSet.Case, in set: DictationSet)
     -> TextReadingContext
   {
-    TextReadingContext(
+    let rules = set.names.map { TimeLogRule(activity: $0.name, target: $0.target, also: []) }
+    let day = LocalDay(containing: item.now, timeZone: item.zone)
+    // A mapping that is refused blocks every case, so it is never taken for a miss of the model.
+    let mapping = day.flatMap {
+      try? TimeLogMapping.validated(from: $0, timeZone: item.zone, rules: rules)
+    }
+    return TextReadingContext(
       zone: item.zone, lines: .read(set.lines),
-      activities: ActivityLines(mapping: .absent, lines: set.lines, typed: [], phone: []),
+      activities: ActivityLines(
+        mapping: mapping.map { .read($0) } ?? .invalid, lines: set.lines, typed: [], phone: []),
       categoryNames: set.categoryNames, stored: [])
   }
 
-  /// The request a Read would send for the case: nothing left out, no names.
+  /// The request a Read would send for the case: nothing left out, the set's names.
   public static func request(_ item: DictationSet.Case, in set: DictationSet, effort: AIEffort)
     -> Result<(request: AIRequest, sent: SentToModel), AIFailure>
   {
     LogByTextRequest.build(
       text: item.text, lines: .read(set.lines), leftOut: .absent,
-      categoryNames: set.categoryNames, names: [], effort: effort)
+      categoryNames: set.categoryNames, names: set.names.map(\.name), effort: effort)
   }
 
   /// The names of `TextRowProblem`'s cases, without their values.

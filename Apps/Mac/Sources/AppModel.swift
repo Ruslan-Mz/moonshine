@@ -328,8 +328,14 @@ final class AppModel {
   private(set) var milestoneRule: MilestoneRule
   /// The one way the app opens a task, project or note (S4-5).
   let linkOpener: LinkOpener
-  /// Settings → Assistant: consent, key, model and effort (LT3d).
-  let assistant: AssistantModel
+  /// Settings → Assistant (LT3d) of the selected source: Live's is the owner's stored settings and
+  /// Keychain, Demo's an invented state in memory, so neither ever reaches the other.
+  var assistant: AssistantModel { source == .live ? liveAssistant : demoAssistant }
+  private let liveAssistant: AssistantModel
+  private let demoAssistant = AssistantModel.demo()
+  /// The names that go, kept until what they are chosen from changes: a year of entries is not
+  /// read through at every key press in Settings.
+  @ObservationIgnored private var namesBuilt: (key: NamesKey, names: NamesThatGo)?
   /// ⇧⌘C's copier and its notice (U-15).
   let weekCopier: WeekCopier
   private let calendarProviders: @MainActor (Source) -> any CalendarProvider
@@ -400,7 +406,7 @@ final class AppModel {
     self.settings = settings
     self.environments = environments
     calendarProviders = calendars
-    self.assistant =
+    liveAssistant =
       assistant ?? AssistantModel(settings: AssistantSettings(storage: nil), keys: NoKeyStore())
     let vaultFolder = vaultFolder ?? VaultFolder(settings: settings)
     let workbookFile = workbookFile ?? WorkbookFile(settings: settings)
@@ -642,16 +648,18 @@ final class AppModel {
     settingsTarget = nil
   }
 
-  /// Settings opened, or its source changed: whether there is a key, never the key. Demo touches
-  /// no Keychain (LT3d).
-  func lookAtAssistantKey() async {
-    guard source == .live else { return }
-    await assistant.lookAtKey()
-  }
+  /// Settings opened, or its source changed: whether there is a key, never the key. Demo's is
+  /// invented and touches no Keychain (LT3d).
+  func lookAtAssistantKey() async { await assistant.lookAtKey() }
 
   /// The Assistant tab's rows with a `●`; none in Demo.
   var assistantRowsNeedingALook: [SettingsRow] {
-    source == .live ? assistant.rowsNeedingALook : []
+    source == .live ? assistant.rowsNeedingALook(lines: assistantLines) : []
+  }
+
+  private var assistantLines: LinesRead {
+    guard case .loaded(let overview) = state else { return .unreadable }
+    return AssistantInput.lines(of: overview.workspace)
   }
 
   /// Taken when Read is pressed (LT4b); in Demo it makes no provider.
@@ -659,15 +667,46 @@ final class AppModel {
 
   /// What a request would be built from now.
   func assistantInput(_ locale: Locale) -> AssistantInput {
-    var workspace: Workspace?
-    if case .loaded(let overview) = state { workspace = overview.workspace }
+    let mapping = feed?.timeLogMapping.map(AddTimeModel.mappingState) ?? .absent
     var mappingUnreadable = false
-    if let read = feed?.timeLogMapping, case .invalid = AddTimeModel.mappingState(read) {
-      mappingUnreadable = true
-    }
+    if case .invalid = mapping { mappingUnreadable = true }
+    let lines = assistantLines
+    let categoryNames = TimeWeekScreen.categoryNames(locale)
     return AssistantInput(
-      lines: AssistantInput.lines(of: workspace),
-      categoryNames: TimeWeekScreen.categoryNames(locale), mappingUnreadable: mappingUnreadable)
+      lines: lines, categoryNames: categoryNames, mappingUnreadable: mappingUnreadable,
+      leftOut: assistant.leftOut,
+      names: assistant.sendsNames ? namesThatGo(lines, categoryNames, mapping) : nil)
+  }
+
+  private struct NamesKey: Equatable {
+    let source: Source
+    let feed: Int?
+    let hours: HoursRead
+    let leftOut: LeftOutRead
+    let categoryNames: [LifeCategoryKey: String]
+  }
+
+  /// Chosen from every stored entry the feed holds and the mapping file, as the reading's own
+  /// lookup is built (`AddTimeModel.context`).
+  private func namesThatGo(
+    _ lines: LinesRead, _ categoryNames: [LifeCategoryKey: String], _ mapping: TimeLogMappingState
+  ) -> NamesThatGo {
+    // Read through the observed properties, so a view that shows the names follows their changes.
+    let rows = feed?.timeRows ?? []
+    let key = NamesKey(
+      source: source, feed: feed?.revision, hours: feed?.hoursRead ?? .notReadYet,
+      leftOut: assistant.leftOut, categoryNames: categoryNames)
+    if let namesBuilt, namesBuilt.key == key { return namesBuilt.names }
+    var read: [Line] = []
+    if case .read(let all) = lines { read = all }
+    let entries = rows.map(\.value)
+    let names = ActivityLines(
+      mapping: mapping, lines: read, typed: rows,
+      phone: entries.filter { $0.source == .atimelogger }
+    ).namesThatGo(
+      entries: entries, hours: key.hours, leftOut: key.leftOut, categoryNames: categoryNames)
+    namesBuilt = (key, names)
+    return names
   }
 
   /// Opens a task, project or note of the workspace shown, through the one opener; nothing

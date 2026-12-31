@@ -178,7 +178,8 @@ extension TextReading.Walk {
         }
         let subject = TextReading.subject(
           name: activity.name, candidates: activity.candidates, picked: reading.picked[ids.row],
-          context: context, sent: reading.sent)
+          context: context, sent: reading.sent, chosen: activity.known,
+          keepsWords: reading.wordsKept.contains(ids.row))
         let pinned = placed.span == nil ? reading.pinned[ids.row] : nil
         if pinned != nil { placed.facts.append(.edited) }
         let rowDay =
@@ -208,7 +209,8 @@ extension TextReading.Walk {
         if let end = placed.span?.end { timedEnd = max(timedEnd ?? end, end) }
         append(
           .activity, ids: ids, item: indices[k], spans: located[k].spans, day: rowDay,
-          placed: placed, values: value, subject: subject, name: activity.name)
+          placed: placed, values: value, subject: subject,
+          name: subject.activity ?? activity.name)
       case .wake:
         let at = instant(value.at, forward: true)
         if value.at != nil, at == nil { value.blockTime(.clockNotOnDay) }
@@ -455,8 +457,8 @@ extension TextReading.Walk {
     rows.append(
       TextRow(
         id: ids.row, kind: kind, item: item, spans: spans, day: day, span: placed.span, at: nil,
-        minutes: placed.minutes, subject: subject.subject, candidates: subject.candidates,
-        problems: problems.once, facts: facts.once))
+        minutes: placed.minutes, subject: subject.subject, activity: name,
+        candidates: subject.candidates, problems: problems.once, facts: facts.once))
   }
 
   /// A wake or a bed the text says, on the day `DayBoundary.day(for:at:in:)` gives it.
@@ -479,8 +481,8 @@ extension TextReading.Walk {
     rows.append(
       TextRow(
         id: ids.row, kind: kind == .wake ? .wake : .bed, item: item, spans: spans, day: day,
-        span: nil, at: at, minutes: nil, subject: nil, candidates: [], problems: problems.once,
-        facts: (values.facts + values.timeFacts + facts).once))
+        span: nil, at: at, minutes: nil, subject: nil, activity: nil, candidates: [],
+        problems: problems.once, facts: (values.facts + values.timeFacts + facts).once))
   }
 
   /// Which wakes and beds are boundaries (owner, PR #120 rounds 1 and 2). A stretch is judged from

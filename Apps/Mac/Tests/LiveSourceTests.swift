@@ -1387,6 +1387,45 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(LiveNote.notes(model).contains(.loggedTimeUnreadable))
   }
 
+  /// The names that go with a text are chosen from all the stored hours: before a read, after one
+  /// that failed and over rows that did not read, none goes (LT3d-2).
+  @MainActor @Test func theNamesGoOnlyFromHoursReadInFull() async throws {
+    let store = EntriesFailingStore()
+    try await AppEnvironment.demo(snapshot: trackedSnapshot, store: store).coordinator.service
+      .run(ImportRequest(trigger: .launch))
+    try await logItalian(store, daysBefore: 3)
+    let model = liveModel(live(.background, store: store))
+    func names() -> NamesThatGo? { model.assistantInput(Locale(identifier: "en_GB")).names }
+    #expect(names() == nil)
+    model.assistant.setSendsNames(true)
+    #expect(names() == .hoursNotRead)
+    // A feed that has read nothing yet holds no entry, which is not "no entry stored".
+    let feed = SourceFeed(
+      environment: nil, deadlineRule: model.deadlineRule, milestoneRule: model.milestoneRule)
+    #expect(feed.hoursRead == .notReadYet)
+    store.setFailing(true)
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    #expect(names() == .hoursNotRead)
+    store.setFailing(false)
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    guard case .names = names() else {
+      Issue.record("hours read in full give the names")
+      return
+    }
+    store.setUnreadableRow(true)
+    model.refresh()
+    await waitFor { model.importOutcomes == 3 }
+    #expect(names() == .hoursNotRead)
+    store.setUnreadableRow(false)
+    model.refresh()
+    await waitFor { model.importOutcomes == 4 }
+    #expect(names() != .hoursNotRead)
+    model.assistant.setSendsNames(false)
+    #expect(names() == nil)
+  }
+
   /// Q2: a failed read on a reload keeps what was shown; a good read clears the note.
   @MainActor @Test func aFailedReloadKeepsTheLoggedTimeShown() async throws {
     let store = EntriesFailingStore()
@@ -1479,11 +1518,14 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(
       model.lineWorkbook.timeLog == .init(mapping: .failure(.mappingMissing), folderChosen: false))
     #expect(!model.assistantInput(Locale(identifier: "en_GB")).mappingUnreadable)
+    model.assistant.setSendsNames(true)
+    #expect(model.assistantInput(Locale(identifier: "en_GB")).names != .mappingUnreadable)
     state.result.withLock { $0 = .failure(.mappingInvalid) }
     model.refresh()
     await waitFor { model.importOutcomes == 2 }
     #expect(model.lineWorkbook.timeLog?.mapping == .failure(.mappingInvalid))
     #expect(model.assistantInput(Locale(identifier: "en_GB")).mappingUnreadable)
+    #expect(model.assistantInput(Locale(identifier: "en_GB")).names == .mappingUnreadable)
   }
 
   /// Demo reads its invented mapping, never a file (X5).

@@ -12,17 +12,21 @@ struct TextSubject: Redacted {
   var facts: [TextRowFact] = []
   var problems: [TextRowProblem] = []
   var candidates: [TimeSubject] = []
+  /// The owner's name the model chose for his words; nil keeps them.
+  var activity: String?
 }
 
 extension TextReading {
   /// In order (spec LT1b, Subjects; plan revision 2 §4.4): the owner's pick; the name lookup, whose
   /// `ignore` ends the search; the newest stored entry's line; a line's or category's own name; the
-  /// model's candidates, never before any of these, and only keys it was sent; else Not mapped, kept
-  /// by name. A lookup or lines that do not read give no subject, and the reading-level problem
-  /// blocks.
+  /// name of his the model chose, sent and with a line still (question 40); the model's candidates,
+  /// never before any of these, and only keys it was sent; else Not mapped, kept by name. A lookup
+  /// or lines that do not read give no subject, and the reading-level problem blocks. With a line
+  /// he picked the entry has his own words: the chosen name on another line would take its later
+  /// entries there.
   static func subject(
     name: String, candidates: [String], picked: TimeSubject?, context: TextReadingContext,
-    sent: SentToModel
+    sent: SentToModel, chosen: String? = nil, keepsWords: Bool = false
   ) -> TextSubject {
     var result = TextSubject()
     let lines: [Line]
@@ -65,6 +69,21 @@ extension TextReading {
       Self.folded($0.key.rawValue) == folded || $0.title.map(Self.folded) == folded
     })?.key {
       return found(.lifeOps(key))
+    }
+    if let chosen {
+      let line = context.activities.line(for: chosen)
+      let holds =
+        switch line.subject {
+        case .line(let id): known.contains(id)
+        case .lifeOps: true
+        case .unmapped: false
+        }
+      if sent.names.contains(chosen), holds {
+        if !keepsWords { result.activity = chosen }
+        result.facts += keepsWords ? [.proposed, .edited] : [.proposedName]
+        return found(line.subject)
+      }
+      result.facts.append(.knownNameUnknown)
     }
     var proposals: [TimeSubject] = []
     for key in candidates {

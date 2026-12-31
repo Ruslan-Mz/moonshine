@@ -64,6 +64,15 @@ final class SourceFeed {
   private(set) var unreadTimeDays: [LocalDay?] = []
   /// The newest entry read threw: nothing of it read, as opposed to some rows that did not.
   private(set) var timeReadFailed = false
+  /// An entry read has succeeded: until then `timeRows` is empty because nothing was read.
+  private var timeWasRead = false
+
+  /// How far the stored hours are read, for what may be chosen only from all of them (LT3d-2).
+  var hoursRead: HoursRead {
+    if timeReadFailed { return .failed }
+    if !timeWasRead { return .notReadYet }
+    return unreadTimeDays.isEmpty ? .read : .partly
+  }
   /// The add-time window's model, its draft kept in memory with this source (LT2c).
   @ObservationIgnored private(set) lazy var addTime = AddTimeModel(feed: self)
 
@@ -74,7 +83,9 @@ final class SourceFeed {
 
   /// aTimeLogger's mapping file as last read, for Line detail's Sources (U-9); nil in Demo and
   /// before the first read. Read right after the workbook's, in the store's order.
-  private(set) var timeLogMapping: Result<TimeLogMapping, TimeLogUnavailable>?
+  private(set) var timeLogMapping: Result<TimeLogMapping, TimeLogUnavailable>? {
+    didSet { revision += 1 }
+  }
 
   private func readMappings() async {
     if let reader = environment?.workbookMapping { workbookMapping = await reader() }
@@ -139,6 +150,7 @@ final class SourceFeed {
         timeRows = rows.rows
         unreadTimeDays = rows.problems.map(\.day)
         timeReadFailed = false
+        timeWasRead = true
       }
       return LoggedTime(entries: rows.rows.map(\.value))
     } catch {

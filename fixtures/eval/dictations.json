@@ -20,6 +20,14 @@
     "inbox": "Inbox",
     "leaks": "Leaks"
   },
+  "names": [
+    { "name": "Гаммы", "subject": "line:piano" },
+    { "name": "Scales", "subject": "line:piano" },
+    { "name": "Партия онлайн", "subject": "line:chess" },
+    { "name": "Verb drills", "subject": "line:spanish" },
+    { "name": "Мытьё посуды", "subject": "cat:house" },
+    { "name": "Groceries", "subject": "cat:errands" }
+  ],
   "cases": [
     {
       "id": "ru-01",
@@ -127,7 +135,6 @@
       "text": "Вечером поиграл гаммы 25 минут.",
       "now": "2027-03-10 22:00",
       "zone": "Europe/Moscow",
-      "after": "LT3d",
       "rows": [{ "kind": "activity", "day": "2027-03-10", "minutes": 25, "subject": "line:piano" }]
     },
     {
@@ -216,7 +223,6 @@
       "text": "Did my scales for 20 minutes.",
       "now": "2027-03-10 21:00",
       "zone": "Europe/London",
-      "after": "LT3d",
       "rows": [{ "kind": "activity", "day": "2027-03-10", "minutes": 20, "subject": "line:piano" }]
     },
     {

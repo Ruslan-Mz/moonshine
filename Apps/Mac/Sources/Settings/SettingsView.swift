@@ -56,6 +56,8 @@ struct SettingsView: View {
         .tabItem { Label("Rules", systemImage: "slider.horizontal.3") }
         .tag(SettingsTab.rules)
       AssistantSettingsView(model: model)
+        // Each source has its own assistant, so its own half-typed text and open sheet.
+        .id(model.source)
         .tabItem {
           // Its own rows: no status note speaks of them.
           let count = SettingsTab.assistant.count(model.assistantRowsNeedingALook)

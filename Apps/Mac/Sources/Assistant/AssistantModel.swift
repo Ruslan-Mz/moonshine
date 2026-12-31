@@ -31,13 +31,25 @@ struct NoKeyStore: AssistantKeyStore {
 }
 
 /// What a Read's request is built from besides the text (LT3d plan § 5). Settings counts from it
-/// and LT4b's window sends it, so what the tab says and what goes are one value. The names and the
-/// lines left out join with LT3d-2.
+/// and LT4b's window sends it, so what the tab says and what goes are one value.
 struct AssistantInput: Sendable {
   let lines: LinesRead
   let categoryNames: [LifeCategoryKey: String]
   /// aTimeLogger's mapping file is there and does not read: the Read refuses (`LogByTextFlow`).
   let mappingUnreadable: Bool
+  let leftOut: LeftOutRead
+  /// Nil while the owner's names are switched off.
+  let names: NamesThatGo?
+
+  /// What the request holds besides the text.
+  struct Goes: Hashable {
+    let lines: Int
+    let categories: Int
+    /// In the order sent.
+    let names: [String]
+    /// A line stays out: the lines that go are not all of his.
+    let isPartOfLines: Bool
+  }
 
   /// Stored lines count as read, also when the last import could not read the vault: it keeps
   /// them. Only a workspace with no line, into which no budget note was ever read, is unread
@@ -49,14 +61,29 @@ struct AssistantInput: Sendable {
     return .read(workspace.lines)
   }
 
-  /// How many lines and categories the request would name, from the request itself; nil when it
-  /// cannot be built. The text is a stand-in: it is sent whole and counts nothing.
-  var goes: (lines: Int, categories: Int)? {
+  /// What the request would hold, from the request itself; nil when it cannot be built. The text is
+  /// a stand-in: it is sent whole and counts nothing.
+  var goes: Goes? {
+    var known: [String] = []
+    if case .names(let names) = names { known = names }
     let built = LogByTextRequest.build(
-      text: "a", lines: lines, leftOut: .absent, categoryNames: categoryNames, names: [],
+      text: "a", lines: lines, leftOut: leftOut, categoryNames: categoryNames, names: known,
       effort: .low)
     guard case .success(let made) = built else { return nil }
-    return (made.sent.lineKeys.count, made.sent.categoryKeys.count)
+    return Goes(
+      lines: made.sent.lineKeys.count, categories: made.sent.categoryKeys.count,
+      names: made.sent.names, isPartOfLines: !leftOut.keys.isEmpty)
+  }
+}
+
+extension LeftOutRead {
+  /// None when the list does not read: a caller asks for that first.
+  var keys: Set<LineKey> { if case .read(let keys) = self { keys } else { [] } }
+
+  /// The lines left out that the workspace no longer has, sorted; none while its lines are unread.
+  func gone(from lines: LinesRead) -> [LineKey] {
+    guard case .read(let lines) = lines else { return [] }
+    return keys.subtracting(lines.map(\.key)).sorted { $0.rawValue < $1.rawValue }
   }
 }
 
@@ -177,7 +204,8 @@ final class AssistantModel {
   enum Answer: Hashable {
     enum Need: Hashable { case consent, key, model }
     enum Stop: Hashable {
-      case keyUnreadable, keyRefused, modelNotOffered, mapping, lines
+      case keyUnreadable, keyRefused, modelNotOffered, mapping, lines, leftOutGone,
+        leftOutUnreadable
 
       /// The next Read sends nothing. What the host said of the last one does not stop it.
       var stopsARead: Bool { self != .keyRefused && self != .modelNotOffered }
@@ -188,6 +216,19 @@ final class AssistantModel {
     case ready
   }
 
+  /// One of the small buttons of `What it needs`: its row, its mark, and a word unless it is set.
+  struct Part: Hashable {
+    enum Mark: Hashable { case set, notSetUp, needsYou }
+    enum Word: Hashable {
+      case off, none, unreadable, refused, notOffered
+      case toSettle(Int)
+    }
+
+    let row: SettingsRow
+    let mark: Mark
+    var word: Word?
+  }
+
   private(set) var model: String?
   private(set) var effort: AIEffort
   private(set) var consent: AssistantConsent?
@@ -196,6 +237,9 @@ final class AssistantModel {
   private(set) var isKeyBusy = false
   /// The id typed last is no model id, and the field went back.
   private(set) var modelRefused = false
+  private(set) var leftOut: LeftOutRead
+  /// The switch `Names of your activities`.
+  private(set) var sendsNames: Bool
   /// Nil until the first look has answered: no state flashes before it.
   private var look: KeyLook?
   private var keyTrouble: KeyTrouble?
@@ -221,6 +265,8 @@ final class AssistantModel {
     consent = settings.consent
     keyTrouble = settings.keyTrouble
     modelTrouble = settings.modelTrouble
+    leftOut = settings.leftOut
+    sendsNames = settings.sendsNames
   }
 
   // MARK: The key
@@ -385,6 +431,31 @@ final class AssistantModel {
     settings.setEffort(value)
   }
 
+  // MARK: What goes with a text
+
+  func setSendsNames(_ isOn: Bool) {
+    sendsNames = isOn
+    settings.setSendsNames(isOn)
+  }
+
+  /// The sheet's `Done`, the only way to make again a list that does not read. The sheet shows the
+  /// workspace's lines, so a line that has gone stays on the list until he settles it.
+  func leaveOut(_ ticked: Set<LineKey>, of lines: LinesRead) {
+    store(leftOut: ticked.union(leftOut.gone(from: lines)))
+  }
+
+  /// A chip's `×`, `Take It Off the List`, and with `other` a line that has a new name.
+  func putBack(_ key: LineKey, leavingOut other: LineKey? = nil) {
+    guard case .read(var keys) = leftOut, keys.remove(key) != nil else { return }
+    if let other { keys.insert(other) }
+    store(leftOut: keys)
+  }
+
+  private func store(leftOut keys: Set<LineKey>) {
+    leftOut = .read(keys)
+    settings.setLeftOut(keys)
+  }
+
   // MARK: A Read
 
   /// Taken at the press; see `AssistantReading`.
@@ -426,17 +497,54 @@ final class AssistantModel {
   // MARK: What the tab says
 
   /// The tab's rows with a `●`: its title counts them. Not set up yet is no `●`.
-  var rowsNeedingALook: [SettingsRow] {
+  func rowsNeedingALook(lines: LinesRead) -> [SettingsRow] {
     var rows: [SettingsRow] = []
     switch key {
     case .refused, .unreadable, .noAnswer: rows.append(.assistantKey)
     case nil, .some(.none), .saved: break
     }
     if modelNotOffered { rows.append(.assistantModel) }
+    if leftOut == .unreadable || !leftOut.gone(from: lines).isEmpty {
+      rows.append(.assistantLines)
+    }
     return rows
   }
 
-  /// The Read's own conditions, and what the host said of the last one, in the order the owner meets them; nil until the key was looked at.
+  /// `What it needs`: `Lines` only while it stops something; nil until the key was looked at.
+  func parts(lines: LinesRead) -> [Part]? {
+    guard let key else { return nil }
+    let keyPart =
+      switch key {
+      case .none: Part(row: .assistantKey, mark: .notSetUp, word: Part.Word.none)
+      case .saved: Part(row: .assistantKey, mark: .set)
+      case .refused: Part(row: .assistantKey, mark: .needsYou, word: .refused)
+      case .unreadable, .noAnswer: Part(row: .assistantKey, mark: .needsYou, word: .unreadable)
+      }
+    let modelPart =
+      if model == nil {
+        Part(row: .assistantModel, mark: .notSetUp, word: Part.Word.none)
+      } else if modelNotOffered {
+        Part(row: .assistantModel, mark: .needsYou, word: .notOffered)
+      } else {
+        Part(row: .assistantModel, mark: .set)
+      }
+    var parts = [
+      isConsentOn
+        ? Part(row: .assistantConsent, mark: .set)
+        : Part(row: .assistantConsent, mark: .notSetUp, word: .off),
+      keyPart, modelPart,
+    ]
+    let gone = leftOut.gone(from: lines).count
+    if leftOut == .unreadable {
+      parts.append(Part(row: .assistantLines, mark: .needsYou, word: .unreadable))
+    } else if gone > 0 {
+      parts.append(Part(row: .assistantLines, mark: .needsYou, word: .toSettle(gone)))
+    }
+    return parts
+  }
+
+  /// The Read's own conditions, and what the host said of the last one, in the order the owner
+  /// meets them; nil until the key was looked at.
   func answer(_ input: AssistantInput) -> Answer? {
     guard let key else { return nil }
     var needs: [Answer.Need] = []
@@ -453,6 +561,8 @@ final class AssistantModel {
     if modelNotOffered { stops.append(.modelNotOffered) }
     if input.mappingUnreadable { stops.append(.mapping) }
     if case .unreadable = input.lines { stops.append(.lines) }
+    if input.leftOut == .unreadable { stops.append(.leftOutUnreadable) }
+    if !input.leftOut.gone(from: input.lines).isEmpty { stops.append(.leftOutGone) }
     return stops.isEmpty ? .ready : .stopped(stops)
   }
 }

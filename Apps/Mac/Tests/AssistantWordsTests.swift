@@ -1,5 +1,6 @@
 import AIAdapter
 import Foundation
+import MoonShineCore
 import Testing
 
 @testable import MoonShineMac
@@ -58,17 +59,20 @@ import Testing
       #expect(Self.english.answer(.stopped(stops)) == english)
       #expect(Self.russian.answer(.stopped(stops)) == russian)
     }
-    for stop in [AssistantModel.Answer.Stop.keyUnreadable, .mapping, .lines] {
+    for stop in [
+      AssistantModel.Answer.Stop.keyUnreadable, .mapping, .lines, .leftOutGone,
+      .leftOutUnreadable,
+    ] {
       #expect(Self.english.answer(.stopped([stop])).hasPrefix("Nothing is sent now · "))
     }
   }
 
   @Test func whatGoesInEveryPlural() {
     #expect(
-      Self.english.goes((1, 1))
+      Self.english.goes(Self.goes(1, 1), sendsNames: false)
         == "The whole text, the names and ids of your 1 line and 1 Life ops category")
     #expect(
-      Self.english.goes((13, 8))
+      Self.english.goes(Self.goes(13, 8), sendsNames: false)
         == "The whole text, the names and ids of your 13 lines and 8 Life ops categories")
     for (lines, categories, says) in [
       (1, 1, "1 вашей линии и 1 категории"), (3, 2, "3 ваших линий и 2 категорий"),
@@ -76,15 +80,129 @@ import Testing
       (0, 8, "0 ваших линий и 8 категорий"),
     ] {
       #expect(
-        Self.russian.goes((lines, categories))
+        Self.russian.goes(Self.goes(lines, categories), sendsNames: false)
           == "Весь текст, названия и идентификаторы \(says) «Быт и система»")
     }
     #expect(
-      Self.english.goes(nil)
+      Self.english.goes(nil, sendsNames: false)
         == "The whole text, the names and ids of your lines and Life ops categories")
     #expect(
-      Self.russian.goes(nil)
+      Self.russian.goes(nil, sendsNames: false)
         == "Весь текст, названия и идентификаторы ваших линий и категорий «Быт и система»")
+  }
+
+  static func goes(_ lines: Int, _ categories: Int, names: Int = 0, isPart: Bool = false)
+    -> AssistantInput.Goes
+  {
+    AssistantInput.Goes(
+      lines: lines, categories: categories, names: (0..<names).map { "n\($0)" },
+      isPartOfLines: isPart)
+  }
+
+  /// With a line left out they are not all of his lines; with the names on it says so before any
+  /// number is known, so it never says less than goes.
+  @Test func whatGoesWithLinesLeftOutAndNames() {
+    #expect(
+      Self.english.goes(Self.goes(7, 9, isPart: true), sendsNames: false)
+        == "The whole text, the names and ids of 7 lines and 9 Life ops categories")
+    #expect(
+      Self.english.goes(Self.goes(7, 9, names: 52, isPart: true), sendsNames: true)
+        == "The whole text, the names and ids of 7 lines and 9 Life ops categories, and the names of 52 activities"
+    )
+    #expect(
+      Self.english.goes(Self.goes(1, 9, names: 1), sendsNames: true)
+        == "The whole text, the names and ids of 1 line and 9 Life ops categories, and the name of 1 activity"
+    )
+    for (lines, names, says) in [
+      (7, 52, "7 линий и 9 категорий «Быт и система», названия 52 активностей"),
+      (21, 1, "21 линии и 9 категорий «Быт и система», названия 1 активности"),
+      (2, 11, "2 линий и 9 категорий «Быт и система», названия 11 активностей"),
+    ] {
+      #expect(
+        Self.russian.goes(Self.goes(lines, 9, names: names), sendsNames: true)
+          == "Весь текст, названия и идентификаторы " + says)
+    }
+    #expect(
+      Self.english.goes(nil, sendsNames: true)
+        == "The whole text, the names and ids of your lines and Life ops categories, and the names of your activities"
+    )
+    #expect(
+      Self.russian.goes(nil, sendsNames: true)
+        == "Весь текст, названия и идентификаторы ваших линий и категорий «Быт и система», названия ваших активностей"
+    )
+  }
+
+  /// The mapping file is named before the hours; nothing is said while nothing can be sent.
+  @Test func theNamesRow() {
+    func input(_ names: NamesThatGo?, _ leftOut: LeftOutRead = .absent) -> AssistantInput {
+      AssistantModelTests.input(leftOut: leftOut, names: names)
+    }
+    let names = NamesThatGo.names((0..<22).map { "n\($0)" })
+    #expect(Self.english.names(input(nil)) == nil)
+    #expect(Self.english.names(input(names)) == "22 names go now")
+    #expect(Self.russian.names(input(names)) == "Сейчас уходят 22 названия")
+    #expect(Self.english.names(input(.names(["n"]))) == "1 name goes now")
+    #expect(Self.russian.names(input(.names([]))) == "Сейчас уходят 0 названий")
+    #expect(Self.english.names(input(names, .unreadable)) == nil)
+    #expect(
+      Self.english.names(input(.mappingUnreadable))
+        == "No name goes: the aTimeLogger mapping file can’t be read")
+    #expect(
+      Self.russian.names(input(.hoursNotRead))
+        == "Сейчас названия не уходят: записанные часы прочитаны не полностью")
+  }
+
+  @Test func theLinesRow() {
+    #expect(Self.english.noneLeftOut(of: 13) == "None. The names of all 13 lines go")
+    #expect(Self.russian.noneLeftOut(of: 13) == "Нет. Уходят названия всех 13 линий")
+    #expect(
+      Self.english.linesThatGo(10, of: 13)
+        == "10 of 13 line names go. MoonShine still finds the other 3 in a text, on this Mac.")
+    #expect(
+      Self.english.linesThatGo(12, of: 13)
+        == "12 of 13 line names go. MoonShine still finds the other one in a text, on this Mac.")
+    #expect(
+      Self.russian.linesThatGo(10, of: 13)
+        == "Уходят названия 10 линий из 13. Ещё 3 MoonShine находит в тексте сам, на этом Mac.")
+    #expect(Self.english.leftOut(4, of: 19) == "4 of 19 left out")
+    #expect(Self.russian.leftOut(4, of: 19) == "Исключены 4 из 19")
+    #expect(Self.russian.leftOut(1, of: 19) == "Исключена 1 из 19")
+    #expect(
+      Self.english.gone("woodcut")
+        == "“woodcut” was left out and is no longer in the budget note")
+    #expect(
+      Self.russian.answer(.stopped([.leftOutGone]))
+        == "Сейчас ничего не отправляется · одной из исключённых линий больше нет")
+    #expect(
+      Self.english.answer(.stopped([.keyRefused, .leftOutUnreadable]))
+        == "Nothing is sent now · the key isn’t accepted and the list of lines left out can’t be read"
+    )
+  }
+
+  /// A mark is never alone: each part has its name, and a word unless it is set.
+  @Test func whatItNeedsInWords() {
+    typealias Part = AssistantModel.Part
+    let parts = [
+      Part(row: .assistantConsent, mark: .notSetUp, word: .off),
+      Part(row: .assistantKey, mark: .needsYou, word: .refused),
+      Part(row: .assistantModel, mark: .needsYou, word: .notOffered),
+      Part(row: .assistantLines, mark: .needsYou, word: .toSettle(2)),
+      Part(row: .assistantKey, mark: .notSetUp, word: Part.Word.none),
+      Part(row: .assistantLines, mark: .needsYou, word: .unreadable),
+    ]
+    #expect(
+      parts.map { Self.english.part($0).name }
+        == ["Consent", "Key", "Model", "Lines", "Key", "Lines"])
+    #expect(
+      parts.map { Self.english.part($0).word }
+        == ["off", "not accepted", "not offered", "2 to settle", "none", "can’t be read"])
+    #expect(
+      parts.map { Self.russian.part($0).word }
+        == ["выключено", "не принят", "такой там нет", "2 ждут решения", "нет", "не читается"])
+    #expect(Self.english.part(Part(row: .assistantModel, mark: .set)).word == nil)
+    #expect(
+      [Part.Mark.set, .notSetUp, .needsYou].map(Self.russian.mark)
+        == ["настроено", "не настроено", "ждёт вас"])
   }
 
   /// Checked terms are told; an id nobody checked says so, for both facts.

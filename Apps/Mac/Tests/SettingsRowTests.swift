@@ -42,6 +42,7 @@ import Testing
     #expect(
       SettingsRow.allCases.map(\.tab) == [
         .data, .data, .data, .data, .data, .backup, .assistant, .assistant, .assistant,
+        .assistant,
       ])
   }
 
@@ -77,7 +78,9 @@ import Testing
   /// the Assistant's rows is in the status bar's list (LT3d).
   @Test func theAssistantsRowsAreLandedOnInTheirTab() {
     let model = AppModel(environment: nil, isTestHost: true)
-    for row in [SettingsRow.assistantConsent, .assistantKey, .assistantModel] {
+    for row in [
+      SettingsRow.assistantConsent, .assistantKey, .assistantModel, .assistantLines,
+    ] {
       model.lookAt(row)
       #expect(model.settingsTab == .assistant)
       #expect(model.settingsTarget == row)
@@ -130,7 +133,7 @@ import Testing
     #expect(
       SettingsRow.allCases == [
         .omniFocus, .vault, .workbook, .timeLog, .dataFolder, .backup, .assistantConsent,
-        .assistantKey, .assistantModel,
+        .assistantKey, .assistantModel, .assistantLines,
       ])
   }
 
