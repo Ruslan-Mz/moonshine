@@ -85,7 +85,9 @@ struct QuarterLinesSection {
               review.period.days.flatMap { hours?.perWeek([total], in: $0) }, state: state,
               locale),
             budget: TimeWeekScreen.budgetParts(line, locale),
-            fact: quarterLine.fact.map { Self.fact($0, year: year, quarter: quarter, locale) },
+            fact: quarterLine.fact.map {
+              Self.fact($0, year: year, quarter: quarter, underWay: review.underWay, locale)
+            },
             isPaused: kind == .paused)
         })
     }
@@ -110,9 +112,10 @@ struct QuarterLinesSection {
     }
   }
 
-  /// One fact, in the words of `design/copy.md` § Quarterly review (R1c).
+  /// One fact, in the words of `design/copy.md` § Quarterly review (R1c); while the quarter is
+  /// under way, no activity is `so far` (U-16).
   static func fact(
-    _ fact: QuarterLine.Fact, year: Int, quarter: String, _ locale: Locale
+    _ fact: QuarterLine.Fact, year: Int, quarter: String, underWay: Bool, _ locale: Locale
   ) -> String {
     let day = { QuarterReviewScreen.day($0, year: year, locale) }
     let week = { (week: ISOWeek) in TodayFormat.localized("W\(week.week)", locale) }
@@ -120,7 +123,10 @@ struct QuarterLinesSection {
     case .paused(let last?):
       return TodayFormat.localized("paused on purpose · last activity \(day(last))", locale)
     case .paused(nil): return TodayFormat.localized("paused on purpose", locale)
-    case .noActivity: return TodayFormat.localized("no activity in \(quarter)", locale)
+    case .noActivity:
+      return underWay
+        ? TodayFormat.localized("no activity in \(quarter) so far", locale)
+        : TodayFormat.localized("no activity in \(quarter)", locale)
     case .quietSince(let last): return TodayFormat.localized("quiet since \(day(last))", locale)
     case .fewerSessions(let from, let to, let back?):
       return TodayFormat.localized(

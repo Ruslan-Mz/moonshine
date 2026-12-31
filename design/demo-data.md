@@ -401,7 +401,7 @@ Nine rows, 9 h 25 min.
 - **Assistant, to look at:** the key can't be read; `calligraphy`, left out, is no longer in the budget note, so 10 lines are left, 👨‍👩‍👧 is left out and 9 go.
 - **The sheet, a stress sample, not Demo data** (25 lines, six groups): Foundation: 🧘 Core practice ✓, 💪 Calisthenics, 🫁 Breathwork, 🥾 Long walks · Profession: 🤖 AI/ML, 🔬 Research, 🗂️ Archive index, 🧾 Grant papers ✓, 🛰️ Orbit models · Creative: 🎻 Violin, 🎹 Piano, ✒️ Calligraphy, 🪵 Woodcut, 🎭 Puppet theatre · Languages: 🇮🇹 Italian, 🇯🇵 Japanese, 🇬🇪 Georgian, 🏛️ Latin · Science: 📐 Math, 🔭 Astronomy, 🌿 Herbarium · Life: 👨‍👩‍👧 Family ✓, 🌱 Allotment, 🐝 Beehives, 🏹 Archery. ✓ = left out.
 - **Later (AP2):** a server at `http://localhost:8127/v1`, model `orchard-14b`, consent on since 9 February 2027.
-- Real and dated, not invented: the host `api.anthropic.com`, the model id, and the facts "Kept there" and "Training", read on 24 December 2026.
+- Real and dated, not invented: the host `api.anthropic.com`, the model id, and the facts "Kept there" and "Training". The artboards show `claude-opus-5-5` and pages read on 24 December 2026; the app's default is `claude-sonnet-5-6` and its pages were read on 30 December 2026 (LT3d-1).
 
 ## Week, drawn again (stress sample)
 

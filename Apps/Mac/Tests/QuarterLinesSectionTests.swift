@@ -142,8 +142,10 @@ import Testing
       (.noActivity, "no activity in Q3", "нет активности в Q3"),
     ]
     for (fact, en, ru) in cases {
-      #expect(QuarterLinesSection.fact(fact, year: 2026, quarter: "Q3", Self.en) == en)
-      #expect(QuarterLinesSection.fact(fact, year: 2026, quarter: "Q3", Self.ru) == ru)
+      #expect(
+        QuarterLinesSection.fact(fact, year: 2026, quarter: "Q3", underWay: false, Self.en) == en)
+      #expect(
+        QuarterLinesSection.fact(fact, year: 2026, quarter: "Q3", underWay: false, Self.ru) == ru)
     }
   }
 }

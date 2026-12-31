@@ -114,6 +114,20 @@ public enum ReviewPeriod: Hashable, Sendable {
   /// and in which the previous one is the default.
   public static let inviteAfterStartDays = 14
 
+  /// A quarter's first day in review: `reviewWindowDays` before its exclusive end, the day
+  /// Today's invite starts from (11 Dec for Q4, 11 Mar for Q1); nil for a year (U-16).
+  public var reviewFrom: LocalDay? {
+    guard case .quarter = self else { return nil }
+    return next.days?.lowerBound.adding(days: -Self.reviewWindowDays)
+  }
+
+  /// A quarter that holds `today` before its `reviewFrom`: the review says where it goes and
+  /// asks for nothing (U-16). An ended quarter and a year are in review.
+  public func isUnderWay(today: LocalDay) -> Bool {
+    guard let days, let from = reviewFrom else { return false }
+    return days.lowerBound <= today && today < from
+  }
+
   /// The previous quarter in the current one's first 14 days, else the current one (owner,
   /// 2026-12-26, U-13: the review is also a view of where the quarter goes; it replaces "the
   /// current one only in its last 21 days" of 2026-12-13).
@@ -267,7 +281,7 @@ extension Overview {
     case .done: .done
     case .carried(let key): .carried(to: key)
     case .dropped: .dropped
-    case .toDecide: ended ? .toDecide : .inFocus
+    case .toDecide, .inFocus: ended ? .toDecide : .inFocus
     }
   }
 }
@@ -442,8 +456,11 @@ public struct ArtifactOutcome: Hashable, Sendable {
     /// `carried_to`, as written: a later period's key.
     case carried(to: String)
     case dropped
-    /// Anything else, also while its quarter still runs (owner, 2026-12-13, Q10).
+    /// Anything else, in a quarter that is in review (owner, 2026-12-13, Q10; U-16).
     case toDecide
+    /// Anything else, in a quarter that is under way: the Year review's word (U-16, replacing
+    /// Q10 there).
+    case inFocus
   }
 
   public enum Evidence: Hashable, Sendable {
@@ -576,6 +593,9 @@ public struct PeriodReview: Sendable {
   public let questions: [ReviewQuestion]
   /// Today's lines by tier, as the setup, over the reviewed quarter (R1c).
   public let lines: [QuarterLine]
+  /// The quarter is under way (`ReviewPeriod.isUnderWay`): its unfinished artifacts are in focus
+  /// and none is asked about (U-16).
+  public let underWay: Bool
 }
 
 extension Overview {
@@ -584,9 +604,13 @@ extension Overview {
     let reviewed = note(for: period)
     let yearArtifacts = note(for: .year(period.year)).map(artifacts(in:)) ?? []
     let end = period.days?.upperBound
+    let underWay =
+      LocalDay(containing: now, timeZone: workspace.timeZone).map(period.isUnderWay) ?? false
     let outcomes = (reviewed.map(artifacts(in:)) ?? []).map { artifact in
       let line = artifact.lineIDs.first.flatMap { id in workspace.lines.first { $0.id == id } }
-      let (outcome, evidence) = outcome(of: artifact, line: line, end: end)
+      let (found, evidence) = outcome(of: artifact, line: line, end: end)
+      // Under way, what is not done, carried or dropped is in focus, not to decide (U-16).
+      let outcome = underWay && found == .toDecide ? .inFocus : found
       return ArtifactOutcome(
         artifact: artifact, outcome: outcome, evidence: evidence,
         serves: artifact.serves.flatMap { key in yearArtifacts.first { $0.key == key } },
@@ -636,7 +660,7 @@ extension Overview {
     return PeriodReview(
       period: period, note: reviewed, nextNote: nextNote, outcomes: outcomes, setup: setup,
       activeAbove: activeAbove, nextArtifacts: nextArtifacts, questions: questions,
-      lines: quarterLines(period, tiers: setup))
+      lines: quarterLines(period, tiers: setup), underWay: underWay)
   }
 
   /// Section 2's rows (R1c), one per line of the setup's tiers.
@@ -799,7 +823,7 @@ extension Overview {
     case .done: return (outcome, artifact.done.map { .doneOn($0) })
     case .carried(let key): return (outcome, carry(of: artifact, to: key))
     case .dropped: return (outcome, nil)
-    case .toDecide: return (outcome, line.flatMap { activity(of: $0, end: end) })
+    case .toDecide, .inFocus: return (outcome, line.flatMap { activity(of: $0, end: end) })
     }
   }
 

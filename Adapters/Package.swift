@@ -13,6 +13,9 @@ let package = Package(
     .library(name: "ExcelAdapter", targets: ["ExcelAdapter"]),
     // aTimeLogger's exports (AT); the app links it with AT-b.
     .library(name: "TimeLogAdapter", targets: ["TimeLogAdapter"]),
+    // The model behind Log by text and its key; the app links both with LT3d.
+    .library(name: "AIAdapter", targets: ["AIAdapter"]),
+    .library(name: "AssistantKeychain", targets: ["AssistantKeychain"]),
   ],
   dependencies: [
     .package(path: "../MoonShineCore"),
@@ -63,7 +66,7 @@ let package = Package(
       // `scripts/check-calendar-isolation.test.mjs`).
       swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]),
     // The model behind Log by text (ADR-0005; LT3b). The only target that may use the network
-    // (`scripts/check-network.mjs`). No product yet: LT3c's `moonshine-import` and LT3d's app link it.
+    // (`scripts/check-network.mjs`).
     .target(
       name: "AIAdapter",
       dependencies: [.product(name: "MoonShineCore", package: "MoonShineCore")]),
