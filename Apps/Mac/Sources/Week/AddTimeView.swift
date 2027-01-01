@@ -24,16 +24,25 @@ struct AddTimeView: View {
       header
       Divider()
       if let context = model.context, let draft = model.draft {
-        summary(context.stored)
-        Divider()
-        ScrollView {
-          rowsGrid(draft, check: check, context: context)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+        if let list = model.list {
+          // The day's list (⌘E, U-19a): the band tells its day, and the rows wait.
+          summary(listDay(list, context: context))
+          Divider()
+          DayListView(list: list, window: model)
+        } else {
+          summary(context.stored)
+          Divider()
+          ScrollView {
+            rowsGrid(draft, check: check, context: context)
+              .padding(.horizontal, 16)
+              .padding(.vertical, 10)
+          }
         }
       }
-      Divider()
-      footer(check)
+      if model.list == nil {
+        Divider()
+        footer(check)
+      }
     }
     .frame(width: Self.width, height: Self.height)
     .onAppear { focus = model.draft?.rows.first.map { AddTimeFocus(row: $0.id, field: .activity) } }
@@ -50,28 +59,29 @@ struct AddTimeView: View {
       Image(systemName: "plus.circle").foregroundStyle(.secondary)
       Text("Add time").font(.headline)
       Spacer()
+      // With the day's list shown, ⌘[ ⌘] step the list and the rows keep their day (U-19a).
       Button {
-        model.step(by: -1)
+        if let list = model.list { list.step(by: -1) } else { model.step(by: -1) }
       } label: {
         Label("Previous Day", systemImage: "chevron.left")
       }
       .labelStyle(.iconOnly)
       .keyboardShortcut("[", modifiers: .command)
-      .disabled(!model.canStep(by: -1))
+      .disabled(!(model.list?.canStep(by: -1) ?? model.canStep(by: -1)))
       AddTimeDaySlot(
-        title: model.draft.map {
-          AddTimeWords.dayTitle($0.day, today: model.today, model.zone, locale)
+        title: (model.list?.day ?? model.draft?.day).map {
+          AddTimeWords.dayTitle($0, today: model.today, model.zone, locale)
         }, zone: model.zone, locale: locale
       )
       .equatable()
       Button {
-        model.step(by: 1)
+        if let list = model.list { list.step(by: 1) } else { model.step(by: 1) }
       } label: {
         Label("Next Day", systemImage: "chevron.right")
       }
       .labelStyle(.iconOnly)
       .keyboardShortcut("]", modifiers: .command)
-      .disabled(!model.canStep(by: 1))
+      .disabled(!(model.list?.canStep(by: 1) ?? model.canStep(by: 1)))
       Text(verbatim: "⌘[ ⌘]").font(.caption).foregroundStyle(.tertiary)
     }
     .buttonStyle(.borderless)
@@ -79,20 +89,36 @@ struct AddTimeView: View {
     .frame(height: 48)
   }
 
-  /// The day's stored time in one line (`add-time.md` § Layout 2). The strip, its legend, the
-  /// tail and ⌘E come with LT2c-4 (owner, 2026-12-22).
+  /// The day's stored time in one line (`add-time.md` § Layout 2), and ⌘E to the day's list
+  /// (U-19a). The strip comes with LT2c-4 (owner, 2026-12-22).
   private func summary(_ stored: AddTimeDay) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(verbatim: AddTimeWords.summary(stored, today: model.today, locale)).font(.callout)
-        .monospacedDigit()
-      if let note = AddTimeWords.readNote(stored.readState, locale) {
-        Text(verbatim: note).font(.caption).fontWeight(.medium)
+    HStack(alignment: .firstTextBaseline) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(verbatim: AddTimeWords.summary(stored, today: model.today, locale)).font(.callout)
+          .monospacedDigit()
+        if let note = AddTimeWords.readNote(stored.readState, locale) {
+          Text(verbatim: note).font(.caption).fontWeight(.medium)
+        }
+      }
+      Spacer()
+      if model.list == nil {
+        Button("Whole day ⌘E") { model.toggleList() }
+          .buttonStyle(.borderless)
+          .font(.caption)
+          .keyboardShortcut("e", modifiers: .command)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 16)
     .padding(.vertical, 10)
     .background(Tokens.track)
+  }
+
+  /// The band for the list's day, which ⌘[ ⌘] step apart from the rows' day.
+  private func listDay(_ list: DayListModel, context: AddTimeContext) -> AddTimeDay {
+    AddTimeDay(
+      day: list.day, zone: context.zone, entries: model.overview?.logged.entries ?? [],
+      readState: list.readState)
   }
 
   // MARK: Rows

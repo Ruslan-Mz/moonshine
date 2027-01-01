@@ -36,6 +36,20 @@ final class AddTimeModel {
   private(set) var isStoring = false
   /// The Time window's undo manager, taken when the sheet opens, never the sheet's own.
   @ObservationIgnored private var undoManager: UndoManager?
+  /// The day's list (⌘E, U-19a), in place of the rows; nil while the rows show.
+  private(set) var list: DayListModel?
+
+  /// What the day's list registers its undo on: Time's, as ⌘↩ does (U-19a, F5).
+  var timeUndoManager: UndoManager? { undoManager }
+
+  /// ⌘E: the day's list on the rows' day, and back. The rows wait as they are.
+  func toggleList() {
+    if list != nil {
+      list = nil
+    } else if let feed, let day = draft?.day {
+      list = DayListModel(feed: feed, window: self, day: day)
+    }
+  }
   /// The command an earlier ⌘↩ stored with other values.
   @ObservationIgnored private var earlier: CommandID?
   /// Rows a refused ⌘↩ found refused: they show their reason even with the keyboard, until fixed.
@@ -142,6 +156,7 @@ final class AddTimeModel {
       loud = []
     }
     isPresented = true
+    list = nil
     // The stored notice lasts until the next action (`add-time.md` § States 3).
     notice = nil
     guard let reader = feed?.environment?.timeLogMapping else { return }

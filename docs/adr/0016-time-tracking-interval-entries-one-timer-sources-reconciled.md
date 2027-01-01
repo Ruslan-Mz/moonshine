@@ -196,6 +196,8 @@ Both stay. The unit of comparison is **(day, line)**.
 - **An exception to "a later change of mapping does not rewrite history" (§ Records, Subject).** A changed rule for an activity applies to every day still in the exports. Versions by date come before the first activity is pointed to another line.
 - **Native entries add up.** aTimeLogger, time typed into MoonShine and the timer are all on MoonShine's side, so one hour recorded in two of them counts twice. The owner uses one tool for an hour; the Timer slice (TM1) decides on a rule.
 
+**Amendment (2027-01-01, owner; spec slice U-19a, `docs/specs/phase-1-see.md`).** A typed or dictated entry can be changed and deleted before TM5, in the add-time window's day list (⌘E). A change is one `editEntries` command and a delete one `deleteEntries` (§ Commands' `EditTimeEntry` and `DeleteTimeEntry`, for these two sources only): the stored row is removed, softly, and a change inserts its new values with `edited` set and the entry's source kept; the old values stay in the command's record, and undo brings back the same row by id. An entry of any other source is never changed or removed by a command: the store refuses it in the transaction. An overlap is shown, and both entries count; the overlap choice stays TM5's.
+
 ### Consequences
 
 - Good — exact hours with one action; the forecast gets actual against estimate per task and per line.

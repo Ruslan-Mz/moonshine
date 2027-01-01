@@ -5,6 +5,10 @@ public typealias CommandID = EntityID<LoggedCommand>
 /// What a command does. Written out: the store keeps the name.
 public enum CommandKind: String, Hashable, Sendable {
   case logEntries
+  /// Typed rows changed in the day's list: removed and stored again in one command (U-19a).
+  case editEntries
+  /// Typed rows deleted in the day's list (U-19a).
+  case deleteEntries
 }
 
 /// Who asked: the owner through the UI, or the assistant from an utterance (ADR-0013).
@@ -23,25 +27,33 @@ public enum CommandState: String, Hashable, Sendable {
   case done, undone
 }
 
-/// What undoing a command needs: the ids of the rows it inserted, never their values.
+/// What undoing a command needs: the ids of the rows it inserted and of the rows it removed, never
+/// their values.
 public struct CommandUndo: Hashable, Sendable {
   public let entries: [TimeEntryID]
   public let boundaries: [DayBoundaryID]
+  /// The entries the command removed, which its undo brings back by id (U-19a).
+  public let restoredEntries: [TimeEntryID]
 
-  public init(entries: [TimeEntryID], boundaries: [DayBoundaryID]) {
+  public init(
+    entries: [TimeEntryID], boundaries: [DayBoundaryID], restoredEntries: [TimeEntryID] = []
+  ) {
     self.entries = entries
     self.boundaries = boundaries
+    self.restoredEntries = restoredEntries
   }
 
-  /// Removes exactly the rows the command inserted.
+  /// Removes exactly the rows the command inserted, and restores the ones it removed.
   public var change: TimeChange {
-    TimeChange(removedEntries: entries, removedBoundaries: boundaries)
+    TimeChange(
+      removedEntries: entries, removedBoundaries: boundaries, restoredEntries: restoredEntries)
   }
 }
 
-/// A command as the store runs it. The rows it inserts are its only effect, so the change and what
-/// undoes it both come from them and cannot disagree. The id is the idempotency key. Only a
-/// command's own type makes one (`LogEntries.run`), so no store is given rows its rules refuse.
+/// A command as the store runs it. The rows it removes and inserts are its only effect, so the
+/// change and what undoes it both come from them and cannot disagree. The id is the idempotency
+/// key. Only a command's own type makes one (`LogEntries.run`), so no store is given rows its
+/// rules refuse.
 public struct CommandRun: Hashable, Sendable {
   public let id: CommandID
   public let kind: CommandKind
@@ -49,13 +61,17 @@ public struct CommandRun: Hashable, Sendable {
   public let autonomy: CommandAutonomy
   public let entries: [Identified<TimeEntry>]
   public let boundaries: [Identified<DayBoundary>]
+  /// The typed entries it removes, with the values they are removed as: the store refuses the
+  /// command unless each is live with exactly that value and typed (U-19a).
+  public let removed: [Identified<TimeEntry>]
   /// The capture this command confirms: the store deletes it in the command's transaction, so a
   /// done command leaves none to offer again (plan revision 2 § 3.6). Not part of the undo.
   public let capture: CaptureID?
 
   init(
     id: CommandID, kind: CommandKind, origin: CommandOrigin, autonomy: CommandAutonomy,
-    entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>], capture: CaptureID?
+    entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>],
+    removed: [Identified<TimeEntry>] = [], capture: CaptureID?
   ) {
     self.id = id
     self.kind = kind
@@ -63,15 +79,19 @@ public struct CommandRun: Hashable, Sendable {
     self.autonomy = autonomy
     self.entries = entries
     self.boundaries = boundaries
+    self.removed = removed
     self.capture = capture
   }
 
   public var change: TimeChange {
-    TimeChange(insertedEntries: entries, insertedBoundaries: boundaries)
+    TimeChange(
+      removedEntries: removed.map(\.id), insertedEntries: entries, insertedBoundaries: boundaries)
   }
 
   public var undo: CommandUndo {
-    CommandUndo(entries: entries.map(\.id), boundaries: boundaries.map(\.id))
+    CommandUndo(
+      entries: entries.map(\.id), boundaries: boundaries.map(\.id),
+      restoredEntries: removed.map(\.id))
   }
 }
 
@@ -133,4 +153,7 @@ public enum CommandRefused: Error, Hashable, Sendable {
   case unreadable
   /// Its time rows were refused.
   case change(TimeChangeRefused)
+  /// A row it removes is not typed or dictated: the phone's and the workbook's are never touched
+  /// (U-19a).
+  case notTyped
 }

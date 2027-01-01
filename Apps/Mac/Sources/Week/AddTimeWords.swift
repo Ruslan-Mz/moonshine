@@ -135,6 +135,9 @@ enum AddTimeWords {
     case .onTheNextDay:
       let next = day.adding(days: 1).map { weekday($0, zone, locale) } ?? ""
       return localized("after midnight · on \(next)", locale)
+    case .onDay(let other):
+      // An entry of the day's list changed onto another day (U-19a).
+      return localized("on \(weekday(other, zone, locale))", locale)
     }
   }
 
