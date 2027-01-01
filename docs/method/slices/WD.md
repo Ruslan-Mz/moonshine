@@ -94,6 +94,7 @@ The stubs came first: `DayRef.weekday` gave nil, `partOnly` gave nil, and `day`,
 - `known` is optional in the reply, so this PR's two ideal replies decode without it.
 - The factor and its branch point stay at `788fb78`.
 - **A second merge:** `fa6d57b` merges origin/main again (#141, U-17), cleanly, after round 1's decisions and after `pr143-fix.diff` was written. It is not part of this PR's change. Core: 1,272 of 1,272.
+- **A third merge:** `5463645` merges #144 (design rounds 9 to 13), cleanly, before round 2. It changes design and docs only; `nightAfterDay`'s row stays in `log-by-text.md`'s table.
 
 ## Review
 
