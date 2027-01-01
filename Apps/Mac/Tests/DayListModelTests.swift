@@ -96,6 +96,7 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(addTime.list == nil)
     addTime.toggleList()
     #expect(addTime.list != nil)
+    addTime.close()
     addTime.open(undoManager: nil)
     #expect(addTime.list == nil)
   }

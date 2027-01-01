@@ -146,7 +146,9 @@ final class AddTimeModel {
   // MARK: The sheet
 
   /// ⌘L and the toolbar button. A draft made for an earlier default day is dropped (04:00 rule).
+  /// Open already, nothing changes: what is typed, the day's list and the notice stay (U-19a).
   func open(undoManager: UndoManager?) {
+    guard !isPresented else { return }
     guard overview != nil, let day = AddTimeDraft.defaultDay(now: now, zone: zone) else { return }
     self.undoManager = undoManager
     if draft == nil || draft?.isStale(now: now, zone: zone) == true {
