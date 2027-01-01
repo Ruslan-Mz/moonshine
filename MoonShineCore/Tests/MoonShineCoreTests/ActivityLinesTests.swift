@@ -12,11 +12,11 @@ import Testing
 
   func rules() throws -> TimeLogMapping {
     try world.mapping([
-      TimeLogRule(activity: "Italian", target: .line("italian"), also: []),
-      TimeLogRule(activity: "Dishes", target: .lifeOps(.house), also: []),
-      TimeLogRule(activity: "Idle", target: .ignore, also: []),
-      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: []),
-      TimeLogRule(activity: "Reading ", target: .line("ai"), also: []),
+      TimeLogRule(activity: "Italian", target: .line("italian"), also: [], background: false),
+      TimeLogRule(activity: "Dishes", target: .lifeOps(.house), also: [], background: false),
+      TimeLogRule(activity: "Idle", target: .ignore, also: [], background: false),
+      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: [], background: false),
+      TimeLogRule(activity: "Reading ", target: .line("ai"), also: [], background: false),
     ])
   }
 
@@ -163,8 +163,9 @@ import Testing
   /// PR #115 round 1: a name a typed entry would refuse is never offered.
   @Test func aNameThatCannotBeStoredIsNotCompleted() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Ital\u{202E}ian", target: .line("italian"), also: []),
-      TimeLogRule(activity: "Italian", target: .line("italian"), also: []),
+      TimeLogRule(
+        activity: "Ital\u{202E}ian", target: .line("italian"), also: [], background: false),
+      TimeLogRule(activity: "Italian", target: .line("italian"), also: [], background: false),
     ])
     #expect(names(lines(.read(mapping)), "ita") == ["Italian"])
   }
@@ -192,9 +193,12 @@ import Testing
   /// app's names first, then typed ones, each in that order (plan revision 2, author 1).
   @Test func theTiersComeInOrderInsideEachSource() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Walk the dog", target: .lifeOps(.house), also: ["walkies"]),
-      TimeLogRule(activity: "Evening stroll", target: .lifeOps(.house), also: []),
-      TimeLogRule(activity: "Fresh air", target: .lifeOps(.house), also: ["walkabout"]),
+      TimeLogRule(
+        activity: "Walk the dog", target: .lifeOps(.house), also: ["walkies"], background: false),
+      TimeLogRule(
+        activity: "Evening stroll", target: .lifeOps(.house), also: [], background: false),
+      TimeLogRule(
+        activity: "Fresh air", target: .lifeOps(.house), also: ["walkabout"], background: false),
     ])
     let typed = [
       stored(try A.typed(.line(world.core.id), name: "Walking meditation"), at: 0),
@@ -217,7 +221,8 @@ import Testing
   @Test func theLimitKeepsNameMatchesFirst() throws {
     let mapping = try world.mapping(
       (0..<10).map {
-        TimeLogRule(activity: "Rule \($0)", target: .lifeOps(.house), also: ["sketching"])
+        TimeLogRule(
+          activity: "Rule \($0)", target: .lifeOps(.house), also: ["sketching"], background: false)
       })
     let typed = [stored(try A.typed(.line(world.ai.id), name: "Sketchbook"), at: 0)]
     let completions = lines(.read(mapping), typed: typed).completions(
@@ -230,7 +235,8 @@ import Testing
   /// A word of `also` matches from its first letter, as names do (decision 6).
   @Test func anAlsoWordMatchesFromItsFirstLetter() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Sitar", target: .line("italian"), also: ["Raga practice"])
+      TimeLogRule(
+        activity: "Sitar", target: .line("italian"), also: ["Raga practice"], background: false)
     ])
     let lines = lines(.read(mapping))
     #expect(names(lines, "rag") == ["Sitar"])
@@ -241,7 +247,8 @@ import Testing
   /// PR #115 round 1's class: the `also` tier offers only names a typed entry can store.
   @Test func anAlsoWordNeverOffersANameThatCannotBeStored() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Sit\u{202E}ar", target: .line("italian"), also: ["raga"])
+      TimeLogRule(
+        activity: "Sit\u{202E}ar", target: .line("italian"), also: ["raga"], background: false)
     ])
     #expect(names(lines(.read(mapping)), "rag").isEmpty)
   }
@@ -319,7 +326,9 @@ import Testing
   /// PR #126 round 1: at the limit, a phone name keeps its place over a typed one of the same tier.
   @Test func aPhoneNameWinsATieAtTheLimit() throws {
     let mapping = try world.mapping(
-      (0..<8).map { TimeLogRule(activity: "Talk \($0)", target: .lifeOps(.house), also: []) })
+      (0..<8).map {
+        TimeLogRule(activity: "Talk \($0)", target: .lifeOps(.house), also: [], background: false)
+      })
     let typed = [stored(try A.typed(.line(world.ai.id), name: "Talk typed"), at: 0)]
     let completions = lines(.read(mapping), typed: typed).completions(
       for: "talk", categoryNames: Self.categories)
@@ -338,9 +347,9 @@ import Testing
   /// A line's name or a Life ops category's shown name lists the activities that go to it.
   @Test func aLineOrCategoryNameListsItsActivities() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Dishes", target: .lifeOps(.house), also: []),
-      TimeLogRule(activity: "Doomscrolling", target: .lifeOps(.leaks), also: []),
-      TimeLogRule(activity: "Sitar", target: .line("italian"), also: []),
+      TimeLogRule(activity: "Dishes", target: .lifeOps(.house), also: [], background: false),
+      TimeLogRule(activity: "Doomscrolling", target: .lifeOps(.leaks), also: [], background: false),
+      TimeLogRule(activity: "Sitar", target: .line("italian"), also: [], background: false),
     ])
     let typed = [stored(try A.typed(.line(world.italian.id), name: "Grammar drill"), at: 0)]
     let lines = lines(.read(mapping), typed: typed)
@@ -354,7 +363,9 @@ import Testing
     let typed = [stored(try A.typed(.line(world.ai.id), name: "Secret-woodwork"), at: 0)]
     let lines = lines(typed: typed)
     let mapping = TimeLogMappingState.read(
-      try world.mapping([TimeLogRule(activity: "Secret-rule", target: .ignore, also: [])]))
+      try world.mapping([
+        TimeLogRule(activity: "Secret-rule", target: .ignore, also: [], background: false)
+      ]))
     let values: [Any] = [
       lines, lines.line(for: "Secret-woodwork"),
       try #require(lines.completions(for: "secret", categoryNames: [:]).first), mapping,

@@ -1236,12 +1236,15 @@ final class EntriesFailingStore: Store, NoCaptures {
   private let flag = Mutex(false)
   private let unreadableRow = Mutex(false)
   private let namesFailing = Mutex(false)
+  private let boundariesFailing = Mutex(false)
   struct Unreadable: Error {}
 
   func setFailing(_ failing: Bool) { flag.withLock { $0 = failing } }
   /// `stored()` throws, as over a damaged entity row (BK).
   func setNamesFailing(_ failing: Bool) { namesFailing.withLock { $0 = failing } }
   func setUnreadableRow(_ on: Bool) { unreadableRow.withLock { $0 = on } }
+  /// `dayBoundaries(in:)` throws (TD).
+  func setBoundariesFailing(_ failing: Bool) { boundariesFailing.withLock { $0 = failing } }
 
   func identityMap() async throws -> VersionedIdentityMap { try await inner.identityMap() }
   func commit(
@@ -1271,7 +1274,8 @@ final class EntriesFailingStore: Store, NoCaptures {
     return TimeRows(rows: read.rows, problems: read.problems + [problem])
   }
   func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
-    try await inner.dayBoundaries(in: days)
+    if boundariesFailing.withLock({ $0 }) { throw Unreadable() }
+    return try await inner.dayBoundaries(in: days)
   }
   func apply(_ change: TimeChange, at now: Date) async throws {
     try await inner.apply(change, at: now)
@@ -1386,6 +1390,36 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(italianLast(model) == .quiet(days: 29))
     #expect(model.loggedTimeUnreadable)
     #expect(LiveNote.notes(model).contains(.loggedTimeUnreadable))
+  }
+
+  /// TD: the day boundaries are read with the entries, on their own: a failed read of them is
+  /// `failed` and leaves the entries read.
+  @MainActor @Test func theDayBoundariesAreReadOnTheirOwn() async throws {
+    let store = EntriesFailingStore()
+    try await AppEnvironment.demo(snapshot: trackedSnapshot, store: store).coordinator.service
+      .run(ImportRequest(trigger: .launch))
+    let zone = DemoVault.calendar.timeZone
+    let today = try #require(LocalDay(containing: DemoEnvironment.now, timeZone: zone))
+    let minute = (DemoEnvironment.now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60
+    let wake = try DayBoundary.validated(
+      kind: .wake, at: Date(timeIntervalSinceReferenceDate: minute - 3600), timeZone: zone,
+      day: today, source: .health)
+    try await store.apply(
+      TimeChange(insertedBoundaries: [Identified(wake)]), at: DemoEnvironment.now)
+    let model = liveModel(live(.background, store: store))
+    #expect(model.dayBoundaries == .notRead)
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    guard case .read(let rows) = model.dayBoundaries else {
+      Issue.record("the boundaries read")
+      return
+    }
+    #expect(rows.map(\.value) == [wake])
+    store.setBoundariesFailing(true)
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    #expect(model.dayBoundaries == .failed)
+    #expect(!model.loggedTimeUnreadable)
   }
 
   /// The names that go with a text are chosen from all the stored hours: before a read, after one

@@ -291,7 +291,9 @@ public enum DictationEval {
   public static func context(_ item: DictationSet.Case, in set: DictationSet)
     -> TextReadingContext
   {
-    let rules = set.names.map { TimeLogRule(activity: $0.name, target: $0.target, also: []) }
+    let rules = set.names.map {
+      TimeLogRule(activity: $0.name, target: $0.target, also: [], background: false)
+    }
     let day = LocalDay(containing: item.now, timeZone: item.zone)
     // A mapping that is refused blocks every case, so it is never taken for a miss of the model.
     let mapping = day.flatMap {

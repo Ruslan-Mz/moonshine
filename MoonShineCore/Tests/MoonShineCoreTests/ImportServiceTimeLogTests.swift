@@ -20,7 +20,8 @@ import Testing
   static func mapping(from: LocalDay) -> TimeLogMapping {
     try! TimeLogMapping.validated(
       from: from, timeZone: riga,
-      rules: [TimeLogRule(activity: "Scales", target: .line("violin"), also: [])])
+      rules: [TimeLogRule(activity: "Scales", target: .line("violin"), also: [], background: false)]
+    )
   }
 
   static func scales(_ day: LocalDay, minutes: Int = 30) -> TimeLogRecord {
@@ -51,7 +52,7 @@ import Testing
       stamps: Self.stamps(1),
       input: .read(
         mapping: Self.mapping(from: Self.day(2, 1)),
-        snapshot: TimeLogSnapshot(exports: [[Self.scales(Self.day(3, 4))]])))
+        snapshot: TimeLogSnapshot(records: [[Self.scales(Self.day(3, 4))]])))
     let store = InMemoryStore()
     let service = service(source, store: store)
     await service.importTimeLog(lines: Self.lines)
@@ -70,7 +71,7 @@ import Testing
       stamps: Self.stamps(1),
       input: .read(
         mapping: Self.mapping(from: Self.day(2, 1)),
-        snapshot: TimeLogSnapshot(exports: [[Self.scales(Self.day(3, 4))]])))
+        snapshot: TimeLogSnapshot(records: [[Self.scales(Self.day(3, 4))]])))
     let store = InMemoryStore()
     let service = service(source, store: store)
     await service.importTimeLog(lines: Self.lines)
@@ -93,11 +94,11 @@ import Testing
     let two = [Self.scales(Self.day(3, 4)), moved]
     let source = FakeTimeLog(
       stamps: Self.stamps(1),
-      input: .read(mapping: mapping, snapshot: TimeLogSnapshot(exports: [[two[0]]])))
+      input: .read(mapping: mapping, snapshot: TimeLogSnapshot(records: [[two[0]]])))
     let service = service(source, store: InMemoryStore())
     await service.importTimeLog(lines: Self.lines)
     await source.set(stamps: Self.stamps(2))
-    await source.set(input: .read(mapping: mapping, snapshot: TimeLogSnapshot(exports: [[two[1]]])))
+    await source.set(input: .read(mapping: mapping, snapshot: TimeLogSnapshot(records: [[two[1]]])))
     await service.importTimeLog(lines: Self.lines)
     func removed() async -> Int? {
       if case .stored(let counts) = await service.timeLogStatus { counts.removed } else { nil }
@@ -116,7 +117,7 @@ import Testing
     let source = FakeTimeLog(
       stamps: Self.stamps(1),
       input: .read(
-        mapping: Self.mapping(from: Self.day(1, 1)), snapshot: TimeLogSnapshot(exports: [export])))
+        mapping: Self.mapping(from: Self.day(1, 1)), snapshot: TimeLogSnapshot(records: [export])))
     let store = InMemoryStore()
     let service = service(source, store: store)
     await service.importTimeLog(lines: Self.lines)
@@ -124,7 +125,7 @@ import Testing
     await source.set(stamps: Self.stamps(2))
     await source.set(
       input: .read(
-        mapping: Self.mapping(from: Self.day(2, 1)), snapshot: TimeLogSnapshot(exports: [export])))
+        mapping: Self.mapping(from: Self.day(2, 1)), snapshot: TimeLogSnapshot(records: [export])))
     await service.importTimeLog(lines: Self.lines)
     #expect(try await stored(store).map(\.day) == [Self.day(3, 4)])
   }
@@ -134,7 +135,7 @@ import Testing
     let source = FakeTimeLog(
       stamps: Self.stamps(1),
       input: .read(
-        mapping: Self.mapping(from: Self.day(1, 1)), snapshot: TimeLogSnapshot(exports: [export])))
+        mapping: Self.mapping(from: Self.day(1, 1)), snapshot: TimeLogSnapshot(records: [export])))
     let store = InMemoryStore()
     let service = service(source, store: store)
     await service.importTimeLog(lines: Self.lines)
@@ -142,7 +143,7 @@ import Testing
     await source.set(
       input: .read(
         mapping: Self.mapping(from: Self.day(2, 1)),
-        snapshot: TimeLogSnapshot(exports: [], unread: [.notDownloaded: 1])))
+        snapshot: TimeLogSnapshot(records: [], unread: [.notDownloaded: 1])))
     await service.importTimeLog(lines: Self.lines)
     #expect(try await stored(store).count == 1)
     var counts = TimeLogStoreCounts()
@@ -152,7 +153,7 @@ import Testing
     await source.set(stamps: Self.stamps(3))
     await source.set(
       input: .read(
-        mapping: Self.mapping(from: Self.day(2, 1)), snapshot: TimeLogSnapshot(exports: [export])))
+        mapping: Self.mapping(from: Self.day(2, 1)), snapshot: TimeLogSnapshot(records: [export])))
     await service.importTimeLog(lines: Self.lines)
     #expect(try await stored(store).isEmpty)
   }
@@ -162,7 +163,7 @@ import Testing
   @Test func aDayLeftAloneBeforeFromIsLookedAtAgain() async throws {
     let input = TimeLogInput.read(
       mapping: Self.mapping(from: Self.day(2, 1)),
-      snapshot: TimeLogSnapshot(exports: [[Self.scales(Self.day(3, 4))]]))
+      snapshot: TimeLogSnapshot(records: [[Self.scales(Self.day(3, 4))]]))
     let store = HeldBeforeStore()
     let source = FakeTimeLog(stamps: Self.stamps(1), input: input)
     let service = service(source, store: store)
@@ -172,10 +173,51 @@ import Testing
     #expect(await store.readsBefore == 2)
   }
 
+  /// TD: only a step that stored a whole read sets the exports' times; every other keeps them.
+  @Test func onlyAStoredWholeReadSetsTheExportsTimes() async throws {
+    let mapping = Self.mapping(from: Self.day(2, 1))
+    let first = TimeLogFile(
+      modified: Self.now.addingTimeInterval(-7200), records: [Self.scales(Self.day(3, 4))])
+    let second = TimeLogFile(
+      modified: Self.now.addingTimeInterval(-3600), records: [Self.scales(Self.day(3, 5))])
+    func input(_ exports: [TimeLogFile], unread: [TimeLogUnread: Int] = [:]) -> TimeLogInput {
+      .read(mapping: mapping, snapshot: TimeLogSnapshot(exports: exports, unread: unread))
+    }
+    let store = RefusingStore()
+    let source = FakeTimeLog(stamps: Self.stamps(1), input: input([first]))
+    let service = service(source, store: store)
+    await service.importTimeLog(lines: Self.lines)
+    #expect(await service.timeLogStatus == .notStored)
+    #expect(await service.timeLogDays == nil)
+    await store.accept()
+    await service.importTimeLog(lines: Self.lines)
+    let kept = try #require(await service.timeLogDays)
+    #expect(kept.newest == first.modified && kept.lastDay == Self.day(3, 4))
+    #expect(kept.days == [Self.day(3, 4): first.modified])
+    #expect(await service.hoursState.timeLogDays == kept)
+    // A read with an export unread sets nothing; equal stamps then read nothing.
+    await source.set(stamps: Self.stamps(2))
+    await source.set(input: input([second, first], unread: [.notDownloaded: 1]))
+    await service.importTimeLog(lines: Self.lines)
+    await service.importTimeLog(lines: Self.lines)
+    #expect(await source.reads == 3)
+    #expect(await service.timeLogDays == kept)
+    await source.set(stamps: nil)
+    await source.set(input: .unavailable(.folderMissing))
+    await service.importTimeLog(lines: Self.lines)
+    #expect(await service.timeLogDays == kept)
+    await source.set(stamps: Self.stamps(3))
+    await source.set(input: input([second, first]))
+    await service.importTimeLog(lines: Self.lines)
+    let read = try #require(await service.timeLogDays)
+    #expect(read.newest == second.modified && read.lastDay == Self.day(3, 5))
+    #expect(read.days == [Self.day(3, 4): first.modified, Self.day(3, 5): second.modified])
+  }
+
   @Test func anUnavailableFolderForgetsTheKeySoTheSameExportIsReadAgain() async throws {
     let input = TimeLogInput.read(
       mapping: Self.mapping(from: Self.day(2, 1)),
-      snapshot: TimeLogSnapshot(exports: [[Self.scales(Self.day(3, 4))]]))
+      snapshot: TimeLogSnapshot(records: [[Self.scales(Self.day(3, 4))]]))
     let source = FakeTimeLog(stamps: Self.stamps(1), input: input)
     let service = service(source, store: InMemoryStore())
     await service.importTimeLog(lines: Self.lines)
@@ -198,7 +240,7 @@ import Testing
       stamps: Self.stamps(1),
       input: .read(
         mapping: Self.mapping(from: Self.day(2, 1)),
-        snapshot: TimeLogSnapshot(exports: [[Self.scales(Self.day(3, 4))]])),
+        snapshot: TimeLogSnapshot(records: [[Self.scales(Self.day(3, 4))]])),
       onRead: { await order.add("timeLog") })
     let workbook = FakeWorkbook(
       stamps: ImportServiceWorkbookTests.stamps,

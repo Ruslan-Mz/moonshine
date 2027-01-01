@@ -13,9 +13,9 @@ import Testing
   static let violin = LineID(uuid: UUID(uuidString: "00000000-0000-7000-8000-000000000001")!)
   static let recorded = Date(timeIntervalSince1970: 1_950_000_000)
   static let rules = [
-    TimeLogRule(activity: "Scales", target: .line("violin"), also: []),
-    TimeLogRule(activity: "Nap", target: .lifeOps(.sleep), also: []),
-    TimeLogRule(activity: "Etudes", target: .line("gone"), also: []),
+    TimeLogRule(activity: "Scales", target: .line("violin"), also: [], background: false),
+    TimeLogRule(activity: "Nap", target: .lifeOps(.sleep), also: [], background: false),
+    TimeLogRule(activity: "Etudes", target: .line("gone"), also: [], background: false),
   ]
 
   static func mapping(from: LocalDay = day(2, 1), zone: TimeZone = riga) -> TimeLogMapping {
@@ -43,7 +43,7 @@ import Testing
     mapping: TimeLogMapping = mapping()
   ) -> TimeLogImport {
     TimeLogRows.read(
-      TimeLogSnapshot(exports: exports, unread: unread), mapping: mapping,
+      TimeLogSnapshot(records: exports, unread: unread), mapping: mapping,
       lines: ["violin": Self.violin])
   }
 

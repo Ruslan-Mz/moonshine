@@ -35,7 +35,7 @@ import Testing
   }
 
   static func rule(_ name: String, _ target: WorkbookTarget) -> TimeLogRule {
-    TimeLogRule(activity: name, target: target, also: [])
+    TimeLogRule(activity: name, target: target, also: [], background: false)
   }
 
   // MARK: Which names go

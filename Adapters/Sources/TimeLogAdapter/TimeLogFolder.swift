@@ -81,11 +81,11 @@ public struct TimeLogFolder: TimeLogSource {
     present.sort {
       ($0.modified, $0.file.lastPathComponent) > ($1.modified, $1.file.lastPathComponent)
     }
-    var exports: [[TimeLogRecord]] = []
+    var exports: [TimeLogFile] = []
     let most = max(0, limits.maxExports)
     for (file, _) in present.prefix(most) {
       do {
-        exports.append(try records(file))
+        exports.append(try export(file))
       } catch {
         unread[error, default: 0] += 1
       }
@@ -96,10 +96,10 @@ public struct TimeLogFolder: TimeLogSource {
         exports: exports, unread: unread, olderNotRead: max(0, present.count - most)))
   }
 
-  private func records(_ file: URL) throws(TimeLogUnread) -> [TimeLogRecord] {
-    let data: Data
+  private func export(_ file: URL) throws(TimeLogUnread) -> TimeLogFile {
+    let read: (data: Data, modified: Date)
     do {
-      data = try BoundedFile.read(
+      read = try BoundedFile.readStamped(
         file, maxBytes: min(max(1, limits.maxFileBytes), BoundedFile.maxLimit))
     } catch {
       switch error {
@@ -109,7 +109,7 @@ public struct TimeLogFolder: TimeLogSource {
       case .fileTooLarge: throw .fileTooLarge
       }
     }
-    return try TimeLogExport.records(data)
+    return TimeLogFile(modified: read.modified, records: try TimeLogExport.records(read.data))
   }
 
   /// The `.csv` names directly in the folder, in any letter case, hidden ones left out, by name. A

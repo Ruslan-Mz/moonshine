@@ -46,6 +46,8 @@ final class SourceFeed {
   private(set) var workbookStatus: WorkbookStatus?
   /// The import service's last aTimeLogger step (AT), read with the workbook's.
   private(set) var timeLogStatus: TimeLogStatus?
+  /// The exports' times and days from its last step that stored a whole read (TD), read with it.
+  private(set) var timeLogDays: TimeLogExportDays?
   /// The import service's last pass over the hours (U-17), read with the steps.
   private(set) var hoursPass: HoursPass?
   /// Its last pass that read a source or found it as stored (PR #141 round 1).
@@ -80,6 +82,9 @@ final class SourceFeed {
   private(set) var timeReadFailed = false
   /// An entry read has succeeded: until then `timeRows` is empty because nothing was read.
   private var timeWasRead = false
+  /// The stored day boundaries of the days the entries are read for, read on their own (TD): a
+  /// failure here never marks the entries unread.
+  private(set) var dayBoundaries: DayBoundariesRead = .notRead
 
   /// How far the hours the app holds are read, for what may be chosen only from all of those (LT3d-2).
   var hoursRead: HoursRead {
@@ -179,6 +184,13 @@ final class SourceFeed {
     guard let days = LoggedTime.readDays(workspace: workspace, now: clock.wall()) else {
       return shownLogged
     }
+    let boundaries: DayBoundariesRead
+    do {
+      boundaries = DayBoundariesRead(try await store.dayBoundaries(in: days))
+    } catch {
+      boundaries = .failed
+    }
+    if mine == loggedReads { dayBoundaries = boundaries }
     do {
       let rows = try await store.timeEntries(in: days)
       loggedTimeUnreadable = !rows.problems.isEmpty
@@ -380,6 +392,7 @@ final class SourceFeed {
     (workbookStatus, timeLogStatus, hoursPass, hoursUpdated, hoursStoreUnreadable) = (
       state.workbook, state.timeLog, state.read, state.updated, state.storeUnreadable
     )
+    timeLogDays = state.timeLogDays
     return state.changes
   }
 

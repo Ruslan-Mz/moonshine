@@ -312,6 +312,8 @@ public struct HoursPass: Equatable, Sendable {
 public struct HoursState: Equatable, Sendable {
   public let workbook: WorkbookStatus?
   public let timeLog: TimeLogStatus?
+  /// What the last step that stored a whole read of the exports said of the phone's days (TD).
+  public let timeLogDays: TimeLogExportDays?
   public let read: HoursPass?
   /// The last pass that read a source or found it as stored (`ImportService.hoursUpdated`).
   public let updated: HoursPass?
@@ -371,6 +373,9 @@ public actor ImportService {
   public private(set) var timeLogStatus: TimeLogStatus?
   /// What the last stored read saw, as `workbookKey`; memory only.
   private var timeLogKey: TimeLogKey?
+  /// The exports' times and days from the last step that stored a whole read (TD); memory only,
+  /// since the first import after a launch reads the exports. Any other step keeps it.
+  public private(set) var timeLogDays: TimeLogExportDays?
   /// The last pass over the hours (U-17); memory only, as the steps' statuses. Nil before one.
   public private(set) var hoursPass: HoursPass?
   /// The last attempt at that pass could not read the stored lines: the store failed. A pass
@@ -385,8 +390,9 @@ public actor ImportService {
 
   public var hoursState: HoursState {
     HoursState(
-      workbook: workbookStatus, timeLog: timeLogStatus, read: hoursPass, updated: hoursUpdated,
-      storeUnreadable: hoursStoreUnreadable, changes: hoursChanges)
+      workbook: workbookStatus, timeLog: timeLogStatus, timeLogDays: timeLogDays,
+      read: hoursPass, updated: hoursUpdated, storeUnreadable: hoursStoreUnreadable,
+      changes: hoursChanges)
   }
 
   public init(
@@ -418,6 +424,7 @@ public actor ImportService {
     timeLogStatus = step.status
     timeLogKey = step.key
     guard case .stored(let counts) = step.status else { return .notRead }
+    if let imported = step.imported, imported.isComplete { timeLogDays = imported.exports }
     return counts.inserted + counts.replaced + counts.removed > 0 ? .changed : .current
   }
 

@@ -16,7 +16,8 @@ import Testing
 
   static let mapping = try! TimeLogMapping.validated(
     from: LocalDay(year: 2031, month: 2, day: 1)!, timeZone: riga,
-    rules: [TimeLogRule(activity: "Dishes", target: .lifeOps("house"), also: [])])
+    rules: [TimeLogRule(activity: "Dishes", target: .lifeOps("house"), also: [], background: false)]
+  )
 
   static func record(_ hour: Int, _ minutes: Int) -> TimeLogRecord {
     TimeLogRecord(
@@ -35,7 +36,10 @@ import Testing
     }
 
     func read() async -> TimeLogInput {
-      .read(mapping: mapping, snapshot: TimeLogSnapshot(exports: [records]))
+      .read(
+        mapping: mapping,
+        snapshot: TimeLogSnapshot(
+          exports: [TimeLogFile(modified: Date(timeIntervalSince1970: 1e9), records: records)]))
     }
   }
 

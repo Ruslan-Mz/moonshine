@@ -97,7 +97,7 @@ import Testing
 
   @Test func theActivitysLineFillsTheRow() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Italian", target: .line("italian"), also: [])
+      TimeLogRule(activity: "Italian", target: .line("italian"), also: [], background: false)
     ])
     let (_, checked) = try check([("Italian", .fromActivity, "25")], mapping: .read(mapping))
     #expect(checked.rows.first?.subject == .line(world.italian.id))
@@ -106,8 +106,8 @@ import Testing
 
   @Test func theMappingsFactsReachTheRow() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Idle", target: .ignore, also: []),
-      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: []),
+      TimeLogRule(activity: "Idle", target: .ignore, also: [], background: false),
+      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: [], background: false),
     ])
     let (_, checked) = try check(
       [("Idle", .fromActivity, "10"), ("Guitar", .fromActivity, "20")], mapping: .read(mapping))
@@ -120,8 +120,8 @@ import Testing
   /// is, so Not mapped shows while it is typed; the time's facts wait for a time that reads.
   @Test func aRefusedRowKeepsItsNamesFacts() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Idle", target: .ignore, also: []),
-      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: []),
+      TimeLogRule(activity: "Idle", target: .ignore, also: [], background: false),
+      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: [], background: false),
     ])
     let (_, checked) = try check(
       [
@@ -566,7 +566,7 @@ import Testing
       unmapped.rows[3].refusal == .endBeforeStart(start: A.clock(23, 20), end: A.clock(7, 5)))
     #expect(try night().rows[3].refusal == nil)
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Sleep", target: .lifeOps("sleep"), also: [])
+      TimeLogRule(activity: "Sleep", target: .lifeOps("sleep"), also: [], background: false)
     ])
     #expect(try night(sleep: .fromActivity, mapping: .read(mapping)).rows[3].refusal == nil)
   }

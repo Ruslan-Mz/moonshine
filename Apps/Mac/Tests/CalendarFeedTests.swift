@@ -132,6 +132,25 @@ func settle() async {
     center.post(name: NSApplication.didBecomeActiveNotification, object: nil)
   }
 
+  /// TD: each window's Day gets a feed of its own, which reads the day that window shows.
+  @Test func eachDayWindowReadsItsOwnDay() async {
+    let fake = fake
+    let model = AppModel(
+      isTestHost: true, settings: NoSettings(names: .english), calendars: { _ in fake },
+      environments: { _ in nil })
+    let (one, two) = (model.dayCalendar(), model.dayCalendar())
+    #expect(one !== two && one !== model.calendar)
+    one.show(day: Self.day)
+    two.show(day: Self.nextDay)
+    one.resume()
+    two.resume()
+    await waitUntil { one.events.value != nil && two.events.value != nil }
+    #expect(one.events.value == [FakeCalendar.event(at: Self.day.start)])
+    #expect(two.events.value == [FakeCalendar.event(at: Self.nextDay.start)])
+    one.pause()
+    two.pause()
+  }
+
   @Test func accessIsUnknownUntilTheFirstRead() async {
     let feed = feed()
     #expect(feed.access == nil)

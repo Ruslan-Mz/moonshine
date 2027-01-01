@@ -38,6 +38,17 @@ import Testing
     #expect(throws: BoundedFileError.fileTooLarge) { try BoundedFile.read(file, maxBytes: 100) }
   }
 
+  /// TD: the time of the file opened, to the nanosecond the file system keeps.
+  @Test func theReadGivesTheOpenFilesTime() throws {
+    let data = try write(10)
+    let saved = Date(timeIntervalSince1970: 1_950_000_123.5)
+    try FileManager.default.setAttributes(
+      [.modificationDate: saved], ofItemAtPath: file.path(percentEncoded: false))
+    let read = try BoundedFile.readStamped(file, maxBytes: 10)
+    #expect(read.data == data)
+    #expect(abs(read.modified.timeIntervalSince(saved)) < 0.001)
+  }
+
   @Test func anEmptyFileIsReadAsNoBytes() throws {
     _ = try write(0)
     #expect(try BoundedFile.read(file, maxBytes: 1) == Data())

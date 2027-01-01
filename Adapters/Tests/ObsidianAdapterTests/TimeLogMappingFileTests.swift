@@ -42,6 +42,35 @@ import Testing
     #expect(mapping.target(for: "Clip feed") == .lifeOps(.leaks))
     #expect(mapping.alsoWords.map(\.activity) == ["Scales"])
     #expect(mapping.alsoWords.map(\.words) == [["arpeggios", "warm-up"]])
+    #expect(mapping.backgroundNames == ["Tram + walk"])
+  }
+
+  /// TD: `background` is exactly `true` or `false`, and never on an ignored activity.
+  @Test func aRulesBackgroundIsTrueOrFalse() throws {
+    let head = "from: 2031-02-01\ntime_zone: Europe/Riga\nactivities:\n"
+    func rule(_ value: String, to target: String = "lifeops/transport") -> String {
+      head + "  - { activity: Tram, to: \(target), background: \(value) }\n"
+    }
+    try Data(rule("true").utf8).write(to: file)
+    #expect(try TimeLogMappingFile.read(file: file).backgroundNames == ["Tram"])
+    try Data(rule("false").utf8).write(to: file)
+    #expect(try TimeLogMappingFile.read(file: file).backgroundNames.isEmpty)
+    let block = "  - activity: Tram\n    to: lifeops/transport\n    background: true\n"
+    try Data((head + block).utf8).write(to: file)
+    #expect(try TimeLogMappingFile.read(file: file).backgroundNames == ["Tram"])
+    let cases: [(String, TimeLogMappingFileError)] = [
+      (rule("True"), .invalid(.invalidValue, key: .background)),
+      (rule("yes"), .invalid(.invalidValue, key: .background)),
+      (rule("1"), .invalid(.invalidValue, key: .background)),
+      (rule("TRUE"), .invalid(.invalidValue, key: .background)),
+      (rule("[true]"), .invalid(.invalidValue, key: .background)),
+      (rule(""), .invalid(.invalidValue, key: .background)),
+      (rule("true", to: "ignore"), .refused(.backgroundIgnored)),
+    ]
+    for (text, error) in cases { #expect(try refusal(text) == error, "\(text)") }
+    // A file without the key reads as before: no background.
+    try Data((head + "  - { activity: Tram, to: lifeops/transport }\n").utf8).write(to: file)
+    #expect(try TimeLogMappingFile.read(file: file).backgroundNames.isEmpty)
   }
 
   /// LT2c-5: a rule's optional `also`, a list of labels; the bounds are Core's.

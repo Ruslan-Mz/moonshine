@@ -1244,8 +1244,8 @@ import Testing
 
   @Test func theLookupComesBeforeAnyCandidate() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Idle", target: .ignore, also: []),
-      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: []),
+      TimeLogRule(activity: "Idle", target: .ignore, also: [], background: false),
+      TimeLogRule(activity: "Guitar", target: .line("guitar"), also: [], background: false),
     ])
     let check = read(
       "Idle с 20:00 до 21:00, Guitar с 21:00 до 21:30",
@@ -1513,7 +1513,7 @@ import Testing
 
   @Test func theMappingAndHistoryBeatADifferentCandidate() throws {
     let mapping = try world.mapping([
-      TimeLogRule(activity: "Reading", target: .line("core"), also: [])
+      TimeLogRule(activity: "Reading", target: .line("core"), also: [], background: false)
     ])
     let phone = read(
       "Reading с 20:00 до 21:00",

@@ -1,0 +1,104 @@
+---
+slice: TD-1
+kind: product
+class: risky
+estimate: 605
+factor: 1.61
+at: c40c2ba25e813a4111c58708d09c4c8c77dedb5e
+---
+
+# TD-1 — The day's Core and its reading
+
+The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the architect's brief of 2026-12-31 (`Claude outputs/next/td-start.md`). It follows plan `Claude outputs/next/td-plan.md` revision 3, with the decisions of 2027-01-01 (`Claude outputs/next/td-decisions.md`). TD-1 draws nothing: the page is TD-2's and the inspector TD-3's.
+
+- **`background` in the mapping:**
+  - exactly `true` or `false`, as the budget note's `foundation`;
+  - refused on `ignore` (`backgroundIgnored`);
+  - `TimeLogMapping.backgroundNames` holds the names trimmed and in NFC, as U-10 joins them.
+- **Each export's time**, from the `fstat` of the open its records come from (`BoundedFile.readStamped`, `TimeLogFile`, `TimeLogFolder`).
+- **`TimeLogExportDays`**, from `TimeLogRows.read`:
+  - each day's export;
+  - the newest export's time and last day;
+  - the days with a record not imported.
+  - `ImportService.timeLogDays` is set only by a step that stored a whole read; `HoursState`, `SourceFeed` and `AppModel` carry it.
+- **`DayBoundariesRead`** (decisions, addition 2): read, partly, not read, failed. `SourceFeed` reads the boundaries for the days of its entries, on their own.
+- **`AppModel.dayCalendar()`**: a calendar feed per window.
+- **`TimeDay`:**
+  - the night and the pieces before waking;
+  - the wake, and the span;
+  - `Not tracked`, and the plain gap after the export on its last day (addition 1);
+  - the order, the lanes and what lies on top, and the background's open stretches;
+  - the bar, the lines list, the facts and the sums;
+  - the phone's state, and what the page may show.
+- **`CoreLayout`:** the height, the rows placed by pooling adjacent violators, and the layers.
+- **The spec:** TD's entry; TM4 and TM5 narrowed. **The contract:** the key and the ignored activity.
+
+**Class: risky:** it parses a file from outside the repository, and changes the exports' port and the import (CLAUDE.md rule 2). Reviewed `deep`; the owner merges. The PR text tells the owner to add `background: true` only after running this build (addition 5).
+
+**One reading of the plan**, said in the PR: a day that is not the phone's shows the subtitle's sums and the lines, but no bar. The bar adds up to the span, and without `Not tracked` it would not.
+
+**Size.** The factor at `c40c2ba`, as `node scripts/method/slices.mjs` printed it, is 1.61: the median of WD-2 2.49, P2-LT4b-1 1.83, WD 1.61, U-17 0.94 and P2-LT3d-2 1.03. The plan sized TD-1 at ~605 raw × 1.49 ≈ 900. At this branch point that is ≈ 974, still under the risky limit of ~1,050, so no split.
+
+## Heads
+
+| Head  | Net | Added | Removed |
+| ----- | --- | ----- | ------- |
+| first | 626 | 649   | 23      |
+
+`first`: 626 net, 1.03 × the estimate of 605.
+
+- `TimeDay.swift` +426, new: `TimeDay` and its rules. The plan counted ~360, and the doc comments took about 60 more.
+- `CoreLayout.swift` +45, new (plan ~70).
+- `TimeLogRows.swift` +42 −3, `TimeLogSource.swift` +18 −3, `Importer.swift` +9 −2: the exports' days and times (plan ~35 and ~35).
+- `DayBoundaries.swift` +27: `DayBoundariesRead` (plan: the wake, ~25).
+- `TimeLogMapping.swift` +22 −3, `TimeLogMappingFile.swift` +17 −3, `DictationEval.swift` +3 −1: the key (plan ~25).
+- `BoundedFile.swift` +10 −1, `TimeLogFolder.swift` +6 −6, `MoonShineImport.swift` +1 −1: the exports' time (plan ~30).
+- `SourceFeed.swift` +13, `AppModel.swift` +10: the boundaries, the days and a feed per window (plan ~25 for the feed).
+- **Not counted:**
+  - tests: Core +916 −72, with `TimeDayTests` 570 and `CoreLayoutTests` 132; Adapters +58 −3; the app +59 −6;
+  - `background: false` added to 61 existing calls of `TimeLogRule`;
+  - the fixture +1 −1;
+  - the spec +20 −2 and the contract +3 −1.
+
+## Tests first
+
+- **Stubs first:**
+  - `TimeDay` empty, `CoreLayout` returning its targets;
+  - the rule without `background`, the export without a time (`.distantPast`);
+  - `TimeLogExportDays` empty, the import never setting it, `DayBoundariesRead.rows(of:)` nil.
+- **The red run**, all on assertions:
+  - Core: 38 new or changed tests failed with 211 issues, out of 80 in their four suites. They are all 25 of `TimeDayTests`, all 9 of `CoreLayoutTests`, three of `TimeLogRowsTests` (`eachDayKeepsTheTimeOfTheExportThatGivesIt`, `aMappingNamesItsBackgroundActivities`, `aMappingRefusesWhatItCannotUse`) and `onlyAStoredWholeReadSetsTheExportsTimes`.
+  - Adapters: four tests, `aRulesBackgroundIsTrueOrFalse`, `theFixtureReads`, `eachExportCarriesItsTime` and `theReadGivesTheOpenFilesTime`.
+- **Swift Testing trapped** on some failing expectations before that run could finish ("found nil while implicitly unwrapping"). The traps were an optional chain compared with a product such as `150 * 60`, and a tuple compared with `==`. Those expectations now compare values computed first. The run above is the one that finished.
+- **Green on the stub by construction:** `noExportReadHasNoNewest`.
+- **Six rules broken by hand, in one run,** failed 13 tests with 27 issues. Each break failed the test that holds its rule:
+  - a newest time with no export: `noExportReadHasNoNewest`, 1;
+  - the phone's record ranked before the typed one: `theOrderDecidesEveryTie`, 6;
+  - the night not joined to the evening before: `theNightIsJoinedOverMidnightAndPinned`, 1;
+  - the day window taken as a wake: `theDayWindowNeverWakes`, 1, and the Thursday's and the failed reads' tests;
+  - the export's time kept with nothing after it: `afterTheExportOnItsLastDayIsAPlainGap`, 1;
+  - the background's names untrimmed: `aMappingNamesItsBackgroundActivities`, 1.
+  - The sources were restored from copies in the session scratchpad.
+- **The app's two tests were written with the code:** `CalendarFeedTests.eachDayWindowReadsItsOwnDay` and `LoggedTimeFeedTests.theDayBoundariesAreReadOnTheirOwn` (in `LiveSourceTests.swift`). In one `xcbuild test` run with both rules broken, each failed and nothing else did (752 of 754 passed):
+  - `dayCalendar()` giving the model's one feed;
+  - the boundaries read and never kept.
+  - The two sources were restored from copies.
+- **Then green:**
+  - Core 1,334 of 1,334; Adapters all;
+  - the app 754 tests in 843 runs (`xcbuild test`);
+  - `swift format lint --strict` clean; every changed Swift file is the formatter's output.
+
+## Method log
+
+| Column          | Value                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2027-01-01                                                                                                                                                          |
+| Agent           | Claude Code (Opus 5.5); TD's plan-critic once, on revision 1 (the plan covers TD-1, TD-2 and TD-3)                                                                  |
+| Prompts         | 1 (the message that started TD-1 after #147's merge; TD's approval is counted in WD-2's file)                                                                       |
+| Δ lines         | +649 −23 production (626 net) at `first`; tests +1,033 −81; docs +23 −3 besides this file                                                                           |
+| Accepted as-is  | n/a until the review                                                                                                                                                |
+| Review findings | n/a until the review                                                                                                                                                |
+| Owner time      | n/a                                                                                                                                                                 |
+| Wall time       | n/a                                                                                                                                                                 |
+| Tokens / cost   | TD's plan-critic 300,683 and its code inventory (Explore) 216,768, for the three PRs; the session's cost n/a                                                        |
+| Notes           | 2027-01-01. The pictures of the Thursday are drawn before TD-2's review, with TD-2's page; TD-1 has none to draw. Swift Testing's traps are noted in § Tests first. |

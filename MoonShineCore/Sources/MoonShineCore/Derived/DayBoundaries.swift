@@ -75,3 +75,30 @@ public struct DayBoundaries: Hashable, Sendable {
     }
   }
 }
+
+/// One read of the stored day boundaries, held on its own (TD; U-19b reads it too): its failure
+/// never marks the entries unread.
+public enum DayBoundariesRead: Hashable, Sendable {
+  case notRead
+  /// Every row read.
+  case read([StoredRow<DayBoundary>])
+  /// Some rows did not: the days they are stored on, nil when a row's day is unknown.
+  case partly([StoredRow<DayBoundary>], unreadDays: [LocalDay?])
+  case failed
+
+  public init(_ rows: TimeRows<DayBoundary>) {
+    self =
+      rows.problems.isEmpty
+      ? .read(rows.rows) : .partly(rows.rows, unreadDays: rows.problems.map(\.day))
+  }
+
+  /// The rows stored for `day`, or nil when the day's boundaries are not known whole.
+  public func rows(of day: LocalDay) -> [StoredRow<DayBoundary>]? {
+    switch self {
+    case .notRead, .failed: nil
+    case .read(let rows): rows.filter { $0.value.day == day }
+    case .partly(let rows, let unread):
+      unread.contains(nil) || unread.contains(day) ? nil : rows.filter { $0.value.day == day }
+    }
+  }
+}

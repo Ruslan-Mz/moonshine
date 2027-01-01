@@ -49,6 +49,32 @@ public struct TimeLogImport: Equatable, Sendable {
   /// Every export was read. If not, an unread one may be the newest: only a day with nothing
   /// stored may be written.
   public let isComplete: Bool
+  public let exports: TimeLogExportDays
+}
+
+/// What the exports read say of the phone's days (TD): the import keeps it in memory only, from a
+/// step that stored a whole read.
+public struct TimeLogExportDays: Equatable, Sendable {
+  /// The mapping's cutover.
+  public let from: LocalDay
+  /// Each day's export: the one that gives the day, else the newest that holds a piece of it.
+  public let days: [LocalDay: Date]
+  /// The newest export read, and the last day it holds; nil with none.
+  public let newest: Date?
+  public let lastDay: LocalDay?
+  /// Days with a record that was not imported (`TimeLogDay.problems`): not whole.
+  public let problemDays: Set<LocalDay>
+
+  public init(
+    from: LocalDay, days: [LocalDay: Date], newest: Date?, lastDay: LocalDay?,
+    problemDays: Set<LocalDay>
+  ) {
+    self.from = from
+    self.days = days
+    self.newest = newest
+    self.lastDay = lastDay
+    self.problemDays = problemDays
+  }
 }
 
 /// The exports' records into time entries by day (spec AT): wall times into instants, the split at
@@ -63,8 +89,11 @@ public enum TimeLogRows {
   public static func read(
     _ snapshot: TimeLogSnapshot, mapping: TimeLogMapping, lines: [LineKey: LineID]
   ) -> TimeLogImport {
-    let exports = snapshot.exports.map { ExportDays($0, mapping: mapping, lines: lines) }
+    let exports = snapshot.exports.map {
+      ExportDays($0.records, modified: $0.modified, mapping: mapping, lines: lines)
+    }
     var days: [LocalDay: TimeLogDay] = [:]
+    var times: [LocalDay: Date] = [:]
     for day in Set(exports.flatMap(\.days.keys)) where day >= mapping.from {
       let giver = exports.first { $0.covered.contains(day) }
       let holder = giver ?? exports.first { $0.days[day] != nil }
@@ -101,10 +130,15 @@ public enum TimeLogRows {
       }
       result.nightPiecesNotUsed = refused.count
       days[day] = result
+      times[day] = holder?.modified
     }
     return TimeLogImport(
       days: days, beforeCutover: exports.first?.beforeCutover ?? 0,
-      isComplete: snapshot.unread.isEmpty)
+      isComplete: snapshot.unread.isEmpty,
+      exports: TimeLogExportDays(
+        from: mapping.from, days: times, newest: exports.first?.modified,
+        lastDay: exports.first?.days.keys.max(),
+        problemDays: Set(days.filter { !$0.value.problems.isEmpty }.keys)))
   }
 
   /// The pieces' entries, without those whose key comes twice: neither is imported.
@@ -140,10 +174,15 @@ public enum TimeLogRows {
     private(set) var first: LocalDay?
     private(set) var last: LocalDay?
     private(set) var beforeCutover = 0
+    /// When the export was saved.
+    let modified: Date
     /// Per problem, how many records' days begin on a day, less those that ended the day before.
     private var touched: [TimeLogProblem: [LocalDay: Int]] = [:]
 
-    init(_ records: [TimeLogRecord], mapping: TimeLogMapping, lines: [LineKey: LineID]) {
+    init(
+      _ records: [TimeLogRecord], modified: Date, mapping: TimeLogMapping, lines: [LineKey: LineID]
+    ) {
+      self.modified = modified
       first = records.map(\.from.day).min()
       last = records.map(\.from.day).max()
       // Far enough before the cutover that no record of the longest length reaches it.
