@@ -52,5 +52,30 @@ import Testing
     let day = TodayFormat.lastDate(
       finished, today: finished, timeZone: DemoVault.calendar.timeZone, locale: russian)
     #expect(format("Updated on %@", day) == "Обновлено 1 октября")
+    // The hours read without a commit (U-17, decisions A).
+    #expect(
+      ru.localizedString(forKey: "Hours updated just now", value: nil, table: nil)
+        == "Часы обновлены только что")
+    #expect(format("Hours updated %lld min ago", 2) == "Часы обновлены 2 мин назад")
+    #expect(format("Hours updated %lld h ago", 5) == "Часы обновлены 5 ч назад")
+    #expect(format("Hours updated on %@", day) == "Часы обновлены 1 октября")
+  }
+
+  /// U-17, decisions A: the not-running note is short in the bar, which cut it in Russian at 1100
+  /// wide beside one more note; its longer words are its tooltip and VoiceOver label.
+  @Test func onlyTheNotRunningNoteHasLongerWords() throws {
+    #expect(StatusBar.longWords(.notRunning) != nil)
+    for note: LiveNote in [.omniFocusUnreadable, .importUnfinished, .mappingInvalid] {
+      #expect(StatusBar.longWords(note) == nil)
+    }
+    let path = try #require(Bundle.main.path(forResource: "ru", ofType: "lproj"))
+    let ru = try #require(Bundle(path: path))
+    #expect(
+      ru.localizedString(forKey: "OmniFocus is not running", value: nil, table: nil)
+        == "OmniFocus не запущен")
+    #expect(
+      ru.localizedString(
+        forKey: "OmniFocus is not running — tasks and vault from the last import", value: nil,
+        table: nil) == "OmniFocus не запущен — задачи и хранилище из последнего импорта")
   }
 }

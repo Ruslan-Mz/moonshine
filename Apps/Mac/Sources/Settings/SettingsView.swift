@@ -389,9 +389,10 @@ enum WorkbookReason: Hashable {
 enum WorkbookLine: Equatable {
   case notReadInDemo
   case notChosen
-  /// Chosen after the shown import started, or no workbook step has run since.
+  /// Chosen after the last pass over the hours started, or no pass has run since.
   case notReadYet
-  /// Not read yet, and the running import started after the choice: it reads this file (U-8).
+  /// Not read yet, and the running read of the hours started after the choice: it reads this
+  /// file (U-8).
   case reading
   case file(String)
   case reason(WorkbookReason)
@@ -399,12 +400,12 @@ enum WorkbookLine: Equatable {
   @MainActor init(_ model: AppModel) {
     self.init(
       source: model.source, chosen: model.workbookFile.chosen, status: model.workbookStatus,
-      lastImport: model.lastImport, importStartedAt: model.importStartedAt)
+      hoursPass: model.hoursPass, hoursStartedAt: model.hoursStartedAt)
   }
 
   init(
     source: AppModel.Source, chosen: StoredBookmark?, status: WorkbookStatus?,
-    lastImport: ImportRun?, importStartedAt: Date?
+    hoursPass: HoursPass?, hoursStartedAt: Date?
   ) {
     guard source == .live else {
       self = .notReadInDemo
@@ -414,11 +415,11 @@ enum WorkbookLine: Equatable {
       self = .notChosen
       return
     }
-    // The step runs inside a committed import: one that started before the choice read the
-    // file chosen before, or none.
-    let readSince = lastImport.map { $0.startedAt >= chosen.savedAt } ?? false
+    // The step runs in a pass over the hours, with or without a commit (U-17): one that started
+    // before the choice read the file chosen before, or none.
+    let readSince = hoursPass.map { $0.startedAt >= chosen.savedAt } ?? false
     guard readSince, let status, status != .unavailable(.notChosen) else {
-      self = VaultLine.readsIt(chosen, importStartedAt) ? .reading : .notReadYet
+      self = VaultLine.readsIt(chosen, hoursStartedAt) ? .reading : .notReadYet
       return
     }
     self = WorkbookReason(status).map { .reason($0) } ?? .file(chosen.name)

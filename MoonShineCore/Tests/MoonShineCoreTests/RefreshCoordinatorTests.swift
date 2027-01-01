@@ -23,6 +23,15 @@ actor EventLog {
   var startedAt: [Date] {
     events.compactMap { if case .started(_, let at) = $0 { at } else { nil } }
   }
+
+  /// The triggers of the hours read alone that were shown (U-17).
+  var hoursStarted: [ImportTrigger] {
+    events.compactMap { if case .hoursStarted(let trigger, _) = $0 { trigger } else { nil } }
+  }
+
+  var hoursStartedAt: [Date] {
+    events.compactMap { if case .hoursStarted(_, let at) = $0 { at } else { nil } }
+  }
 }
 
 extension RefreshEvent {
@@ -43,6 +52,18 @@ struct ListSource: ChangeSignalSource {
       for signal in list { continuation.yield(signal) }
       continuation.finish()
     }
+  }
+}
+
+/// A workbook with no stamps, so every import reads it, whose every read waits on the gate.
+struct HeldWorkbook: TimeSource {
+  let gate: SettleGate
+
+  func stamps() async -> WorkbookStamps { WorkbookStamps(workbook: nil, mapping: nil) }
+
+  func read() async -> WorkbookInput {
+    await gate.sleep(.zero)
+    return .unavailable(.mappingMissing)
   }
 }
 
@@ -77,11 +98,14 @@ struct Rig {
   let log = EventLog()
   let gate = SettleGate()
 
-  init(open: Bool = true, timerInterval: Duration = .seconds(15 * 60)) {
+  init(
+    open: Bool = true, timerInterval: Duration = .seconds(15 * 60),
+    workbook: (any TimeSource)? = nil
+  ) {
     provider = GatedTaskProvider(open: open)
     service = ImportService(
       tasks: provider, notes: DemoVault(), store: store, importer: Importer(metaTagGroups: []),
-      vaultTimeZone: { TestWorld.timeZone }, workbook: nil, clock: time.clock)
+      vaultTimeZone: { TestWorld.timeZone }, workbook: workbook, clock: time.clock)
     coordinator = RefreshCoordinator(
       service: service, timerInterval: timerInterval, sleep: { [gate] in await gate.sleep($0) })
     let (events, log) = (coordinator.events, log)
@@ -206,12 +230,130 @@ struct Rig {
     #expect(await rig.log.started == [.timer, .timer, .manual, .timer])
   }
 
-  @Test func theTimerDoesNothingWhileOmniFocusIsFrontmostOrNotRunning() async throws {
+  /// Over an empty store: frontmost drops the tick, and with OmniFocus not running there are no
+  /// stored lines to read the hours on, so nothing is read and nothing said (U-17, critic 4).
+  @Test func theTimerImportsNothingWhileOmniFocusIsFrontmostOrNotRunning() async throws {
     let rig = Rig()
     await rig.send(.omniFocus(.frontmost), .timer, .omniFocus(.notRunning), .timer)
     await rig.quiesce()
     #expect(await rig.provider.calls == 0)
     #expect(await rig.log.count(.omniFocusNotRunning) == 0)
+    #expect(await rig.log.hoursStarted.isEmpty)
+    #expect(await rig.log.count(.hoursEnded) == 0)
+  }
+
+  /// U-17: with OmniFocus not running, a launch, ⌘R and the timer read the hours alone; the tick
+  /// silently, the others shown with the service clock's wall time. The tasks are not read.
+  @Test func withOmniFocusNotRunningTheHoursAreReadForLaunchRefreshAndTimer() async throws {
+    let rig = Rig()
+    await rig.send(.omniFocus(.background), .manual)
+    await rig.committed(1)
+    rig.time.advance(by: .seconds(60))
+    await rig.send(.omniFocus(.notRunning), .launch)
+    await eventually { await rig.log.count(.hoursEnded) == 1 }
+    await rig.send(.manual)
+    await eventually { await rig.log.count(.hoursEnded) == 2 }
+    await rig.send(.timer)
+    await eventually { await rig.log.count(.hoursEnded) == 3 }
+    await rig.quiesce()
+    #expect(await rig.log.hoursStarted == [.launch, .manual])
+    let later = Rig.start.addingTimeInterval(60)
+    #expect(await rig.log.hoursStartedAt == [later, later])
+    #expect(await rig.log.started == [.manual])
+    #expect(await rig.log.count(.omniFocusNotRunning) == 2)
+    #expect(await rig.provider.calls == 1)
+    #expect(await rig.service.hoursPass?.committed == false)
+  }
+
+  /// A ⌘R that joined a pending tick is not silent (decisions 2): the test is every trigger, not
+  /// the one recorded, which stays the tick's.
+  @Test func aRefreshThatJoinedATickIsShown() async throws {
+    let hold = SettleGate()
+    let rig = Rig(workbook: HeldWorkbook(gate: hold))
+    await rig.send(.omniFocus(.background), .manual)
+    await eventually { await hold.sleepers > 0 }
+    await hold.open()
+    await rig.committed(1)
+    // An hours run reads the workbook and waits on the gate; a tick, then a ⌘R, join behind it.
+    await rig.send(.omniFocus(.notRunning), .manual)
+    await eventually { await hold.sleepers > 0 }
+    await rig.send(.timer, .manual)
+    await hold.open()
+    await eventually { await hold.sleepers > 0 }
+    await hold.open()
+    await eventually { await rig.log.count(.hoursEnded) == 2 }
+    #expect(await rig.log.hoursStarted == [.manual, .timer])
+  }
+
+  @Test func aPausedCoordinatorReadsNoHours() async throws {
+    let rig = Rig()
+    await rig.send(.omniFocus(.background), .manual)
+    await rig.committed(1)
+    await rig.coordinator.setPaused(true)
+    await rig.send(.omniFocus(.notRunning), .launch, .manual, .timer)
+    await rig.quiesce()
+    #expect(await rig.log.hoursStarted.isEmpty)
+    #expect(await rig.log.count(.hoursEnded) == 0)
+    #expect(await rig.log.count(.omniFocusNotRunning) == 0)
+  }
+
+  /// A request during an hours run waits for it, and imports once OmniFocus runs.
+  @Test func aRequestDuringAnHoursRunWaitsForIt() async throws {
+    let hold = SettleGate()
+    let rig = Rig(workbook: HeldWorkbook(gate: hold))
+    await rig.send(.omniFocus(.background), .manual)
+    await eventually { await hold.sleepers > 0 }
+    await hold.open()
+    await rig.committed(1)
+    await rig.send(.omniFocus(.notRunning), .manual)
+    await eventually { await hold.sleepers > 0 }
+    await rig.send(.omniFocus(.background), .manual)
+    await rig.quiesce()
+    #expect(await rig.provider.calls == 1)
+    await hold.open()
+    await eventually { await rig.provider.calls == 2 }
+    await eventually { await hold.sleepers > 0 }
+    await hold.open()
+    await rig.committed(2)
+    let ends = await rig.log.events.filter { $0 == .hoursEnded || $0.endsAnImport }
+    #expect(ends == [.committed, .hoursEnded, .committed])
+  }
+
+  /// PR #141 round 1: a store that cannot say whether it holds a commit goes on to the run, which
+  /// records that it could not be read and ends as any hours run does.
+  @Test func anHoursRunOverAnUnreadableStoreEndsAndIsRecorded() async throws {
+    let store = UnreadableStore()
+    let service = ImportService(
+      tasks: GatedTaskProvider(open: true), notes: DemoVault(), store: store,
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      workbook: nil, clock: SettableClock(Rig.start).clock)
+    let coordinator = RefreshCoordinator(
+      service: service, timerInterval: RefreshCoordinator.minimumTimerInterval)
+    let log = EventLog()
+    Task { for await event in coordinator.events { await log.append(event) } }
+    await coordinator.handle(.omniFocus(.background))
+    await coordinator.handle(.manual)
+    await eventually { await log.count(.committed) == 1 }
+    await store.setUnreadable(true)
+    await coordinator.handle(.omniFocus(.notRunning))
+    await coordinator.handle(.manual)
+    await eventually { await log.count(.hoursEnded) == 1 }
+    #expect(await log.hoursStarted == [.manual])
+    #expect(await service.hoursStoreUnreadable)
+  }
+
+  /// The timer counts from the last commit's start; an hours run is no commit (U-17).
+  @Test func anHoursRunDoesNotMoveTheTimersReference() async throws {
+    let rig = Rig()
+    await rig.send(.omniFocus(.background), .manual)
+    await rig.committed(1)
+    rig.time.advance(by: .seconds(10 * 60))
+    await rig.send(.omniFocus(.notRunning), .manual)
+    await eventually { await rig.log.count(.hoursEnded) == 1 }
+    rig.time.advance(by: .seconds(6 * 60))
+    await rig.send(.omniFocus(.background), .timer)
+    await rig.committed(2)
+    #expect(await rig.log.started == [.manual, .timer])
   }
 
   @Test func nothingImportsWhileOmniFocusIsNotRunningAndTheModelIsTold() async throws {
