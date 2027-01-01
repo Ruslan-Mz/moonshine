@@ -21,15 +21,15 @@ related: ["[[settings-calendars]]", "[[settings-assistant]]"]
 
 The owner opens Settings to do one of three things. **Choose a file or a folder** and **see why something is not read** are the same place: the row of that source, in Data. **Change a rule** is another place, Rules. What goes out of MoonShine has its own tab each: Assistant (to a provider), Backup (to a folder).
 
-| Tab           | RU        | Holds                                                                                                                                                                                | When                  |
-| ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| General       | Общие     | Language · Content languages · Refresh timer                                                                                                                                         | the usage period      |
-| **Data**      | Данные    | Source Demo / Live · what MoonShine reads: OmniFocus with its tag groups, Obsidian vault, Hours workbook, aTimeLogger exports, later the Health folder · MoonShine's own data folder | now                   |
-| **Calendars** | Календари | access · calendars · day window (`settings-calendars.md`)                                                                                                                            | now                   |
-| **Rules**     | Правила   | Deadlines · Milestones · Reminders when it is built: which tag means what                                                                                                            | now, moved from Data  |
-| Time          | Время     | Work lines · Activity palette · Life ops categories · Nudges (§ Time tab, unchanged)                                                                                                 | Timer (Mac)           |
-| **Assistant** | Ассистент | per feature: model, effort · per provider: consent, key · what goes with a text (`settings-assistant.md`)                                                                            | now; the last, LT3d-2 |
-| **Backup**    | Копии     | Backup folder · `Back Up Now` · what a copy holds                                                                                                                                    | now, moved from Data  |
+| Tab           | RU        | Holds                                                                                                                                                                                | When                 |
+| ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| General       | Общие     | Language · Content languages · Refresh timer                                                                                                                                         | the usage period     |
+| **Data**      | Данные    | Source Demo / Live · what MoonShine reads: OmniFocus with its tag groups, Obsidian vault, Hours workbook, aTimeLogger exports, later the Health folder · MoonShine's own data folder | now                  |
+| **Calendars** | Календари | access · calendars · day window (`settings-calendars.md`)                                                                                                                            | now                  |
+| **Rules**     | Правила   | Deadlines · Milestones · Reminders when it is built: which tag means what                                                                                                            | now, moved from Data |
+| Time          | Время     | Work lines · Activity palette · Life ops categories · Nudges (§ Time tab, unchanged)                                                                                                 | Timer (Mac)          |
+| **Assistant** | Ассистент | per feature: model, effort · per provider: consent, key · what goes with a text (`settings-assistant.md`)                                                                            | now                  |
+| **Backup**    | Копии     | Backup folder · `Back Up Now` · what a copy holds                                                                                                                                    | now, moved from Data |
 
 The order is the reading order above, so a tab that comes later never moves another. Five tabs since LT3d-1, seven at most. **Every tab is 640 wide** (was 580; Calendars drew 780): the window changes height between tabs, never width. It is at most 720 high and scrolls inside.
 

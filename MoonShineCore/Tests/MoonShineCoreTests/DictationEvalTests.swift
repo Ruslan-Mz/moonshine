@@ -348,7 +348,8 @@ import Testing
       try JSONSerialization.jsonObject(with: try Self.fixture("ideal-replies.json"))
         as? [String: Any])
     #expect(set.cases.count == 21)
-    #expect(set.cases.filter { $0.after == nil }.count == 19)
+    // Every case is on: the names of LT3d-2 give `ru-10` and `en-08` their line.
+    #expect(set.cases.filter { $0.after == nil }.count == 21)
     #expect(set.cases.filter(\.long).count == 1)
     // At least three activities no key fits, and one that two keys fit equally (lt3c-run2 § 3).
     let rows = set.cases.filter { $0.after == nil }.flatMap(\.expected)
@@ -368,7 +369,10 @@ import Testing
   /// of three words of any case's text (two-word runs such as "in the" are common English).
   @Test func theSystemTextHoldsNoExampleFromTheSet() throws {
     let set = try DictationSet.decode(try Self.fixture("dictations.json")).get()
-    let system = LogByTextRequest.system
+    let system = LogByTextRequest.systemWithNames
+    for name in set.names {
+      #expect(!system.localizedCaseInsensitiveContains(name.name))
+    }
     let ascii = system.unicodeScalars.allSatisfy { $0.isASCII }
     #expect(ascii)
     for line in set.lines {
