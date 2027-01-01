@@ -23,17 +23,25 @@ public struct LogEntries: Hashable, Sendable {
   public let id: CommandID
   public let entries: [Identified<TimeEntry>]
   public let boundaries: [Identified<DayBoundary>]
+  /// The stored typed entries this list takes away, in the same command: the day's list changes
+  /// or deletes one this way (U-19a). With no inserts, it deletes.
+  public let replacing: [StoredRow<TimeEntry>]
   /// The capture a Log by text reading came from, deleted with the command (plan revision 2
   /// § 3.6); nil for typed rows.
   public let capture: CaptureID?
 
   public init(
     id: CommandID, entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>],
-    capture: CaptureID? = nil
+    replacing: [StoredRow<TimeEntry>] = [], capture: CaptureID? = nil
   ) throws(LogEntriesProblem) {
-    guard !entries.isEmpty || !boundaries.isEmpty else { throw .empty }
-    guard entries.count + boundaries.count <= Self.maxRows else { throw .tooMany }
-    guard entries.allSatisfy({ [.manual, .dictation].contains($0.value.source) }),
+    guard !entries.isEmpty || !boundaries.isEmpty || !replacing.isEmpty else { throw .empty }
+    guard entries.count + boundaries.count + replacing.count <= Self.maxRows else {
+      throw .tooMany
+    }
+    // Only typed and dictated rows are stored here, or taken away: the phone's and the
+    // workbook's never (U-19a; the store checks the rows it removes again).
+    guard entries.allSatisfy({ TimeEntrySource.typed.contains($0.value.source) }),
+      replacing.allSatisfy({ TimeEntrySource.typed.contains($0.value.source) }),
       boundaries.allSatisfy({ $0.value.source == .dictation })
     else { throw .sourceNotAllowed }
     guard
@@ -44,15 +52,23 @@ public struct LogEntries: Hashable, Sendable {
     self.id = id
     self.entries = entries
     self.boundaries = boundaries
+    self.replacing = replacing
     self.capture = capture
+  }
+
+  /// Inserts alone log entries; removals alone delete; both change (U-19a).
+  public var kind: CommandKind {
+    guard !replacing.isEmpty else { return .logEntries }
+    return entries.isEmpty && boundaries.isEmpty ? .deleteEntries : .editEntries
   }
 
   /// What the store runs. Always the owner's: the assistant's needs the spans of the utterance
   /// (ADR-0013), with LT4.
   public var run: CommandRun {
     CommandRun(
-      id: id, kind: .logEntries, origin: .owner, autonomy: .confirm, entries: entries,
-      boundaries: boundaries, capture: capture)
+      id: id, kind: kind, origin: .owner, autonomy: .confirm, entries: entries,
+      boundaries: boundaries, removed: replacing.map { Identified($0.value, id: $0.id) },
+      capture: capture)
   }
 }
 

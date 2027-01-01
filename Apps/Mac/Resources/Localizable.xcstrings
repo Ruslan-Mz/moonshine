@@ -81,6 +81,22 @@
         }
       }
     },
+    "%@ tracked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tracked"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "учтено %@"
+          }
+        }
+      }
+    },
     "%@ · budget %@": {
       "localizations": {
         "en": {
@@ -2745,6 +2761,70 @@
         }
       }
     },
+    "Change Entry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Entry"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "изменение записи"
+          }
+        }
+      }
+    },
+    "Change it in aTimeLogger, then export again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change it in aTimeLogger, then export again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправьте в aTimeLogger и сделайте экспорт ещё раз"
+          }
+        }
+      }
+    },
+    "Change it in the workbook, the next import brings it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change it in the workbook, the next import brings it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправьте в таблице, изменение придёт со следующим импортом"
+          }
+        }
+      }
+    },
+    "Changed: %@ · Undo ⌘Z": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed: %@ · Undo ⌘Z"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменено: %@ · Отменить ⌘Z"
+          }
+        }
+      }
+    },
     "Choose Lines…": {
       "localizations": {
         "en": {
@@ -2825,6 +2905,70 @@
         }
       }
     },
+    "Couldn’t store the change — nothing changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t store the change — nothing changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить изменение — ничего не изменилось."
+          }
+        }
+      }
+    },
+    "Couldn’t undo — nothing changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t undo — nothing changed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось отменить — ничего не изменилось."
+          }
+        }
+      }
+    },
+    "Delete Entry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Entry"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "удаление записи"
+          }
+        }
+      }
+    },
+    "Deleted: %@ · Undo ⌘Z": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted: %@ · Undo ⌘Z"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалено: %@ · Отменить ⌘Z"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "en": {
@@ -2869,6 +3013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изменить текст"
+          }
+        }
+      }
+    },
+    "From (where an entry comes from)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откуда"
           }
         }
       }
@@ -2949,6 +3109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "она следует за соседними строками: измените %1$@ или %2$@"
+          }
+        }
+      }
+    },
+    "It follows the bedtime and the waking · ⌘⌫ deletes it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It follows the bedtime and the waking · ⌘⌫ deletes it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следует из отбоя и пробуждения · ⌘⌫ удалит"
           }
         }
       }
@@ -3297,6 +3473,38 @@
         }
       }
     },
+    "on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в %@"
+          }
+        }
+      }
+    },
+    "phone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "phone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "телефон"
+          }
+        }
+      }
+    },
     "Put %@ back": {
       "localizations": {
         "en": {
@@ -3421,6 +3629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "В живых данных есть введённое, но не сохранённое. При выходе оно пропадёт."
+          }
+        }
+      }
+    },
+    "stored %@ · ↩ stores the new time · Esc leaves it as it was": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stored %@ · ↩ stores the new time · Esc leaves it as it was"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "сохранено %@ · ↩ сохранит новое время · Esc оставит как было"
           }
         }
       }
@@ -4237,6 +4461,22 @@
         }
       }
     },
+    "typed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "typed"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "введено"
+          }
+        }
+      }
+    },
     "What goes with a text": {
       "localizations": {
         "en": {
@@ -4281,6 +4521,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Какое время?"
+          }
+        }
+      }
+    },
+    "Whole day ⌘E": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole day ⌘E"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь день ⌘E"
+          }
+        }
+      }
+    },
+    "Without a time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without a time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без времени"
+          }
+        }
+      }
+    },
+    "workbook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "workbook"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "таблица"
           }
         }
       }
@@ -15777,6 +16065,38 @@
         }
       }
     },
+    "↑↓ entry · ↩ change · ⌘⌫ delete · ⌘[ ⌘] day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓ entry · ↩ change · ⌘⌫ delete · ⌘[ ⌘] day"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓ запись · ↩ изменить · ⌘⌫ удалить · ⌘[ ⌘] день"
+          }
+        }
+      }
+    },
+    "↑↓ entry · ⌘[ ⌘] day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓ entry · ⌘[ ⌘] day"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓ запись · ⌘[ ⌘] день"
+          }
+        }
+      }
+    },
     "↑↓←→ cell · ⌥→ ⌥← activities · ⌘← ⌘→ week": {
       "localizations": {
         "en": {
@@ -15821,6 +16141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "↩ следующая строка · ⇧↩ вставить строку · Tab следующее поле · ⌘⌫ удалить строку · +40 = 40 мин от начала"
+          }
+        }
+      }
+    },
+    "↩ store · Tab next field · Esc leave it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ store · Tab next field · Esc leave it"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↩ сохранить · Tab следующее поле · Esc оставить"
           }
         }
       }

@@ -19,13 +19,14 @@ import Testing
       schema: schema, effort: .low, maxOutputTokens: 2_000)!
   }
 
-  /// The live configuration with the stub added, and short limits so a hang fails fast. These are
-  /// a ceiling for a broken run, not a time the tests assert.
+  /// The live configuration with the stub added, and limits only a hang reaches. These are a
+  /// ceiling for a broken run, not a time the tests assert: 5 and 10 s failed a stubbed request
+  /// on a loaded CI runner (PR #145), so they are 60 and 120 s.
   static func stubbed() -> URLSessionConfiguration {
     let configuration = liveConfiguration()
     configuration.protocolClasses = [StubProtocol.self]
-    configuration.timeoutIntervalForRequest = 5
-    configuration.timeoutIntervalForResource = 10
+    configuration.timeoutIntervalForRequest = 60
+    configuration.timeoutIntervalForResource = 120
     return configuration
   }
 
@@ -51,8 +52,8 @@ import Testing
   }
 
   /// Sends with a provider whose session reports when it is invalidated, and waits for that, up to
-  /// the stubbed resource timeout of 10 s: a session never invalidated is what a broken run waits
-  /// out. No time is asserted; the wait is printed.
+  /// 10 s after the send returned: a session never invalidated is what a broken run waits out. No
+  /// time is asserted; the wait is printed.
   func sendAndAwaitInvalidation(_ answer: StubAnswer) async -> (Result<AIReply, AIFailure>, Bool) {
     StubProtocol.reset([Self.host: answer])
     let invalidated = Mutex(false)

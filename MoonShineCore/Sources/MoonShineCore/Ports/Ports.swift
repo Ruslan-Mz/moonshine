@@ -145,28 +145,32 @@ public struct TimeRows<Value: Hashable & Sendable>: Hashable, Sendable {
   }
 }
 
-/// The time rows one command writes. A removal hides a row and keeps it (ADR-0002); its id is
-/// never used again (owner, 2026-11-29: restore by id comes with TM5).
+/// The time rows one command writes. A removal hides a row and keeps it (ADR-0002). Its id is
+/// never inserted again: only a restore, an undo's, brings the same row back (owner, 2026-11-29;
+/// U-19a). Applied as removals, then restores, then inserts.
 public struct TimeChange: Hashable, Sendable {
   public var removedEntries: [TimeEntryID]
   public var removedBoundaries: [DayBoundaryID]
+  /// Removed entries brought back, with their ids and values (U-19a).
+  public var restoredEntries: [TimeEntryID]
   public var insertedEntries: [Identified<TimeEntry>]
   public var insertedBoundaries: [Identified<DayBoundary>]
 
   public init(
     removedEntries: [TimeEntryID] = [], removedBoundaries: [DayBoundaryID] = [],
-    insertedEntries: [Identified<TimeEntry>] = [],
+    restoredEntries: [TimeEntryID] = [], insertedEntries: [Identified<TimeEntry>] = [],
     insertedBoundaries: [Identified<DayBoundary>] = []
   ) {
     self.removedEntries = removedEntries
     self.removedBoundaries = removedBoundaries
+    self.restoredEntries = restoredEntries
     self.insertedEntries = insertedEntries
     self.insertedBoundaries = insertedBoundaries
   }
 
   public var isEmpty: Bool {
-    removedEntries.isEmpty && removedBoundaries.isEmpty && insertedEntries.isEmpty
-      && insertedBoundaries.isEmpty
+    removedEntries.isEmpty && removedBoundaries.isEmpty && restoredEntries.isEmpty
+      && insertedEntries.isEmpty && insertedBoundaries.isEmpty
   }
 
   /// What the change refuses on its own, before the stored rows are looked at: a derived entry,
@@ -178,7 +182,11 @@ public struct TimeChange: Hashable, Sendable {
     if insertedEntries.contains(where: { $0.value.source.side == .derived }) {
       return .derivedEntry
     }
-    if repeats(removedEntries) || repeats(removedBoundaries) { return .notStored }
+    if repeats(removedEntries) || repeats(removedBoundaries) || repeats(restoredEntries)
+      || !Set(removedEntries).isDisjoint(with: restoredEntries)
+    {
+      return .notStored
+    }
     if repeats(insertedEntries.map(\.id)) || repeats(insertedBoundaries.map(\.id)) {
       return .idTaken
     }

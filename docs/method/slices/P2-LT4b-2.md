@@ -41,7 +41,7 @@ The second of LT4b's four PRs (`docs/specs/phase-2-plan.md`, LT4b), after § 5 o
 | ----- | ---- | ----- | ------- |
 | first | 1153 | 1188  | 35      |
 
-Without what `main` brought: #147 (WD-2) was merged in before the review, with no conflict.
+Without what `main` brought: #147 (WD-2) and #145 (U-19a) were merged in before the review. #145 had one conflict, in the String Catalog, where both sides added keys: `main`'s file was kept and this PR's 21 keys added again.
 
 Not counted: the tests (three new files, changes in two others), the documents, and the String Catalog: 21 new keys in EN and RU, +480 −0. A scratchpad script placed the keys; every older entry is unchanged.
 
@@ -52,7 +52,7 @@ Not counted: the tests (three new files, changes in two others), the documents, 
 - **The page, tests first,** against a stub: 11 of 11 failed with 15 issues, on assertions. The test of Tab's order was written with its code later and was not shown failing.
 - **The view's tests were written together with the view,** which breaks the rule of tests first. They are driven by key events in a window offscreen, and they found six defects before the review: after ⌥⌘E and back, nothing had the keyboard; no field took the keyboard as the rows appeared; the arrows' own modifier made them no plain keys; Tab lost the keyboard; ⇧⌘⌫ never matched its shortcut; and once it did, plain ⌘⌫ matched it too and discarded the whole text, so it is a key press now. Then eight rules were broken by hand, in two builds, since two of them could not be told apart in the first. All eight were caught, by 8 of the 9 tests; that ⌘↩ with an answer left stores nothing was not shown failing here. The files were restored byte for byte.
 - **CI's first run was red** on two of the view's tests, and the code was not the cause: the tests waited a fixed 120 ms after each key, and a field takes the keyboard after about 140 ms even on the owner's Mac. They now wait until the rows have the keyboard and the main thread is idle, at most 10 seconds.
-- **Green:** Core 1,281 and the fixtures package's 20, and 1,303 and 20 with #147 merged in; the app 774 of 774. The adapters were not changed.
+- **Green:** Core 1,281 and the fixtures package's 20, the app 774 of 774. With `main` merged in: Core 1,329 and the 20, the app 794 of 794, the adapters 747, which this PR does not change.
 
 **Pictures before the review** (owner, 2027-01-01): the rows, the night and the Russian rows at 1440 and 1100, light and dark, beside the artboards, drawn by a temporary test that is not in the PR. The architect accepted them with two fixes (`Claude outputs/next/pr148-look.md`), both in the first head: the dotted underline stands under the line's name and not its emoji, and the fields are 22 high, so the row with the keyboard has air. For that the fields draw their own edge; the system's bordered field is as high as the row.
 

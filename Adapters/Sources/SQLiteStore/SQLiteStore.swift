@@ -261,6 +261,7 @@ public struct SQLiteStore: Store {
     if let conflict = change.conflict { throw conflict }
     try Self.remove(change.removedEntries, from: TimeRecords.entries, db, at: at)
     try Self.remove(change.removedBoundaries, from: TimeRecords.boundaries, db, at: at)
+    try Self.restore(change.restoredEntries, in: TimeRecords.entries, db, at: at)
     try Self.insert(change.insertedEntries, into: TimeRecords.entries, db, at: at) {
       TimeEntryRecord($0, seq: $1, recordedAt: at)
     }
@@ -278,6 +279,31 @@ public struct SQLiteStore: Store {
         arguments: [at, id.uuid])
       guard db.changesCount == 1 else { throw TimeChangeRefused.notStored }
       try log(table, id.uuid, "delete", db, at: at)
+    }
+  }
+
+  /// A removed row back with its id and values (U-19a): refused unless exactly that row is
+  /// removed, and when a live row holds its source key.
+  static func restore<Value>(
+    _ ids: [EntityID<Value>], in table: String, _ db: Database, at: Millis
+  ) throws {
+    for id in ids {
+      let key = try Row.fetchOne(
+        db, sql: "SELECT source_key FROM \(table) WHERE id = ? AND removed_at IS NOT NULL",
+        arguments: [id.uuid])
+      guard let key else { throw TimeChangeRefused.notStored }
+      if let text: String = key["source_key"] {
+        let taken = try Bool.fetchOne(
+          db,
+          sql: "SELECT EXISTS (SELECT 1 FROM \(table) WHERE source_key = ? AND removed_at IS NULL)",
+          arguments: [text])
+        if taken == true { throw TimeChangeRefused.sourceKeyTaken }
+      }
+      try db.execute(
+        sql: "UPDATE \(table) SET removed_at = NULL WHERE id = ? AND removed_at IS NOT NULL",
+        arguments: [id.uuid])
+      guard db.changesCount == 1 else { throw TimeChangeRefused.notStored }
+      try log(table, id.uuid, "update", db, at: at)
     }
   }
 

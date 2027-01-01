@@ -37,7 +37,7 @@ struct HorizonsStepper {
 
 /// ⌘0 on Horizons, Line detail included: back to the page it opens on, with everything lit.
 /// Equal for one window, so the menu is not rebuilt on every update, and only for one, so ⌘0
-/// resets the window it is pressed in (PR #140 round 1), as `OpenAddTime` compares its model.
+/// resets the window it is pressed in (PR #140 round 1).
 struct HorizonsHome: Equatable {
   let window: UUID
   let run: @MainActor () -> Void
