@@ -213,7 +213,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - Decided at planning (owner, 2026-11-29):
       - A row reads back only through `TimeEntry.validated` or `DayBoundary.validated`. One that does not pass is reported with its id and its problem's kind, never thrown and never left out, so a writer can remove it.
       - `source_key` is unique among live rows, stored as one canonical text compared byte for byte, so one cell is one row whatever the labels' normal form.
-      - A removal is soft (`removed_at`) and ids are never used again.
+      - A removal is soft (`removed_at`) and ids are never used again by an insert; the undo of a command that removed a row brings it back under its id (U-19a).
       - A boundary's stored day is the instant's day or, for a bed, the day before; the boundary-day function picks which.
       - Removed rows stay only in the local store, like every other row, and never reach a log or the method log (CLAUDE.md rule 5).
   - [x] **LT2b — `CommandBus`, activity log, `LogEntries`** (~210 × 1.49 ≈ 313 in this spec, with `Capture`; planned at ~555 × 0.82 ≈ 455, with both stores, `DayBoundaries.resolve` and the activity's name, which the 210 did not count).

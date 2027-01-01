@@ -17,8 +17,9 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
 @MainActor @Suite(.serialized) struct DayListModelTests {
   let store = ScriptedStore()
 
-  func loaded() async throws -> (AppModel, AddTimeModel) {
-    let model = AppModel(environment: try .demo(snapshot: trackedSnapshot, store: store))
+  func loaded(_ store: ScriptedStore? = nil) async throws -> (AppModel, AddTimeModel) {
+    let model = AppModel(
+      environment: try .demo(snapshot: trackedSnapshot, store: store ?? self.store))
     await model.load()
     return (model, try #require(model.addTime))
   }
@@ -55,6 +56,26 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
         TimeChange(insertedEntries: [Identified(entry)]), at: DemoEnvironment.now)
     }
     return try await loaded()
+  }
+
+  /// A typed entry from `h:m` to `h2:m2`, starting on `day` in Demo's zone (the end may be the
+  /// next day's midnight).
+  func typed(
+    _ name: String, _ h: Int, _ m: Int, _ h2: Int, _ m2: Int, day: LocalDay,
+    endDay: LocalDay? = nil, subject: TimeSubject = .lifeOps(.hygiene)
+  ) throws -> TimeEntry {
+    let zone = DemoVault.calendar.timeZone
+    func at(_ day: LocalDay, _ h: Int, _ m: Int) throws -> Date {
+      try #require(
+        DemoVault.calendar.date(
+          from: DateComponents(year: day.year, month: day.month, day: day.day, hour: h, minute: m)))
+    }
+    let start = try at(day, h, m)
+    let end = try at(endDay ?? day, h2, m2)
+    return try TimeEntry.validated(
+      day: day, clock: ClockSpan(start: start, end: end, timeZone: zone),
+      minutes: Int(end.timeIntervalSince(start) / 60), subject: subject, source: .manual,
+      activity: name)
   }
 
   /// The list opened on the window's day.
@@ -233,5 +254,120 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     await list.delete()
     #expect(list.notice == nil)
     #expect(list.items.contains { $0.from == .phone })
+    // Its name is the one it has on the phone, not its line's (PR #145 round 1).
+    let item = try #require(list.selectedItem)
+    #expect(DayListWords.name(item, subject: "House") == "Sweeping")
+  }
+
+  /// The footer's tracked time is Time's for the day: a pair across midnight adds only its part
+  /// of the day, though its entry shows its whole length (PR #145 round 1). On Errands, which
+  /// Demo's workbook has no minutes for, so no native minutes replace the workbook's.
+  @Test func aPairCountsOnlyItsPartOfTheDayInTheFooter() async throws {
+    let day = try demoDay
+    let before = try #require(day.previous)
+    let (_, plain) = try await loaded(ScriptedStore())
+    let without = try listed(plain, nil).tracked
+    let evening = try typed(
+      "Errand", 23, 30, 0, 0, day: before, endDay: day, subject: .lifeOps(.errands))
+    let night = try typed("Errand", 0, 0, 0, 30, day: day, subject: .lifeOps(.errands))
+    for entry in [evening, night] {
+      try await store.inner.apply(
+        TimeChange(insertedEntries: [Identified(entry)]), at: DemoEnvironment.now)
+    }
+    let (_, addTime) = try await loaded()
+    let list = try listed(addTime, nil)
+    let pair = try #require(list.items.first { $0.rows.count == 2 })
+    #expect(pair.minutes == 60)
+    #expect(list.tracked - without == 30)
+  }
+
+  /// The chosen entry is kept by its id: after a change that moves it, it is still the one
+  /// chosen, and ⌘⌫ deletes it, not the one now in its old place (PR #145 round 1).
+  @Test func theChosenEntryStaysChosenWhenTheListIsResorted() async throws {
+    let day = try demoDay
+    let (_, addTime) = try await seeded([
+      try typed("Aaa", 9, 0, 9, 20, day: day), try typed("Bbb", 10, 0, 10, 20, day: day),
+      try typed("Ccc", 11, 0, 11, 20, day: day),
+    ])
+    let list = try listed(addTime, nil)
+    list.select(try #require(list.items.firstIndex { $0.first.activity == "Aaa" }))
+    list.open()
+    list.update { $0.time = "1200 1230" }
+    await list.store()
+    #expect(list.edit == nil)
+    #expect(list.selectedItem?.first.activity == "Aaa")
+    #expect(list.selectedItem?.minutes == 30)
+    await list.delete()
+    #expect(await typedRows().compactMap(\.value.activity).sorted() == ["Bbb", "Ccc", "Repotting"])
+  }
+
+  /// An open entry that a re-read took away is left, and the footer says nothing was stored
+  /// (PR #145 round 1).
+  @Test func anOpenEntryTakenAwayIsLeft() async throws {
+    let (model, addTime) = try await seeded([try typed("Bbb", 10, 0, 10, 20, day: try demoDay)])
+    let list = try listed(addTime, nil)
+    list.select(try #require(list.items.firstIndex { $0.first.activity == "Repotting" }))
+    list.open()
+    let rows = try #require(list.edit?.item.rows.map(\.id))
+    try await store.inner.apply(TimeChange(removedEntries: rows), at: DemoEnvironment.now)
+    model.refresh()
+    await waitFor { !list.items.contains { $0.rows.map(\.id) == rows } }
+    list.settle()
+    #expect(list.edit == nil)
+    #expect(list.notice == .notStored)
+    // With its entry still there, an open entry stays open.
+    list.select(try #require(list.items.firstIndex { $0.first.activity == "Bbb" }))
+    list.open()
+    #expect(list.edit != nil)
+    list.settle()
+    #expect(list.edit != nil)
+  }
+
+  /// An undo that fails after Done closed the list says so on Time (PR #145 round 1).
+  @Test func anUndoThatFailsAfterDoneSaysSoOnTime() async throws {
+    let (_, addTime) = try await seeded()
+    let undo = UndoManager()
+    let list = try listed(addTime, undo)
+    await list.delete()
+    addTime.toggleList()
+    store.failUndo(true)
+    undo.undo()
+    await waitFor { addTime.notice == .listUndoFailed }
+    #expect(addTime.notice == .listUndoFailed)
+    #expect(list.notice != .undoFailed)
+  }
+
+  /// A day that did not read never looks whole in the list: a read that threw is unreadable, and
+  /// the day's rows that did not read make it partly read, which the rule puts first (PR #145
+  /// round 1).
+  @Test func theListSaysWhenTheDayDidNotRead() async throws {
+    let (model, addTime) = try await seeded()
+    let list = try listed(addTime, nil)
+    #expect(list.readState == .read)
+    store.failReads(true)
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    #expect(list.readState == .unreadable)
+    store.failReads(false)
+    store.addProblems([
+      UnreadableRow(
+        id: TimeEntryID(uuid: UUID()), day: try demoDay, problem: .unreadable(column: "minutes"))
+    ])
+    model.refresh()
+    await waitFor { model.importOutcomes == 3 }
+    #expect(list.readState == .partly(unread: 1))
+  }
+
+  /// The facts name the days from where the entry now starts, not the list's day.
+  @Test func theFactsNameTheDayTheEntryStartsOn() throws {
+    let zone = DemoVault.calendar.timeZone
+    let day = try demoDay
+    let before = try #require(day.previous)
+    let start = try #require(
+      DemoVault.calendar.date(
+        from: DateComponents(year: before.year, month: before.month, day: before.day, hour: 23)))
+    let span = DateInterval(start: start, duration: 3600)
+    #expect(DayListWords.factDay(span, list: day, zone: zone) == before)
+    #expect(DayListWords.factDay(nil, list: day, zone: zone) == day)
   }
 }

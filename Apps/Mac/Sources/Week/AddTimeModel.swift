@@ -23,6 +23,9 @@ final class AddTimeModel {
   enum Notice: Equatable {
     case stored(entries: Int, minutes: Int, day: LocalDay)
     case undoFailed
+    /// An undo of the day's list's change or delete that failed after the list was closed: Time
+    /// says it (PR #145 round 1).
+    case listUndoFailed
   }
 
   @ObservationIgnored private weak var feed: SourceFeed?
@@ -306,6 +309,9 @@ final class AddTimeModel {
     notice = new
     noticeCount += 1
   }
+
+  /// The day's list's undo failed while no list shows it.
+  func showListUndoFailed() { show(.listUndoFailed) }
 
   /// Clears the notice the view's timer was started for, and no later one.
   func clearNotice(_ count: Int) {

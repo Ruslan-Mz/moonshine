@@ -7,6 +7,8 @@ struct AddTimeView: View {
   @Bindable var model: AddTimeModel
   @Environment(\.locale) private var locale
   @FocusState private var focus: AddTimeFocus?
+  /// The last row field that had the keyboard, for the way back from the day's list.
+  @State private var rowFocus: AddTimeFocus?
   /// The completion list closed with Esc for this row, until its text changes.
   @State private var dismissed: AddTimeRowID?
   /// ↑↓'s choice in the open list; nil until then, so the list's default holds.
@@ -49,7 +51,17 @@ struct AddTimeView: View {
     .onChange(of: model.footer) { _, footer in focusRefused(footer) }
     // ↑↓'s choice belongs to one field's list: another field, or another row, starts with the
     // list's default again (PR #126 round 1).
-    .onChange(of: focus) { choice = nil }
+    .onChange(of: focus) { _, new in
+      choice = nil
+      if let new { rowFocus = new }
+    }
+    // Back from the day's list, the keyboard goes back to the row field that had it, or to the
+    // first row's Activity (PR #145 round 1).
+    .onChange(of: model.list == nil) { _, back in
+      guard back, let rows = model.draft?.rows, let first = rows.first else { return }
+      let kept = rowFocus.flatMap { kept in rows.contains { $0.id == kept.row } ? kept : nil }
+      focus = kept ?? AddTimeFocus(row: first.id, field: .activity)
+    }
   }
 
   // MARK: Header

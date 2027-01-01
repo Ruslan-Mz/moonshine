@@ -2,17 +2,20 @@ import MoonShineCore
 import SwiftUI
 
 /// The day's list in the add-time window (⌘E, U-19a; `design/screens/add-time.md` § The day's
-/// list, board `AddTime-EveryDay-List`): in the middle of the sheet, in place of the rows. ↑↓ choose, ↩ opens a
-/// typed entry and ↩ again stores it, Esc leaves it, ⌘⌫ deletes, ⌘Z brings it back. The phone's
-/// and the workbook's are read only.
+/// list, board `AddTime-EveryDay-List`): in the middle of the sheet, in place of the rows. ↑↓
+/// choose, ↩ opens a typed entry and ↩ again stores it, Esc leaves it, ⌘⌫ deletes, ⌘Z brings it
+/// back. The phone's and the workbook's are read only.
 struct DayListView: View {
   let list: DayListModel
   let window: AddTimeModel
   @Environment(\.locale) private var locale
   @FocusState private var field: Field?
   @FocusState private var listHasKeyboard: Bool
+  /// The Line field's completion: the chosen match, and whether Esc closed the list.
+  @State private var lineChoice: Int?
+  @State private var lineDismissed = false
 
-  enum Field: Hashable { case activity, time }
+  enum Field: Hashable { case time, activity, line }
 
   var body: some View {
     let items = list.items
@@ -51,11 +54,36 @@ struct DayListView: View {
       Divider()
       footer(items)
     }
+    .background { undoKey }
     .focusable()
     .focusEffectDisabled()
     .focused($listHasKeyboard)
     .onAppear { listHasKeyboard = true }
     .onKeyPress(phases: .down) { press in handle(press) }
+    // A stored or left entry gives the keyboard back to the list (PR #145 round 1).
+    .onChange(of: list.edit == nil) { _, closed in
+      guard closed else { return }
+      field = nil
+      listHasKeyboard = true
+    }
+    // An open entry a re-read took away is left (PR #145 round 1).
+    .onChange(of: items.map { $0.rows.map(\.id) }) { list.settle() }
+  }
+
+  /// ⌘Z as a key equivalent of the sheet, so it comes before Edit ▸ Undo, which acts on the
+  /// sheet's own manager, and under any keyboard layout (PR #145 round 1). Off while a field is
+  /// open: there ⌘Z is the field's typing.
+  private var undoKey: some View {
+    Button {
+      list.undoLast()
+    } label: {
+      Text(verbatim: "")
+    }
+    .keyboardShortcut("z", modifiers: .command)
+    .disabled(list.edit != nil)
+    .opacity(0)
+    .frame(width: 0, height: 0)
+    .accessibilityHidden(true)
   }
 
   // MARK: Rows
@@ -63,13 +91,13 @@ struct DayListView: View {
   @ViewBuilder
   private func row(_ item: DayListItem, index: Int, lines: [Line]) -> some View {
     let chosen = index == list.selected
-    if chosen, let edit = list.edit, edit.item == item {
+    if chosen, let edit = list.edit, edit.item.rows.map(\.id) == item.rows.map(\.id) {
       openRow(edit, lines: lines)
     } else {
       GridRow {
-        Text(verbatim: time(item))
         let subject = AddTimeWords.subject(item.first.subject, lines: lines, locale)
-        Text(verbatim: item.first.activity ?? subject).lineLimit(1)
+        Text(verbatim: time(item))
+        Text(verbatim: DayListWords.name(item, subject: subject)).lineLimit(1)
         Text(verbatim: subject).lineLimit(1)
         Text(verbatim: AddTimeWords.length(item.minutes, locale))
         DayListWords.from(item.from)
@@ -96,6 +124,7 @@ struct DayListView: View {
   @ViewBuilder
   private func openRow(_ edit: DayListEdit, lines: [Line]) -> some View {
     let check = list.check
+    let matches = lineMatches(edit, lines: lines)
     GridRow {
       TextField(
         "Time",
@@ -103,7 +132,7 @@ struct DayListView: View {
       )
       .focused($field, equals: .time)
       .onSubmit { Task { await list.store() } }
-      .onKeyPress(phases: .down) { press in fieldKey(press, .time) }
+      .onKeyPress(phases: .down) { press in fieldKey(press, .time, matches: []) }
       .frame(width: 110)
       TextField(
         "Activity",
@@ -111,18 +140,45 @@ struct DayListView: View {
       )
       .focused($field, equals: .activity)
       .onSubmit { Task { await list.store() } }
-      .onKeyPress(phases: .down) { press in fieldKey(press, .activity) }
-      Picker("Line", selection: lineBinding(edit)) {
-        ForEach(DayListWords.subjects(lines), id: \.self) { subject in
-          Text(verbatim: AddTimeWords.subject(subject, lines: lines, locale)).tag(subject)
-        }
-      }
-      .labelsHidden()
+      .onKeyPress(phases: .down) { press in fieldKey(press, .activity, matches: []) }
+      // A text field, as the rows' Line, so Tab reaches it with macOS's default settings (PR #145
+      // round 1): a pop-up button is in the Tab loop only with Keyboard navigation on.
+      TextField(
+        "Line",
+        text: Binding(
+          get: { lineText(edit, lines: lines) },
+          set: { text in
+            list.update { $0.line = AddTimeLineText.choice(text, lines: lines, locale) }
+            lineChoice = nil
+            lineDismissed = false
+          })
+      )
+      .focused($field, equals: .line)
+      .onSubmit { Task { await list.store() } }
+      .onKeyPress(phases: .down) { press in fieldKey(press, .line, matches: matches) }
       Text(verbatim: check?.minutes.map { AddTimeWords.length($0, locale) } ?? "")
         .monospacedDigit()
       DayListWords.from(edit.item.from)
     }
     .onAppear { field = .time }
+    if field == .line, !lineDismissed, !matches.isEmpty {
+      GridRow {
+        Color.clear.frame(width: 0, height: 0).gridCellColumns(2)
+        AddTimeCompletionList(
+          sections: [
+            .init(
+              title: nil,
+              items: matches.map {
+                .init(name: AddTimeWords.subject($0, lines: lines, locale), detail: "")
+              })
+          ],
+          choice: min(lineChoice ?? 0, matches.count - 1),
+          hint: Text("↑↓ choose · ↩ or Tab accept · Esc keep “\(lineText(edit, lines: lines))”"),
+          accept: { acceptLine(matches[$0]) }
+        )
+        .gridCellColumns(3)
+      }
+    }
     GridRow {
       VStack(alignment: .leading, spacing: 2) {
         if list.refusalShown, let refusal = check?.refusal {
@@ -132,13 +188,15 @@ struct DayListView: View {
           )
           .fontWeight(.medium)
         } else {
+          // The facts name the days from where the entry now starts (PR #145 round 1).
+          let day = DayListWords.factDay(check?.span, list: list.day, zone: window.zone)
           ForEach(Array((check?.facts ?? []).enumerated()), id: \.offset) { _, fact in
             Text(
               verbatim: AddTimeWords.fact(
-                fact, activity: edit.activity, day: list.day, lines: lines, window.zone, locale))
+                fact, activity: edit.activity, day: day, lines: lines, window.zone, locale))
           }
         }
-        Text(verbatim: DayListWords.opened(time(edit.item), locale))
+        Text(verbatim: DayListWords.opened(stored(edit.item), locale))
           .foregroundStyle(.secondary)
       }
       .font(.caption)
@@ -146,12 +204,28 @@ struct DayListView: View {
     }
   }
 
-  private func lineBinding(_ edit: DayListEdit) -> Binding<TimeSubject> {
-    Binding(
-      get: {
-        if case .chosen(let subject) = edit.line { subject } else { edit.item.first.subject }
-      },
-      set: { subject in list.update { $0.line = .chosen(subject) } })
+  /// What the open entry holds: its clock times, or its length when it has none.
+  private func stored(_ item: DayListItem) -> String {
+    item.span == nil ? AddTimeWords.length(item.minutes, locale) : time(item)
+  }
+
+  private func lineText(_ edit: DayListEdit, lines: [Line]) -> String {
+    switch edit.line {
+    case .fromActivity: ""
+    case .chosen(let subject): AddTimeWords.subject(subject, lines: lines, locale)
+    case .unknown(let text): text
+    }
+  }
+
+  /// Lines and Life ops categories for a Line text that names none yet, as the rows'.
+  private func lineMatches(_ edit: DayListEdit, lines: [Line]) -> [TimeSubject] {
+    guard case .unknown(let text) = edit.line else { return [] }
+    return AddTimeLineText.matches(text, lines: lines, locale)
+  }
+
+  private func acceptLine(_ subject: TimeSubject) {
+    list.update { $0.line = .chosen(subject) }
+    lineChoice = nil
   }
 
   private func leave() {
@@ -161,9 +235,27 @@ struct DayListView: View {
   }
 
   /// An open field's keys: Esc leaves the entry as it was, ⌘⌫ clears the field, as everywhere on
-  /// the Mac (`design/screens/add-time.md` § The day's list).
-  private func fieldKey(_ press: KeyPress, _ which: Field) -> KeyPress.Result {
+  /// the Mac (`design/screens/add-time.md` § The day's list). In Line, with its completion open,
+  /// ↑↓ choose, ↩ or Tab accept and Esc keeps what was typed, as in the rows.
+  private func fieldKey(_ press: KeyPress, _ which: Field, matches: [TimeSubject])
+    -> KeyPress.Result
+  {
     let keys = AddTimeFocus.keys(press.modifiers)
+    if !matches.isEmpty, !lineDismissed, keys.isEmpty {
+      switch press.key {
+      case .upArrow, .downArrow:
+        let delta = press.key == .upArrow ? -1 : 1
+        lineChoice = min(max((lineChoice ?? 0) + delta, 0), matches.count - 1)
+        return .handled
+      case .return, .tab:
+        acceptLine(matches[min(lineChoice ?? 0, matches.count - 1)])
+        return .handled
+      case .escape:
+        lineDismissed = true
+        return .handled
+      default: break
+      }
+    }
     if press.key == .escape, keys.isEmpty {
       leave()
       return .handled
@@ -173,6 +265,7 @@ struct DayListView: View {
       switch which {
       case .time: edit.time = ""
       case .activity: edit.activity = ""
+      case .line: edit.line = .fromActivity
       }
     }
     return .handled
@@ -180,11 +273,19 @@ struct DayListView: View {
 
   // MARK: Keys
 
-  /// The list's keys while no field is open (§ 1.7: ↑↓ entry · ↩ change · ⌘⌫ delete · ⌘Z undo;
-  /// Esc back). ⌘[ ⌘] are the header's; ⌘E is the footer's.
+  /// The list's keys (§ 1.7: ↑↓ entry · ↩ change · ⌘⌫ delete; Esc back). ⌘[ ⌘] are the header's,
+  /// ⌘E the footer's and ⌘Z `undoKey`'s. With an entry open and the keyboard on the list itself
+  /// (Tab past the last field), ↩ still stores and Esc still leaves (PR #145 round 1).
   private func handle(_ press: KeyPress) -> KeyPress.Result {
-    guard list.edit == nil else { return .ignored }
     let keys = AddTimeFocus.keys(press.modifiers)
+    if list.edit != nil {
+      switch press.key {
+      case .return where keys.isEmpty: Task { await list.store() }
+      case .escape where keys.isEmpty: leave()
+      default: return .ignored
+      }
+      return .handled
+    }
     switch press.key {
     case .upArrow where keys.isEmpty:
       list.move(by: -1)
@@ -196,8 +297,6 @@ struct DayListView: View {
       window.toggleList()
     case let key where AddTimeFocus.isBackspace(key) && keys == .command:
       Task { await list.delete() }
-    case "z" where keys == .command:
-      list.undoLast()
     default:
       return .ignored
     }
@@ -251,7 +350,8 @@ struct DayListView: View {
   }
 }
 
-/// The day's list's words (`design/copy.md`, the day's list). None says "failed".
+/// The day's list's words (`design/copy.md` § Every day, and the day's list). None says
+/// "failed".
 enum DayListWords {
   /// Where an entry comes from; an entry of another source says nothing.
   static func from(_ from: DayListItem.From) -> Text {
@@ -261,6 +361,18 @@ enum DayListWords {
     case .workbook: Text("workbook")
     case .other: Text(verbatim: "")
     }
+  }
+
+  /// The Activity column: the typed name, or the phone's or the workbook's from its source key,
+  /// so the owner can find it there; the line's name only when there is none (PR #145 round 1).
+  static func name(_ item: DayListItem, subject: String) -> String {
+    DayList.name(item.first) ?? subject
+  }
+
+  /// The day a checked entry's facts name: where its start now lies, else the list's (PR #145
+  /// round 1: a pair opened on its second day splits on the day before).
+  static func factDay(_ span: DateInterval?, list: LocalDay, zone: TimeZone) -> LocalDay {
+    span.flatMap { LocalDay(containing: $0.start, timeZone: zone) } ?? list
   }
 
   /// Under a chosen entry the list does not change, why not.
@@ -273,7 +385,8 @@ enum DayListWords {
     }
   }
 
-  /// `stored 21:05–21:35 · ↩ stores the new time · Esc leaves it as it was`.
+  /// `stored 21:05–21:35 · ↩ stores the new time · Esc leaves it as it was`; an entry without
+  /// clock times gives its length.
   static func opened(_ stored: String, _ locale: Locale) -> String {
     AddTimeWords.localized(
       "stored \(stored) · ↩ stores the new time · Esc leaves it as it was", locale)
@@ -283,10 +396,5 @@ enum DayListWords {
     if open { return "↩ store · Tab next field · Esc leave it" }
     guard let item, item.use != .readOnly else { return "↑↓ entry · ⌘[ ⌘] day" }
     return "↑↓ entry · ↩ change · ⌘⌫ delete · ⌘[ ⌘] day"
-  }
-
-  /// What the Line menu offers: the workspace's lines, Life ops' categories, Not mapped.
-  static func subjects(_ lines: [Line]) -> [TimeSubject] {
-    lines.map { .line($0.id) } + LifeCategoryKey.defaults.map { .lifeOps($0) } + [.unmapped]
   }
 }

@@ -52,9 +52,11 @@ public struct DayListItem: Hashable, Sendable, Redacted {
 /// The day's list: its entries in time order, the ones without clock times last.
 public enum DayList {
   /// `rows` may hold other days: a pair split at midnight is found across them, and is an item
-  /// on both of its days. Estimates are no entries of the day.
+  /// on both of its days. Estimates are no entries of the day. Only the day and its neighbours
+  /// are paired, so the cost follows the day, not the stored history (PR #145 round 1).
   public static func items(_ rows: [StoredRow<TimeEntry>], day: LocalDay) -> [DayListItem] {
-    let given = rows.filter { $0.value.source.side != .derived }
+    let near = Set([day.previous, day, day.adding(days: 1)].compactMap { $0 })
+    let given = rows.filter { near.contains($0.value.day) && $0.value.source.side != .derived }
     var items: [DayListItem] = []
     for row in given where row.value.day == day {
       if let before = given.first(where: { meet($0, row) }) {
@@ -76,8 +78,21 @@ public enum DayList {
     }.map(\.element)
   }
 
+  /// The day's tracked minutes, the figure Time's Tracked row shows for it (`TimeWeek`): the day's
+  /// own rows through the hours ledger, so a pair counts only its part of the day, and typed
+  /// minutes count over the workbook's on one line, never beside them; no estimate. Saturates
+  /// (PR #145 round 1).
+  public static func tracked(_ rows: [StoredRow<TimeEntry>], day: LocalDay) -> Int {
+    let ledger = HoursLedger(entries: rows.map(\.value).filter { $0.day == day })
+    return ledger.cells.values.reduce(0) { sum, cell in
+      let (total, overflow) = sum.addingReportingOverflow(cell.shown ?? 0)
+      return overflow ? .max : total
+    }
+  }
+
   /// `first` ends where `second` starts, at the next day's midnight, and both come from one
-  /// confirmation: one span split at midnight (ADR-0016).
+  /// confirmation: one span split at midnight (ADR-0016). The name is the phone's or the
+  /// workbook's from the source key, where theirs is kept (PR #145 round 1).
   static func meet(_ first: StoredRow<TimeEntry>, _ second: StoredRow<TimeEntry>) -> Bool {
     guard let end = first.value.clock?.end, let start = second.value.clock?.start, end == start,
       first.value.day.adding(days: 1) == second.value.day,
@@ -85,7 +100,12 @@ public enum DayList {
     else { return false }
     return first.value.source == second.value.source
       && first.value.subject == second.value.subject
-      && first.value.activity == second.value.activity && first.recordedAt == second.recordedAt
+      && name(first.value) == name(second.value) && first.recordedAt == second.recordedAt
+  }
+
+  /// An entry's name: its own, or the one its source key keeps.
+  public static func name(_ entry: TimeEntry) -> String? {
+    entry.activity ?? entry.sourceKey?.item
   }
 }
 
@@ -100,6 +120,10 @@ public struct DayListEdit: Hashable, Sendable, Redacted {
   public var activity: String
   public var line: LineChoice
   public var time: String
+  /// The time as the entry opened with it: while the field still holds it, the stored rows keep
+  /// their spans and minutes, so a change of name or line never reads the time again (PR #145
+  /// round 1: an hour the clock shows twice, a row that ends after 04:00 below a night).
+  public let openedTime: String
 
   /// The item's own values in the fields: its name, its line, its time as a row types it.
   public init(item: DayListItem) {
@@ -116,6 +140,7 @@ public struct DayListEdit: Hashable, Sendable, Redacted {
     } else {
       time = "\(item.minutes)"
     }
+    openedTime = time
   }
 
   static func text(_ clock: ClockTime) -> String {
@@ -167,20 +192,26 @@ public struct DayListEdit: Hashable, Sendable, Redacted {
     var span: DateInterval?
     var minutes: Int?
     var facts = named ? nameFacts : []
-    switch TypedTime.parse(time, ghost: nil, nextDayEnd: bound) {
-    case .failure(.incomplete), .success(.empty): refusal = .noTime
-    case .failure(.zero): refusal = .zero
-    case .failure(.unreadable), .success(.after): refusal = .unreadable
-    case .failure(.endBeforeStart(let start, let end)):
-      refusal = .endBeforeStart(start: start, end: end)
-    case .failure(.overADay): refusal = .overADay
-    case .success(.minutes(let typed)): minutes = typed
-    case .success(.range(let from, let to, _)):
-      if let read = read(from, to, zone: zone) {
-        span = read
-        minutes = Int(read.duration / 60)
-      } else {
-        refusal = .unreadable
+    let kept = time == openedTime ? item.span : nil
+    if let kept {
+      span = kept
+      minutes = item.minutes
+    } else {
+      switch TypedTime.parse(time, ghost: nil, nextDayEnd: bound) {
+      case .failure(.incomplete), .success(.empty): refusal = .noTime
+      case .failure(.zero): refusal = .zero
+      case .failure(.unreadable), .success(.after): refusal = .unreadable
+      case .failure(.endBeforeStart(let start, let end)):
+        refusal = .endBeforeStart(start: start, end: end)
+      case .failure(.overADay): refusal = .overADay
+      case .success(.minutes(let typed)): minutes = typed
+      case .success(.range(let from, let to, _)):
+        if let read = read(from, to, zone: zone) {
+          span = read
+          minutes = Int(read.duration / 60)
+        } else {
+          refusal = .unreadable
+        }
       }
     }
     func refused(_ reason: AddTimeRefusal) -> Check {
@@ -198,19 +229,25 @@ public struct DayListEdit: Hashable, Sendable, Redacted {
     do throws(TimeEntryProblem) {
       if let span {
         guard span.end <= now else { return refused(.inTheFuture) }
-        let parts = TimeLogClock.days(of: span, in: zone)
+        let parts: [(day: LocalDay, clock: ClockSpan, minutes: Int)] =
+          kept == nil
+          ? TimeLogClock.days(of: span, in: zone).map { part in
+            (
+              part.day, ClockSpan(start: part.span.start, end: part.span.end, timeZone: zone),
+              Int(part.span.duration / 60)
+            )
+          }
+          : item.rows.compactMap { row in
+            row.value.clock.map { (row.value.day, $0, row.value.minutes) }
+          }
         for (index, part) in parts.enumerated() {
           let entry = try TimeEntry.validated(
-            day: part.day,
-            clock: ClockSpan(start: part.span.start, end: part.span.end, timeZone: zone),
-            minutes: Int(part.span.duration / 60), subject: subject, source: item.first.source,
-            edited: true, activity: activity)
+            day: part.day, clock: part.clock, minutes: part.minutes, subject: subject,
+            source: item.first.source, edited: true, activity: activity)
           entries.append(Identified(entry, id: index == 0 ? entryID : nextDayEntryID))
         }
         if parts.count == 2 {
-          facts.append(
-            .splitsAtMidnight(
-              before: Int(parts[0].span.duration / 60), after: Int(parts[1].span.duration / 60)))
+          facts.append(.splitsAtMidnight(before: parts[0].minutes, after: parts[1].minutes))
         }
         if let storedStart = item.span?.start,
           let was = LocalDay(containing: storedStart, timeZone: zone),

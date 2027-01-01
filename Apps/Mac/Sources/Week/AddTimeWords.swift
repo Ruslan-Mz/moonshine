@@ -225,6 +225,7 @@ enum AddTimeWords {
       let date = day(shown, zone, locale)
       return localized("✓ Stored \(entries) for \(date) · \(length(minutes, locale))", locale)
     case .undoFailed: return localized("Couldn’t undo Add Time — nothing changed.", locale)
+    case .listUndoFailed: return localized("Couldn’t undo — nothing changed.", locale)
     }
   }
 }

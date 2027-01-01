@@ -3,12 +3,13 @@ import MoonShineCore
 import Observation
 
 /// The day's list in the add-time window (⌘E, U-19a; `design/screens/add-time.md` § The day's
-/// list): the day's entries, one opened for a change, and what the last change or delete did. Every rule is
-/// Core's (`DayList`, `DayListEdit`); this keeps the state, reads the clock and runs the command.
+/// list): the day's entries, one opened for a change, and what the last change or delete did.
+/// Every rule is Core's (`DayList`, `DayListEdit`); this keeps the state, reads the clock and
+/// runs the command.
 @MainActor @Observable
 final class DayListModel {
-  /// What the footer says after an action.
-  enum Notice: Equatable {
+  /// What the footer says after an action. It holds a typed name and times: never printed.
+  enum Notice: Equatable, Redacted {
     case changed(name: String, span: DateInterval?, minutes: Int)
     /// `name` nil for code's own night: the view names its subject.
     case deleted(name: String?, subject: TimeSubject, minutes: Int)
@@ -19,7 +20,9 @@ final class DayListModel {
   @ObservationIgnored private weak var feed: SourceFeed?
   @ObservationIgnored private weak var window: AddTimeModel?
   private(set) var day: LocalDay
-  private(set) var selected: Int?
+  /// The chosen entry by its first row's id, never by its place: a change re-sorts the list, and
+  /// a re-read may add an earlier entry (PR #145 round 1).
+  private(set) var chosen: TimeEntryID?
   private(set) var edit: DayListEdit?
   private(set) var notice: Notice?
   private(set) var isStoring = false
@@ -30,17 +33,40 @@ final class DayListModel {
     self.feed = feed
     self.window = window
     self.day = day
-    selected = Self.lastTyped(items)
+    chosen = Self.lastTyped(items).map { items[$0].rows[0].id }
   }
 
   // MARK: Reads
 
-  var items: [DayListItem] { feed.map { DayList.items($0.timeRows, day: day) } ?? [] }
-
-  var selectedItem: DayListItem? {
-    let items = items
-    return selected.flatMap { items.indices.contains($0) ? items[$0] : nil }
+  private struct ReadKey: Equatable {
+    let revision: Int
+    let day: LocalDay
   }
+
+  /// Built again only when the feed's rows or the day change, never per keystroke (PR #145 round
+  /// 1, as `AddTimeModel.context`).
+  @ObservationIgnored private var built: (key: ReadKey, items: [DayListItem], tracked: Int)?
+
+  private func read() -> (items: [DayListItem], tracked: Int) {
+    // Through the observed properties, so a view that shows them follows their changes.
+    guard let feed else { return ([], 0) }
+    let rows = feed.timeRows
+    let key = ReadKey(revision: feed.revision, day: day)
+    if let built, built.key == key { return (built.items, built.tracked) }
+    let read = (items: DayList.items(rows, day: day), tracked: DayList.tracked(rows, day: day))
+    built = (key, read.items, read.tracked)
+    return read
+  }
+
+  var items: [DayListItem] { read().items }
+
+  /// The chosen entry's place in the list, nil when it is not there.
+  var selected: Int? {
+    guard let chosen else { return nil }
+    return items.firstIndex { $0.rows.contains { $0.id == chosen } }
+  }
+
+  var selectedItem: DayListItem? { selected.map { items[$0] } }
 
   /// The day's read state, as the band says it: a day that did not read never looks whole (F2).
   var readState: AddTimeDay.ReadState {
@@ -49,7 +75,8 @@ final class DayListModel {
       unread: feed.unreadTimeDays, failed: feed.timeReadFailed, day: day)
   }
 
-  var tracked: Int { items.reduce(0) { $0 + $1.minutes } }
+  /// Time's Tracked for the day (`DayList.tracked`), not the items' sum: a pair counts its part.
+  var tracked: Int { read().tracked }
 
   private var context: DayListEdit.Context? {
     guard let window, let built = window.context, let feed else { return nil }
@@ -83,20 +110,37 @@ final class DayListModel {
   func step(by delta: Int) {
     guard edit == nil, canStep(by: delta), let next = day.adding(days: delta) else { return }
     day = next
-    selected = Self.lastTyped(items)
+    choose(Self.lastTyped(items))
     notice = nil
   }
 
   /// ↑↓, while nothing is open.
   func move(by delta: Int) {
+    let items = items
     guard edit == nil, !items.isEmpty else { return }
     let index = (selected ?? (delta > 0 ? -1 : items.count)) + delta
-    selected = min(max(index, 0), items.count - 1)
+    choose(min(max(index, 0), items.count - 1))
   }
 
   func select(_ index: Int) {
     guard edit == nil, items.indices.contains(index) else { return }
-    selected = index
+    choose(index)
+  }
+
+  private func choose(_ index: Int?) {
+    let items = items
+    chosen = index.flatMap { items.indices.contains($0) ? items[$0].rows[0].id : nil }
+  }
+
+  /// An open entry that a re-read took away is left, and the footer says nothing was stored, so
+  /// the list never waits on fields it no longer draws (PR #145 round 1).
+  func settle() {
+    guard let edit else { return }
+    let ids = edit.item.rows.map(\.id)
+    guard !items.contains(where: { $0.rows.map(\.id) == ids }) else { return }
+    self.edit = nil
+    refusalShown = false
+    notice = .notStored
   }
 
   // MARK: Changing
@@ -132,23 +176,35 @@ final class DayListModel {
     }
     let name = edit.activity.trimmingCharacters(in: .whitespacesAndNewlines)
     let done = Notice.changed(name: name, span: check.span, minutes: check.minutes ?? 0)
-    if await run(command, done: done, action: String(localized: "Change Entry")) {
+    let action = String(localized: "Change Entry")
+    // The changed entry stays chosen, wherever it now stands; its undo chooses the old one.
+    let old = edit.item.rows[0].id
+    if await run(command, done: done, action: action, then: edit.entryID, undone: old) {
       self.edit = nil
     }
   }
 
-  /// ⌘⌫ on a chosen entry: deleted at once; ⌘Z brings it back.
+  /// ⌘⌫ on a chosen entry: deleted at once; ⌘Z brings it back. The entry after it is chosen, or
+  /// the one before at the end.
   func delete() async {
-    guard !isStoring, edit == nil, let item = selectedItem, let command = DayListEdit.delete(item)
+    guard !isStoring, edit == nil, let item = selectedItem, let index = selected,
+      let command = DayListEdit.delete(item)
     else { return }
+    let items = items
+    let next = items.indices.contains(index + 1) ? index + 1 : index - 1
+    let neighbour = items.indices.contains(next) ? items[next].rows[0].id : nil
     _ = await run(
       command,
       done: .deleted(name: item.first.activity, subject: item.first.subject, minutes: item.minutes),
-      action: String(localized: "Delete Entry"))
+      action: String(localized: "Delete Entry"), then: neighbour, undone: item.rows[0].id)
   }
 
   /// One command at once, with its undo on Time's manager (F5); every answer has its words.
-  private func run(_ command: LogEntries, done: Notice, action: String) async -> Bool {
+  /// `then` is chosen once it is stored, `undone` once its undo went through.
+  private func run(
+    _ command: LogEntries, done: Notice, action: String, then: TimeEntryID?,
+    undone: TimeEntryID
+  ) async -> Bool {
     guard let bus = feed?.environment?.bus else { return false }
     isStoring = true
     defer { isStoring = false }
@@ -156,12 +212,10 @@ final class DayListModel {
     do { result = .success(try await bus.run(command)) } catch { result = .failure(error) }
     switch result {
     case .success(.done), .success(.alreadyDone):
-      registerUndo(command.id, action)
+      registerUndo(command.id, action, choosing: undone)
       notice = done
+      chosen = then
       await feed?.timeChanged()
-      let items = items
-      selected = selected.map { min($0, max(items.count - 1, 0)) }
-      if items.isEmpty { selected = nil }
       return true
     case .success(.undone), .success(.alreadyUndone), .failure:
       notice = .notStored
@@ -172,24 +226,30 @@ final class DayListModel {
 
   /// The manager holds its target unowned: the target is the window, which outlives the list, and
   /// the action keeps the list, so Edit ▸ Undo still works after Done closed it.
-  private func registerUndo(_ id: CommandID, _ action: String) {
+  private func registerUndo(_ id: CommandID, _ action: String, choosing: TimeEntryID) {
     guard let window, let manager = window.timeUndoManager else { return }
     manager.registerUndo(withTarget: window) { _ in
-      Task { await self.undo(id) }
+      Task { await self.undo(id, choosing: choosing) }
     }
     manager.setActionName(action)
   }
 
-  func undo(_ id: CommandID) async {
+  /// An undo's answer, in the list while it shows, else on Time (PR #145 round 1).
+  func undo(_ id: CommandID, choosing: TimeEntryID? = nil) async {
     guard let bus = feed?.environment?.bus else { return }
     let result: Result<CommandOutcome, any Error>
     do { result = .success(try await bus.undo(id)) } catch { result = .failure(error) }
     switch AddTimeUndoResult(result) {
     case .undone:
       notice = nil
+      if let choosing { chosen = choosing }
       await feed?.timeChanged()
     case .notUndone:
-      notice = .undoFailed
+      if window?.list === self {
+        notice = .undoFailed
+      } else {
+        window?.showListUndoFailed()
+      }
       await feed?.timeChanged()
     }
   }

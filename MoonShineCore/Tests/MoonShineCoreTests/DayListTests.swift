@@ -63,17 +63,68 @@ import Testing
     }
   }
 
+  /// Each item's row ids, on `day`.
+  static func ids(_ rows: [StoredRow<TimeEntry>], _ day: LocalDay) -> [[TimeEntryID]] {
+    DayList.items(rows, day: day).map { $0.rows.map(\.id) }
+  }
+
+  /// Rows that meet at midnight are one entry only when one confirmation stored them: the same
+  /// source, subject, name and time of recording (PR #145 round 1: the ids, not the count).
   @Test func twoConfirmationsOrTwoSubjectsMeetingAtMidnightAreTwoItems() throws {
     let before = try Self.rows(
       carving, "Whittling", from: A.at(23, 30, day: Self.tuesday),
       to: A.at(0, 0, day: Self.wednesday))
     let after = try Self.rows(
       carving, "Whittling", from: A.at(0, 0), to: A.at(0, 25), recorded: A.at(9, 0))
-    #expect(DayList.items(before + after, day: Self.wednesday).count == 1)
-    #expect(DayList.items(before + after, day: Self.tuesday).count == 1)
-    let other = try Self.rows(
-      .lifeOps(.food), "Tea", from: A.at(0, 0), to: A.at(0, 25))
-    #expect(DayList.items(before + other, day: Self.wednesday).count == 1)
+    #expect(Self.ids(before + after, Self.wednesday) == [after.map(\.id)])
+    #expect(Self.ids(before + after, Self.tuesday) == [before.map(\.id)])
+    let other = try Self.rows(.lifeOps(.food), "Tea", from: A.at(0, 0), to: A.at(0, 25))
+    #expect(Self.ids(before + other, Self.wednesday) == [other.map(\.id)])
+    let renamed = try Self.rows(carving, "Sanding", from: A.at(0, 0), to: A.at(0, 25))
+    #expect(Self.ids(before + renamed, Self.wednesday) == [renamed.map(\.id)])
+    let told = try Self.rows(
+      carving, "Whittling", from: A.at(0, 0), to: A.at(0, 25), source: .dictation)
+    #expect(Self.ids(before + told, Self.wednesday) == [told.map(\.id)])
+  }
+
+  /// A phone row from `start` to `end`, as one import stores it: its name is in its source key.
+  static func phoneRow(_ name: String, from start: Date, to end: Date) throws
+    -> StoredRow<TimeEntry>
+  {
+    let day = try #require(LocalDay(containing: start, timeZone: A.zone))
+    return row(
+      try TimeEntry.validated(
+        day: day, clock: ClockSpan(start: start, end: end, timeZone: A.zone),
+        minutes: Int(end.timeIntervalSince(start) / 60), subject: .lifeOps(.house),
+        source: .atimelogger,
+        sourceKey: SourceKey.atimelogger(
+          day: day, start: TimeLogClock.start(start, in: A.zone), activity: name)))
+  }
+
+  /// Two of the phone's activities that meet at midnight are two entries; one activity its import
+  /// split there is one (PR #145 round 1).
+  @Test func twoPhoneActivitiesMeetingAtMidnightAreTwoItems() throws {
+    let evening = try Self.phoneRow(
+      "Knitting", from: A.at(23, 0, day: Self.tuesday), to: A.at(0, 0))
+    let night = try Self.phoneRow("Reading", from: A.at(0, 0), to: A.at(0, 40))
+    #expect(Self.ids([evening, night], Self.wednesday) == [[night.id]])
+    #expect(Self.ids([evening, night], Self.tuesday) == [[evening.id]])
+    let rest = try Self.phoneRow("Knitting", from: A.at(0, 0), to: A.at(0, 40))
+    #expect(Self.ids([evening, rest], Self.wednesday) == [[evening.id, rest.id]])
+  }
+
+  /// The footer's figure is Time's Tracked for the day: only the day's own rows, so a pair counts
+  /// its part of each day, through the hours ledger, so typed minutes count over the workbook's
+  /// on one line, never beside them (PR #145 round 1).
+  @Test func theDaysTrackedTimeIsItsOwnRowsNativeOverTheWorkbook() throws {
+    let pair = try night()
+    let typed = Self.row(try A.typed(carving, name: "Whittling", minutes: 30))
+    let book = Self.row(try A.workbook(carving, minutes: 90))
+    let rows = pair + [typed, book]
+    #expect(DayList.tracked(rows, day: Self.tuesday) == 40)
+    #expect(DayList.tracked(rows, day: Self.wednesday) == 40)
+    #expect(DayList.tracked([book], day: Self.wednesday) == 90)
+    #expect(DayList.tracked(rows, day: Self.monday) == 0)
   }
 
   @Test func itemsGoByTimeWithTheUntimedLast() throws {
@@ -187,6 +238,103 @@ import Testing
     let (_, checked) = try opened(walk, time: "0105 0135")
     #expect(checked.span == DateInterval(start: A.at(1, 5), end: A.at(1, 35)))
     #expect(checked.refusal == nil)
+  }
+
+  /// F1: an entry that starts before 04:00 may go to the day before, when its start lies nearer
+  /// there; one that starts at 04:00 stays (PR #145 round 1).
+  @Test func anEarlyStartGoesToTheNearerDayBefore() throws {
+    let late = try Self.rows(carving, "Whittling", from: A.at(0, 20), to: A.at(0, 50))
+    let (_, back) = try opened(late, time: "2350 0050")
+    #expect(
+      back.span == DateInterval(start: A.at(23, 50, day: Self.tuesday), end: A.at(0, 50)))
+    #expect(back.command?.entries.map(\.value.day) == [Self.tuesday, Self.wednesday])
+    let edge = try Self.rows(carving, "Whittling", from: A.at(3, 59), to: A.at(4, 30))
+    #expect(try opened(edge, time: "2350 0350").1.span?.start == A.at(23, 50, day: Self.tuesday))
+    let four = try Self.rows(carving, "Whittling", from: A.at(4, 0), to: A.at(4, 30))
+    #expect(try opened(four, time: "2350 0030").1.span?.start == A.at(23, 50))
+  }
+
+  /// The time is read in the entry's own zone, not the workspace's (PR #145 round 1).
+  @Test func theTimeIsReadInTheEntrysOwnZone() throws {
+    let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = tokyo
+    let start = try #require(
+      calendar.date(from: DateComponents(year: 2027, month: 2, day: 3, hour: 14, minute: 0)))
+    let away = Self.row(
+      try TimeEntry.validated(
+        day: Self.wednesday, clock: ClockSpan(start: start, end: start + 1800, timeZone: tokyo),
+        minutes: 30, subject: carving, source: .manual, activity: "Whittling"))
+    let (_, checked) = try opened([away], time: "1400 1440")
+    #expect(checked.span == DateInterval(start: start, end: start + 2400))
+    #expect(checked.command?.entries.first?.value.clock?.timeZone == tokyo)
+  }
+
+  /// A line the workspace no longer has is refused, as in the rows (PR #145 round 1).
+  @Test func aLineThatIsGoneIsRefused() throws {
+    let walk = try Self.rows(.lifeOps(.transport), "Stroll", from: A.at(14, 0), to: A.at(14, 30))
+    var edit = DayListEdit(item: try item(walk))
+    edit.line = .chosen(.line(LineID(uuid: UUID())))
+    edit.time = "1400 1420"
+    let checked = edit.check(context(walk), now: A.now)
+    #expect(checked.refusal == .unknownLine)
+    #expect(checked.command == nil)
+  }
+
+  /// A change across midnight says how it splits (PR #145 round 1).
+  @Test func aChangeAcrossMidnightSaysHowItSplits() throws {
+    let evening = try Self.rows(
+      carving, "Whittling", from: A.at(21, 0, day: Self.tuesday),
+      to: A.at(21, 30, day: Self.tuesday))
+    let (_, checked) = try opened(evening, day: Self.tuesday, time: "2330 0030")
+    #expect(checked.refusal == nil)
+    #expect(checked.facts.contains(.splitsAtMidnight(before: 30, after: 30)))
+    #expect(checked.command?.entries.map(\.value.day) == [Self.tuesday, Self.wednesday])
+  }
+
+  /// An entry without clock times stored on a day after today is refused (PR #145 round 1).
+  @Test func anUntimedEntryOfALaterDayIsRefused() throws {
+    let thursday = try #require(Self.wednesday.adding(days: 1))
+    let ahead = Self.row(try A.typed(carving, name: "Whittling", minutes: 25, day: thursday))
+    let checked = try opened([ahead], day: thursday, time: "30").1
+    #expect(checked.refusal == .inTheFuture)
+    #expect(checked.command == nil)
+  }
+
+  /// While the time is as it opened, the stored rows keep their spans and minutes: a rename never
+  /// reads the time again (PR #145 round 1). A row that ends after 04:00 below a night, and an
+  /// hour the clock shows twice, would not read back as stored.
+  @Test func aRenameKeepsTheStoredTime() throws {
+    let long = try Self.rows(
+      carving, "Whittling", from: A.at(22, 0, day: Self.tuesday), to: A.at(6, 0))
+    var edit = DayListEdit(item: try item(long, day: Self.tuesday))
+    edit.activity = "Carving"
+    let checked = edit.check(context(long), now: A.now)
+    #expect(checked.refusal == nil)
+    #expect(checked.span == DateInterval(start: A.at(22, 0, day: Self.tuesday), end: A.at(6, 0)))
+    let entries = try #require(checked.command?.entries)
+    #expect(entries.map(\.value.minutes) == long.map(\.value.minutes))
+    #expect(entries.map(\.value.clock) == long.map(\.value.clock))
+    #expect(entries.map(\.value.activity) == ["Carving", "Carving"])
+    #expect(entries.map(\.id) == [edit.entryID, edit.nextDayEntryID])
+
+    let rome = try #require(TimeZone(identifier: "Europe/Rome"))
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = rome
+    // 01:30, then 90 minutes to the second 02:00 of the night the clocks go back.
+    let start = try #require(
+      calendar.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 1, minute: 30)))
+    let autumn = try #require(LocalDay(year: 2026, month: 10, day: 25))
+    let twice = Self.row(
+      try TimeEntry.validated(
+        day: autumn, clock: ClockSpan(start: start, end: start + 5400, timeZone: rome),
+        minutes: 90, subject: carving, source: .manual, activity: "Whittling"))
+    var renamed = DayListEdit(item: try item([twice], day: autumn))
+    renamed.activity = "Carving"
+    let kept = renamed.check(context([twice]), now: A.now)
+    #expect(kept.refusal == nil)
+    #expect(kept.command?.entries.map(\.value.minutes) == [90])
+    #expect(kept.span == DateInterval(start: start, end: start + 5400))
   }
 
   @Test func anEntryWithoutClockTimesKeepsItsDay() throws {
