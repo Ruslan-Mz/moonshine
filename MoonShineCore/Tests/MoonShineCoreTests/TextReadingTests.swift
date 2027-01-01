@@ -953,6 +953,42 @@ import Testing
     #expect(waitingEnd.rows[1].span == Self.span(Self.sun(2, 0), Self.sun(2, 30)))
   }
 
+  /// Owner (pr147-round1): the rows after the night's row stay where the text puts them, whatever
+  /// the owner types on that row; the first of them on the morning says why.
+  @Test func correctingTheNightsRowLeavesTheRowsAfter() {
+    var walk = TextReading(
+      text: "Saturday night I read from 1 to 2, walked from 7 to 8",
+      extraction: .success(
+        TextExtraction(
+          items: [
+            Self.activity("read", start: "from 1", end: "to 2"),
+            Self.activity("walked", start: "from 7", end: "to 8"),
+          ], day: Spoken(span: "Saturday night"))))
+    let said = walk.recheck(context(), now: Self.at(10, 0))
+    walk.edit(said.rows[0].id, time: "20:10-20:35")
+    let evening = walk.recheck(context(), now: Self.at(10, 0))
+    #expect(evening.rows[0].span == Self.span(Self.sat(20, 10), Self.sat(20, 35)))
+    #expect(evening.rows[1].span == Self.span(Self.sun(7, 0), Self.sun(8, 0)))
+    #expect(evening.rows[1].facts.contains(.nightAfterDay(Self.saturday)))
+    var whole = TextReading(
+      text: "Saturday night I read from 01:00 to 02:00, then walked from 08:00 to 09:00, "
+        + "then cooked from 13:00 to 14:00",
+      extraction: .success(
+        TextExtraction(
+          items: [
+            Self.activity("read", start: "from 01:00", end: "to 02:00"),
+            Self.activity("walked", then: "then", start: "from 08:00", end: "to 09:00"),
+            Self.activity("cooked", then: "then", start: "from 13:00", end: "to 14:00"),
+          ], day: Spoken(span: "Saturday night"))))
+    let first = whole.recheck(context(), now: Self.at(10, 0))
+    whole.edit(first.rows[0].id, time: "23:20-23:55")
+    let check = whole.recheck(context(), now: Self.at(10, 0))
+    #expect(check.rows[0].span == Self.span(Self.sat(23, 20), Self.sat(23, 55)))
+    #expect(check.rows[1].problems.isEmpty)
+    #expect(check.rows[1].span == Self.span(Self.sun(8, 0), Self.sun(9, 0)))
+    #expect(check.rows[2].span == Self.span(Self.sun(13, 0), Self.sun(14, 0)))
+  }
+
   /// A row that says only an end is judged on it.
   @Test func theNightIsJudgedOnAnEndAlone() {
     let check = read(

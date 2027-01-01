@@ -35,10 +35,11 @@ The rule, from the brief: where the text stands in time comes from what the text
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 91  | 115   | 24      |
-| round-1 | 106 | 130   | 24      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 91  | 115   | 24      |
+| round-1           | 106 | 130   | 24      |
+| round-1 decisions | 112 | 141   | 29      |
 
 `first`: 91 net, 2.02 × the estimate of 45, well under the risky limit.
 
@@ -52,6 +53,13 @@ The rule, from the brief: where the text stands in time comes from what the text
 - `TextReading.swift` +24 −15: a deleted row's typed time dropped, the typed start read first, `Night.start` optional and `waiting`.
 - `TextReadingChain.swift` +14 −8: `segmentDay` switched at the night's row, the fact by the row's day and `waiting`, the anchor optional, and `resolve`'s fallback on the night's day.
 - Tests +214; the spec +2 −2; `design/screens/log-by-text.md` +3 −1.
+
+`round-1 decisions`: 112 net, +6 for the owner's decision (`Claude outputs/next/pr147-round1.md`).
+
+- `Night.follows`, the day the text puts the night on.
+- `follow(…)`: after the night's row, whatever was done to it, the chain goes on from its spoken span and day.
+- The fact after it, on the text's day.
+- Tests +36; the spec +1 −2.
 
 ## Tests first
 
@@ -112,7 +120,14 @@ Round 1 (headless, `deep`, at `fc8fa78`): 30 findings were reported, 13 after me
 - **Low, the design:** `log-by-text.md` keeps `nightAfterDay` through a change, and says where it stands.
 - **The PR text's question:** the line on the brief's times is reworded. The tests' times are their own.
 
-**The owner's finding** (`Claude outputs/next/pr147-owner-findings.md`) waits for the owner: may correcting the night's row move the rows after it (`docs/specs/phase-2-plan.md:322`)?
+**The owner's finding** (`Claude outputs/next/pr147-owner-findings.md`), decided in `Claude outputs/next/pr147-round1.md` (architect for the owner, 2027-01-01) and applied in the `round-1 decisions` head:
+
+- **`docs/specs/phase-2-plan.md:322`, fix: option 1.** The rows after the night's row stay where the text puts them, whatever the owner does to that row.
+  - The anchor is always its spoken span, and the limit counts from its spoken day. The cases of a deleted row and a row without a span are now this one rule.
+  - When the row does not say the move (typed off the morning, deleted, or waiting), the first activity after it on the morning does.
+  - The review's two cases are `correctingTheNightsRowLeavesTheRowsAfter`, red with 5 issues against the `round-1` head (`a823eff`).
+- **Core:** 1,294 of 1,294.
+- **No round 2:** no High.
 
 ## Method log
 
@@ -120,10 +135,10 @@ Round 1 (headless, `deep`, at `fc8fa78`): 30 findings were reported, 13 after me
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Date            | 2027-01-01                                                                                                                                                                                        |
 | Agent           | Claude Code (Opus 5.5); plan-critic once                                                                                                                                                          |
-| Prompts         | 2 (the message that gave WD-2 and TD's decisions; the plan's approval)                                                                                                                            |
-| Δ lines         | +115 −24 production (91 net); tests +206; docs +9 −3 besides this file                                                                                                                            |
-| Accepted as-is  | n/a                                                                                                                                                                                               |
-| Review findings | n/a                                                                                                                                                                                               |
+| Prompts         | 3 (the message that gave WD-2 and TD's decisions; the plan's approval; round 1's decision)                                                                                                        |
+| Δ lines         | +141 −29 production (112 net) at `round-1 decisions`; tests +456; docs +11 −4 besides this file                                                                                                   |
+| Accepted as-is  | no: round 1's findings, all fixed or decided                                                                                                                                                      |
+| Review findings | round 1 deep: 8 Medium, 5 Low (1 owner: fix)                                                                                                                                                      |
 | Owner time      | n/a                                                                                                                                                                                               |
 | Wall time       | n/a                                                                                                                                                                                               |
 | Tokens / cost   | the plan's critic 143,861; the session's cost n/a                                                                                                                                                 |

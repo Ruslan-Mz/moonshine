@@ -244,15 +244,20 @@ public struct TextReading: Hashable, Sendable, Redacted {
       let named: LocalDay
       /// The item, in the chain's order.
       let item: Int
-      /// Where the first row stands: the morning after `named` for a clock before 06:00.
+      /// Where the night's row stands, judged on the start the owner typed, else on the spoken
+      /// clock: the morning after `named` for a clock before 06:00.
       let stands: LocalDay
-      /// The spoken clock's instant on `stands`, where the chain goes on from when the row has no
-      /// span of its own; none in an hour the zone skips.
+      /// Where the text puts the night, judged on the spoken clock: the rows after the night's row
+      /// count from here, whatever the owner does to that row (owner, PR #147 round 1).
+      let follows: LocalDay
+      /// The spoken clock's instant on `follows`, where the rows after it go on from; none in an
+      /// hour the zone skips.
       let start: Date?
       let assumed: Bool
       /// Judged on the half the part offers, not yet picked: the row says nothing (owner, WD-2).
       let waiting: Bool
       var onMorning: Bool { stands != named }
+      var followsOnMorning: Bool { follows != named }
     }
 
     /// A stretch of sleep: its start S, its wake's instant, and the rows of its wake and of the
@@ -444,11 +449,12 @@ public struct TextReading: Hashable, Sendable, Redacted {
       guard let clock = settled ?? offered ?? typedStart.map({ SpokenClock($0) }) else {
         return nil
       }
-      let judged = typedStart ?? clock.time
-      let stands = judged.hour < 6 ? named.adding(days: 1) ?? named : named
-      let resolved = first(clock, given: stands, today: today, now: now, zone: zone)
+      let morning = named.adding(days: 1) ?? named
+      let follows = clock.time.hour < 6 ? morning : named
+      let stands = typedStart.map { $0.hour < 6 ? morning : named } ?? follows
+      let resolved = first(clock, given: follows, today: today, now: now, zone: zone)
       return Night(
-        named: named, item: k, stands: stands, start: resolved?.instant,
+        named: named, item: k, stands: stands, follows: follows, start: resolved?.instant,
         assumed: resolved?.assumed ?? false,
         waiting: settled == nil && offered != nil && typed == nil)
     }
