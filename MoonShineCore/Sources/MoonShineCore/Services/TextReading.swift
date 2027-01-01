@@ -247,9 +247,11 @@ public struct TextReading: Hashable, Sendable, Redacted {
       /// Where the first row stands: the morning after `named` for a clock before 06:00.
       let stands: LocalDay
       /// The spoken clock's instant on `stands`, where the chain goes on from when the row has no
-      /// span of its own.
-      let start: Date
+      /// span of its own; none in an hour the zone skips.
+      let start: Date?
       let assumed: Bool
+      /// Judged on the half the part offers, not yet picked: the row says nothing (owner, WD-2).
+      let waiting: Bool
       var onMorning: Bool { stands != named }
     }
 
@@ -339,9 +341,14 @@ public struct TextReading: Hashable, Sendable, Redacted {
         if values[k].at == nil { values[k].blockTime(.valueUnread) }
       }
       let given = reading.day ?? (alone == nil ? textDay(today: today) : nil)
+      // A deleted row's typed time is gone with it (PR #147 round 1).
+      let typed = said.flatMap { k -> String? in
+        let row = reading.itemIDs[kept[k]].row
+        return reading.deleted.contains(row) ? nil : reading.times[row]
+      }
       night = Self.night(
         given: given, today: today, said: said, items: items, kept: kept, values: values,
-        typed: said.flatMap { reading.times[reading.itemIDs[kept[$0]].row] }, now: now, zone: zone)
+        typed: typed, now: now, zone: zone)
       // D and the first clock time's instant (spec LT1b, "One text spans two days" and "An open
       // first clock time"), among the rows the owner kept; in the night, the night's item, kept or
       // not (WD-2).
@@ -415,7 +422,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
     /// The night, when the first item that says a clock is an activity whose part is the night, on
     /// a named day before today. Judged on the start the owner typed, else on the clock the part
     /// settled, or offers while he has not picked: its start when it says one, else its end. None
-    /// when that clock has no instant (owner, WD-2).
+    /// when neither is there; a clock in an hour the zone skips has no start (owner, WD-2; PR #147
+    /// round 1).
     static func night(
       given: LocalDay?, today: LocalDay, said: Int?, items: [ExtractedItem], kept: [Int],
       values: [Values], typed: String?, now: Date, zone: TimeZone
@@ -423,25 +431,26 @@ public struct TextReading: Hashable, Sendable, Redacted {
       guard let named = given, named < today, let k = said,
         case .activity(let activity) = items[kept[k]], values[k].firstPart == .night
       else { return nil }
-      let field: TextValueField = activity.start != nil ? .start : .end
-      let clock =
-        (field == .start ? values[k].start : values[k].end)
-        ?? values[k].offered[field].map { SpokenClock($0) }
-      guard let clock else { return nil }
-      var judged = clock.time
+      var typedStart: ClockTime?
       if let typed,
         case .success(.range(let start, _, false)) = TypedTime.parse(
           typed, ghost: nil, nextDayEnd: TypedTime.latestNextDayEnd)
       {
-        judged = start
+        typedStart = start
       }
-      let stands = judged.hour < 6 ? named.adding(days: 1) ?? named : named
-      guard let resolved = first(clock, given: stands, today: today, now: now, zone: zone) else {
+      let field: TextValueField = activity.start != nil ? .start : .end
+      let settled = field == .start ? values[k].start : values[k].end
+      let offered = values[k].offered[field].map { SpokenClock($0) }
+      guard let clock = settled ?? offered ?? typedStart.map({ SpokenClock($0) }) else {
         return nil
       }
+      let judged = typedStart ?? clock.time
+      let stands = judged.hour < 6 ? named.adding(days: 1) ?? named : named
+      let resolved = first(clock, given: stands, today: today, now: now, zone: zone)
       return Night(
-        named: named, item: k, stands: stands, start: resolved.instant,
-        assumed: resolved.assumed)
+        named: named, item: k, stands: stands, start: resolved?.instant,
+        assumed: resolved?.assumed ?? false,
+        waiting: settled == nil && offered != nil && typed == nil)
     }
 
     private func inText(_ span: String) -> Bool {

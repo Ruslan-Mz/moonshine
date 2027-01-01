@@ -24,7 +24,7 @@ The rule, from the brief: where the text stands in time comes from what the text
 - **While its start waits for a pick,** the night is judged on the half the part offers, and the row says nothing until it is picked. Picking the other half ends the night (decisions 2).
 - **Outside the night** the chain is as before, and `first` is today's.
 - **The spec:**
-  - LT1b's "One text spans two days" gets the night's exception, and D is the day of the first clock said, its row deleted or not;
+  - LT1b's "One text spans two days" gets the night's exception, and in the night of a named day D is the night row's day, deleted or not (elsewhere the first clock among the rows kept, as before);
   - LT4a's offered half applies to the first clock only;
   - #144's "no entry here yet" points to WD;
   - the WD-2 entry.
@@ -35,9 +35,10 @@ The rule, from the brief: where the text stands in time comes from what the text
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 91  | 115   | 24      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 91  | 115   | 24      |
+| round-1 | 106 | 130   | 24      |
 
 `first`: 91 net, 2.02 × the estimate of 45, well under the risky limit.
 
@@ -45,6 +46,12 @@ The rule, from the brief: where the text stands in time comes from what the text
 - `TextReadingChain.swift` +35 −2: the first segment's day, `anchor`, the fact on the moved row or the first after it, and the offered half recorded.
 - **Why it grew:** the plan counted ~20 and ~25. The judged clock (typed, settled or offered), the anchor through `placeSpoken`, and the fact's two places each took about twice what was guessed, and the doc comments about 20.
 - **Not counted:** `TextReadingTests` +206, the spec +9 −3.
+
+`round-1`: 106 net, +15 for round 1's author fixes.
+
+- `TextReading.swift` +24 −15: a deleted row's typed time dropped, the typed start read first, `Night.start` optional and `waiting`.
+- `TextReadingChain.swift` +14 −8: `segmentDay` switched at the night's row, the fact by the row's day and `waiting`, the anchor optional, and `resolve`'s fallback on the night's day.
+- Tests +214; the spec +2 −2; `design/screens/log-by-text.md` +3 −1.
 
 ## Tests first
 
@@ -66,6 +73,46 @@ The rule, from the brief: where the text stands in time comes from what the text
   - the anchor applied outside the night: 2.
   - `deletingTheFirstRowGivesThePartToNoOther` also failed, 1 issue, under the last break.
 - **Then green:** 1,284 of 1,284 Core tests. `swift format lint --strict` is clean, and the three Swift files are the formatter's output.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 8      | 5   | 1     |
+
+Round 1 (headless, `deep`, at `fc8fa78`): 30 findings were reported, 13 after merging. All 8 Medium were confirmed by running them, and the 5 Low are unverified. Core passed 1,284 of 1,284 in a `git archive` export.
+
+**The author's findings, fixed in the `round-1` head** (decisions 4: each was a few lines). Red means the test failed against `fc8fa78`'s two files; the rest were shown red with their rule broken by hand. Core: 1,293 of 1,293.
+
+- **Medium:** a row corrected, then deleted, moved the rows after it by 24 hours, since its typed time still judged the night.
+  - A deleted row's typed time goes with it.
+  - `correctedThenDeletedLeavesTheRest`, red with 2 issues.
+- **Medium:** a start typed over one code could not read was ignored.
+  - The typed start is read first.
+  - `aTypedStartOverAnUnreadStartJudgesTheNight`, red with 2 issues.
+- **Medium:** in an hour the spring clock change skips, the night was dropped and the row went to the named day, where `main` blocked it.
+  - The night holds with no start. The row blocks (`clockNotOnDay`), and `resolve`'s fallback uses the night's day.
+  - `aSkippedHourBlocksAndTheNightHolds` (Europe/Berlin, 28 March 2027), red with 2 issues.
+- **Medium:** a row said before the night's row moved to the morning.
+  - `segmentDay` switches when the loop reaches the night's row.
+  - `aRowSaidBeforeTheNightStaysOnTheNamedDay`, red with 2 issues.
+- **Medium:** the fact was lost for any time problem, and kept on a row pinned to another day.
+  - It now stands when the row stands on the morning, unless the night's own clock waits for a pick.
+  - `theFactFollowsTheRowsDay`, red with 3 issues.
+- **Medium, the spec `:200`:** "its row deleted or not" now holds only in the night, here and in the WD-2 entry.
+- **Medium:** no test held the anchor at the spoken end.
+  - `theRowsAfterGoOnFromTheSpokenEnd` is red with 2 issues with the anchor at the start.
+- **Low:** only an activity takes the fact after a delete. The spec says so.
+- **Low:** the fact after a delete's three conditions.
+  - `theFactAfterADeleteGoesOnce` is red with 1 issue with `factDue = false` removed, and with 1 issue with `factDue = true` after any delete, on its own run.
+- **Low:** a time typed over a waiting row, and a waiting end.
+  - `aWaitingRowTypedOrWithAWaitingEnd` is red with 2 issues with the typed time not ending the wait and the offered end dropped.
+- **Low:** the night judged on an end alone.
+  - `theNightIsJudgedOnAnEndAlone` is red with 1 issue with end-only rows left out.
+- **Low, the design:** `log-by-text.md` keeps `nightAfterDay` through a change, and says where it stands.
+- **The PR text's question:** the line on the brief's times is reworded. The tests' times are their own.
+
+**The owner's finding** (`Claude outputs/next/pr147-owner-findings.md`) waits for the owner: may correcting the night's row move the rows after it (`docs/specs/phase-2-plan.md:322`)?
 
 ## Method log
 

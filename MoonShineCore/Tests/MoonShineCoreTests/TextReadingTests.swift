@@ -751,6 +751,220 @@ import Testing
     #expect(!six.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
   }
 
+  // MARK: The night's edges, PR #147 round 1
+
+  /// A night of three rows, read and walked and stretched; said on Wednesday.
+  static func nightOfThree() -> TextReading {
+    TextReading(
+      text: "Saturday night I read from 1 to 2, walked from 2:30 to 3, stretched from 3:10 to 3:30",
+      extraction: .success(
+        TextExtraction(
+          items: [
+            activity("read", start: "from 1", end: "to 2"),
+            activity("walked", start: "from 2:30", end: "to 3"),
+            activity("stretched", start: "from 3:10", end: "to 3:30"),
+          ], day: Spoken(span: "Saturday night"))))
+  }
+
+  /// A row corrected and then deleted: its typed time goes with it, and the rows after it stay.
+  @Test func correctedThenDeletedLeavesTheRest() throws {
+    var reading = Self.nightReading()
+    let first = reading.recheck(context(), now: Self.at(10, 0))
+    reading.edit(first.rows[0].id, time: "23:10-23:50")
+    reading.delete(first.rows[0].id)
+    let check = reading.recheck(context(), now: Self.at(10, 0))
+    let walk = try #require(check.rows.first { $0.item == 1 })
+    #expect(walk.span == Self.span(Self.sun(2, 30), Self.sun(3, 0)))
+    var late = TextReading(
+      text: "Saturday night I read from 11 to 1, walked from 1:40 to 2",
+      extraction: .success(
+        TextExtraction(
+          items: [
+            Self.activity("read", start: "from 11", end: "to 1"),
+            Self.activity("walked", start: "from 1:40", end: "to 2"),
+          ], day: Spoken(span: "Saturday night"))))
+    let before = late.recheck(context(), now: Self.at(10, 0))
+    late.edit(before.rows[0].id, time: "00:25-01:05")
+    late.delete(before.rows[0].id)
+    let after = late.recheck(context(), now: Self.at(10, 0))
+    let lateWalk = try #require(after.rows.first { $0.item == 1 })
+    #expect(lateWalk.span == Self.span(Self.sun(1, 40), Self.sun(2, 0)))
+  }
+
+  /// A start typed over one code could not read judges the night.
+  @Test func aTypedStartOverAnUnreadStartJudgesTheNight() {
+    var reading = TextReading(
+      text: "Saturday night I read from late to 2",
+      extraction: .success(
+        TextExtraction(
+          items: [Self.activity("read", start: "from late", end: "to 2")],
+          day: Spoken(span: "Saturday night"))))
+    let first = reading.recheck(context(), now: Self.at(10, 0))
+    reading.edit(first.rows[0].id, time: "01:05-01:50")
+    let check = reading.recheck(context(), now: Self.at(10, 0))
+    #expect(check.rows[0].span == Self.span(Self.sun(1, 5), Self.sun(1, 50)))
+    #expect(check.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+  }
+
+  /// In an hour a spring clock change skips, the night's row blocks and the rows after it stay on
+  /// the morning.
+  @Test func aSkippedHourBlocksAndTheNightHolds() throws {
+    let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+    let saturday = try #require(LocalDay(year: 2027, month: 3, day: 27))
+    let sunday = try #require(LocalDay(year: 2027, month: 3, day: 28))
+    let now = try #require(
+      WallTime.on(
+        ClockTime(hour: 10, minute: 0)!, day: LocalDay(year: 2027, month: 3, day: 31)!,
+        in: berlin))
+    let context = TextReadingContext(
+      zone: berlin, lines: .read(world.lines),
+      activities: ActivityLines(mapping: .absent, lines: world.lines, typed: [], phone: []),
+      stored: [])
+    let check = read(
+      "Saturday night I read from 2:30 to 4, walked from 04:10 to 05:00",
+      [
+        Self.activity("read", start: "from 2:30", end: "to 4"),
+        Self.activity("walked", start: "from 04:10", end: "to 05:00"),
+      ],
+      day: Spoken(span: "Saturday night"), now: now, context: context)
+    #expect(check.day == saturday)
+    #expect(check.rows[0].problems.contains(.clockNotOnDay))
+    let walk = try #require(check.rows.first { $0.item == 1 })
+    #expect(
+      walk.span?.start == WallTime.on(ClockTime(hour: 4, minute: 10)!, day: sunday, in: berlin))
+  }
+
+  /// A row said before the night's row stays on the named day, as said and as typed.
+  @Test func aRowSaidBeforeTheNightStaysOnTheNamedDay() {
+    var reading = TextReading(
+      text: "Saturday night I cooked 30 minutes, then read from 1 to 2",
+      extraction: .success(
+        TextExtraction(
+          items: [
+            Self.activity("cooked", duration: "30 minutes"),
+            Self.activity("read", then: "then", start: "from 1", end: "to 2"),
+          ], day: Spoken(span: "Saturday night"))))
+    let first = reading.recheck(context(), now: Self.at(10, 0))
+    #expect(first.rows[0].day == Self.saturday)
+    #expect(first.rows[1].span == Self.span(Self.sun(1, 0), Self.sun(2, 0)))
+    reading.edit(first.rows[0].id, time: "22:10-23:25")
+    let typed = reading.recheck(context(), now: Self.at(10, 0))
+    #expect(typed.rows[0].span == Self.span(Self.sat(22, 10), Self.sat(23, 25)))
+    #expect(typed.rows[1].span == Self.span(Self.sun(1, 0), Self.sun(2, 0)))
+  }
+
+  /// The row says the move while it stands on the morning, a value waiting for a pick or not;
+  /// pinned to another day it says nothing.
+  @Test func theFactFollowsTheRowsDay() {
+    let waitingEnd = read(
+      "Saturday night I read from 1 to 2",
+      [
+        .activity(
+          ExtractedActivity(
+            name: "read", start: Self.clock("from 1"), end: Self.clock("to 2", "05:00")))
+      ],
+      day: Spoken(span: "Saturday night"), now: Self.at(10, 0))
+    #expect(waitingEnd.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+    let waitingLength = read(
+      "Saturday night I read from 1 40 minutes",
+      [
+        .activity(
+          ExtractedActivity(
+            name: "read", start: Self.clock("from 1"),
+            duration: Spoken(span: "40 minutes", model: .value(14))))
+      ],
+      day: Spoken(span: "Saturday night"), now: Self.at(10, 0))
+    #expect(waitingLength.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+    var pinned = Self.nightReading()
+    let first = pinned.recheck(context(), now: Self.at(10, 0))
+    pinned.edit(first.rows[0].id, time: "45")
+    pinned.pin(first.rows[0].id, day: Self.saturday)
+    let check = pinned.recheck(context(), now: Self.at(10, 0))
+    #expect(check.rows[0].day == Self.saturday)
+    #expect(!check.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+  }
+
+  /// The rows after the night's row, deleted or with no span, go on from its spoken end.
+  @Test func theRowsAfterGoOnFromTheSpokenEnd() throws {
+    func reading() -> TextReading {
+      TextReading(
+        text: "Saturday night I read from 1 to 2, then walked 30 minutes",
+        extraction: .success(
+          TextExtraction(
+            items: [
+              Self.activity("read", start: "from 1", end: "to 2"),
+              Self.activity("walked", then: "then", duration: "30 minutes"),
+            ], day: Spoken(span: "Saturday night"))))
+    }
+    var deleted = reading()
+    let first = deleted.recheck(context(), now: Self.at(10, 0))
+    deleted.delete(first.rows[0].id)
+    let gone = deleted.recheck(context(), now: Self.at(10, 0))
+    let walk = try #require(gone.rows.first { $0.item == 1 })
+    #expect(walk.span == Self.span(Self.sun(2, 0), Self.sun(2, 30)))
+    var minutes = reading()
+    let said = minutes.recheck(context(), now: Self.at(10, 0))
+    minutes.edit(said.rows[0].id, time: "45")
+    let short = minutes.recheck(context(), now: Self.at(10, 0))
+    #expect(short.rows[1].span == Self.span(Self.sun(2, 0), Self.sun(2, 30)))
+  }
+
+  /// After a delete the fact goes once, to the first row on the morning, and only when the deleted
+  /// row stood on it.
+  @Test func theFactAfterADeleteGoesOnce() {
+    var three = Self.nightOfThree()
+    let first = three.recheck(context(), now: Self.at(10, 0))
+    three.delete(first.rows[0].id)
+    let check = three.recheck(context(), now: Self.at(10, 0))
+    #expect(check.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+    #expect(!check.rows[1].facts.contains(.nightAfterDay(Self.saturday)))
+    var evening = TextReading(
+      text: "Saturday night I read from 11 to 11:30, walked from 11:40 to 12",
+      extraction: .success(
+        TextExtraction(
+          items: [
+            Self.activity("read", start: "from 11", end: "to 11:30"),
+            Self.activity("walked", start: "from 11:40", end: "to 12"),
+          ], day: Spoken(span: "Saturday night"))))
+    let said = evening.recheck(context(), now: Self.at(10, 0))
+    evening.delete(said.rows[0].id)
+    let after = evening.recheck(context(), now: Self.at(10, 0))
+    #expect(after.rows[0].span == Self.span(Self.sat(23, 40), Self.sun(0, 0)))
+    #expect(!after.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+  }
+
+  /// A time typed over a row that waits for a pick says the move; a waiting end anchors the rows
+  /// after it at the offered end.
+  @Test func aWaitingRowTypedOrWithAWaitingEnd() {
+    var typed = Self.nightReading(readStart: Self.clock("from 1", "20:00"))
+    let first = typed.recheck(context(), now: Self.at(10, 0))
+    typed.edit(first.rows[0].id, time: "01:05-01:50")
+    let check = typed.recheck(context(), now: Self.at(10, 0))
+    #expect(check.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+    let waitingEnd = read(
+      "Saturday night I read from 1 to 2, then walked 30 minutes",
+      [
+        .activity(
+          ExtractedActivity(
+            name: "read", start: Self.clock("from 1"), end: Self.clock("to 2", "05:00"))),
+        Self.activity("walked", then: "then", duration: "30 minutes"),
+      ],
+      day: Spoken(span: "Saturday night"), now: Self.at(10, 0))
+    #expect(waitingEnd.rows[1].span == Self.span(Self.sun(2, 0), Self.sun(2, 30)))
+  }
+
+  /// A row that says only an end is judged on it.
+  @Test func theNightIsJudgedOnAnEndAlone() {
+    let check = read(
+      "Saturday night I read to 2, walked from 2:30 to 3",
+      [
+        Self.activity("read", end: "to 2"),
+        Self.activity("walked", start: "from 2:30", end: "to 3"),
+      ],
+      day: Spoken(span: "Saturday night"), now: Self.at(10, 0))
+    #expect(check.rows[1].span == Self.span(Self.sun(2, 30), Self.sun(3, 0)))
+  }
+
   /// A row's own part settles its first clock only; an end that says a part itself keeps it
   /// (owner, PR #143 round 1).
   @Test func aRowsOwnPartLeavesItsEndAlone() {
