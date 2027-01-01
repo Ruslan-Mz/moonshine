@@ -217,7 +217,7 @@ Sleep 6:40 a night (avg 7:21) · Lines 73:15 (avg 70:45) · Life ops 28:50 (avg 
 
 What it leaves to this review: the averages and `usually`, `Not tracked` (Time does not show it yet), sessions, tasks, notes and goals, and the sheet. When the review comes, it reuses this text's parts (`WeekHoursText`), extends By line with its own columns and rows, and takes ⇧⌘C over (PR #137 round 1).
 
-**The place for private lines** (later; nothing of it is drawn). They are in no part by name: no task, no goal, no date, no row under What changed. Their hours stay in the sums, and that is said, as a number: under the parts `2 private lines, only in the sums`, in the text a sentence after `avg = …` and one row under the lines of By line. So the sums still add up, and nothing is absent without a word. The list in Settings → Assistant is a different one: it is about what Log by text sends, and this text goes nowhere.
+**Private lines, while private mode is on** (`private-mode.md`). On the page they stand in their places as `Line 1`; in the copied text they are in no part by name: no task, no goal, no date, no row under What changed. Their hours stay in the sums, and that is said, as a number: under the parts `2 private lines, only in the sums`, in the text a sentence after `avg = …` and one row under the lines of By line. So the sums still add up, and nothing is absent without a word. With the numbers of time hidden the sums leave as well, and the text says it in one line. The list in Settings → Assistant is a different one: it is about what Log by text sends, and this text goes nowhere.
 
 ## No marks
 
@@ -231,24 +231,25 @@ He may stop after the first column. The window keeps the place and the chosen ro
 
 ## Keys
 
-| Key               | Does                                                                                                                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ⇧⌘R               | from any screen the weekly review · on it: on to Week, on the week after the shown one · on an older week: back to the one it opens on                                                  |
-| ⌘7                | the review in the mode shown last; on the review back to its default period, as now                                                                                                     |
-| ⌃⌘1 ⌃⌘2           | Quarter, Year, as now                                                                                                                                                                   |
-| ⌘← ⌘→             | the week before, the week after                                                                                                                                                         |
-| ↓ ↑               | the rows, through all three columns. On opening none is chosen, and the first ↓ takes the first; one ↑ above it are the numbers                                                         |
-| ⇥ ⇧⇥              | the next, the previous column                                                                                                                                                           |
-| ↵, a double click | the numbers: Time, on that week · a task, a date, a project, a next step: OmniFocus · a line, a goal: Line detail · a category: Time · a head with `›`: that screen · `+ 6 more`: opens |
-| ⌘↵                | a goal: its note in Obsidian · a task: OmniFocus                                                                                                                                        |
-| ⇧⌘C               | the text to copy; there ↵ copies and Esc closes                                                                                                                                         |
-| Esc               | lets go of the chosen row                                                                                                                                                               |
+| Key               | Does                                                                                                                                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ⇧⌘R               | from any screen the weekly review · on it: on to Week, on the week after the shown one · on an older week: back to the one it opens on · with the coach on and on a Sunday: first its question, over the button, once |
+| ⌘7                | the review in the mode shown last; on the review back to its default period, as now                                                                                                                                   |
+| ⌃⌘1 ⌃⌘2           | Quarter, Year, as now                                                                                                                                                                                                 |
+| ⌘← ⌘→             | the week before, the week after                                                                                                                                                                                       |
+| ↓ ↑               | the rows, through all three columns. On opening none is chosen, and the first ↓ takes the first; one ↑ above it are the numbers                                                                                       |
+| ⇥ ⇧⇥              | the next, the previous column                                                                                                                                                                                         |
+| ↵, a double click | the numbers: Time, on that week · a task, a date, a project, a next step: OmniFocus · a line, a goal: Line detail · a category: Time · a head with `›`: that screen · `+ 6 more`: opens                               |
+| ⌘↵                | a goal: its note in Obsidian · a task: OmniFocus                                                                                                                                                                      |
+| ⇧⌘C               | the text to copy; there ↵ copies and Esc closes                                                                                                                                                                       |
+| Esc               | lets go of the chosen row                                                                                                                                                                                             |
 
 All are characters or named keys, none a position. What is pressed most is ↓ and ↵: when a task has left the list, the next one is chosen, so five tasks from earlier are five times ↵. ⌘[ comes back from Line detail to the same row.
 
 ## States
 
 - **A quiet week** (`WeekReview2-Quiet`, a Monday): one line under What changed, no drawing, and the blocks that have nothing are absent. No praise for it.
+- **Nothing to show yet:** `EmptyPage` with the sentence of `first-setup.md` § A page with nothing to show yet. In the sidebar the view is `tertiary`.
 - **Nothing open:** `Nothing is left open.` in the second column.
 - **No foundation line:** the block is absent, and What changed stands first. A foundation line without any number of the owner's has its week alone.
 - **Fewer than seven known weeks before:** the averages stand on those there are; What changed says `What is usual shows after seven known weeks; so far 3.`
@@ -325,6 +326,10 @@ After Week (its Core and its screen), and before T-2 (owner, 2026-12-25): the th
 - **His week's note:** once the reader knows weekly notes, `Note ›` stands at the head of the first column.
 - **My take** (cut): stays with Week's By line, which has the rows and the measured facts (`week-2.md`). Here its word would stand after a line under Done.
 - **The assistant in the app** reads the text he copies now, made by the same function.
+
+## With the coach on
+
+The page stays as it is: it states facts, and no row says what he should do. The coach asks on the way out (`coach.md` § The week and the month, `Coach-Week-Review`): on a Sunday ⇧⌘R and the button open its question over the button, with three numbers of its own; an answer goes on to Week, Esc stays, the next ⇧⌘R goes on. When week 18 has its main thing, nothing opens. Under Quiet lines his answer about a line stands in place of the days: `paused until 1 June`.
 
 ## What changes elsewhere
 

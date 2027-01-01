@@ -191,6 +191,7 @@ Right of the sidebar, with rows in 12 pt; in 13 pt the first two columns are 213
 ## States
 
 - **Three horizons** (`Horizons-Three`): the ladder is three rungs, two of them titles; the rows get 13 pt. A goal without a line and with a long title stands at the end.
+- **Nothing to show yet:** `EmptyPage` with the sentence of `first-setup.md` § A page with nothing to show yet. In the sidebar the view is `tertiary`.
 - **Only a quarter's note:** its phrase is the highest rung, and the largest.
 - **No horizon note at all** (`Horizons-Empty`): the lines, and in the ladder's place one line: ``Put `type: lifetime` and `essence: "…"` at the top of a note, and your phrase stands here.`` It is there as long as the ladder is empty, and it goes with the first note. The quotes are part of it: a phrase often holds a colon.
 - **No budget note:** the ladder and the goals, without names.
@@ -298,7 +299,7 @@ Phase 6 puts the same things on an axis with a true scale (`ROADMAP.md`). From t
 
 Not the ladder's equal steps: on an axis they would be the false scale that this page avoids by having none.
 
-Other room: the chosen thread as text, for a note or an assistant; the page on paper, A4 across; on the iPad the same page, on the iPhone the ladder first and a line's goals one tap away; a line's reason under its name in Line detail. When lines can be private, a private line's row leaves with its goals and its reason.
+Other room: the chosen thread as text, for a note or an assistant; the page on paper, A4 across; on the iPad the same page, on the iPhone the ladder first and a line's goals one tap away; a line's reason under its name in Line detail. While private mode is on a private line keeps its row: its shown name, no reason, its goals as a number, `1 goal` (`private-mode.md`).
 
 ## What changes elsewhere
 

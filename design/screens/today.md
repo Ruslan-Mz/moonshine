@@ -178,6 +178,8 @@ Not drawn on Today. One rule changes here (owner decision, 3 Oct 2026): any take
 
 ## Time (draft-5)
 
+**Changed 2026-12-31** (`overlay.md` § When the Mac's timer is the better tool): `Today so far` comes with the phone's records in 3b and stays as drawn for then. The Tracked lane goes.
+
 Artboards: `Today-Time`, `Today-Time-RU` (+ `-Dark`). Today at **15:00** on Thu 1 Oct, the moment the brief asks for: work has taken most of the day so far, and the owner should see it now, not at 22:00. Built in the Timer (Mac) slice (phase 2, ADR-0016); nothing of it is in S4.
 
 ### Layout

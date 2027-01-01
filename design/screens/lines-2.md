@@ -109,7 +109,7 @@ What the 168 h are besides lines, on `rail`: `Sleep`, the Life ops categories in
 - **1440:** 300 wide, names and averages.
 - **From 1560 pt of detail (1920):** 640 wide, with the same eight weeks beside it. This is what the width is for: what grew in the weeks in which the lines got less. The table itself gains nothing past 1160.
 - **In a narrower window,** and when it is hidden: one more folded group at the end of the list, with the same rows.
-- **`Not mapped since 1 Jan`** with up to five names and their hours, and `Show in Time`: names first seen in the last 14 days that stand on no line and in no category. A line can look emptier than it was only because the phone calls something by a new name. It goes when they are mapped.
+- **`Not mapped since 1 Jan`** with up to five names and their hours, and `Show in Time` (from FS-5 on `Ask About Them`: the question of `first-setup.md` § Names in a time log): names first seen in the last 14 days that stand on no line and in no category. A line can look emptier than it was only because the phone calls something by a new name. It goes when they are mapped.
 
 At its foot: the legend, `Avg / week: W10–W16, the whole weeks`, the sources by the year review's rule (`hours from the workbook and aTimeLogger`), `Hours by day: Time ⌘6`.
 
@@ -212,7 +212,7 @@ Of the list without its padding; the least is 780.
 
 - **The first week of January** (`Lines2-January`, Tue 5 January): the workbook ended on 31 December, the phone has five days. The week of 28 December holds both, each day from one of them. The averages still stand on W47–W53; the new budgets are already the ticks. This plan asks for 177 h 45 min.
 - **No whole week yet** (`Lines2-FirstDays`): the same five days with nothing before them, as a new user has. No average and no mark on a ruler; the column is headed `1–5 Jan` and the band says `So far`, a body that ends where the hours end. The columns before the first day say `no data before 1 January`, once. The plan needs no past, so it is there from the first minute, only without sleep: `Left for sleep and everything else`. From seven days with data on, up to the last whole week, the average stands on those days. `So far` holds at most seven days, up to the last day with hours, so it never passes the wall by days alone and never shows days without hours at its end (owner, 2026-12-27, PR #129 rounds 1 and 2).
-- **No hours at all:** the plan and the ticks stay; the lines are drawn by sessions and tasks, as today.
+- **No hours at all** (`Setup-Halfway-Lines`): the plan and the ticks stay; the lines are drawn by sessions and tasks, as today. In the place of the average stands the plan's second reading, for a day. `Outside the lines` has nothing to show, so there is no rail. At the foot, beside the legend: `The hours you really give will stand beside these numbers.` with `Where hours come from`.
 - **Two things at once:** when more was logged than the clock ran, the body passes the wall by that much, and `in parallel 1 h 20 min` stands after `168 h`.
 - **Not tracked** is, day by day, the day less By the clock, and for days without clock times less what was logged; in `So far`, the days so far. A clock past a day's minutes (the autumn hour) is in parallel, not taken from other days (owner, 2026-12-25; PR #129 round 1).
 - **Hours can't be read:** the ticks, the budgets and the plan stay; `Stored hours can't be read — totals may be short` stands under the band.
@@ -236,6 +236,7 @@ What he gets for it: every line and the whole week on one page at 1440 × 900.
 - **A soft goal:** its words after the name, its number in `Budget` with `≈`, a ruler like any other. It is not in the plan: the plan adds up decisions.
 - **`My take`:** this week's mark at the end of the row, beside the running week, where the chosen row has its chevron. Its eight weeks are Line detail's fourth row.
 - **▶** (the timer): at the end of the name, on the chosen row, in place of the floor's words.
+- **Private mode** (`private-mode.md`, `Private-Lines2`): the account, the rail, the ruler and the words of a floor leave, since they are nothing but hours; the table takes the width; weeks with hours are marks of one size.
 
 ## SwiftUI
 

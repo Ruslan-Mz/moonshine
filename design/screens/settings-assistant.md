@@ -26,6 +26,8 @@ One tab that answers three questions in this order: **does it work, to whom does
 
 The native `Settings` window, 640 wide as every tab (`settings.md` § Tabs). Drawn at full scroll height; the window itself is at most 720 high and scrolls. At that height consent and key are both in view when the tab opens.
 
+With the chat's card (`settings-chat.md`) the tab has two jobs. A card he doesn't need is one line then, with its triangle: its name, and at the end its first line in short (`Ready · claude-sonnet-5-6 at Low`; `Consent on since 5 February 2027 · key saved`). Open is the card with a problem or the one he was sent to, else the last one used.
+
 ### 1. One card per feature: `Log by text`
 
 - **First line: the answer.** `Ready · a text is read when you press Read`, `Two things to set up · consent and a key`, or `Nothing is sent now · the key can’t be read, and a line left out has gone`. A key the host refused and a model it does not offer do not stop a Read: alone they say `The last text wasn’t read · the key isn’t accepted`; beside a stop that does, `Nothing is sent now` leads and names them all (owner, 2026-12-31).
@@ -115,7 +117,7 @@ When the last thing is in place the first line turns to `Ready`, and for this vi
 - **Another host:** the two facts say `MoonShine doesn’t know this provider’s terms. Read them before you turn this on`.
 - **Consent and key belong to the host, not to the card.** Changing the host in the address turns the switch off and asks for the key again; the saved key is never sent to another host.
 - Cards of providers no feature uses are one line: `Consent on since 5 February 2027 · key saved`, opened with their triangle.
-- Read access for a chat (MCP, ADR-0005) is another recipient and would be another card here, with its own facts and switch.
+- Read access for a chat (MCP, ADR-0005) is another recipient with its own card: `settings-chat.md`. Its facts and its switches are the same rows.
 
 ## Demo
 

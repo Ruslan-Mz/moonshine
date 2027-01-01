@@ -30,6 +30,7 @@ The machine-readable source is `tokens.json`. This page explains the roles.
 | segText             | #1D2A44             | #EDEDF0               | label text on loadSegment blocks (draft-5; the canvas `segText`)                                                                       | asset                                                                                                    |
 | hatch               | black 22 %          | white 22 %            | 1 pt hatching for not tracked time and its swatch (draft-5); Not tracked in Lines' band and beside it                                  | asset                                                                                                    |
 | track               | black 5 %           | white 7 %             | backdrop of a running period: the current week, today's column (draft-5); what is left of a week in progress in Lines' band            | asset                                                                                                    |
+| veil                | #E3E3E8             | #3A3A40               | the bars that stand for text while everything is hidden (`private-mode.md`)                                                            | asset `Veil`                                                                                             |
 | field / fieldBorder | black 4.5 % / 12 %  | white 7 % / 12 %      | text fields, the TimerButton and small round buttons (draft-5)                                                                         | `.quaternary` fill + `.separator`                                                                        |
 | cell                | #FFFFFF             | #1C1C1E               | iPhone grouped cells and tiles (draft-5)                                                                                               | `secondarySystemGroupedBackground`                                                                       |
 | futureBadge         | #5B3FA8             | #B9A6F0               | "Future · phase 2–3" marker in mockups only                                                                                            | not shipped                                                                                              |
@@ -46,20 +47,25 @@ Amber vs. red: amber was chosen so that urgency reads as "attention" rather than
 
 ## Type scale (SF Pro)
 
-| Role          | Size / weight                                                              | Where                                                                                  |
-| ------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| windowTitle   | 19 bold                                                                    | toolbar title                                                                          |
-| screenHeader  | 24 bold                                                                    | Line detail name                                                                       |
-| bigNumber     | 30–32 bold, monospaced digits                                              | metric cards, forecast p50                                                             |
-| sectionHeader | 14 semibold                                                                | line group headers, card titles                                                        |
-| taskTitle     | 13.5 regular                                                               | task rows                                                                              |
-| body          | 13                                                                         | default                                                                                |
-| meta          | 12                                                                         | estimates, summaries                                                                   |
-| caption       | 11                                                                         | column headers, legends, hints                                                         |
-| topThreeTitle | 15 semibold                                                                | the titles of Top 3 on Today: the largest text under the toolbar (`today-wide.md`)     |
-| horizonPhrase | 14–36, light for the far ones when the highest is 22 or more, else regular | the ladder of Horizons; the sizes in between by one ratio (`horizons.md` § The ladder) |
-| horizonDate   | 11.5 medium `secondary`, what follows regular `tertiary`                   | the names of the rungs and the two heads of the rows                                   |
-| mono          | SF Mono 11.5                                                               | note frontmatter, file paths                                                           |
+| Role           | Size / weight                                                              | Where                                                                                                   |
+| -------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| windowTitle    | 19 bold                                                                    | toolbar title                                                                                           |
+| screenHeader   | 24 bold                                                                    | Line detail name                                                                                        |
+| bigNumber      | 30–32 bold, monospaced digits                                              | metric cards, forecast p50                                                                              |
+| sectionHeader  | 14 semibold                                                                | line group headers, card titles                                                                         |
+| taskTitle      | 13.5 regular                                                               | task rows                                                                                               |
+| body           | 13                                                                         | default                                                                                                 |
+| meta           | 12                                                                         | estimates, summaries                                                                                    |
+| caption        | 11                                                                         | column headers, legends, hints                                                                          |
+| mainThingTitle | 17 semibold, up to two lines                                               | the main thing he has agreed on: the largest text under Today's toolbar (`coach.md`)                    |
+| topThreeTitle  | 15 semibold; 15 medium beside a main thing                                 | the titles of Top 3 on Today: without a main thing the largest text under the toolbar (`today-wide.md`) |
+| question       | 17 semibold in the small window, 15 on Today                               | the coach's question                                                                                    |
+| agreedTime     | 12 medium, `text`, monospaced digits                                       | the time of an agreement, wherever it stands                                                            |
+| horizonPhrase  | 14–36, light for the far ones when the highest is 22 or more, else regular | the ladder of Horizons; the sizes in between by one ratio (`horizons.md` § The ladder)                  |
+| horizonDate    | 11.5 medium `secondary`, what follows regular `tertiary`                   | the names of the rungs and the two heads of the rows                                                    |
+| mono           | SF Mono 11.5                                                               | note frontmatter, file paths                                                                            |
+
+An agreed time (ink) is `text`, a planned one (pencil) `checkboxStroke` and `secondary`: no colour of their own (`coach.md`).
 
 On Today, since `today-wide.md`, `sectionHeader` is 13 semibold and `taskTitle` 13, the table's own size.
 
