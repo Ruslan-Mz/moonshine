@@ -103,16 +103,16 @@ ADR-0016 § Up to three running timers: **a plain start switches and never block
 
 A **Timer** menu between View and Window:
 
-| Command                  | Keys | Notes                                                        |
-| ------------------------ | ---- | ------------------------------------------------------------ |
-| Start Timer on Selection | ⌘T   | switches; disabled with nothing selected outside Line detail |
-| Start Alongside          | ⌥⌘T  | stops nothing while fewer than three run                     |
-| Pause All / Resume All   | ⇧⌘T  | one command, the title follows the state                     |
-| Stop All                 | ⌃⌘T  | a marked session asks first (§ Check mark)                   |
-| Activity Palette         | ⌃⌥T  | system-wide; a setting (Settings → Time)                     |
-| Focus / End Focus        | ⇧⌘F  | on what runs, else on the selection (`focus.md`)             |
-| Show Overlay             | ⌃⌥O  | system-wide; a setting                                       |
-| Show Time View           | ⌘6   | also in the sidebar (`time.md`)                              |
+| Command                  | Keys | Notes                                                                           |
+| ------------------------ | ---- | ------------------------------------------------------------------------------- |
+| Start Timer on Selection | ⌘T   | switches; disabled with nothing selected outside Line detail                    |
+| Start Alongside          | ⌥⌘T  | stops nothing while fewer than three run                                        |
+| Pause All / Resume All   | ⇧⌘T  | one command, the title follows the state                                        |
+| Stop All                 | ⌃⌘T  | stops at once; the question about a long record is `overlay.md` § A long record |
+| Activity Palette         | ⌃⌥T  | system-wide; a setting (Settings → Time)                                        |
+| Focus / End Focus        | ⇧⌘F  | on what runs, else on the selection (`focus.md`)                                |
+| Show Overlay             | ⌃⌥O  | system-wide; a setting                                                          |
+| Show Time View           | ⌘6   | also in the sidebar (`time.md`)                                                 |
 
 `⌃⌥A` is the coach's, system-wide like `⌃⌥T` and through the same adapter (`coach.md` § Keys).
 

@@ -57,7 +57,7 @@ Everything MoonShine says by itself: the coach's questions, checkpoints, reminde
 2. **He switched away:** no step. The notice of any switch, and `next:` can still be written on the panel before.
 3. **Then what waited,** `2 things waited · Show`, one after another, the coach's question first. What has gone by meanwhile isn't said again.
 
-One fact about it: `13:10–13:57 · paused once`. No count of interruptions, no comparison with the last one. A short focus is a short focus.
+One fact about it: `13:10–13:57 · without a pause`, or `paused once` (`OverlayStates` draws the second for this example, where 47 minutes leave no room for a pause; `demo-data.md` wins). No count of interruptions, no comparison with the last one. A short focus is a short focus.
 
 ## States
 

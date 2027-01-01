@@ -35,7 +35,7 @@ Five design rounds accepted by the owner, moved from `Claude outputs/` into `des
 
 Changed beyond the rounds' text: the strings tables of the new notes moved to `copy.md`, with pointers left behind; `Settings → Time` in `copy.md` lost the strings round 11 made obsolete; the coach's ADR is named without an ADR reference, because it is not written (number 0025 is kept for it); the notes' references to their own `additions.md` were rewritten.
 
-One line outside `design/`, by the owner's decision of 2027-01-01: in `docs/specs/phase-2-plan.md` the paid eval run with the names on moves after WD, still before LT4b offers the switch.
+Outside `design/`, in `docs/specs/phase-2-plan.md`, by the owner's decisions of 2027-01-01: the paid eval run with the names on moves after WD, still before LT4b offers the switch; and (round 1) U-19a and U-19b have their entries, with LT2c-4 after them as the low strip alone.
 
 ## Left for their slices
 
@@ -58,7 +58,6 @@ None of these passages is in the contracts, ADRs or specs yet. Sections are thos
 | the coach's ADR (0025)       | to be written: agreements, the coach mode, boxes of the listed notes as an exception to the vault contract                                                                                                                     | `design/screens/coach.md`                                  | before C1a                                 |
 | `phase-2-plan.md`            | Time's Day before the timer; TM3 in two; TM4 without `Today so far` and the Tracked lane until 3b; DC without floors and `not started`                                                                                         | round 11, § 12.3                                           | Time's Day, TM and DC                      |
 | `phase-2-plan.md`            | § Pending design rounds, "Before DC": done; its place in Settings is the Time tab's first card                                                                                                                                 | round 9, § 12                                              | DC                                         |
-| `phase-2-plan.md`            | LT2c types a wake and a bed with the table; LT2c-4 is the low strip alone                                                                                                                                                      | round 13, § 8                                              | U-19b, LT2c-4                              |
 | `ROADMAP.md`                 | the First steps row                                                                                                                                                                                                            | round 12, § 10.4                                           | the first FS slice                         |
 | the tests                    | the five `rules.py` stay outside the repository; their invented days become the first tests                                                                                                                                    | each round's folder                                        | the slice that builds each rule            |
 

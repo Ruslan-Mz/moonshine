@@ -281,21 +281,21 @@ A tool's name is said when the tool is on this Mac or its files are in his folde
 
 ## Keys
 
-| Where               | Key           | Does                                                                               |
-| ------------------- | ------------- | ---------------------------------------------------------------------------------- |
-| every step          | ⌘↩            | `Continue`, also from a field                                                      |
-|                     | ⌘[            | the step before                                                                    |
-|                     | Esc           | leaves for Today; everything is kept                                               |
-|                     | ⌘Z            | takes back the last answer                                                         |
-| the first window    | ↩             | `Start with My Tasks`                                                              |
-| Lines               | ↩             | takes what is typed; on a line: renames it                                         |
-|                     | ↓ · ↑ · →     | passes a name · goes back · takes it. From the field ↓ goes to the names           |
-|                     | ⇥ · ⌥↑ ⌥↓ · ⌫ | to the shelf · to the state above, below · puts a line back                        |
-| Hours a week        | ↑ ↓ · ⌥↑ ⌥↓   | the line above, below · half an hour more, less                                    |
-| Names, what belongs | `1` … `0`     | the answer, as long as the field hasn't the focus; the first letter gives it to it |
-|                     | ↓             | `Not now`                                                                          |
-| the text, the check | ⇧⌘C           | copies this page's text, as it copies the week in Time and Review                  |
-|                     | ⌘R            | looks into the folder again                                                        |
+| Where               | Key           | Does                                                                                                                                                                                              |
+| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every step          | ⌘↩            | `Continue`, also from a field. One exception, step 4's list of names left over: while it is open ⌘↩ is `The Rest Belongs to No Line`, and `Continue` is a click, which leaves the open names open |
+|                     | ⌘[            | the step before                                                                                                                                                                                   |
+|                     | Esc           | leaves for Today; everything is kept                                                                                                                                                              |
+|                     | ⌘Z            | takes back the last answer                                                                                                                                                                        |
+| the first window    | ↩             | `Start with My Tasks`                                                                                                                                                                             |
+| Lines               | ↩             | takes what is typed; on a line: renames it                                                                                                                                                        |
+|                     | ↓ · ↑ · →     | passes a name · goes back · takes it. From the field ↓ goes to the names                                                                                                                          |
+|                     | ⇥ · ⌥↑ ⌥↓ · ⌫ | to the shelf · to the state above, below · puts a line back                                                                                                                                       |
+| Hours a week        | ↑ ↓ · ⌥↑ ⌥↓   | the line above, below · half an hour more, less                                                                                                                                                   |
+| Names, what belongs | `1` … `0`     | the answer, as long as the field hasn't the focus; the first letter gives it to it                                                                                                                |
+|                     | ↓             | `Not now`                                                                                                                                                                                         |
+| the text, the check | ⇧⌘C           | copies this page's text, as it copies the week in Time and Review                                                                                                                                 |
+|                     | ⌘R            | looks into the folder again                                                                                                                                                                       |
 
 No letter without ⌘ where there is a field. All are characters or named keys, none a position.
 
