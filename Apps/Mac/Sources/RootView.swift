@@ -183,7 +183,7 @@ struct RootView: View {
 }
 
 /// Hands back the window its view is in, once it is in one.
-private struct WindowReader: NSViewRepresentable {
+struct WindowReader: NSViewRepresentable {
   let found: (NSWindow?) -> Void
 
   func makeNSView(context: Context) -> Reporter {

@@ -330,7 +330,10 @@ final class AppModel {
   let linkOpener: LinkOpener
   /// Settings → Assistant (LT3d) of the selected source: Live's is the owner's stored settings and
   /// Keychain, Demo's an invented state in memory, so neither ever reaches the other.
-  var assistant: AssistantModel { source == .live ? liveAssistant : demoAssistant }
+  var assistant: AssistantModel { assistant(of: source) }
+  private func assistant(of source: Source) -> AssistantModel {
+    source == .live ? liveAssistant : demoAssistant
+  }
   private let liveAssistant: AssistantModel
   private let demoAssistant = AssistantModel.demo()
   /// The names that go, kept until what they are chosen from changes: a year of entries is not
@@ -498,6 +501,49 @@ final class AppModel {
     }
   }
 
+  /// What quitting was already held for, by its content, so a change since counts as new.
+  @ObservationIgnored private var heldFor: (texts: Set<LogTextModel.Unsaved>, rows: [AddTimeRow]) =
+    ([], [])
+
+  /// Add time's rows typed in Live; Demo's are invented and quit at once.
+  private var typedRows: [AddTimeRow] { feeds[.live]?.addTime.typedRows ?? [] }
+
+  /// A text to keep or to delete is not written yet, in either source (LT4b, author 4), or rows
+  /// are typed and not stored (`lt4b-quit.md`).
+  var quitWaits: Bool { !typedRows.isEmpty || feeds.values.contains { $0.logText.hasWrites } }
+
+  /// Writes the texts before the stores close. False holds the quit: a text could not be kept in
+  /// time, or typed rows wait. Only once for the same ones, so the next ⌘Q quits (owner,
+  /// 2027-01-01).
+  func settleBeforeQuit(within limit: Duration = .seconds(2)) async -> Bool {
+    let texts = feeds.values.map(\.logText)
+    let (ended, end) = AsyncStream.makeStream(of: Void.self)
+    // Not a task group, which would wait for a write that never ends.
+    let writes = texts.map { text in Task { _ = await text.settleWrites() } }
+    Task {
+      for write in writes { await write.value }
+      end.finish()
+    }
+    let timer = Task {
+      try? await Task.sleep(for: limit)
+      end.finish()
+    }
+    for await _ in ended {}
+    timer.cancel()
+    let (left, rows) = (Set(texts.flatMap(\.unsaved)), typedRows)
+    guard !left.isSubset(of: heldFor.texts) || !(rows.isEmpty || rows == heldFor.rows) else {
+      return true
+    }
+    heldFor = (left, rows)
+    for text in texts where !text.unsaved.isEmpty { text.quitWasHeld() }
+    if !rows.isEmpty {
+      select(.live)
+      selection = .time
+      feeds[.live]?.addTime.quitWasHeld()
+    }
+    return false
+  }
+
   /// Once; a source never selected is not built for it.
   func closeStores() {
     guard !closed else { return }
@@ -541,6 +587,8 @@ final class AppModel {
   var loggedTimeUnreadable: Bool { feed?.loggedTimeUnreadable ?? false }
   /// The shown source's add-time window (LT2c); nil when its environment could not be built.
   var addTime: AddTimeModel? { feed?.environment == nil ? nil : feed?.addTime }
+  /// Its texts (LT4b), as `addTime`.
+  var logText: LogTextModel? { feed?.environment == nil ? nil : feed?.logText }
   /// What Line detail's Hours workbook row reads besides the overview (U-4), and its aTimeLogger
   /// section (U-9), which Demo has none of.
   var lineWorkbook: LineDetailScreen.WorkbookSource {
@@ -668,8 +716,10 @@ final class AppModel {
     source == .live ? assistant.rowsNeedingALook(lines: assistantLines) : []
   }
 
-  private var assistantLines: LinesRead {
-    guard case .loaded(let overview) = state else { return .unreadable }
+  private var assistantLines: LinesRead { assistantLines(of: source) }
+
+  private func assistantLines(of source: Source) -> LinesRead {
+    guard case .loaded(let overview)? = feeds[source]?.state else { return .unreadable }
     return AssistantInput.lines(of: overview.workspace)
   }
 
@@ -677,16 +727,20 @@ final class AppModel {
   func assistantReading() -> AssistantReading { assistant.reading(isDemo: source == .demo) }
 
   /// What a request would be built from now.
-  func assistantInput(_ locale: Locale) -> AssistantInput {
+  func assistantInput(_ locale: Locale) -> AssistantInput { assistantInput(locale, of: source) }
+
+  /// Of a source given, which a Read keeps while the one shown changes (LT4b, author 5).
+  private func assistantInput(_ locale: Locale, of source: Source) -> AssistantInput {
+    let (feed, assistant) = (feeds[source], assistant(of: source))
     let mapping = feed?.timeLogMapping.map(AddTimeModel.mappingState) ?? .absent
     var mappingUnreadable = false
     if case .invalid = mapping { mappingUnreadable = true }
-    let lines = assistantLines
+    let lines = assistantLines(of: source)
     let categoryNames = TimeWeekScreen.categoryNames(locale)
     return AssistantInput(
       lines: lines, categoryNames: categoryNames, mappingUnreadable: mappingUnreadable,
       leftOut: assistant.leftOut,
-      names: assistant.sendsNames ? namesThatGo(lines, categoryNames, mapping) : nil)
+      names: assistant.sendsNames ? namesThatGo(lines, categoryNames, mapping, of: source) : nil)
   }
 
   private struct NamesKey: Equatable {
@@ -700,8 +754,10 @@ final class AppModel {
   /// Chosen from the mapping file and the hours the app holds: at least the last 365 days, and all
   /// of last year (owner, 2027-01-01), as the reading's own lookup is built (`AddTimeModel.context`).
   private func namesThatGo(
-    _ lines: LinesRead, _ categoryNames: [LifeCategoryKey: String], _ mapping: TimeLogMappingState
+    _ lines: LinesRead, _ categoryNames: [LifeCategoryKey: String], _ mapping: TimeLogMappingState,
+    of source: Source
   ) -> NamesThatGo {
+    let (feed, assistant) = (feeds[source], assistant(of: source))
     // Read through the observed properties, so a view that shows the names follows their changes.
     let rows = feed?.timeRows ?? []
     let key = NamesKey(
@@ -839,6 +895,9 @@ final class AppModel {
     let feed = SourceFeed(
       environment: environments(source), deadlineRule: deadlineRule, milestoneRule: milestoneRule)
     feeds[source] = feed
+    feed.logText.source = LogTextSource(
+      assistant: assistant(of: source), isDemo: source == .demo,
+      input: { [weak self] in self?.assistantInput($0, of: source) })
     if source == .live, let copying = feed.environment?.copying { backup.start(copying) }
     return feed
   }

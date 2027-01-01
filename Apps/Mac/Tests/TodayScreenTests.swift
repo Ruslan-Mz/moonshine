@@ -269,7 +269,7 @@ private struct NotLoaded: Error {}
   }
 
   /// A store that keeps everything but cannot read its imports.
-  struct NoImportsStore: Store {
+  struct NoImportsStore: Store, NoCaptures {
     let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
     struct Unreadable: Error {}
 

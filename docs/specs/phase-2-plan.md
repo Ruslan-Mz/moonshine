@@ -311,6 +311,14 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - Confirm waits while a day is still being read, never for a day that cannot be read: that day is named in the day band, and the rows are stored as they stand (owner, 2026-12-26).
     - A capture is open at most once at a time, in all windows of the app together: two readings of one capture would store it twice (owner, 2026-12-26).
     - The phone app's mapping's `also` words (LT2c-5) are not read in the first version: the model may choose from the owner's names already (question 40). Looked at again after a month of evenings (owner, 2026-12-26).
+    - **Four PRs, in this order** (owner, 2027-01-01):
+      - [x] **LT4b-1 — The model, its words, quitting** (the sizes are in `docs/method/slices/P2-LT4b-1.md`). No text on screen yet. The names that go and the reading's own lookup come from one read of the mapping file, made when the window opens.
+      - [ ] **LT4b-2 — The window:** the field, the rows with their answers, the kept texts, `1 sentence gave no row`. After the owner's paid run with the names on.
+      - [ ] **LT4b-3 — The words lit in the text,** and choosing a row by them.
+      - [ ] **LT4b-4 — Beside `Every day`:** the names of his rows first, the fold, and the two presses of ⌘↩ (`design/screens/log-by-text.md`). After U-19b.
+    - A Read of an edited text that brings no rows leaves the earlier ones; an edit not read waits in memory, and quitting keeps the state he left, never both (owner, 2027-01-01).
+    - Quitting waits for texts to be kept and discarded ones to be deleted. A text that can't be kept within two seconds, and rows typed in Add time and not stored, hold the quit once (owner, 2027-01-01).
+    - A row that code made has no activity name, and a told one always has: U-19a's list tells the derived Sleep by it (owner, 2027-01-01).
 - [ ] **AP2 — An OpenAI-compatible provider** (owner, 2026-11-01; risky: the assistant, network, a secret; ~120 × 1.49 ≈ 179, sized at its planning). Right after LT4.
   - An adapter for the OpenAI-compatible chat API with a configurable base URL, in the AI adapter target, behind the same `AIProvider` port. It also covers local servers such as Ollama or LM Studio. The endpoint rule applies (§ Rules this phase adds).
   - Its own key in the Keychain and its own consent text in Settings → Assistant.

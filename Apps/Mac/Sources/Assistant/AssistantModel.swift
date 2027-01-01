@@ -130,14 +130,18 @@ final class AssistantReading: Sendable {
 
   /// `LogByTextFlow`'s factory. The key is touched last, and in Demo never. macOS's dialog may
   /// have waited, so the consent is checked once more after it, the last thing before sending
-  /// (owner, 2026-12-31).
-  func makeProvider() async -> Result<any AIProvider, AIFailure> {
+  /// (owner, 2026-12-31). `isWanted` is asked then too: a text discarded meanwhile is not sent
+  /// (LT4b, author 2).
+  func makeProvider(
+    isWanted: @Sendable () -> Bool = { true }
+  ) async -> Result<any AIProvider, AIFailure> {
     guard !isDemo else { return .failure(.notConfigured) }
     guard consent else { return .failure(.noConsent) }
     guard let model, ClaudeProvider.isValidModel(model) else { return .failure(.notConfigured) }
     let read = await keys.run { KeyReading($0) }
     seen.withLock { $0 = read.look }
     guard withdrawals.count == withdrawalsAtPress else { return .failure(.noConsent) }
+    guard isWanted() else { return .failure(.other) }
     switch read.key {
     case .failure(let failure): return .failure(failure)
     case .success(let key):

@@ -145,6 +145,11 @@ public struct TextReading: Hashable, Sendable, Redacted {
   /// The entry is stored with the owner's own words, on the line the chosen name gave.
   public mutating func keepWords(_ id: TextRowID) { wordsKept.insert(id) }
 
+  /// The capture the store holds for this text now, which the command deletes. It is another one
+  /// than the reading's when a Read of the corrected text stored that text and brought no reply:
+  /// the earlier rows stay, and confirming them leaves nothing to offer again (owner, 2027-01-01).
+  public mutating func confirms(_ capture: CaptureID?) { self.capture = capture }
+
   /// New command, row and entry ids and no capture, so a list undone after ⌘Z can be stored again
   /// (LT2b's rule); every correction stays on its row (owner, 2026-12-26).
   public mutating func renewIDs() {

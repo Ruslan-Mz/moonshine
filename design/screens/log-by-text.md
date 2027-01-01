@@ -37,21 +37,21 @@ It relies on LT3a (PR #123): the capture and its kept reply, `LogByTextFlow`, `A
 ## Layout (sheet 720 × 600, as Add time)
 
 1. **Header** (48): the day stepper shows where the day comes from: `From the text` before Read, `Thu 4 Feb · from the text` after it, the day alone once the owner sets it with ⌘[ ⌘]. His choice, before or after Read, replaces the text's day; the rows follow at once.
-2. **Day band** (32): before Read, `The day comes from the text when it is read · ⌘[ ⌘] sets it here instead`. After Read, the evening's day in one line, as LT2c-2 builds it, with `Whole day ⌘E`. **While there is a text, the strip of LT2c-4 is not shown:** the rows say their own gaps and overlaps, and the height goes to them.
+2. **Day band** (32): before Read, `The day comes from the text when it is read · ⌘[ ⌘] sets it here instead`. After Read, the evening's day in one line, as LT2c-2 builds it, with `Whole day ⌘E`. **From Read on the strip of LT2c-4 is not shown:** the rows say their own gaps and overlaps, and the height goes to them. Before Read it stays, so nothing moves with the first letter.
 3. **The text**
    - **Before Read** (`LogText`): a field that takes the free height, about 12 lines, then scrolls inside itself. Under it one line on the left, `Read ⇧⌘↩` on the right.
    - **After Read** (`LogText-Rows`): a strip of three lines, read-only. Above it `Read by the assistant · api.anthropic.com`, then `Edit Text ⌥⌘E` and `Discard ⇧⌘⌫`. A 4,000-character text takes the same three lines as a short one, so the rows never move.
-   - `Edit Text` opens the field again over the rows. The rows wait underneath; Esc returns to them unchanged. Reading an edited text replaces the rows, and the line beside Read says so first: `Reading again replaces the 8 rows and your 2 changes.`
+   - `Edit Text` opens the field again over the rows. The rows wait underneath; Esc returns to them unchanged. Reading an edited text replaces the rows, and the line beside Read says so first: `Reading again replaces the 8 rows and your 2 changes.` **If that Read brings no rows, the earlier ones stay** underneath until a new reply is there. An edit he did not read waits in memory: after Esc the strip says `Your edit waits until you quit · ⌥⌘E`. At quitting the state he left is the one that is kept: the rows, and the edit goes, or the open field, and the edit is stored unread in the read text's place. One evening is never stored twice (owner, 2027-01-01).
 4. **Rows**: columns `Activity` 214 · `Line` 196 · `Time` 150 · duration; margin 16 for the mark; row 25, a line of facts 20. Thin dividers name the day (`Thu 4 Feb`, `Fri 5 Feb`), so every row shows its day and no row repeats it.
 5. **Footer**: `8 rows · 11 h 35 min · 1 to answer · 2 to look at`, the keys for the row that has the keyboard, `Close Esc`, `Confirm ⌘↩`. The button reads `Close`, not `Cancel`, once there is a text: nothing is cancelled.
 
-With no text the window is Add time: under `Every day`, or the line that offers it, the text field is one line, and the typed rows follow. With the keyboard it opens downwards over the empty rows, three lines at least and twelve at most; nothing above it moves. Kept texts stand there as one line, `2 kept texts`, and open with the keyboard too.
+With no text the window is Add time: under `Every day`, or the line that offers it, the text field is one line, and the typed rows follow. With the keyboard it opens downwards over the empty rows, three lines, then as many as the text needs: about twelve without the table, eight beside two activities, three beside six; then it scrolls inside itself. Nothing above it moves. Without the keyboard it is one line again, also with a text in it. Kept texts stand there as one line, `2 kept texts`, and open with the keyboard too.
 
-**From Read on the rows need the height, and `Every day` folds to its name.** What was typed in it is kept, and ⌘↩ stores the list of the text alone. What the text gave stands in the cells at the next opening.
+**From Read on the rows need the height, and `Every day` folds to its name.** What was typed in it or as rows waits, and the name says so: `Every day · 2 typed, not stored yet`. ⌘↩ stores the list of the text. With something waiting the window stays and the table opens again: what the text gave stands in it, what he typed stands there as typed over it, and the next ⌘↩ stores that. A value the text gave too waits no longer. While the window stays, its footer says what was stored, in the status's words. (Owner, 2027-01-01. The table, its fold and its cells come with U-19b; until then the same holds for typed rows.)
 
 **⌘L puts the keyboard in the text field**, or on the first kept text. With `Every day` on, ⌘L again goes to its table, then to the rows, and round; ⇧Tab from the text goes up into the table (owner, 2027-01-01). Until Log by text is set up (no consent or no key) it starts in the table, or without rows chosen in the first typed row, as Add time does, with the text field one ⇧Tab before the rows. A paste or a dictation in a cell that is no time goes to the text field.
 
-**One list at a time.** A row the text forgot is not typed into a read list in the first version: after ⌘↩ a second ⌘L takes it, and the chain then starts from what was stored.
+**One list at a time.** A row the text forgot is not typed into a read list in the first version: after ⌘↩ the next opening takes it, and the chain then starts from what was stored.
 
 ## Where a row came from
 
@@ -97,11 +97,11 @@ For the night drawn in `LogText-Rows` the whole path is: ⌘L, ⌘V, ⇧⌘↩, 
 
 - ↩ in a row goes to the next row, from any of its fields. This is the rule LT2c-5 brings to Add time (the owner, 2026-12-24); until it lands, `add-time.md` still says ↩ adds a row.
 - Return, arrows and Delete are the same keys on Dvorak, on QWERTY and in Russian. The one new letter is **E**, set by letter (`keyboardShortcut("e", …)`), never by key code; it is checked live on Dvorak and with the Russian layout on.
-- **⇧⌘↩ and ⌘↩ are a pair, and a slip costs nothing.** ⌘↩ before Read stores nothing and says `Nothing to store yet — ⇧⌘↩ reads the text.` ⇧⌘↩ after Read does nothing while the text is unchanged, so no second paid call is made by mistake.
+- **⇧⌘↩ and ⌘↩ are a pair, and a slip costs nothing.** ⌘↩ before Read stores what was typed in the table and the rows, and the window stays with the text. With nothing typed there it stores nothing and says `Nothing to store yet — ⇧⌘↩ reads the text.` ⇧⌘↩ after Read does nothing while the text is unchanged, so no second paid call is made by mistake.
 
 ## States
 
-1. **Before Read** (`LogText`). Until the first Read, the line under the field is a full sentence: `Read sends the whole text, and the names of your lines and Life ops categories, to api.anthropic.com. What it keeps: Settings → Assistant.` Afterwards it is `to api.anthropic.com`. For a server on this Mac, both use the label of the endpoint rule (`docs/specs/phase-2-plan.md`). With activity names switched on in Settings, the sentence names them too. Over 4,000 characters Read is off: `4,312 characters · one reading takes up to 4,000`. The count is Core's (`TextExtraction.maxTextScalars`, in Unicode scalars), so the window and Core never disagree; a text Core refuses otherwise (`CaptureProblem.textInvalid`: nothing visible, a control character) keeps Read off with `This text can’t be read: remove the control characters, or type something.` · RU `Этот текст нельзя прочитать: удалите управляющие символы или напишите что-нибудь.`
+1. **Before Read** (`LogText`). Until the first Read, the line under the field is a full sentence: `Read sends the whole text, and the names of your lines and Life ops categories, to api.anthropic.com. What it keeps: Settings → Assistant.` Afterwards it is `to api.anthropic.com`. For a server on this Mac, both use the label of the endpoint rule (`docs/specs/phase-2-plan.md`). With activity names switched on in Settings, the sentence names them too. Over 4,000 characters Read is off: `4,312 characters · one reading takes up to 4,000`. The count is Core's (`TextExtraction.maxTextScalars`, in Unicode scalars), so the window and Core never disagree. Core refuses nothing else but a text with nothing visible, which is no text: Read is off and nothing is said (corrected 2027-01-01; a control character was never refused).
 2. **Reading** (`LogText-Reading`). The text dims and is read-only, the button says `Reading…`, the line says `Usually a few seconds. Closing the window keeps the text.` No progress bar: nothing to measure. If the window is closed, the answer is kept with its text.
 3. **Rows** (`LogText-Rows`, `LogText-Night`).
 4. **No reading** (`LogText-Failed`). The message stands where the privacy line was, the action where Read was. The text stays in the field, editable. Typing rows by hand is one Tab away.
@@ -143,6 +143,9 @@ Each `Open Settings` lands on the row that settles it.
 - A discarded text stays in the list as `Discarded · Undo ⌘Z` until the window closes; only then is it deleted.
 - What each says: `8 rows, 1 to answer · kept 5 more days` · `read Fri 5 Feb · kept 5 more days` (after a restart opening it shows its rows again, from the reading kept beside the text; the owner's corrections are not kept, and the marks show again, so the row says nothing about it) · `not read yet · kept until you read or discard it`. On the last day: `kept until 09:20 today`. A read text past its 7 days is left out of the list when the window opens, though the store deletes it only at its next opening; LT4 filters by `interpretedAt`.
 - After ⌘↩ the others wait for the next opening. Discarding one never touches stored time.
+- **A text over 4,000 characters** can't be kept: it stays in memory and says `Too long to keep on this Mac · it stays here until you quit` (owner, 2027-01-01).
+- **A save that fails on closing** leaves the text in memory, and Time's status says `Couldn’t keep the text on this Mac · it stays here until you quit`. Quitting tries again (owner, 2027-01-01).
+- **Quitting** keeps an unread text and deletes the discarded ones. When a text can't be kept within two seconds the quit is held once and the window says why; the next ⌘Q quits (owner, 2027-01-01). Typed rows hold it by the same rule (`add-time.md` § Data).
 
 ## Facts, EN and RU
 
@@ -260,6 +263,8 @@ Facts, then at most one question. No percentages, no "are you sure", no apology,
 - [ ] A waking in the night, a nap and a second bedtime say `not stored`, and no boundary is stored for them.
 - [ ] Closing the window, quitting and every failure keep the text; ⌘↩ and Discard are the only ways it goes, besides the 7 days of a read one.
 - [ ] Two kept texts are both offered on opening, and ⌘V starts a third without touching them.
+- [ ] Nothing typed is left behind unsaid: with a text and cells both typed, one ⌘↩ stores the one, the window stays, and the next stores the other, whichever came first.
+- [ ] The first letter of a text, and the tenth line, move neither the table nor the top of the field.
 - [ ] The window names the host before the first Read.
 - [ ] ⇧⌘↩, ⌥⌘E, ⌥⌘↓ and ⇧⌘⌫ work on Dvorak and with the Russian layout on (live check).
 - [ ] With no text, Add time works as before.
@@ -268,6 +273,6 @@ Facts, then at most one question. No percentages, no "are you sure", no apology,
 
 1. **A read text keeps its rows after a restart.** The reply is kept beside its text and deleted with it, so one text is never paid for twice. The owner's corrections need not survive a restart; the row says nothing about it, since the marks show again (§ Several kept texts).
 2. **⌘L puts the keyboard in the text field**, or on the first kept text; until Log by text is set up, in the first typed row, with the text field one ⇧Tab away (§ Layout). Confirmed 2027-01-01 for a window with `Every day`; only where it isn't set up does ⌘L start in the table.
-3. **A forgotten row is not typed into a read list** in the first version. After ⌘↩ a second ⌘L takes it; the chain then starts from what was stored (§ Layout).
+3. **A forgotten row is not typed into a read list** in the first version. After ⌘↩ the next opening takes it; the chain then starts from what was stored (§ Layout).
 4. **`○` and quiet: as drawn.** A line taken from history is quiet, a line proposed by the assistant is marked.
 5. **⇧⌘↩ for Read: yes**, beside ⌘↩ for Confirm.
