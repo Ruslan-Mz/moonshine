@@ -53,7 +53,7 @@ import Testing
     "Some aTimeLogger exports not read, so stored days are kept — download them in Finder or delete them",
     "Some aTimeLogger days kept as they were — one of their stored entries can't be read",
     "Some aTimeLogger entries not imported — check their times in aTimeLogger, then export again",
-    "An aTimeLogger activity's line is not in the budget note — fix atimelogger-mapping.yaml or the note",
+    "MoonShine doesn't know the line of an aTimeLogger activity — fix atimelogger-mapping.yaml or the budget note; a line added to the note is read once OmniFocus runs",
     "Entries removed by the last read of the exports: %lld",
     // Logged hours.
     "Logged hours can't be read — quiet lines may be off",

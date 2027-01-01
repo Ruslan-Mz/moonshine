@@ -13,32 +13,36 @@ enum WeekHoursText {
     case workbook(WorkbookReason, until: LocalDay?)
     /// aTimeLogger holds none before `from`.
     case timeLog(TimeLogReason, from: LocalDay?)
-    /// The status bar says the import did not run or finish, so newer hours from the phone may
-    /// be missing; `last` is when the last committed import ended, nil with no import in this
-    /// run (PR #137 round 1, the owner's decision).
+    /// The hours themselves were not read in this run, or the last attempt could not read the
+    /// store, so newer hours from the phone may be missing (PR #137 round 1, the owner's
+    /// decision; U-17): whatever OmniFocus' note says, since the hours are read without it.
+    /// `last` is when the last pass that read a source ended, nil with none in this run (PR #141
+    /// round 1, the owner's decision).
     case notImported(last: Date?, from: LocalDay?)
   }
 
   /// The status bar's notes, with the dates of the mapping files as U-9 reads them (Line
-  /// detail's Sources) and the last import when one ended in this run.
+  /// detail's Sources), and the passes over the hours in this run.
   @MainActor static func reads(_ model: AppModel) -> [Read] {
     reads(
-      LiveNote.notes(model), sources: model.lineWorkbook,
-      lastImport: model.importOutcomes > 0 ? model.lastImport?.finishedAt : nil)
+      LiveNote.notes(model), sources: model.lineWorkbook, live: model.source == .live,
+      passEnded: model.hoursPass != nil, lastReadAt: model.hoursUpdated?.finishedAt,
+      storeUnreadable: model.hoursStoreUnreadable)
   }
 
-  /// First whether the import did not run or finish, then the notes' workbook and aTimeLogger
+  /// In Live, first whether the hours were not read; then the notes' workbook and aTimeLogger
   /// reasons, in their order, each with its mapping file's date; nil when that file was not read.
   static func reads(
-    _ notes: [LiveNote], sources: LineDetailScreen.WorkbookSource, lastImport: Date?
+    _ notes: [LiveNote], sources: LineDetailScreen.WorkbookSource, live: Bool,
+    passEnded: Bool, lastReadAt: Date?, storeUnreadable: Bool
   ) -> [Read] {
     var until: LocalDay?
     if case .success(let mapping)? = sources.mapping { until = mapping.until }
     var from: LocalDay?
     if case .success(let mapping)? = sources.timeLog?.mapping { from = mapping.from }
-    let stale: [LiveNote] = [.notRunning, .omniFocusUnreadable, .importUnfinished, .mappingInvalid]
     let imported: [Read] =
-      notes.contains(where: stale.contains) ? [.notImported(last: lastImport, from: from)] : []
+      live && (!passEnded || storeUnreadable)
+      ? [.notImported(last: lastReadAt, from: from)] : []
     return imported
       + notes.compactMap { note in
         switch note {
@@ -133,7 +137,8 @@ enum WeekHoursText {
         + TodayFormat.time(last, timeZone: zone, locale: locale)
       sentences.append(
         localized(
-          "The last import was on \(at): newer hours from the phone may be missing.", locale))
+          "The hours were last read on \(at): newer hours from the phone may be missing.", locale
+        ))
     }
     if screen.notes.contains(.unreadable) {
       sentences.append(

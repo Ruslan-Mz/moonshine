@@ -1,6 +1,7 @@
 import Foundation
 import MoonShineCore
 import MoonShineFixtures
+import ObsidianAdapter
 import OmniFocusAdapter
 import Synchronization
 import Testing
@@ -16,6 +17,26 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
 /// The invented workbook mapping file (X3), tracked in the checkout.
 private let trackedMapping = trackedSnapshot.deletingLastPathComponent()
   .appendingPathComponent("workbook/mapping.yaml")
+
+/// A workbook whose reads wait until the test releases them; it has no stamps, so every pass
+/// reads, and it reads as a missing mapping file.
+private actor HeldWorkbook: TimeSource {
+  private var released = false
+  private var waiting: [CheckedContinuation<Void, Never>] = []
+
+  func stamps() -> WorkbookStamps { WorkbookStamps(workbook: nil, mapping: nil) }
+
+  func read() async -> WorkbookInput {
+    if !released { await withCheckedContinuation { waiting.append($0) } }
+    return .unavailable(.mappingMissing)
+  }
+
+  func release() {
+    released = true
+    for continuation in waiting { continuation.resume() }
+    waiting = []
+  }
+}
 
 /// A workbook that reads as one fixed input; its stamps are never taken, so every step reads.
 private struct FixedWorkbook: TimeSource {
@@ -187,15 +208,188 @@ private struct FixedWorkbook: TimeSource {
   }
 
   /// A Live-like environment over the tracked snapshot and Demo's vault.
-  static func environment(_ workbook: (any TimeSource)?) -> AppEnvironment {
+  static func environment(
+    _ workbook: (any TimeSource)?,
+    tasks: any TaskProvider = SnapshotFileTaskProvider(url: trackedSnapshot),
+    store: any Store = InMemoryStore(timeZone: DemoVault.calendar.timeZone),
+    source: any ChangeSignalSource = DemoSignals()
+  ) -> AppEnvironment {
     AppEnvironment.make(
-      tasks: SnapshotFileTaskProvider(url: trackedSnapshot), notes: DemoVault(),
-      store: InMemoryStore(timeZone: DemoVault.calendar.timeZone),
+      tasks: tasks, notes: DemoVault(), store: store,
       importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
       vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: workbook, workbookMapping: nil,
       timeLog: nil, timeLogMapping: nil, mapping: .groups(DemoMapping.metaTagGroups),
       clock: DemoEnvironment.clock,
-      source: DemoSignals())
+      source: source)
+  }
+
+  /// A store holding one committed launch import of the tracked snapshot.
+  static func storeWithAnImport() async throws -> InMemoryStore {
+    let store = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
+    try await AppEnvironment.demo(snapshot: trackedSnapshot, store: store).coordinator.service
+      .run(ImportRequest(trigger: .launch))
+    return store
+  }
+
+  /// A Live model with the workbook chosen, over `environment`.
+  static func model(_ environment: AppEnvironment) throws -> AppModel {
+    let settings = CountingSettings("live")
+    let file = WorkbookFile(
+      settings: settings, bookmarks: VaultFolderTests.FakeBookmarks().bookmarks,
+      now: { .distantPast })
+    try file.choose(URL(filePath: "/invented/Hours.xlsx"))
+    return AppModel(isTestHost: false, settings: settings, workbookFile: file) {
+      $0 == .live ? environment : nil
+    }
+  }
+
+  /// U-17: with OmniFocus not running, the launch reads the workbook alone, on the stored lines.
+  /// The row, the status bar and the copied week say what was read, and the import stays the
+  /// last one. Once OmniFocus runs, a commit hides the hours' own freshness again (PR #141
+  /// round 1).
+  @Test func withOmniFocusNotRunningTheWorkbookIsReadAlone() async throws {
+    let store = try await Self.storeWithAnImport()
+    let committed = try await store.lastCommittedImport()
+    let source = PushSource()
+    source.send(.omniFocus(.notRunning))
+    let model = try Self.model(
+      Self.environment(
+        FixedWorkbook(input: .unavailable(.mappingMissing)), store: store, source: source))
+    model.start()
+    await waitUntil { model.hoursOutcomes == 1 }
+    #expect(model.importOutcomes == 0)
+    #expect(model.lastImport == committed)
+    #expect(model.hoursPass?.committed == false)
+    #expect(model.workbookStatus == .unavailable(.mappingMissing))
+    #expect(WorkbookLine(model) == .reason(.mappingMissing))
+    #expect(model.freshness() != nil)
+    // Its one source was not read, so the hours were not updated (PR #141 round 1).
+    #expect(model.hoursUpdated == nil)
+    #expect(model.hoursFreshness() == nil)
+    #expect(!model.isReadingHours)
+    #expect(LiveNote.notes(model) == [.notRunning, .workbook(.mappingMissing)])
+    #expect(WeekHoursText.reads(model) == [.workbook(.mappingMissing, until: nil)])
+
+    source.send(.omniFocus(.background))
+    await waitUntil { model.omniFocusState == .background }
+    model.refresh()
+    await waitUntil { model.importOutcomes == 1 }
+    #expect(model.hoursPass?.committed == true)
+    #expect(model.hoursFreshness() == nil)
+  }
+
+  /// October 2026, Demo's month: `minutes` of Scales on the 1st, under the Violin line.
+  static func scales(_ minutes: Int) throws -> WorkbookInput {
+    let october = try #require(CalendarMonth(year: 2026, month: 10))
+    let mapping = try WorkbookMapping.validated(
+      markers: WorkbookMarkers(context: "📝", totals: "TOTAL", indicators: ["SIGNALS"]),
+      versions: [
+        WorkbookMappingVersion(
+          from: october, groups: [WorkbookGroupRule(group: "🎻 Music", target: .line("violin"))],
+          items: [])
+      ])
+    return .read(
+      mapping: mapping,
+      snapshot: .read([
+        WorkbookMonth(
+          month: october,
+          read: .success([
+            WorkbookRow(number: 1, label: "🎻 Music", days: [:]),
+            WorkbookRow(number: 2, label: "  Scales", days: [1: .minutes(minutes)]),
+          ]))
+      ]))
+  }
+
+  /// The workbook's entries of 1 October that the shown overview holds, in minutes.
+  static func shownOctoberFirst(_ model: AppModel) -> [Int] {
+    guard case .loaded(let overview) = model.state else { return [] }
+    return overview.logged.entries
+      .filter { $0.source == .excel && $0.day == LocalDay(year: 2026, month: 10, day: 1) }
+      .map(\.minutes)
+  }
+
+  /// PR #141 round 1: hours stored by a pass without a commit reach the screen, with OmniFocus
+  /// not running and after an import that did not commit. OmniFocus' state comes only once the
+  /// stored workspace is shown, so the pass stores after that first read.
+  @Test func hoursStoredWithoutACommitAreShown() async throws {
+    for refused in [false, true] {
+      let store = try await Self.storeWithAnImport()
+      let input = try Self.scales(53)
+      let source = PushSource()
+      let environment =
+        refused
+        ? Self.environment(
+          FixedWorkbook(input: input), tasks: RefusedTasks(error: .unreadable), store: store,
+          source: source)
+        : Self.environment(FixedWorkbook(input: input), store: store, source: source)
+      let model = try Self.model(environment)
+      model.start()
+      await waitUntil {
+        if case .loaded = model.state { true } else { false }
+      }
+      #expect(!Self.shownOctoberFirst(model).contains(53))
+      source.send(.omniFocus(refused ? .background : .notRunning))
+      await waitUntil { Self.shownOctoberFirst(model).contains(53) }
+      #expect(Self.shownOctoberFirst(model).contains(53), "refused: \(refused)")
+      #expect(model.importOutcomes == (refused ? 1 : 0))
+      #expect(model.hoursPass?.changed == true)
+      #expect(model.hoursFreshness() == .justNow)
+    }
+  }
+
+  /// PR #141 round 1: while a shown read of the hours runs, the model says so and the row reads
+  /// `Reading…`; both end with it.
+  @Test func aShownReadOfTheHoursIsReadingUntilItEnds() async throws {
+    let store = try await Self.storeWithAnImport()
+    let workbook = HeldWorkbook()
+    let model = try Self.model(
+      Self.environment(workbook, store: store, source: OneState(state: .notRunning)))
+    model.start()
+    await waitUntil { model.isReadingHours }
+    #expect(model.isReadingHours)
+    #expect(model.hoursStartedAt == DemoEnvironment.now)
+    #expect(WorkbookLine(model) == .reading)
+    await workbook.release()
+    await waitUntil { model.hoursOutcomes == 1 }
+    #expect(!model.isReadingHours)
+    #expect(model.hoursStartedAt == nil)
+    #expect(WorkbookLine(model) == .reason(.mappingMissing))
+  }
+
+  /// U-17: an import that does not commit (here an invalid `mapping.yaml`) reads the workbook
+  /// all the same.
+  @Test func anImportThatDoesNotCommitReadsTheWorkbook() async throws {
+    let store = try await Self.storeWithAnImport()
+    let model = try Self.model(
+      Self.environment(
+        FixedWorkbook(input: .unavailable(.mappingMissing)),
+        tasks: RefusedTasks(error: .unreadable), store: store))
+    await model.load()
+    await waitUntil { model.workbookStatus != nil }
+    #expect(model.lastFailure == .mappingInvalid)
+    #expect(model.hoursPass?.committed == false)
+    #expect(WorkbookLine(model) == .reason(.mappingMissing))
+    // The refused source updated nothing, and the commit that showed the workspace predates
+    // this run: no `Hours updated …` (PR #141 round 1).
+    #expect(model.hoursFreshness() == nil)
+    #expect(WeekHoursText.reads(model) == [.workbook(.mappingMissing, until: nil)])
+  }
+
+  /// U-17, critic 4: with nothing committed there are no lines to map to, so nothing is read and
+  /// nothing shows as reading; the copied week says no import ran.
+  @Test func withNothingCommittedTheWorkbookIsNotReadAlone() async throws {
+    let model = try Self.model(
+      Self.environment(
+        FixedWorkbook(input: .unavailable(.mappingMissing)),
+        source: OneState(state: .notRunning)))
+    model.start()
+    await waitUntil { model.omniFocusState == .notRunning }
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(model.hoursOutcomes == 0)
+    #expect(model.hoursPass == nil)
+    #expect(!model.isReadingHours)
+    #expect(WorkbookLine(model) == .notReadYet)
+    #expect(WeekHoursText.reads(model) == [.notImported(last: nil, from: nil)])
   }
 
   /// The real security-scoped bookmark of a temporary file, made and resolved in the test host.
@@ -300,23 +494,23 @@ private struct FixedWorkbook: TimeSource {
 
   static let bookmark = StoredBookmark(data: Data([1]), name: "Hours.xlsx", savedAt: chosenAt)
 
-  static func run(startedAt: Date) -> ImportRun {
-    ImportRun(
-      trigger: .manual, startedAt: startedAt, finishedAt: startedAt.addingTimeInterval(4),
-      waited: nil, duration: .seconds(4), providerHeld: nil,
-      outcome: .committed(
-        ImportCounts(lines: 1, notes: 1, artifacts: 0, projects: 0, tasks: 0, tags: 0)))
+  /// A pass over the hours (U-17): the rows count a source as read from it, with or without a
+  /// commit.
+  static func run(startedAt: Date, committed: Bool = true) -> HoursPass {
+    HoursPass(
+      startedAt: startedAt, finishedAt: startedAt.addingTimeInterval(4), committed: committed,
+      changed: false)
   }
 
   static let later = run(startedAt: chosenAt.addingTimeInterval(60))
 
   static func line(
     _ status: WorkbookStatus?, source: AppModel.Source = .live,
-    chosen: StoredBookmark? = bookmark, run: ImportRun? = later, importStartedAt: Date? = nil
+    chosen: StoredBookmark? = bookmark, run: HoursPass? = later, importStartedAt: Date? = nil
   ) -> WorkbookLine {
     WorkbookLine(
-      source: source, chosen: chosen, status: status, lastImport: run,
-      importStartedAt: importStartedAt)
+      source: source, chosen: chosen, status: status, hoursPass: run,
+      hoursStartedAt: importStartedAt)
   }
 
   @Test func theRowStates() {
@@ -330,6 +524,9 @@ private struct FixedWorkbook: TimeSource {
     #expect(Self.line(.stored(leftAlone)) == .reason(.leftAlone))
     #expect(Self.line(.notStored) == .reason(.notStored))
     #expect(Self.line(.unavailable(.mappingInvalid)) == .reason(.mappingInvalid))
+    // A pass without a commit counts as a read (U-17).
+    let alone = Self.run(startedAt: Self.chosenAt.addingTimeInterval(60), committed: false)
+    #expect(Self.line(.stored(WorkbookStoreCounts()), run: alone) == .file("Hours.xlsx"))
   }
 
   /// A file chosen while an import ran: that import read the old file, or none.
