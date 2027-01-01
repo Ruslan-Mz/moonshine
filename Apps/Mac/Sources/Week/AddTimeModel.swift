@@ -196,6 +196,9 @@ final class AddTimeModel {
     footer = .quitHeld(typedRows.count)
     notice = nil
     isPresented = true
+    // The rows and the footer that says so: the day's list hides both (U-19a, merged with
+    // LT4b-1). An open, changed entry of the list is held the same way from U-19b-2.
+    list = nil
   }
 
   func edit(_ id: AddTimeRowID, _ change: (inout AddTimeRow) -> Void) {

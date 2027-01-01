@@ -409,6 +409,26 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(list.readState == .partly(unread: 1))
   }
 
+  /// A quit held over typed rows while the day's list shows goes back to the rows, where the
+  /// footer says why it was held (U-19a merged with LT4b-1).
+  @Test func aHeldQuitShowsTheRowsNotTheList() async throws {
+    let (_, addTime) = try await seeded()
+    addTime.open(undoManager: nil)
+    let id = try #require(addTime.draft?.rows.last?.id)
+    addTime.edit(id) {
+      $0.activity = "Mending"
+      $0.line = .chosen(.lifeOps(.house))
+      $0.time = "25"
+    }
+    addTime.toggleList()
+    #expect(addTime.list != nil)
+    #expect(addTime.typedRows.count == 1)
+    addTime.quitWasHeld()
+    #expect(addTime.list == nil)
+    #expect(addTime.isPresented)
+    #expect(addTime.footer == .quitHeld(1))
+  }
+
   /// The facts name the days from where the entry now starts, not the list's day.
   @Test func theFactsNameTheDayTheEntryStartsOn() throws {
     let zone = DemoVault.calendar.timeZone
