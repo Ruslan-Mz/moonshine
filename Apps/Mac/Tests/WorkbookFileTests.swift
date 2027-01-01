@@ -263,7 +263,9 @@ private struct FixedWorkbook: TimeSource {
     #expect(model.workbookStatus == .unavailable(.mappingMissing))
     #expect(WorkbookLine(model) == .reason(.mappingMissing))
     #expect(model.freshness() != nil)
-    #expect(model.hoursFreshness() == .justNow)
+    // Its one source was not read, so the hours were not updated (PR #141 round 1).
+    #expect(model.hoursUpdated == nil)
+    #expect(model.hoursFreshness() == nil)
     #expect(!model.isReadingHours)
     #expect(LiveNote.notes(model) == [.notRunning, .workbook(.mappingMissing)])
     #expect(WeekHoursText.reads(model) == [.workbook(.mappingMissing, until: nil)])
@@ -331,6 +333,7 @@ private struct FixedWorkbook: TimeSource {
       #expect(Self.shownOctoberFirst(model).contains(53), "refused: \(refused)")
       #expect(model.importOutcomes == (refused ? 1 : 0))
       #expect(model.hoursRead?.changed == true)
+      #expect(model.hoursFreshness() == .justNow)
     }
   }
 
@@ -366,7 +369,9 @@ private struct FixedWorkbook: TimeSource {
     #expect(model.lastFailure == .mappingInvalid)
     #expect(model.hoursRead?.committed == false)
     #expect(WorkbookLine(model) == .reason(.mappingMissing))
-    #expect(model.hoursFreshness() == .justNow)
+    // The refused source updated nothing, and the commit that showed the workspace predates
+    // this run: no `Hours updated …` (PR #141 round 1).
+    #expect(model.hoursFreshness() == nil)
     #expect(WeekHoursText.reads(model) == [.workbook(.mappingMissing, until: nil)])
   }
 

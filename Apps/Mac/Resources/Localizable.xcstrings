@@ -3361,6 +3361,22 @@
         }
       }
     },
+    "The hours were last read on %@: newer hours from the phone may be missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hours were last read on %@: newer hours from the phone may be missing."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Часы последний раз прочитаны %@: свежих часов с телефона может не быть."
+          }
+        }
+      }
+    },
     "The Keychain didn’t answer — try again": {
       "localizations": {
         "en": {
@@ -3881,22 +3897,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать в Finder"
-          }
-        }
-      }
-    },
-    "The last import was on %@: newer hours from the phone may be missing.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The last import was on %@: newer hours from the phone may be missing."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Последний импорт — %@: свежих часов с телефона может не быть."
           }
         }
       }

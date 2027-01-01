@@ -313,10 +313,21 @@ public struct HoursState: Equatable, Sendable {
   public let workbook: WorkbookStatus?
   public let timeLog: TimeLogStatus?
   public let read: HoursRead?
+  /// The last pass that read a source or found it as stored (`ImportService.hoursUpdated`).
+  public let updated: HoursRead?
   public let storeUnreadable: Bool
   /// Counts the passes in this process that stored a change. A reader that compares it with the
   /// count it last applied misses none, however many passes ran in between.
   public let changes: Int
+}
+
+/// What one step of the pass over the hours did (U-17).
+public enum HoursStepOutcome: Equatable, Sendable {
+  /// No source, or it could not be read or stored.
+  case notRead
+  /// Read and stored with no change, or found as stored: the stamps and lines were recorded.
+  case current
+  case changed
 }
 
 /// An hours run found no committed workspace: no lines to map the hours to (U-17).
@@ -367,10 +378,14 @@ public actor ImportService {
   public private(set) var hoursStoreUnreadable = false
   /// The passes that stored a change (`HoursState.changes`).
   private var hoursChanges = 0
+  /// The last pass in which a step read its source or found it as stored: `Hours updated …` and
+  /// the copied week's date count from it, never from a pass whose sources were all refused or
+  /// not chosen (PR #141 round 1, the owner's decisions). Nil before one.
+  public private(set) var hoursUpdated: HoursRead?
 
   public var hoursState: HoursState {
     HoursState(
-      workbook: workbookStatus, timeLog: timeLogStatus, read: hoursRead,
+      workbook: workbookStatus, timeLog: timeLogStatus, read: hoursRead, updated: hoursUpdated,
       storeUnreadable: hoursStoreUnreadable, changes: hoursChanges)
   }
 
@@ -393,17 +408,17 @@ public actor ImportService {
   /// The aTimeLogger step (spec AT), after the workbook's, by the same rules: the stamps before
   /// the read, the key recorded only once the store took the change and forgotten by a step that
   /// did not store, and it never throws.
-  /// Whether the step stored a change.
   @discardableResult
-  public func importTimeLog(lines: [LineKey: LineID]) async -> Bool {
-    guard let timeLog,
+  public func importTimeLog(lines: [LineKey: LineID]) async -> HoursStepOutcome {
+    guard let timeLog else { return .notRead }
+    guard
       let step = await TimeLogStep.run(
         timeLog, store: store, lines: lines, recorded: timeLogKey, now: clock.wall)
-    else { return false }
+    else { return .current }
     timeLogStatus = step.status
     timeLogKey = step.key
-    guard case .stored(let counts) = step.status else { return false }
-    return counts.inserted + counts.replaced + counts.removed > 0
+    guard case .stored(let counts) = step.status else { return .notRead }
+    return counts.inserted + counts.replaced + counts.removed > 0 ? .changed : .current
   }
 
   /// The workbook step (spec X4), after a task import committed, after one that did not, and
@@ -413,27 +428,30 @@ public actor ImportService {
   /// store forgets it, so the next import reads again even when the file comes back as it was
   /// (PR #88 round 1). It never throws: the task import stands either way. Not single-flight on
   /// its own: its callers are the import's, which is single-flight, the hours alone included.
-  /// Whether the step stored a change.
   @discardableResult
-  public func importWorkbook(lines: [LineKey: LineID]) async -> Bool {
-    guard let workbook,
+  public func importWorkbook(lines: [LineKey: LineID]) async -> HoursStepOutcome {
+    guard let workbook else { return .notRead }
+    guard
       let step = await WorkbookStep.run(
         workbook, store: store, lines: lines, recorded: workbookKey, now: clock.wall)
-    else { return false }
+    else { return .current }
     workbookStatus = step.status
     workbookKey = step.key
-    guard case .stored(let counts) = step.status else { return false }
-    return counts.inserted + counts.replaced + counts.removed > 0
+    guard case .stored(let counts) = step.status else { return .notRead }
+    return counts.inserted + counts.replaced + counts.removed > 0 ? .changed : .current
   }
 
   /// The pass over the hours: the workbook's step, then aTimeLogger's (U-17).
   private func readHours(lines: [LineKey: LineID], startedAt: Date, committed: Bool) async {
     let book = await importWorkbook(lines: lines)
     let log = await importTimeLog(lines: lines)
-    hoursRead = HoursRead(
-      startedAt: startedAt, finishedAt: clock.wall(), committed: committed, changed: book || log)
+    let changed = book == .changed || log == .changed
+    let read = HoursRead(
+      startedAt: startedAt, finishedAt: clock.wall(), committed: committed, changed: changed)
+    hoursRead = read
     hoursStoreUnreadable = false
-    if book || log { hoursChanges += 1 }
+    if changed { hoursChanges += 1 }
+    if book != .notRead || log != .notRead { hoursUpdated = read }
   }
 
   /// The pass on the stored lines, after an import that did not commit and for an hours run

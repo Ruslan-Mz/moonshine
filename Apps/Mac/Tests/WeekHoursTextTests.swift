@@ -419,12 +419,14 @@ import Testing
     let read = LineDetailScreen.WorkbookSource(
       mapping: .success(workbook), workbookChosen: true,
       timeLog: .init(mapping: .success(timeLog), folderChosen: true))
+    /// `at`: a pass ended, and the last one that read a source ended then.
     func reads(
       _ notes: [LiveNote], _ sources: LineDetailScreen.WorkbookSource, live: Bool = true,
       at: Date? = nil, unreadable: Bool = false
     ) -> [WeekHoursText.Read] {
       WeekHoursText.reads(
-        notes, sources: sources, live: live, hoursReadAt: at, storeUnreadable: unreadable)
+        notes, sources: sources, live: live, passEnded: at != nil, lastReadAt: at,
+        storeUnreadable: unreadable)
     }
     #expect(
       reads(notes, read) == [
@@ -450,6 +452,12 @@ import Testing
     #expect(reads([], read, at: last, unreadable: true) == [.notImported(last: last, from: from)])
     // Demo's hours are invented: no sentence.
     #expect(reads([], read, live: false).isEmpty)
+    // Passes that read no source: the store failing after them gives the undated sentence (PR
+    // #141 round 1).
+    #expect(
+      WeekHoursText.reads(
+        [], sources: read, live: true, passEnded: true, lastReadAt: nil, storeUnreadable: true)
+        == [.notImported(last: nil, from: from)])
   }
 
   /// PR #137 round 1, the owner's decision: while the import did not run or finish, the second
@@ -471,7 +479,7 @@ import Testing
     )
     #expect(
       second([.notImported(last: last, from: nil)])
-        == "As of Monday 12 October, 08:40. Hours up to Mon 08:10. The last import was on Sun 18:05: newer hours from the phone may be missing."
+        == "As of Monday 12 October, 08:40. Hours up to Mon 08:10. The hours were last read on Sun 18:05: newer hours from the phone may be missing."
     )
     #expect(
       second([.notImported(last: nil, from: nil)], Self.ru)
@@ -479,7 +487,7 @@ import Testing
     )
     #expect(
       second([.notImported(last: last, from: nil)], Self.ru)
-        == "Понедельник, 12 октября, 08:40. Часы записаны по пн 08:10. Последний импорт — вс 18:05: свежих часов с телефона может не быть."
+        == "Понедельник, 12 октября, 08:40. Часы записаны по пн 08:10. Часы последний раз прочитаны вс 18:05: свежих часов с телефона может не быть."
     )
     // Not for a week before aTimeLogger's first day, and not in Demo.
     let base = "As of Monday 12 October, 08:40. Hours up to Mon 08:10."

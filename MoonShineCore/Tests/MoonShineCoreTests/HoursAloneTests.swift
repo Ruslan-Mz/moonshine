@@ -205,6 +205,49 @@ import Testing
     #expect(await service.hoursRead?.finishedAt == failedAt.addingTimeInterval(30))
   }
 
+  /// PR #141 round 1, the owner's decision 1: the hours count as updated from a pass that read a
+  /// source or found it as stored, never from one whose sources were all refused or not chosen.
+  @Test func theHoursAreUpdatedOnlyByAPassThatReadASource() async throws {
+    let setup = Setup()
+    try await setup.service.run(ImportRequest(trigger: .manual))
+    let committed = try #require(await setup.service.hoursUpdated)
+    #expect(committed.committed)
+    // Found as stored: the stamps and the lines are those recorded.
+    setup.time.advance(by: .seconds(60))
+    try await setup.service.run(ImportRequest(trigger: .timer), hoursOnly: true)
+    let found = try #require(await setup.service.hoursUpdated)
+    #expect(!found.committed)
+    #expect(found.startedAt == Self.start.addingTimeInterval(60))
+    // Both sources refused: the pass ends, the hours stay updated as before.
+    await setup.workbook.set(
+      stamps: WorkbookStamps(workbook: Book.stamp(3), mapping: Book.stamp(2)))
+    await setup.workbook.set(input: .unavailable(.workbook(.permissionDenied)))
+    await setup.timeLog.set(stamps: Log.stamps(2))
+    await setup.timeLog.set(input: .unavailable(.folderMissing))
+    setup.time.advance(by: .seconds(60))
+    try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
+    #expect(await setup.service.hoursRead?.startedAt == Self.start.addingTimeInterval(120))
+    #expect(await setup.service.hoursUpdated == found)
+    #expect(await setup.service.hoursState.updated == found)
+    // One source read again is enough.
+    await setup.timeLog.set(input: Self.secondExport)
+    try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
+    #expect(await setup.service.hoursUpdated == (await setup.service.hoursRead))
+  }
+
+  /// With no source at all (none chosen), a pass never updates the hours.
+  @Test func withNoSourceThePassUpdatesNothing() async throws {
+    let store = InMemoryStore()
+    let service = ImportService(
+      tasks: GatedTaskProvider(open: true), notes: DemoVault(), store: store,
+      importer: Importer(metaTagGroups: []), vaultTimeZone: { TestWorld.timeZone },
+      workbook: nil, clock: .frozen(at: Self.start))
+    try await service.run(ImportRequest(trigger: .manual))
+    try await service.run(ImportRequest(trigger: .manual), hoursOnly: true)
+    #expect(await service.hoursRead != nil)
+    #expect(await service.hoursUpdated == nil)
+  }
+
   @Test func aSourceNotReadChangesNothingStored() async throws {
     let setup = Setup()
     try await setup.service.run(ImportRequest(trigger: .manual))

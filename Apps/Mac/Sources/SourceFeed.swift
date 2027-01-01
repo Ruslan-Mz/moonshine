@@ -48,6 +48,8 @@ final class SourceFeed {
   private(set) var timeLogStatus: TimeLogStatus?
   /// The import service's last pass over the hours (U-17), read with the steps.
   private(set) var hoursRead: HoursRead?
+  /// Its last pass that read a source or found it as stored (PR #141 round 1).
+  private(set) var hoursUpdated: HoursRead?
   /// The last attempt at that pass could not read the store (U-17, critic 2).
   private(set) var hoursStoreUnreadable = false
   /// The hours are read alone, shown: never for a tick (u17-decisions 2).
@@ -340,8 +342,8 @@ final class SourceFeed {
   /// passes; nil without an environment.
   private func readHoursState() async -> Int? {
     guard let state = await environment?.coordinator.service.hoursState else { return nil }
-    (workbookStatus, timeLogStatus, hoursRead, hoursStoreUnreadable) = (
-      state.workbook, state.timeLog, state.read, state.storeUnreadable
+    (workbookStatus, timeLogStatus, hoursRead, hoursUpdated, hoursStoreUnreadable) = (
+      state.workbook, state.timeLog, state.read, state.updated, state.storeUnreadable
     )
     return state.changes
   }
