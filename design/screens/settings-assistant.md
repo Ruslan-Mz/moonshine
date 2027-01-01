@@ -99,7 +99,7 @@ For every provider alike, so a choice is made once.
 | keyUnreadable                   | `Try Again`                                                                        |
 | unauthorized                    | `Replace…`, with the refused row above                                             |
 | notConfigured, modelNotFound    | the model field; `modelNotFound` adds `api.anthropic.com doesn’t offer this model` |
-| endpointRefused (AP2)           | the address field                                                                  |
+| endpointRefused                 | the address field (AP2); until then the tab, on no row (owner, 2027-01-01)         |
 | leftOutStale, leftOutUnreadable | the first button of that problem                                                   |
 
 When the last thing is in place the first line turns to `Ready`, and for this visit adds `⌘W goes back to your text`. Nothing is read by itself: Read is still his press.

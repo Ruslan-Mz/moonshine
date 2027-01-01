@@ -215,6 +215,8 @@ enum AddTimeWords {
         "An earlier ⌘↩ stored this list with other values — nothing was stored now.", locale)
     case .earlierNotUndone:
       localized("Couldn’t undo the earlier list — nothing changed.", locale)
+    case .quitHeld(let count):
+      localized("\(count) typed, not stored yet · ⌘↩ stores them, ⌘Q again quits", locale)
     }
   }
 

@@ -557,6 +557,37 @@ import Testing
     #expect(renewed.entries.map(\.value) == command.entries.map(\.value))
   }
 
+  /// LT4b-1: the rows of an earlier reading delete the capture the store holds now.
+  @Test func theCommandNamesTheCaptureInTheStoreNow() throws {
+    var reading = Self.reading(R.evening, R.eveningItems(), capture: .generate())
+    let first = try #require(reading.recheck(context(), now: Self.morning).command)
+    let edited = CaptureID.generate()
+    reading.confirms(edited)
+    let command = try #require(reading.recheck(context(), now: Self.morning).command)
+    #expect(reading.capture == edited)
+    #expect(command.capture == edited)
+    // The same list: a second ⌘↩ still stores it once.
+    #expect(command.id == first.id)
+    #expect(command.entries == first.entries)
+    reading.confirms(nil)
+    #expect(try #require(reading.recheck(context(), now: Self.morning).command).capture == nil)
+  }
+
+  /// U-19a's list tells the derived Sleep by its missing name (owner, LT4b decisions, addition 2).
+  @Test func onlyARowThatCodeMadeHasNoActivityName() throws {
+    let check = Self.night.recheck(context(), now: Self.morning)
+    let command = try #require(check.command)
+    #expect(check.rows.contains { $0.kind == .sleep })
+    for row in check.rows where row.kind == .sleep { #expect(row.activity == nil) }
+    for row in check.rows where row.kind == .activity {
+      #expect(row.activity?.isEmpty == false)
+    }
+    let unnamed = command.entries.filter { $0.value.activity == nil }
+    #expect(!unnamed.isEmpty)
+    #expect(unnamed.allSatisfy { $0.value.subject == .lifeOps(.sleep) })
+    #expect(command.entries.count > unnamed.count)
+  }
+
   @Test func aPickStaysAfterRenewedIDs() throws {
     var reading = Self.reading(
       "чинил полку с 20:00 до 21:00",

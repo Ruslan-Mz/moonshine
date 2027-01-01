@@ -49,6 +49,22 @@
         }
       }
     },
+    "%@ on %@, %@ on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ on %2$@, %3$@ on %4$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ в %2$@, %3$@ в %4$@"
+          }
+        }
+      }
+    },
     "%@ setup and the questions come on %@": {
       "localizations": {
         "en": {
@@ -2425,6 +2441,22 @@
         }
       }
     },
+    "%lld typed, not stored yet · ⌘↩ stores them, ⌘Q again quits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld typed, not stored yet · ⌘↩ stores them, ⌘Q again quits"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "введено %lld, ещё не сохранено · ⌘↩ сохранит, ещё раз ⌘Q закроет"
+          }
+        }
+      }
+    },
     "%lld with clock times": {
       "localizations": {
         "en": {
@@ -2621,6 +2653,22 @@
         }
       }
     },
+    "Couldn’t keep the text on this Mac, so nothing was sent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t keep the text on this Mac, so nothing was sent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить текст на этом Mac, поэтому ничего не отправлено."
+          }
+        }
+      }
+    },
     "Couldn’t store the change — nothing changed.": {
       "localizations": {
         "en": {
@@ -2697,6 +2745,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Готово"
+          }
+        }
+      }
+    },
+    "Don’t Quit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t Quit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не закрывать"
           }
         }
       }
@@ -2893,6 +2957,22 @@
         }
       }
     },
+    "No answer in time. The text is kept on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer in time. The text is kept on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответа вовремя не было. Текст сохранён на этом Mac."
+          }
+        }
+      }
+    },
     "No name goes now: the logged hours haven’t been read in full": {
       "localizations": {
         "en": {
@@ -2921,6 +3001,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Названия не уходят: файл соответствий aTimeLogger не читается"
+          }
+        }
+      }
+    },
+    "No network. The text is kept on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No network. The text is kept on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет сети. Текст сохранён на этом Mac."
           }
         }
       }
@@ -3009,6 +3105,22 @@
         }
       }
     },
+    "Nothing was sent. To read a text, the assistant needs:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was sent. To read a text, the assistant needs:"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ничего не отправлено. Чтобы прочитать текст, ассистенту нужны:"
+          }
+        }
+      }
+    },
     "OmniFocus is not running — tasks and vault from the last import": {
       "localizations": {
         "en": {
@@ -3073,6 +3185,38 @@
         }
       }
     },
+    "Quit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
+          }
+        }
+      }
+    },
+    "Read two ways": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read two ways"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитано по-разному"
+          }
+        }
+      }
+    },
     "Show…": {
       "localizations": {
         "en": {
@@ -3101,6 +3245,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Чтобы ваше слово нашло название, которым вы уже пользуетесь. Не больше 200 самых частых; без тех, у которых нет ни линии, ни категории «Быт и система», и тех, чья линия исключена."
+          }
+        }
+      }
+    },
+    "Some of these words aren’t in the text. Type the time, or delete the row.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of these words aren’t in the text. Type the time, or delete the row."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Части этих слов в тексте нет. Введите время или удалите строку."
+          }
+        }
+      }
+    },
+    "Something you typed in Live isn’t stored yet. Quitting loses it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something you typed in Live isn’t stored yet. Quitting loses it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В живых данных есть введённое, но не сохранённое. При выходе оно пропадёт."
           }
         }
       }
@@ -3137,6 +3313,102 @@
         }
       }
     },
+    "The answer couldn’t be used. The text is kept on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The answer couldn’t be used. The text is kept on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ не удалось использовать. Текст сохранён на этом Mac."
+          }
+        }
+      }
+    },
+    "The answer was cut off. A shorter text will fit: read it in two parts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The answer was cut off. A shorter text will fit: read it in two parts."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ оборвался. Поместится текст покороче: прочитайте его в две части."
+          }
+        }
+      }
+    },
+    "The assistant declined to read this text.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The assistant declined to read this text."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ассистент отказался читать этот текст."
+          }
+        }
+      }
+    },
+    "The budget note can’t be read now, so nothing can be stored. The rows are kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The budget note can’t be read now, so nothing can be stored. The rows are kept."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка бюджета сейчас не читается, поэтому сохранить ничего нельзя. Строки остаются."
+          }
+        }
+      }
+    },
+    "The budget note can’t be read, so nothing was sent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The budget note can’t be read, so nothing was sent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка бюджета не читается, поэтому ничего не отправлено."
+          }
+        }
+      }
+    },
+    "The connection to %@ couldn’t be trusted, so it was closed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection to %@ couldn’t be trusted, so it was closed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соединению с %@ нельзя доверять, оно закрыто."
+          }
+        }
+      }
+    },
     "The hours were last read on %@: newer hours from the phone may be missing.": {
       "localizations": {
         "en": {
@@ -3149,6 +3421,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Часы последний раз прочитаны %@: свежих часов с телефона может не быть."
+          }
+        }
+      }
+    },
+    "The key can’t be read from the Keychain.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key can’t be read from the Keychain."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ не читается из Связки ключей."
+          }
+        }
+      }
+    },
+    "The key was refused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key was refused."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ не принят."
           }
         }
       }
@@ -3169,6 +3473,54 @@
         }
       }
     },
+    "The list of lines left out has to be checked, so nothing was sent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of lines left out has to be checked, so nothing was sent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список исключённых линий нужно проверить, поэтому ничего не отправлено."
+          }
+        }
+      }
+    },
+    "The model chosen for Log by text isn’t available.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model chosen for Log by text isn’t available."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель, выбранная для записи текстом, недоступна."
+          }
+        }
+      }
+    },
+    "the night after %@ · taken as %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the night after %1$@ · taken as %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ночь после %1$@ · взято %2$@"
+          }
+        }
+      }
+    },
     "The old list is gone; tick the lines to leave out again": {
       "localizations": {
         "en": {
@@ -3181,6 +3533,150 @@
           "stringUnit": {
             "state": "translated",
             "value": "Прежнего списка нет; отметьте исключённые линии заново"
+          }
+        }
+      }
+    },
+    "The phone app’s mapping can’t be read now, so nothing can be stored. The rows are kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The phone app’s mapping can’t be read now, so nothing can be stored. The rows are kept."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сопоставление телефона сейчас не читается, поэтому сохранить ничего нельзя. Строки остаются."
+          }
+        }
+      }
+    },
+    "The phone app’s mapping can’t be read, so nothing was sent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The phone app’s mapping can’t be read, so nothing was sent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сопоставление телефона не читается, поэтому ничего не отправлено."
+          }
+        }
+      }
+    },
+    "The provider couldn’t answer. The text is kept on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider couldn’t answer. The text is kept on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Провайдер не смог ответить. Текст сохранён на этом Mac."
+          }
+        }
+      }
+    },
+    "The provider is busy. Nothing was read; the text is kept on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider is busy. Nothing was read; the text is kept on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Провайдер занят. Ничего не прочитано, текст сохранён на этом Mac."
+          }
+        }
+      }
+    },
+    "The provider’s address can’t be used: it needs HTTPS or a server on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider’s address can’t be used: it needs HTTPS or a server on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адрес провайдера не подходит: нужен HTTPS или сервер на этом Mac."
+          }
+        }
+      }
+    },
+    "The text gives no time for this bedtime. Type it (22:30).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text gives no time for this bedtime. Type it (22:30)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В тексте нет времени отбоя. Введите его (22:30)."
+          }
+        }
+      }
+    },
+    "The text gives no time for this waking. Type it (06:40).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text gives no time for this waking. Type it (06:40)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В тексте нет времени пробуждения. Введите его (06:40)."
+          }
+        }
+      }
+    },
+    "The text gives no time here. Type minutes (25) or a time (22:10–22:30).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text gives no time here. Type minutes (25) or a time (22:10–22:30)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В тексте здесь нет времени. Введите минуты (25) или время (22:10–22:30)."
+          }
+        }
+      }
+    },
+    "The text has nothing with a time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text has nothing with a time."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В тексте нет ничего со временем."
           }
         }
       }
@@ -3501,6 +3997,70 @@
         }
       }
     },
+    "There is no %@ on %@: the clock moves forward. Type another time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no %1$@ on %2$@: the clock moves forward. Type another time."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В %2$@ нет времени %1$@: часы переводят вперёд. Введите другое время."
+          }
+        }
+      }
+    },
+    "This row can’t be stored as it is. Change it, or delete it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This row can’t be stored as it is. Change it, or delete it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эту строку нельзя сохранить в таком виде. Измените её или удалите."
+          }
+        }
+      }
+    },
+    "Three lines fit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three lines fit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подходят три линии"
+          }
+        }
+      }
+    },
+    "Two lines fit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two lines fit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подходят две линии"
+          }
+        }
+      }
+    },
     "typed": {
       "localizations": {
         "en": {
@@ -3581,6 +4141,38 @@
         }
       }
     },
+    "You changed what goes while macOS asked for the key, so nothing was sent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You changed what goes while macOS asked for the key, so nothing was sent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока macOS спрашивала о ключе, вы изменили, что отправляется. Ничего не отправлено."
+          }
+        }
+      }
+    },
+    "Your account with the provider has a billing problem, settled on their site. The text is kept on this Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account with the provider has a billing problem, settled on their site. The text is kept on this Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проблема с оплатой вашего аккаунта у провайдера, решается на его сайте. Текст сохранён на этом Mac."
+          }
+        }
+      }
+    },
     "Your text always goes whole, even where it names a line left out.": {
       "localizations": {
         "en": {
@@ -3593,6 +4185,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Текст всегда уходит целиком, даже если в нём названа исключённая линия."
+          }
+        }
+      }
+    },
+    "a later bedtime · not stored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a later bedtime · not stored"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "отбой позже первого · не сохраняется"
           }
         }
       }
@@ -3613,6 +4221,38 @@
         }
       }
     },
+    "a nap · not stored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a nap · not stored"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "дневной сон · не сохраняется"
+          }
+        }
+      }
+    },
+    "back to bed · not stored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "back to bed · not stored"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "снова лёг · не сохраняется"
+          }
+        }
+      }
+    },
     "can’t be read": {
       "localizations": {
         "en": {
@@ -3629,6 +4269,118 @@
         }
       }
     },
+    "changed by you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "changed by you"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "изменено вами"
+          }
+        }
+      }
+    },
+    "from bedtime to waking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from bedtime to waking"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "от отбоя до пробуждения"
+          }
+        }
+      }
+    },
+    "from the row above to waking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from the row above to waking"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "от строки выше до пробуждения"
+          }
+        }
+      }
+    },
+    "in the night · not stored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the night · not stored"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ночью · не сохраняется"
+          }
+        }
+      }
+    },
+    "in the text these words stand in another order": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the text these words stand in another order"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в тексте эти слова стоят в другом порядке"
+          }
+        }
+      }
+    },
+    "line as last time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "line as last time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "линия как в прошлый раз"
+          }
+        }
+      }
+    },
+    "line proposed by the assistant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "line proposed by the assistant"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "линию предложил ассистент"
+          }
+        }
+      }
+    },
     "needs you": {
       "localizations": {
         "en": {
@@ -3641,6 +4393,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "ждёт вас"
+          }
+        }
+      }
+    },
+    "no Sleep row: %@ before this waking, more than 14 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no Sleep row: %@ before this waking, more than 14 h"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "строки сна нет: до пробуждения %@, больше 14 ч"
+          }
+        }
+      }
+    },
+    "no Sleep row: the row above ends after this waking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no Sleep row: the row above ends after this waking"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "строки сна нет: строка выше заканчивается позже пробуждения"
+          }
+        }
+      }
+    },
+    "no Sleep row: the text doesn’t say when the night began": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no Sleep row: the text doesn’t say when the night began"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "строки сна нет: в тексте не сказано, когда началась ночь"
+          }
+        }
+      }
+    },
+    "no clock time before it · counted as %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no clock time before it · counted as %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "времени на часах перед ней нет · учтётся как %@"
+          }
+        }
+      }
+    },
+    "no entry · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no entry · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нет записи · %@"
           }
         }
       }
@@ -3741,6 +4573,38 @@
         }
       }
     },
+    "starts when the row above ends": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "starts when the row above ends"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "начинается, когда заканчивается строка выше"
+          }
+        }
+      }
+    },
+    "the assistant named something not on your list; it isn’t used": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the assistant named something not on your list; it isn’t used"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ассистент назвал то, чего нет в вашем списке; это не используется"
+          }
+        }
+      }
+    },
     "the list of lines left out can’t be read": {
       "localizations": {
         "en": {
@@ -3757,6 +4621,102 @@
         }
       }
     },
+    "the row above ends at %@, after this · sleep starts at %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the row above ends at %1$@, after this · sleep starts at %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "строка выше заканчивается в %1$@, позже · сон начинается в %2$@"
+          }
+        }
+      }
+    },
+    "the text also says “got up”; the waking is stored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the text also says “got up”; the waking is stored"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в тексте есть и «встал»; сохраняется пробуждение"
+          }
+        }
+      }
+    },
+    "your words: “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your words: “%@”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ваши слова: «%@»"
+          }
+        }
+      }
+    },
+    "“%@” can’t be read as a day. Set it with ⌘[ ⌘].": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” can’t be read as a day. Set it with ⌘[ ⌘]."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» не читается как день. Задайте его: ⌘[ ⌘]."
+          }
+        }
+      }
+    },
+    "“%@” can’t be read as a time. Type it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” can’t be read as a time. Type it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» не читается как время. Введите его."
+          }
+        }
+      }
+    },
+    "“%@” read by the assistant as %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” read by the assistant as %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%1$@» прочитал ассистент: %2$@"
+          }
+        }
+      }
+    },
     "“%@” was left out and is no longer in the budget note": {
       "localizations": {
         "en": {
@@ -3769,6 +4729,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Линия «%@» была исключена, но её больше нет в заметке бюджета"
+          }
+        }
+      }
+    },
+    "“%@”: a bedtime or a waking?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”: a bedtime or a waking?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@»: отбой или пробуждение?"
+          }
+        }
+      }
+    },
+    "“%@”: morning or evening isn’t said · taken as %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”: morning or evening isn’t said · taken as %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%1$@»: утро или вечер, не сказано · взято %2$@"
           }
         }
       }
@@ -14893,6 +15885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "⧉ Пересекается с «%1$@» %2$@ на %3$@ · учтутся обе"
+          }
+        }
+      }
+    },
+    "⧉ Overlaps the row above by %@ · both will count": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⧉ Overlaps the row above by %@ · both will count"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⧉ Пересекается со строкой выше на %@ · учтутся обе"
           }
         }
       }

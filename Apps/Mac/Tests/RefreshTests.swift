@@ -13,7 +13,7 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
 
 /// A store whose workspace reads fail from the commit after `failAfterNextCommit()` on, so the
 /// import itself commits and only the model's re-read fails.
-final class FailingReadsStore: Store {
+final class FailingReadsStore: Store, NoCaptures {
   let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
   private let flags = Mutex((armed: false, failing: false))
   struct Unreadable: Error {}
@@ -62,7 +62,7 @@ final class FailingReadsStore: Store {
 }
 
 /// A store that commits without an import row, as `moonshine-import full` does.
-struct RunlessStore: Store {
+struct RunlessStore: Store, NoCaptures {
   let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
 
   func identityMap() async throws -> VersionedIdentityMap { try await inner.identityMap() }
@@ -101,7 +101,7 @@ struct RunlessStore: Store {
 }
 
 /// Fills `store` through the import path the app runs, before a model starts over it.
-private func fill(_ store: any Store) async throws {
+private func fill(_ store: any Store & CaptureStore) async throws {
   let environment = try AppEnvironment.demo(snapshot: trackedSnapshot, store: store)
   try await environment.coordinator.service.run(ImportRequest(trigger: .launch))
 }

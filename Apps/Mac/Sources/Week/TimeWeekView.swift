@@ -118,7 +118,11 @@ private struct AddTimeHost: ViewModifier {
   }
 
   @ViewBuilder private var sheet: some View {
-    if let addTime { AddTimeView(model: addTime) }
+    if let addTime {
+      AddTimeView(model: addTime)
+        // A sheet stops ⌘Q without a word; the app's delegate asks instead (`lt4b-quit.md`).
+        .background(WindowReader { $0?.preventsApplicationTerminationWhenModal = false })
+    }
   }
 
   private var shown: Binding<Bool> {
