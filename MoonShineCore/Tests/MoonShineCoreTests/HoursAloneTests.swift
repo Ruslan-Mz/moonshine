@@ -90,7 +90,7 @@ import Testing
     #expect(entries.allSatisfy { $0.subject == .line(violin) })
     #expect(try await setup.store.identityMap().version == version)
     #expect(try await setup.store.lastImportAttempt()?.outcome == .failed(.other))
-    let read = try #require(await setup.service.hoursRead)
+    let read = try #require(await setup.service.hoursPass)
     #expect(read.startedAt == Self.start.addingTimeInterval(60))
     #expect(!read.committed)
     #expect(read.changed)
@@ -107,7 +107,7 @@ import Testing
       try await setup.service.run(ImportRequest(trigger: .timer), hoursOnly: true)
     }
     #expect(await setup.reads() == [0, 0])
-    #expect(await setup.service.hoursRead == nil)
+    #expect(await setup.service.hoursPass == nil)
     #expect(try await !setup.service.holdsCommittedWorkspace())
   }
 
@@ -131,7 +131,7 @@ import Testing
     #expect(workspace.lines.map(\.id) == stored.lines.map(\.id))
     #expect(workspace.tasks.map(\.id) == stored.tasks.map(\.id))
     #expect(try await setup.entries().map(\.value.minutes).sorted() == [30, 30, 40, 45])
-    let read = try #require(await setup.service.hoursRead)
+    let read = try #require(await setup.service.hoursPass)
     #expect(read.startedAt == Self.start.addingTimeInterval(60))
     #expect(!read.committed)
     #expect(read.changed)
@@ -145,7 +145,7 @@ import Testing
     try await setup.service.run(ImportRequest(trigger: .timer), hoursOnly: true)
     #expect(await setup.reads() == [1, 1])
     #expect(await setup.tasks.calls == 1)
-    let read = try #require(await setup.service.hoursRead)
+    let read = try #require(await setup.service.hoursPass)
     #expect(!read.committed)
     #expect(!read.changed)
   }
@@ -161,7 +161,7 @@ import Testing
     await setup.timeLog.set(input: Self.secondExport)
     try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
     #expect(await setup.reads() == [1, 2])
-    #expect(await setup.service.hoursRead?.changed == true)
+    #expect(await setup.service.hoursPass?.changed == true)
     #expect(await setup.service.hoursState.changes == 2)
     await setup.workbook.set(
       stamps: WorkbookStamps(workbook: Book.stamp(3), mapping: Book.stamp(2)))
@@ -169,13 +169,13 @@ import Testing
       input: .read(mapping: Book.mapping, snapshot: Book.snapshot(minutes: 45)))
     try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
     #expect(await setup.reads() == [2, 2])
-    #expect(await setup.service.hoursRead?.changed == true)
+    #expect(await setup.service.hoursPass?.changed == true)
     #expect(await setup.service.hoursState.changes == 3)
     try await setup.service.run(ImportRequest(trigger: .timer), hoursOnly: true)
-    #expect(await setup.service.hoursRead?.changed == false)
+    #expect(await setup.service.hoursPass?.changed == false)
     let state = await setup.service.hoursState
     #expect(state.changes == 3)
-    #expect(state.read == (await setup.service.hoursRead))
+    #expect(state.read == (await setup.service.hoursPass))
     #expect(state.workbook == (await setup.service.workbookStatus))
     #expect(state.timeLog == (await setup.service.timeLogStatus))
     #expect(!state.storeUnreadable)
@@ -202,7 +202,7 @@ import Testing
       try await service.run(ImportRequest(trigger: .manual))
     }
     #expect(try await store.lastImportAttempt()?.finishedAt == failedAt)
-    #expect(await service.hoursRead?.finishedAt == failedAt.addingTimeInterval(30))
+    #expect(await service.hoursPass?.finishedAt == failedAt.addingTimeInterval(30))
   }
 
   /// PR #141 round 1, the owner's decision 1: the hours count as updated from a pass that read a
@@ -226,13 +226,13 @@ import Testing
     await setup.timeLog.set(input: .unavailable(.folderMissing))
     setup.time.advance(by: .seconds(60))
     try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
-    #expect(await setup.service.hoursRead?.startedAt == Self.start.addingTimeInterval(120))
+    #expect(await setup.service.hoursPass?.startedAt == Self.start.addingTimeInterval(120))
     #expect(await setup.service.hoursUpdated == found)
     #expect(await setup.service.hoursState.updated == found)
     // One source read again is enough.
     await setup.timeLog.set(input: Self.secondExport)
     try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
-    #expect(await setup.service.hoursUpdated == (await setup.service.hoursRead))
+    #expect(await setup.service.hoursUpdated == (await setup.service.hoursPass))
   }
 
   /// With no source at all (none chosen), a pass never updates the hours.
@@ -244,7 +244,7 @@ import Testing
       workbook: nil, clock: .frozen(at: Self.start))
     try await service.run(ImportRequest(trigger: .manual))
     try await service.run(ImportRequest(trigger: .manual), hoursOnly: true)
-    #expect(await service.hoursRead != nil)
+    #expect(await service.hoursPass != nil)
     #expect(await service.hoursUpdated == nil)
   }
 
@@ -263,7 +263,7 @@ import Testing
     #expect(try await setup.entries() == before)
     #expect(await setup.service.workbookStatus == .unavailable(.workbook(.permissionDenied)))
     #expect(await setup.service.timeLogStatus == .unavailable(.folderMissing))
-    #expect(await setup.service.hoursRead?.changed == false)
+    #expect(await setup.service.hoursPass?.changed == false)
   }
 
   /// Critic 2: a store that cannot be read is recorded, whether an hours run or a failed import
@@ -272,14 +272,14 @@ import Testing
     let store = UnreadableStore()
     let setup = Setup(store: store)
     try await setup.service.run(ImportRequest(trigger: .manual))
-    let first = try #require(await setup.service.hoursRead)
+    let first = try #require(await setup.service.hoursPass)
     await setup.newHours()
     await store.setUnreadable(true)
     await #expect(throws: UnreadableStore.Unreadable.self) {
       try await setup.service.run(ImportRequest(trigger: .manual), hoursOnly: true)
     }
     #expect(await setup.service.hoursStoreUnreadable)
-    #expect(await setup.service.hoursRead == first)
+    #expect(await setup.service.hoursPass == first)
     #expect(await setup.reads() == [1, 1])
 
     await store.setUnreadable(false)
@@ -309,7 +309,7 @@ import Testing
     _ = try await hours.value
     #expect(await setup.tasks.calls == 1)
     #expect(try await setup.store.identityMap().version == 1)
-    #expect(await setup.service.hoursRead?.committed == false)
+    #expect(await setup.service.hoursPass?.committed == false)
   }
 
   @Test func aFullRequestJoiningAnHoursFollowUpMakesItFull() async throws {
@@ -327,7 +327,7 @@ import Testing
     for task in [first, hours, full] { _ = try await task.value }
     #expect(await setup.tasks.calls == 2)
     #expect(try await setup.store.identityMap().version == 2)
-    #expect(await setup.service.hoursRead?.committed == true)
+    #expect(await setup.service.hoursPass?.committed == true)
   }
 
   @Test func anHoursRequestJoiningAFullFollowUpAddsNoRun() async throws {
@@ -345,7 +345,7 @@ import Testing
     for task in [first, full, hours] { _ = try await task.value }
     #expect(await setup.tasks.calls == 2)
     #expect(try await setup.store.identityMap().version == 2)
-    #expect(await setup.service.hoursRead?.committed == true)
+    #expect(await setup.service.hoursPass?.committed == true)
   }
 }
 

@@ -63,12 +63,12 @@ enum TimeLogLine: Equatable {
   @MainActor init(_ model: AppModel) {
     self.init(
       source: model.source, chosen: model.timeLogExports.chosen, status: model.timeLogStatus,
-      hoursRead: model.hoursRead, hoursStartedAt: model.hoursStartedAt)
+      hoursPass: model.hoursPass, hoursStartedAt: model.hoursStartedAt)
   }
 
   init(
     source: AppModel.Source, chosen: StoredBookmark?, status: TimeLogStatus?,
-    hoursRead: HoursRead?, hoursStartedAt: Date?
+    hoursPass: HoursPass?, hoursStartedAt: Date?
   ) {
     guard source == .live else {
       self = .notReadInDemo
@@ -80,7 +80,7 @@ enum TimeLogLine: Equatable {
     }
     // As the workbook's row: a step in a pass that started before the choice read the folder
     // chosen before, or none.
-    let readSince = hoursRead.map { $0.startedAt >= chosen.savedAt } ?? false
+    let readSince = hoursPass.map { $0.startedAt >= chosen.savedAt } ?? false
     guard readSince, let status, status != .unavailable(.notChosen) else {
       self = VaultLine.readsIt(chosen, hoursStartedAt) ? .reading : .notReadYet
       return

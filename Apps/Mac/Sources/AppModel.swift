@@ -527,9 +527,9 @@ final class AppModel {
   /// The last aTimeLogger step's outcome; nil before one, and in Demo, which has none (AT).
   var timeLogStatus: TimeLogStatus? { feed?.timeLogStatus }
   /// The last pass over the hours, with or without a commit (U-17); nil before one.
-  var hoursRead: HoursRead? { feed?.hoursRead }
+  var hoursPass: HoursPass? { feed?.hoursPass }
   /// The last pass that read a source or found it as stored (PR #141 round 1).
-  var hoursUpdated: HoursRead? { feed?.hoursUpdated }
+  var hoursUpdated: HoursPass? { feed?.hoursUpdated }
   /// The last attempt at that pass could not read the store (U-17).
   var hoursStoreUnreadable: Bool { feed?.hoursStoreUnreadable ?? false }
   /// The hours are read alone, and it is shown: `Updating…` (U-17).

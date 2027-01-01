@@ -407,7 +407,7 @@ struct StatusBar: View {
         // ⇧⌘C's, in the same place for as long (U-15); an open's comes first.
         Text(verbatim: copied)
       } else if case .loaded(let overview) = model.state,
-        model.lastImport != nil || model.hoursRead != nil
+        model.lastImport != nil || model.hoursPass != nil
       {
         TimelineView(.everyMinute) { _ in
           HStack {

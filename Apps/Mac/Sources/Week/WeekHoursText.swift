@@ -26,7 +26,7 @@ enum WeekHoursText {
   @MainActor static func reads(_ model: AppModel) -> [Read] {
     reads(
       LiveNote.notes(model), sources: model.lineWorkbook, live: model.source == .live,
-      passEnded: model.hoursRead != nil, lastReadAt: model.hoursUpdated?.finishedAt,
+      passEnded: model.hoursPass != nil, lastReadAt: model.hoursUpdated?.finishedAt,
       storeUnreadable: model.hoursStoreUnreadable)
   }
 

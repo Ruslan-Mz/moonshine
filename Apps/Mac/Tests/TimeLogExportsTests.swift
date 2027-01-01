@@ -13,10 +13,10 @@ import Testing
 
   static func line(
     _ status: TimeLogStatus?, source: AppModel.Source = .live,
-    chosen: StoredBookmark? = bookmark, run: HoursRead? = later, importStartedAt: Date? = nil
+    chosen: StoredBookmark? = bookmark, run: HoursPass? = later, importStartedAt: Date? = nil
   ) -> TimeLogLine {
     TimeLogLine(
-      source: source, chosen: chosen, status: status, hoursRead: run,
+      source: source, chosen: chosen, status: status, hoursPass: run,
       hoursStartedAt: importStartedAt)
   }
 

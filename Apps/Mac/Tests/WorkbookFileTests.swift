@@ -259,7 +259,7 @@ private struct FixedWorkbook: TimeSource {
     await waitUntil { model.hoursOutcomes == 1 }
     #expect(model.importOutcomes == 0)
     #expect(model.lastImport == committed)
-    #expect(model.hoursRead?.committed == false)
+    #expect(model.hoursPass?.committed == false)
     #expect(model.workbookStatus == .unavailable(.mappingMissing))
     #expect(WorkbookLine(model) == .reason(.mappingMissing))
     #expect(model.freshness() != nil)
@@ -274,7 +274,7 @@ private struct FixedWorkbook: TimeSource {
     await waitUntil { model.omniFocusState == .background }
     model.refresh()
     await waitUntil { model.importOutcomes == 1 }
-    #expect(model.hoursRead?.committed == true)
+    #expect(model.hoursPass?.committed == true)
     #expect(model.hoursFreshness() == nil)
   }
 
@@ -332,7 +332,7 @@ private struct FixedWorkbook: TimeSource {
       await waitUntil { Self.shownOctoberFirst(model).contains(53) }
       #expect(Self.shownOctoberFirst(model).contains(53), "refused: \(refused)")
       #expect(model.importOutcomes == (refused ? 1 : 0))
-      #expect(model.hoursRead?.changed == true)
+      #expect(model.hoursPass?.changed == true)
       #expect(model.hoursFreshness() == .justNow)
     }
   }
@@ -367,7 +367,7 @@ private struct FixedWorkbook: TimeSource {
     await model.load()
     await waitUntil { model.workbookStatus != nil }
     #expect(model.lastFailure == .mappingInvalid)
-    #expect(model.hoursRead?.committed == false)
+    #expect(model.hoursPass?.committed == false)
     #expect(WorkbookLine(model) == .reason(.mappingMissing))
     // The refused source updated nothing, and the commit that showed the workspace predates
     // this run: no `Hours updated …` (PR #141 round 1).
@@ -386,7 +386,7 @@ private struct FixedWorkbook: TimeSource {
     await waitUntil { model.omniFocusState == .notRunning }
     try await Task.sleep(for: .milliseconds(100))
     #expect(model.hoursOutcomes == 0)
-    #expect(model.hoursRead == nil)
+    #expect(model.hoursPass == nil)
     #expect(!model.isReadingHours)
     #expect(WorkbookLine(model) == .notReadYet)
     #expect(WeekHoursText.reads(model) == [.notImported(last: nil, from: nil)])
@@ -496,8 +496,8 @@ private struct FixedWorkbook: TimeSource {
 
   /// A pass over the hours (U-17): the rows count a source as read from it, with or without a
   /// commit.
-  static func run(startedAt: Date, committed: Bool = true) -> HoursRead {
-    HoursRead(
+  static func run(startedAt: Date, committed: Bool = true) -> HoursPass {
+    HoursPass(
       startedAt: startedAt, finishedAt: startedAt.addingTimeInterval(4), committed: committed,
       changed: false)
   }
@@ -506,10 +506,10 @@ private struct FixedWorkbook: TimeSource {
 
   static func line(
     _ status: WorkbookStatus?, source: AppModel.Source = .live,
-    chosen: StoredBookmark? = bookmark, run: HoursRead? = later, importStartedAt: Date? = nil
+    chosen: StoredBookmark? = bookmark, run: HoursPass? = later, importStartedAt: Date? = nil
   ) -> WorkbookLine {
     WorkbookLine(
-      source: source, chosen: chosen, status: status, hoursRead: run,
+      source: source, chosen: chosen, status: status, hoursPass: run,
       hoursStartedAt: importStartedAt)
   }
 

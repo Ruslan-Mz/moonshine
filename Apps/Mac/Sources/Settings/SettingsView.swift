@@ -400,12 +400,12 @@ enum WorkbookLine: Equatable {
   @MainActor init(_ model: AppModel) {
     self.init(
       source: model.source, chosen: model.workbookFile.chosen, status: model.workbookStatus,
-      hoursRead: model.hoursRead, hoursStartedAt: model.hoursStartedAt)
+      hoursPass: model.hoursPass, hoursStartedAt: model.hoursStartedAt)
   }
 
   init(
     source: AppModel.Source, chosen: StoredBookmark?, status: WorkbookStatus?,
-    hoursRead: HoursRead?, hoursStartedAt: Date?
+    hoursPass: HoursPass?, hoursStartedAt: Date?
   ) {
     guard source == .live else {
       self = .notReadInDemo
@@ -417,7 +417,7 @@ enum WorkbookLine: Equatable {
     }
     // The step runs in a pass over the hours, with or without a commit (U-17): one that started
     // before the choice read the file chosen before, or none.
-    let readSince = hoursRead.map { $0.startedAt >= chosen.savedAt } ?? false
+    let readSince = hoursPass.map { $0.startedAt >= chosen.savedAt } ?? false
     guard readSince, let status, status != .unavailable(.notChosen) else {
       self = VaultLine.readsIt(chosen, hoursStartedAt) ? .reading : .notReadYet
       return

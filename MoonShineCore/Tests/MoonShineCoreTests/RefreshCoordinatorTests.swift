@@ -262,7 +262,7 @@ struct Rig {
     #expect(await rig.log.started == [.manual])
     #expect(await rig.log.count(.omniFocusNotRunning) == 2)
     #expect(await rig.provider.calls == 1)
-    #expect(await rig.service.hoursRead?.committed == false)
+    #expect(await rig.service.hoursPass?.committed == false)
   }
 
   /// A ⌘R that joined a pending tick is not silent (decisions 2): the test is every trigger, not

@@ -289,7 +289,7 @@ extension Workspace {
 }
 
 /// One pass over the hours' sources, the workbook's step and then aTimeLogger's (U-17).
-public struct HoursRead: Equatable, Sendable {
+public struct HoursPass: Equatable, Sendable {
   /// The start of the run that read them, an import's or the hours' own: a source chosen at or
   /// before it is the one read (U-8).
   public let startedAt: Date
@@ -312,9 +312,9 @@ public struct HoursRead: Equatable, Sendable {
 public struct HoursState: Equatable, Sendable {
   public let workbook: WorkbookStatus?
   public let timeLog: TimeLogStatus?
-  public let read: HoursRead?
+  public let read: HoursPass?
   /// The last pass that read a source or found it as stored (`ImportService.hoursUpdated`).
-  public let updated: HoursRead?
+  public let updated: HoursPass?
   public let storeUnreadable: Bool
   /// Counts the passes in this process that stored a change. A reader that compares it with the
   /// count it last applied misses none, however many passes ran in between.
@@ -372,7 +372,7 @@ public actor ImportService {
   /// What the last stored read saw, as `workbookKey`; memory only.
   private var timeLogKey: TimeLogKey?
   /// The last pass over the hours (U-17); memory only, as the steps' statuses. Nil before one.
-  public private(set) var hoursRead: HoursRead?
+  public private(set) var hoursPass: HoursPass?
   /// The last attempt at that pass could not read the stored lines: the store failed. A pass
   /// clears it.
   public private(set) var hoursStoreUnreadable = false
@@ -381,11 +381,11 @@ public actor ImportService {
   /// The last pass in which a step read its source or found it as stored: `Hours updated …` and
   /// the copied week's date count from it, never from a pass whose sources were all refused or
   /// not chosen (PR #141 round 1, the owner's decisions). Nil before one.
-  public private(set) var hoursUpdated: HoursRead?
+  public private(set) var hoursUpdated: HoursPass?
 
   public var hoursState: HoursState {
     HoursState(
-      workbook: workbookStatus, timeLog: timeLogStatus, read: hoursRead, updated: hoursUpdated,
+      workbook: workbookStatus, timeLog: timeLogStatus, read: hoursPass, updated: hoursUpdated,
       storeUnreadable: hoursStoreUnreadable, changes: hoursChanges)
   }
 
@@ -446,9 +446,9 @@ public actor ImportService {
     let book = await importWorkbook(lines: lines)
     let log = await importTimeLog(lines: lines)
     let changed = book == .changed || log == .changed
-    let read = HoursRead(
+    let read = HoursPass(
       startedAt: startedAt, finishedAt: clock.wall(), committed: committed, changed: changed)
-    hoursRead = read
+    hoursPass = read
     hoursStoreUnreadable = false
     if changed { hoursChanges += 1 }
     if book != .notRead || log != .notRead { hoursUpdated = read }

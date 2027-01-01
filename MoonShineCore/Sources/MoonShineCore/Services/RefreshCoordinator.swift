@@ -16,7 +16,7 @@ public enum RefreshEvent: Sendable, Equatable {
   /// with the wall time as for `started`. Never for a tick, which is silent, nor with nothing
   /// committed, which reads nothing.
   case hoursStarted(ImportTrigger, at: Date)
-  /// A read of the hours alone ended; the service holds what it read (`hoursRead`) or that the
+  /// A read of the hours alone ended; the service holds what it read (`hoursPass`) or that the
   /// store could not be read (`hoursStoreUnreadable`).
   case hoursEnded
 }
