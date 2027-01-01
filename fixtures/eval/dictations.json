@@ -131,6 +131,16 @@
       "rows": [{ "kind": "activity", "day": "2027-03-10", "minutes": 25, "subject": "line:piano" }]
     },
     {
+      "id": "ru-11",
+      "language": "ru",
+      "text": "В понедельник с 18:40 до 19:30 лепил из глины.",
+      "now": "2027-03-10 22:00",
+      "zone": "Europe/Moscow",
+      "rows": [
+        { "kind": "activity", "day": "2027-03-08", "start": "18:40", "end": "19:30", "subject": "line:pottery" }
+      ]
+    },
+    {
       "id": "en-01",
       "language": "en",
       "text": "From 18:00 to 19:10 I practised Spanish, then astronomy for 45 minutes.",
@@ -226,6 +236,16 @@
       "now": "2027-03-10 22:30",
       "zone": "Europe/London",
       "rows": [{ "kind": "activity", "day": "2027-03-10", "start": "21:00", "end": "21:40", "blocks": ["subjectAmbiguous"] }]
+    },
+    {
+      "id": "en-10",
+      "language": "en",
+      "text": "In the morning I ran from 7 to 7:45.",
+      "now": "2027-03-10 21:00",
+      "zone": "Europe/London",
+      "rows": [
+        { "kind": "activity", "day": "2027-03-10", "start": "07:00", "end": "07:45", "subject": "line:running" }
+      ]
     },
     {
       "id": "mx-01",

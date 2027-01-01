@@ -347,8 +347,8 @@ import Testing
     let replies = try #require(
       try JSONSerialization.jsonObject(with: try Self.fixture("ideal-replies.json"))
         as? [String: Any])
-    #expect(set.cases.count == 21)
-    #expect(set.cases.filter { $0.after == nil }.count == 19)
+    #expect(set.cases.count == 23)
+    #expect(set.cases.filter { $0.after == nil }.count == 21)
     #expect(set.cases.filter(\.long).count == 1)
     // At least three activities no key fits, and one that two keys fit equally (lt3c-run2 § 3).
     let rows = set.cases.filter { $0.after == nil }.flatMap(\.expected)
@@ -386,19 +386,19 @@ import Testing
     }
   }
 
-  /// Code reads no weekday (owner, 2026-12-22), so a scored text that names one blocks however
-  /// well a model reads it; the weekday slice brings its own case (lt3c-run1 § 2).
-  @Test func noScoredTextNamesAWeekday() throws {
+  /// Code reads a weekday since WD, so the set keeps a scored case that names one, and the rule
+  /// stays measured.
+  @Test func aScoredTextNamesAWeekday() throws {
     let set = try DictationSet.decode(try Self.fixture("dictations.json")).get()
     let weekdays: Set<String> = [
       "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
-      "понедельник", "понедельника", "вторник", "вторника", "среда", "среду", "среды",
-      "четверг", "четверга", "пятница", "пятницу", "пятницы", "суббота", "субботу", "субботы",
-      "воскресенье", "воскресенья",
+      "понедельник", "вторник", "среда", "среду", "четверг", "пятница", "пятницу", "суббота",
+      "субботу", "воскресенье",
     ]
-    for item in set.cases where item.after == nil {
-      let words = item.text.lowercased().split { !$0.isLetter }.map(String.init)
-      #expect(!words.contains { weekdays.contains($0) }, "\(item.id) names a weekday")
+    let naming = set.cases.filter { item in
+      item.after == nil
+        && item.text.lowercased().split { !$0.isLetter }.contains { weekdays.contains(String($0)) }
     }
+    #expect(!naming.isEmpty)
   }
 }
