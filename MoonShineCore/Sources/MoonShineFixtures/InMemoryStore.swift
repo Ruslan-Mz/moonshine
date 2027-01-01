@@ -88,6 +88,7 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
     var boundaries = boundaries
     try Self.remove(change.removedEntries, from: &entries, at: now)
     try Self.remove(change.removedBoundaries, from: &boundaries, at: now)
+    try Self.restore(change.restoredEntries, in: &entries, key: \.sourceKey)
     try Self.insert(change.insertedEntries, into: &entries, at: now, key: \.sourceKey)
     try Self.insert(change.insertedBoundaries, into: &boundaries, at: now, key: \.sourceKey)
     self.entries = entries
@@ -107,6 +108,7 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
       // A replay deletes no capture: the one it names was never confirmed by this command.
       return .alreadyDone
     }
+    try Self.checkRemoved(command.removed, entries)
     try applyCommand(command.change, at: now)
     captures.removeAll { $0.id == command.capture }
     commands.append(
@@ -217,6 +219,37 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
         throw .notStored
       }
       rows[index].removedAt = now
+    }
+  }
+
+  /// The same check as `SQLiteStore.run`: each row a command removes is live, typed, and as the
+  /// command saw it (U-19a).
+  private static func checkRemoved(
+    _ removed: [Identified<TimeEntry>], _ rows: [TimeRow<TimeEntry>]
+  ) throws(CommandRefused) {
+    for row in removed {
+      guard let stored = rows.first(where: { $0.row.id == row.id && $0.removedAt == nil }) else {
+        throw .contentDiffers
+      }
+      guard TimeEntrySource.typed.contains(stored.row.value.source) else { throw .notTyped }
+      guard stored.row.value == row.value else { throw .contentDiffers }
+    }
+  }
+
+  /// A removed row back with its id and value, as `SQLiteStore` does (U-19a).
+  private static func restore<Value>(
+    _ ids: [EntityID<Value>], in rows: inout [TimeRow<Value>], key: (Value) -> SourceKey?
+  ) throws(TimeChangeRefused) {
+    for id in ids {
+      guard let index = rows.firstIndex(where: { $0.row.id == id && $0.removedAt != nil }) else {
+        throw .notStored
+      }
+      if let sourceKey = key(rows[index].row.value),
+        rows.contains(where: { $0.removedAt == nil && key($0.row.value) == sourceKey })
+      {
+        throw .sourceKeyTaken
+      }
+      rows[index].removedAt = nil
     }
   }
 

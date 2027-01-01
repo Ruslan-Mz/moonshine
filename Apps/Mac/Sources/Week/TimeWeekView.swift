@@ -87,21 +87,24 @@ private struct AddTimeHost: ViewModifier {
   @Environment(\.locale) private var locale
   /// The Time window's, taken when the sheet opens: ⌘Z on Time undoes the confirmation.
   @Environment(\.undoManager) private var undoManager
+  /// ⌘L from any screen (U-19a): this window's request, taken once Time shows.
+  @Environment(\.addTimeAsk) private var ask
 
   private func present() { addTime?.open(undoManager: undoManager) }
-
-  /// ⌘L's action; nil disables View ▸ Add Time….
-  private var action: OpenAddTime? {
-    guard let addTime else { return nil }
-    return OpenAddTime(model: ObjectIdentifier(addTime)) { present() }
-  }
 
   func body(content: Content) -> some View {
     content
       .toolbar { ToolbarItem { button } }
       .sheet(isPresented: shown) { sheet }
       .overlay(alignment: .bottom) { notice }
-      .focusedSceneValue(\.openAddTime, action)
+      .onChange(of: ask?.pending ?? false, initial: true) { take() }
+  }
+
+  /// ⌘L's request, once: the window opens, or stays as it is when it is open already.
+  private func take() {
+    guard let ask, ask.pending else { return }
+    ask.pending = false
+    present()
   }
 
   private var button: some View {

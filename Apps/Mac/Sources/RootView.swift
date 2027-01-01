@@ -28,8 +28,10 @@ struct RootView: View {
   @SceneStorage("review.mode") private var reviewMode = ReviewMode.quarter
   /// Horizons' quarter, choice and open Line detail while the window is open; never stored.
   @State private var horizons = HorizonsWindowState()
-  /// This window, brought forward when ⌃⌘1 / ⌃⌘2 come from Settings.
+  /// This window, brought forward when ⌃⌘1 / ⌃⌘2 or ⌘L come from Settings.
   @State private var window: NSWindow?
+  /// ⌘L's request once this window took it, for Time's add-time host (U-19a).
+  @State private var addTimeAsk = AddTimeAsk()
   @Environment(\.openWindow) private var openWindow
 
   /// The sidebar's ideal width.
@@ -63,6 +65,15 @@ struct RootView: View {
     return true
   }
 
+  /// A pending ⌘L (U-19a): Time chosen, where he stays afterwards, and the request cleared. False
+  /// when none.
+  @MainActor static func applyAddTimeRequest(_ model: AppModel) -> Bool {
+    guard model.addTimeRequest else { return false }
+    model.selection = .time
+    model.addTimeRequest = false
+    return true
+  }
+
   var body: some View {
     NavigationSplitView {
       // Month joins with its view in the usage period (owner, 2026-10-28).
@@ -81,6 +92,7 @@ struct RootView: View {
       // The bar takes its own height, so no row ends under it (owner, 2026-11-11).
       VStack(spacing: 0) {
         content.frame(maxHeight: .infinity)
+          .environment(\.addTimeAsk, addTimeAsk)
         StatusBar(model: model, horizonsKeys: horizonsShown)
       }
       .toolbar {
@@ -109,7 +121,11 @@ struct RootView: View {
     // Demo and Live are other workspaces: Horizons starts again (owner, 2026-12-30, HZ-2).
     .onChange(of: model.source) { horizons = HorizonsWindowState() }
     .onChange(of: model.reviewModeRequest, initial: true) { takeReviewRequest() }
-    .onChange(of: window) { takeReviewRequest() }
+    .onChange(of: model.addTimeRequest, initial: true) { takeAddTimeRequest() }
+    .onChange(of: window) {
+      takeReviewRequest()
+      takeAddTimeRequest()
+    }
   }
 
   /// The main windows of this run, so a request goes to one of them only.
@@ -122,6 +138,18 @@ struct RootView: View {
     guard (Self.reviewTarget() ?? window) === window,
       Self.applyReviewRequest(model, to: &reviewMode)
     else { return }
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    window.makeKeyAndOrderFront(nil)
+  }
+
+  /// The same for ⌘L (U-19a): the target window shows Time, comes forward, and asks its Time to
+  /// open the add-time window.
+  private func takeAddTimeRequest() {
+    guard let window, model.addTimeRequest else { return }
+    guard (Self.reviewTarget() ?? window) === window, Self.applyAddTimeRequest(model) else {
+      return
+    }
+    addTimeAsk.pending = true
     if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
   }

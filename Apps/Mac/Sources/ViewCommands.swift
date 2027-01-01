@@ -9,7 +9,6 @@ struct ViewCommands: Commands {
   @FocusedValue(\.yearStepper) private var yearStepper
   @FocusedValue(\.horizonsStepper) private var horizonsStepper
   @FocusedValue(\.horizonsHome) private var horizonsHome
-  @FocusedValue(\.openAddTime) private var openAddTime
   @Environment(\.openWindow) private var openWindow
   @Environment(\.openSettings) private var openSettings
 
@@ -86,10 +85,11 @@ struct ViewCommands: Commands {
       Button("Go to This Week") { weekStepper?.goToThisWeek() }
         .disabled(weekStepper?.isCurrent ?? true)
       Divider()
-      // The evening's rows (LT2c); on Time only. The later Log by text opens the same window.
-      Button("Add Time…") { openAddTime?.run() }
+      // The evening's rows (LT2c), from any screen or window, as ⌃⌘1 / ⌃⌘2 reach the review: Time
+      // opens it, and he stays there (U-19a). The later Log by text opens the same window.
+      Button("Add Time…") { showAddTime() }
         .keyboardShortcut("l", modifiers: .command)
-        .disabled(openAddTime == nil)
+        .disabled(model.addTime?.overview == nil)
       Divider()
       // ⌥⌘,: Settings on the next row a status note names, in the notes' order; off with no
       // note (U-12; `design/screens/settings.md` § From the status bar to the row).
@@ -106,6 +106,12 @@ struct ViewCommands: Commands {
   /// when none is open, so a request never waits for a later window (PR #116 round 1).
   private func showReview(_ mode: ReviewMode) {
     model.reviewModeRequest = mode
+    if RootView.reviewTarget() == nil { openWindow(id: RootView.windowID) }
+  }
+
+  /// Time and the add-time window in the same main window, or in a new one (U-19a).
+  private func showAddTime() {
+    model.addTimeRequest = true
     if RootView.reviewTarget() == nil { openWindow(id: RootView.windowID) }
   }
 
@@ -133,14 +139,15 @@ struct ViewCommands: Commands {
 extension FocusedValues {
   /// Set by Week and Time only, so their steps are disabled on every other screen.
   @Entry var weekStepper: WeekStepper?
-  /// Set by Time only: ⌘L opens the add-time window there (LT2c).
-  @Entry var openAddTime: OpenAddTime?
 }
 
-/// ⌘L's action, equal for the same window's model, so the menu is not rebuilt on every update.
-struct OpenAddTime: Equatable {
-  let model: ObjectIdentifier
-  let run: @MainActor () -> Void
+/// ⌘L's request for one main window (U-19a): the window that takes `AppModel.addTimeRequest`
+/// sets it, and Time's add-time host opens the window once it shows, with that window's undo.
+@MainActor @Observable final class AddTimeAsk {
+  var pending = false
+}
 
-  static func == (lhs: OpenAddTime, rhs: OpenAddTime) -> Bool { lhs.model == rhs.model }
+extension EnvironmentValues {
+  /// Set by `RootView` for its window; nil elsewhere.
+  @Entry var addTimeAsk: AddTimeAsk? = nil
 }

@@ -101,6 +101,8 @@ public enum AddTimeFact: Hashable, Sendable, Redacted {
   /// A row stored on the next day: chained after midnight (owner, PR #115 round 1), or a plain
   /// range or a minutes row below a night (LT2c-3), or a bed after the evening (PR #121 round 1).
   case onTheNextDay
+  /// An entry of the day's list changed onto another day than it was stored on (U-19a, F1).
+  case onDay(LocalDay)
 }
 
 /// What the window reads besides the draft.
@@ -312,22 +314,9 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
   ) -> Checked {
     let ghostClock = ghost.flatMap { ClockTime(of: $0, in: context.zone) }
     var item = Checked(row: row, ghost: ghostClock)
-    var facts: [AddTimeFact] = []
     let named = !row.activity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    switch row.line {
-    case .chosen(let subject): item.subject = subject
-    case .unknown: item.subject = nil
-    case .fromActivity where named:
-      let resolved = context.activities.line(for: row.activity)
-      item.subject = resolved.subject
-      switch resolved.fact {
-      case .ignored: facts.append(.ignoredByMapping)
-      case .lineMissing: facts.append(.mappingLineMissing)
-      case nil: break
-      }
-    case .fromActivity: item.subject = nil
-    }
-    if item.subject == .unmapped, !facts.contains(.ignoredByMapping) { facts.append(.notMapped) }
+    var facts: [AddTimeFact]
+    (item.subject, facts) = Self.subject(row.line, activity: row.activity, context.activities)
     // A refused row still says what its name's line is, so Not mapped shows while it is typed
     // (LT2c-5 brief § 5); the time's facts wait for a time that reads. A row with no name says
     // nothing of one (PR #126 round 1).
@@ -437,6 +426,31 @@ public struct AddTimeDraft: Hashable, Sendable, Redacted {
     }
     item.facts = facts
     return item
+  }
+
+  /// A row's line from its choice and its name, with what the name says: the window's rule and the
+  /// day's list's (U-19a).
+  static func subject(_ line: LineChoice, activity: String, _ activities: ActivityLines)
+    -> (subject: TimeSubject?, facts: [AddTimeFact])
+  {
+    var facts: [AddTimeFact] = []
+    let subject: TimeSubject?
+    let named = !activity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    switch line {
+    case .chosen(let chosen): subject = chosen
+    case .unknown: subject = nil
+    case .fromActivity where named:
+      let resolved = activities.line(for: activity)
+      subject = resolved.subject
+      switch resolved.fact {
+      case .ignored: facts.append(.ignoredByMapping)
+      case .lineMissing: facts.append(.mappingLineMissing)
+      case nil: break
+      }
+    case .fromActivity: subject = nil
+    }
+    if subject == .unmapped, !facts.contains(.ignoredByMapping) { facts.append(.notMapped) }
+    return (subject, facts)
   }
 
   /// `-22:14`, `+40`, or a range that starts at the ghost's own instant.

@@ -25,6 +25,9 @@ final class AddTimeModel {
   enum Notice: Equatable {
     case stored(entries: Int, minutes: Int, day: LocalDay)
     case undoFailed
+    /// An undo of the day's list's change or delete that failed after the list was closed: Time
+    /// says it (PR #145 round 1).
+    case listUndoFailed
   }
 
   @ObservationIgnored private weak var feed: SourceFeed?
@@ -37,6 +40,20 @@ final class AddTimeModel {
   private(set) var isStoring = false
   /// The Time window's undo manager, taken when the sheet opens, never the sheet's own.
   @ObservationIgnored private var undoManager: UndoManager?
+  /// The day's list (⌘E, U-19a), in place of the rows; nil while the rows show.
+  private(set) var list: DayListModel?
+
+  /// What the day's list registers its undo on: Time's, as ⌘↩ does (U-19a, F5).
+  var timeUndoManager: UndoManager? { undoManager }
+
+  /// ⌘E: the day's list on the rows' day, and back. The rows wait as they are.
+  func toggleList() {
+    if list != nil {
+      list = nil
+    } else if let feed, let day = draft?.day {
+      list = DayListModel(feed: feed, window: self, day: day)
+    }
+  }
   /// The command an earlier ⌘↩ stored with other values.
   @ObservationIgnored private var earlier: CommandID?
   /// Rows a refused ⌘↩ found refused: they show their reason even with the keyboard, until fixed.
@@ -134,7 +151,9 @@ final class AddTimeModel {
   // MARK: The sheet
 
   /// ⌘L and the toolbar button. A draft made for an earlier default day is dropped (04:00 rule).
+  /// Open already, nothing changes: what is typed, the day's list and the notice stay (U-19a).
   func open(undoManager: UndoManager?) {
+    guard !isPresented else { return }
     guard overview != nil, let day = AddTimeDraft.defaultDay(now: now, zone: zone) else { return }
     self.undoManager = undoManager
     if draft == nil || draft?.isStale(now: now, zone: zone) == true {
@@ -144,6 +163,7 @@ final class AddTimeModel {
       loud = []
     }
     isPresented = true
+    list = nil
     // The stored notice lasts until the next action (`add-time.md` § States 3).
     notice = nil
     Task { [weak feed] in await feed?.readTimeLogMapping() }
@@ -176,6 +196,9 @@ final class AddTimeModel {
     footer = .quitHeld(typedRows.count)
     notice = nil
     isPresented = true
+    // The rows and the footer that says so: the day's list hides both (U-19a, merged with
+    // LT4b-1). An open, changed entry of the list is held the same way from U-19b-2.
+    list = nil
   }
 
   func edit(_ id: AddTimeRowID, _ change: (inout AddTimeRow) -> Void) {
@@ -304,6 +327,9 @@ final class AddTimeModel {
     notice = new
     noticeCount += 1
   }
+
+  /// The day's list's undo failed while no list shows it.
+  func showListUndoFailed() { show(.listUndoFailed) }
 
   /// Clears the notice the view's timer was started for, and no later one.
   func clearNotice(_ count: Int) {
