@@ -137,6 +137,8 @@ import Testing
     ] {
       #expect(Self.isSaid { words($0).fact(fact) }, "\(fact)")
     }
+    let saturday = try #require(LocalDay(year: 2027, month: 2, day: 6))
+    #expect(Self.isSaid { words($0).fact(.nightAfterDay(saturday)) })
     let clock = try #require(ClockTime(hour: 21, minute: 15))
     for problem: TextRowProblem in [
       .spanNotInText, .valueUnread, .clockNotOnDay, .boundaryWithoutTime, .boundaryWordUnread,
@@ -158,6 +160,18 @@ import Testing
     #expect(
       said.facts(0).contains(
         "“from 7:20”: morning or evening isn’t said · taken as 19:20"))
+  }
+
+  /// The day named and the one after it, over a month's end, with the value marked.
+  @Test func aNightNamesBothItsDays() throws {
+    let named = try #require(LocalDay(year: 2027, month: 1, day: 31))
+    func words(_ locale: Locale) -> String {
+      Self.said("slept at 22:30", [.bed(word: "slept", at: Self.clock("at 22:30"))], locale)
+        .words[0].fact(.nightAfterDay(named))
+    }
+    #expect(words(Self.english) == "the night after Sun 31 Jan · taken as Mon 1 Feb")
+    #expect(words(Self.russian) == "ночь после вс, 31 янв. · взято пн, 1 февр.")
+    #expect(LogTextWords.isMarked(.nightAfterDay(named)))
   }
 
   /// Each value only the model read, and none that code read too.
@@ -202,15 +216,19 @@ import Testing
   /// 2026-03-29 has no 02:30 in Berlin.
   @Test func aTimeTheClockSkipsIsNamedWithItsDay() {
     let day = LocalDay(year: 2026, month: 3, day: 29)!
-    let said = Self.said(
-      "sanding from 02:30 to 04:00",
-      [Self.activity("sanding", start: Self.clock("from 02:30"), end: Self.clock("to 04:00"))],
-      now: Self.at(20, 0, day)
-    ) { reading, _ in reading.day = day }
+    func said(_ locale: Locale) -> [String] {
+      Self.said(
+        "sanding from 02:30 to 04:00",
+        [Self.activity("sanding", start: Self.clock("from 02:30"), end: Self.clock("to 04:00"))],
+        locale, now: Self.at(20, 0, day)
+      ) { reading, _ in reading.day = day }.problems(0)
+    }
     #expect(
-      said.problems(0) == [
+      said(Self.english) == [
         "There is no 02:30 on Sun 29 Mar: the clock moves forward. Type another time."
       ])
+    // Inside a Russian sentence the weekday is lowercase; macOS gives it a capital.
+    #expect(said(Self.russian).first?.hasPrefix("В вс, 29 мар") == true)
   }
 
   @Test func sleepSaysWhereItStartsAndHowItSplits() {

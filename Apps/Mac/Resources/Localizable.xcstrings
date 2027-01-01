@@ -3233,6 +3233,22 @@
         }
       }
     },
+    "the night after %@ · taken as %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the night after %1$@ · taken as %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ночь после %1$@ · взято %2$@"
+          }
+        }
+      }
+    },
     "The old list is gone; tick the lines to leave out again": {
       "localizations": {
         "en": {

@@ -125,8 +125,8 @@ enum LogTextWords {
   /// `○`: to look at, with the dotted underline under the value; the rest are quiet.
   static func isMarked(_ fact: TextRowFact) -> Bool {
     switch fact {
-    case .halfAssumed, .modelRead, .proposed, .proposedName, .spansOutOfOrder, .overlap,
-      .overlapsStored, .bedBeforeEnd, .sleepGapUnknown, .sleepGapTooLong, .endAfterWake:
+    case .halfAssumed, .nightAfterDay, .modelRead, .proposed, .proposedName, .spansOutOfOrder,
+      .overlap, .overlapsStored, .bedBeforeEnd, .sleepGapUnknown, .sleepGapTooLong, .endAfterWake:
       true
     case .chained, .noAnchor, .gap, .splitsAtMidnight, .derivedSleep, .nightWaking, .laterBed,
       .daytimeSleep, .riseNotBoundary, .fromHistory, .notMapped, .ignoredByMapping,
@@ -151,6 +151,12 @@ struct LogTextRowWords: Redacted {
     TodayFormat.localized(value, locale)
   }
   private func clock(_ date: Date) -> String { AddTimeWords.clock(date, zone) }
+  /// `Sun 7 Feb`, `вс, 7 февр.`: inside a sentence Russian writes it lowercase, as
+  /// `WeekFormat.weekdayInText` does.
+  private func dayInText(_ day: LocalDay) -> String {
+    let text = AddTimeWords.day(day, zone, locale)
+    return locale.language.languageCode == .russian ? text.lowercased(with: locale) : text
+  }
   private func length(_ minutes: Int) -> String { AddTimeWords.length(minutes, locale) }
 
   // MARK: What is named
@@ -271,6 +277,9 @@ struct LogTextRowWords: Redacted {
       return localized(
         "“\(said?.said.span ?? "")”: morning or evening isn’t said · taken as \(said?.taken.map(clock) ?? "")"
       )
+    case .nightAfterDay(let named):
+      let next = named.adding(days: 1).map(dayInText) ?? ""
+      return localized("the night after \(dayInText(named)) · taken as \(next)")
     case .modelRead: return modelReads.joined(separator: " · ")
     case .proposed: return localized("line proposed by the assistant")
     case .proposedName: return localized("your words: “\(word)”")
@@ -347,7 +356,7 @@ struct LogTextRowWords: Redacted {
     case .clockNotOnDay:
       guard let skipped else { return notStorable }
       return localized(
-        "There is no \(AddTimeWords.clock(skipped.time)) on \(AddTimeWords.day(skipped.day, zone, locale)): the clock moves forward. Type another time."
+        "There is no \(AddTimeWords.clock(skipped.time)) on \(dayInText(skipped.day)): the clock moves forward. Type another time."
       )
     case .boundaryWordUnread, .boundaryWordMismatch:
       return localized("“\(word)”: a bedtime or a waking?")

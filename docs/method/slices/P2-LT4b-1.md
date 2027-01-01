@@ -18,10 +18,10 @@ The first of LT4b's four PRs (`docs/specs/phase-2-plan.md`, LT4b). It follows §
 - **Core:** one rule, `TextReading.confirms`, which names the capture the store holds now.
 - **Documents:** the six accepted passages on a window that opens in the text, the split in four, and the decisions' words.
 
-**Size.** The factor at `5881f03`, as `node scripts/method/slices.mjs` printed it, is 1.03: the median of U-17 0.94, P2-LT3d-2 1.03, P2-HZ2 1.49, P2-LT3d-1 1.49 and U-16 0.87. 820 raw, ≈ 845 factored. The first head is 1,322 net, 1.61 of the raw estimate and under the stop at about 1,500 (owner, 2026-12-30). It has more than 1,100 lines, so it is one of the PRs that measure the new limit. Why it ran over:
+**Size.** The factor at `5881f03`, as `node scripts/method/slices.mjs` printed it, is 1.03: the median of U-17 0.94, P2-LT3d-2 1.03, P2-HZ2 1.49, P2-LT3d-1 1.49 and U-16 0.87. 820 raw, ≈ 845 factored. The first head is 1,331 net, 1.62 of the raw estimate and under the stop at about 1,500 (owner, 2026-12-30). It has more than 1,100 lines, so it is one of the PRs that measure the new limit, and the head its first review ran on was stopped by the account's usage limit after about 10 minutes (§ Heads). Why it ran over:
 
 - the model is 809 lines against 390 estimated: where each text can be (open, waiting, discarded, being deleted) and what a write under way does to it took most of the difference;
-- the words are 375 against 270: a fact names a value, and finding that value is code;
+- the words are 384 against 270: a fact names a value, and finding that value is code;
 - typed rows that hold ⌘Q (`lt4b-quit.md`) came after the estimate, about 40 lines.
 
 **Class: risky**: the assistant, stored captures, commands, concurrency. Reviewed `deep`; the owner merges.
@@ -37,9 +37,11 @@ The first of LT4b's four PRs (`docs/specs/phase-2-plan.md`, LT4b). It follows §
 
 | Head  | Net  | Added | Removed |
 | ----- | ---- | ----- | ------- |
-| first | 1322 | 1350  | 28      |
+| first | 1331 | 1359  | 28      |
 
-Against the branch point `5881f03`. Not counted: the tests (three new files, changes in six others), the documents, and the String Catalog: 58 new keys in EN and RU, +928 −0. Scratchpad scripts placed the keys and the documents' passages, each at a text that occurs once; the catalog round-trips, and every older entry is unchanged.
+Without what `main` brought. The `deep` review first ran on `9160a78` (1,322 net) and was stopped by the account's usage limit (exit 6, nothing posted). Before the next run `main` with #143 (`732af17`) was merged in: one conflict, in `docs/specs/phase-2-plan.md`, where both sides wrote after the same line (both kept). #143's new fact `nightAfterDay` had no case in this PR's exhaustive switch, so its words from the accepted table are a commit of their own after the merge. Its test showed a defect this PR already had: macOS gives a Russian weekday a capital in every context, so a day inside a sentence read `Вс, 31 янв.`. Both sentences that name a day now write it lowercase, as `WeekFormat.weekdayInText` does. 9 lines together.
+
+Not counted: the tests (three new files, changes in six others), the documents, and the String Catalog: 59 new keys in EN and RU, +944 −0. Scratchpad scripts placed the keys and the documents' passages, each at a text that occurs once; the catalog round-trips, and every older entry is unchanged.
 
 ## Red and green
 
@@ -62,7 +64,7 @@ Against the branch point `5881f03`. Not counted: the tests (three new files, cha
   The files were restored byte for byte.
 
 - **Two defects found before the review:** an edited text could be listed twice after seven days (its test failed first, 2 issues); a clock time the zone skips was not recognised, which a words test showed.
-- **Green:** Core 1,244 and the fixtures package's 20; the adapters 739; the app 731 of 731.
+- **Green:** Core 1,244 and the fixtures package's 20; the adapters 739; the app 731 of 731. With `main` merged in: Core 1,274 and the 20, the adapters 739, the app 732 of 732.
 
 **What stays open:** ⌘Q with the sheet open, logging out, and the window coming forward are seen only in the live check.
 
@@ -73,7 +75,7 @@ Against the branch point `5881f03`. Not counted: the tests (three new files, cha
 | Date            | 2027-01-01                                                             |
 | Agent           | Claude Code (Opus 5.6)                                                 |
 | Prompts         | 1 (the plan approved, start LT4b-1)                                    |
-| Δ lines         | first head: production +1350 −28 (net 1322); String Catalog +928 −0    |
+| Δ lines         | first head: production +1359 −28 (net 1331); String Catalog +944 −0    |
 | Accepted as-is  | n/a                                                                    |
 | Review findings | pending                                                                |
 | Owner time      | n/a                                                                    |
