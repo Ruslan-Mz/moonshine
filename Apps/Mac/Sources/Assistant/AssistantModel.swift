@@ -87,9 +87,9 @@ extension LeftOutRead {
   }
 }
 
-/// How many times the consent went off, so that a Read sees it from off the main actor, also when
-/// it is on again by then.
-final class ConsentWithdrawals: Sendable {
+/// How many times the consent went off, or what goes was chosen anew, so that a Read sees it from
+/// off the main actor, also when it is as before by then.
+final class ChangeCount: Sendable {
   private let value = Mutex(0)
 
   var count: Int { value.withLock { $0 } }
@@ -105,13 +105,13 @@ final class AssistantReading: Sendable {
   let effort: AIEffort
   private let isDemo: Bool
   private let keys: KeyQueue
-  private let withdrawals: ConsentWithdrawals
+  private let withdrawals: ChangeCount
   private let withdrawalsAtPress: Int
   private let seen = Mutex<KeyLook?>(nil)
 
   init(
     consent: Bool, model: String?, effort: AIEffort, isDemo: Bool, keys: KeyQueue,
-    withdrawals: ConsentWithdrawals
+    withdrawals: ChangeCount
   ) {
     self.consent = consent
     self.model = model
@@ -130,14 +130,18 @@ final class AssistantReading: Sendable {
 
   /// `LogByTextFlow`'s factory. The key is touched last, and in Demo never. macOS's dialog may
   /// have waited, so the consent is checked once more after it, the last thing before sending
-  /// (owner, 2026-12-31).
-  func makeProvider() async -> Result<any AIProvider, AIFailure> {
+  /// (owner, 2026-12-31). `isWanted` is asked then too: a text discarded meanwhile is not sent
+  /// (LT4b, author 2), nor one when what goes was changed (PR #146 round 1).
+  func makeProvider(
+    isWanted: @Sendable () -> Bool = { true }
+  ) async -> Result<any AIProvider, AIFailure> {
     guard !isDemo else { return .failure(.notConfigured) }
     guard consent else { return .failure(.noConsent) }
     guard let model, ClaudeProvider.isValidModel(model) else { return .failure(.notConfigured) }
     let read = await keys.run { KeyReading($0) }
     seen.withLock { $0 = read.look }
     guard withdrawals.count == withdrawalsAtPress else { return .failure(.noConsent) }
+    guard isWanted() else { return .failure(.other) }
     switch read.key {
     case .failure(let failure): return .failure(failure)
     case .success(let key):
@@ -246,7 +250,9 @@ final class AssistantModel {
   private var modelTrouble: ModelTrouble?
   @ObservationIgnored private let settings: AssistantSettings
   @ObservationIgnored private let keys: KeyQueue
-  @ObservationIgnored private let withdrawals = ConsentWithdrawals()
+  @ObservationIgnored private let withdrawals = ChangeCount()
+  /// Of the lines left out and the names switch (PR #146 round 1).
+  @ObservationIgnored let choices = ChangeCount()
   @ObservationIgnored private let now: @MainActor () -> Date
   /// The newest call's number: an older one that ends later changes nothing shown.
   @ObservationIgnored private var latestCall = 0
@@ -435,6 +441,7 @@ final class AssistantModel {
 
   func setSendsNames(_ isOn: Bool) {
     sendsNames = isOn
+    choices.add()
     settings.setSendsNames(isOn)
   }
 
@@ -454,6 +461,7 @@ final class AssistantModel {
 
   private func store(leftOut keys: Set<LineKey>) {
     leftOut = .read(keys)
+    choices.add()
     settings.setLeftOut(keys)
   }
 

@@ -40,6 +40,8 @@ struct DemoSignals: ChangeSignalSource {
 /// the store when an import commits and after a command.
 struct AppEnvironment {
   let store: any Store
+  /// The same store's captures: Log by text's texts (LT4b).
+  let captures: any CaptureStore
   /// The one write path for native entries (ADR-0013), on the import's clock, so Demo's frozen
   /// clock holds for both.
   let bus: CommandBus
@@ -62,7 +64,8 @@ struct AppEnvironment {
   let copying: StoreCopying?
 
   static func demo(
-    snapshot: URL, store: (any Store)? = nil, source: any ChangeSignalSource = DemoSignals()
+    snapshot: URL, store: (any Store & CaptureStore)? = nil,
+    source: any ChangeSignalSource = DemoSignals()
   ) throws -> AppEnvironment {
     make(
       tasks: SnapshotFileTaskProvider(url: snapshot), notes: DemoVault(),
@@ -82,7 +85,8 @@ struct AppEnvironment {
   /// is first read in, its hours workbook and mapping file (Demo's are invented, X5; X4b, U-4),
   /// and its aTimeLogger exports and mapping file (Demo has none; AT, U-9).
   static func make(
-    tasks: any TaskProvider, notes: any NoteProvider, store: any Store, importer: Importer,
+    tasks: any TaskProvider, notes: any NoteProvider, store: any Store & CaptureStore,
+    importer: Importer,
     vaultTimeZone: @escaping @Sendable () -> TimeZone, workbook: (any TimeSource)?,
     workbookMapping: WorkbookMappingReader?, timeLog: (any TimeLogSource)?,
     timeLogMapping: TimeLogMappingReader?, mapping: MappingState, clock: ImportClock,
@@ -94,7 +98,7 @@ struct AppEnvironment {
       tasks: tasks, notes: notes, store: store, importer: importer,
       vaultTimeZone: vaultTimeZone, workbook: workbook, timeLog: timeLog, clock: clock)
     return AppEnvironment(
-      store: store, bus: CommandBus(store: store, now: clock.wall),
+      store: store, captures: store, bus: CommandBus(store: store, now: clock.wall),
       coordinator: RefreshCoordinator(
         service: service, timerInterval: RefreshCoordinator.minimumTimerInterval),
       source: source, omniFocusReading: omniFocusReading, close: close, clock: clock,

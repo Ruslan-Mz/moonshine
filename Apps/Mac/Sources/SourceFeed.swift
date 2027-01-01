@@ -89,6 +89,8 @@ final class SourceFeed {
   }
   /// The add-time window's model, its draft kept in memory with this source (LT2c).
   @ObservationIgnored private(set) lazy var addTime = AddTimeModel(feed: self)
+  /// Log by text's model (LT4b): one per source, so a capture is open once in all windows.
+  @ObservationIgnored private(set) lazy var logText = LogTextModel(feed: self)
 
   /// The hours workbook's mapping file as last read, for Line detail's Sources (U-4); nil in
   /// Demo and before the first read. Read with the store, in its order, so an older read never
@@ -103,7 +105,28 @@ final class SourceFeed {
 
   private func readMappings() async {
     if let reader = environment?.workbookMapping { workbookMapping = await reader() }
-    if let reader = environment?.timeLogMapping { timeLogMapping = await reader() }
+    await readTimeLogMapping()
+  }
+
+  /// The newest read of aTimeLogger's mapping file: an older one that ends later changes nothing.
+  @ObservationIgnored private var timeLogMappingRead: Task<Void, Never>?
+  @ObservationIgnored private var timeLogMappingReads = 0
+
+  /// Also read each time the add-time window opens: the one copy its lines, a text's reading and
+  /// the names that go are all taken from, so none of them sees another file (LT4b, author 1).
+  /// Returns when the newest read has ended, also when that is a later one than its own.
+  func readTimeLogMapping() async {
+    guard let reader = environment?.timeLogMapping else { return }
+    timeLogMappingReads += 1
+    let mine = timeLogMappingReads
+    timeLogMappingRead = Task {
+      let read = await reader()
+      if mine == timeLogMappingReads { timeLogMapping = read }
+    }
+    while let newest = timeLogMappingRead {
+      await newest.value
+      if newest == timeLogMappingRead { return }
+    }
   }
 
   /// Every overview this feed builds uses it; a change rebuilds the one shown from the workspace

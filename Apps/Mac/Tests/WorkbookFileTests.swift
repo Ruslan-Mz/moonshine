@@ -211,7 +211,7 @@ private struct FixedWorkbook: TimeSource {
   static func environment(
     _ workbook: (any TimeSource)?,
     tasks: any TaskProvider = SnapshotFileTaskProvider(url: trackedSnapshot),
-    store: any Store = InMemoryStore(timeZone: DemoVault.calendar.timeZone),
+    store: any Store & CaptureStore = InMemoryStore(timeZone: DemoVault.calendar.timeZone),
     source: any ChangeSignalSource = DemoSignals()
   ) -> AppEnvironment {
     AppEnvironment.make(

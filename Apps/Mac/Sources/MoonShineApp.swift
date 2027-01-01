@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct MoonShineApp: App {
+  @NSApplicationDelegateAdaptor private var delegate: AppDelegate
   @State private var model = AppModel.production()
 
   var body: some Scene {
@@ -10,7 +11,10 @@ struct MoonShineApp: App {
       // Every link in the window goes through the one opener (S4-5).
       RootView(model: model)
         .linksThroughOpener(model)
-        .task { model.start() }
+        .task {
+          delegate.model = model
+          model.start()
+        }
     }
     .defaultSize(width: 1440, height: 900)
     .commands {
