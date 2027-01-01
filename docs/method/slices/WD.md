@@ -33,9 +33,10 @@ The architect's brief of 2026-12-31 (`Claude outputs/next/wd-start.md`), decided
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 66  | 77    | 11      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 66  | 77    | 11      |
+| round-1 | 71  | 85    | 14      |
 
 `first`: 66 net, 1.22 × the estimate of 54.
 
@@ -46,6 +47,13 @@ The architect's brief of 2026-12-31 (`Claude outputs/next/wd-start.md`), decided
   - the tests: `SpokenReadersTests` +60 −3, `TextReadingTests` +171 −2, `DictationEvalTests` +11 −11;
   - the two fixture files, +32;
   - the spec, +8 −2.
+
+`round-1`: 71 net, +5 for round 1's author fixes.
+
+- `TextReadingChain.swift` +7 −3: the text's part goes to the row's first clock only.
+- `TextReading.swift` +3 −2: the item that takes it is chosen deleted or not.
+- `SpokenReaders.swift` +2 −2: `in` and `at` among the day's fillers.
+- Tests +111 −1; the spec +3 −3.
 
 ## Tests first
 
@@ -77,6 +85,37 @@ The stubs came first: `DayRef.weekday` gave nil, `partOnly` gave nil, and `day`,
 - `TextReading.swift` and `TextReadingChain.swift` merged without a conflict. `main`'s change (the name the model chose, `known`, `keepWords`) does not touch the day, the part or `values()`.
 - `known` is optional in the reply, so this PR's two ideal replies decode without it.
 - The factor and its branch point stay at `788fb78`.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 1    | 4      | 6   | 2     |
+
+Round 1 was headless and `deep`, at `74f2352`. 17 findings were reported, 11 after merging. 6 went to verifiers, and all 6 were confirmed, one lowered from Medium to Low; the other 5 Low are unverified. The reviewers read and tested a `git archive` export of the head: Core passed 1,240 of 1,240.
+
+**The author's findings, fixed in the `round-1` head.** The tests that fail against the round-1 head's code were shown red there: 8 issues.
+
+- **High:** the text's part settled the row's end clock too, so «Вчера утром с 11 до 4» became a 17-hour row with nothing marked.
+  - Now it settles the row's first clock only: the start, else the end.
+  - `theTextsPartSettlesTheFirstClockOnly` was red with 3 issues.
+- **Medium:** a weekday with `in the morning` or `at night` was not read. `in` and `at` join the day's fillers, which also reads `yesterday in the morning`, an older gap. 3 cases were red.
+- **Medium:** the rule that a wake saying the first clock keeps the part from the rows after it had no test. `aWakeFirstKeepsThePartFromTheRowsAfter` was red with 2 issues with wakes not counted.
+- **Medium:** the reason for the one pass, that the owner's pick of the offered half holds on a recheck, had no test. `aPickOfThePartsHalfHoldsOnRecheck` was red with 3 issues with the part dropped once a value was settled.
+- **Low:** deleting the row that took the part gave the part to the next activity, which could undo a pick made there.
+  - The item is now chosen deleted or not.
+  - `deletingTheFirstRowGivesThePartToNoOther` was red with 2 issues.
+- **Low:** the typed-time rule had no test. `aWakeWithATypedTimeSaysAClock` was red with 2 issues with typed times not counted, on its own run.
+- **Low:** a part given as the day that the text does not say had no test. `aPartNotInTheTextBlocks` was red with 1 issue with the check removed.
+- **Low, in the spec:** `tonight` stays unread and blocks. LT4a's line now says that a part, the row's own or the text's, sets the offered half first.
+- **Core:** 1,246 of 1,246.
+
+**The owner's two findings** (`Claude outputs/next/pr143-owner-findings.md`) wait for the owner's decisions:
+
+- a night beside a named day, with a clock after midnight (Medium);
+- the weekday rule holding only inside the model's span (Low).
+
+The file also asks about the review's uncounted note: a row's own part settles its end clock too. That is LT1b's behaviour.
 
 ## Method log
 

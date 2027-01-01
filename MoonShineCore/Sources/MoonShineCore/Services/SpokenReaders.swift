@@ -347,8 +347,8 @@ public enum SpokenReaders {
   ]
   /// Words around a day that say nothing more about it.
   private static let dayFillers: Set<String> = [
-    "on", "the", "of", "в", "во", "утром", "днем", "вечером", "ночью", "morning", "afternoon",
-    "evening", "night",
+    "on", "the", "of", "in", "at", "в", "во", "утром", "днем", "вечером", "ночью", "morning",
+    "afternoon", "evening", "night",
   ]
   /// The nominative and accusative and the short forms, 0 Monday (WD); a range or a habit
   /// («со вторника», «по четвергам», `Fridays`) is no day.

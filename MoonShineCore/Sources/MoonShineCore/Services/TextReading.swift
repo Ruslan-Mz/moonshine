@@ -353,14 +353,15 @@ public struct TextReading: Hashable, Sendable, Redacted {
 
     /// The item the text's day span gives its part to, alone or beside a day, and never a problem
     /// (WD): the first kept item that says a clock, when it is an activity and the span stands
-    /// before that clock; a wake's and a bed's clock take no part (owner, 2027-01-01).
+    /// before that clock; a wake's and a bed's clock take no part (owner, 2027-01-01). Deleted or
+    /// not, so deleting it gives the part to no other row, whose pick it would undo (PR #143
+    /// round 1).
     private func textPart(
       _ span: String?, alone: DayPart?, items: [ExtractedItem], kept: [Int],
       located: [LocatedItem]
     ) -> (item: Int, part: DayPart)? {
       let said = kept.indices.first { k in
         let ids = reading.itemIDs[kept[k]]
-        guard !reading.deleted.contains(ids.row) else { return false }
         switch items[kept[k]] {
         case .activity(let activity): return activity.start != nil || activity.end != nil
         case .wake(_, let at), .bed(_, let at): return at != nil || reading.times[ids.row] != nil

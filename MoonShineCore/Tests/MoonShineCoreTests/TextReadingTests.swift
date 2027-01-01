@@ -342,6 +342,115 @@ import Testing
         == Self.span(Self.at(7, 0, day: Self.monday), Self.at(8, 0, day: Self.monday)))
   }
 
+  /// The text's part settles the row's first clock only; its end follows the start (PR #143 round
+  /// 1).
+  @Test func theTextsPartSettlesTheFirstClockOnly() {
+    let before = Self.d.previous!
+    let yesterday = read(
+      "Вчера утром с 11 до 4 рисовал", [Self.activity("рисовал", start: "с 11", end: "до 4")],
+      day: Spoken(span: "Вчера утром"), now: Self.at(20, 0))
+    #expect(yesterday.problems.isEmpty)
+    #expect(
+      yesterday.rows[0].span
+        == Self.span(Self.at(11, 0, day: before), Self.at(16, 0, day: before)))
+    let today = read(
+      "Утром с 9 до 5 читал", [Self.activity("читал", start: "с 9", end: "до 5")],
+      day: Spoken(span: "Утром"), now: Self.at(20, 0))
+    #expect(today.rows[0].problems.isEmpty)
+    #expect(today.rows[0].span == Self.span(Self.at(9, 0), Self.at(17, 0)))
+  }
+
+  /// Owner (wd-decisions 1): a wake that says the first clock keeps the text's part from the rows
+  /// after it too (PR #143 round 1).
+  @Test func aWakeFirstKeepsThePartFromTheRowsAfter() throws {
+    let items: [ExtractedItem] = [
+      Self.activity("смотрели кино", duration: "90 минут"),
+      .wake(word: "Проснулся", at: Self.clock("в 7:05")),
+      Self.activity("гулял", start: "с 9", end: "до 10"),
+    ]
+    let check = read(
+      "Ночью смотрели кино 90 минут. Проснулся в 7:05, с 9 до 10 гулял.", items,
+      day: Spoken(span: "Ночью"), now: Self.n(10, 30))
+    let walk = try #require(check.rows.first { $0.item == 2 })
+    #expect(walk.problems.isEmpty)
+    #expect(walk.span == Self.span(Self.n(9, 0), Self.n(10, 0)))
+  }
+
+  /// The owner's pick of the half the text's part offered holds when the list is read again: why
+  /// the part is given in one pass (PR #143 round 1).
+  @Test func aPickOfThePartsHalfHoldsOnRecheck() throws {
+    let items: [ExtractedItem] = [
+      .activity(
+        ExtractedActivity(
+          name: "гулял", start: Self.clock("с 7", "20:00"), duration: Self.minutes("30 минут"))),
+      Self.activity("читал", start: "с 9", end: "до 10"),
+    ]
+    var reading = TextReading(
+      text: "Утром с 7 гулял 30 минут, с 9 до 10 читал",
+      extraction: .success(TextExtraction(items: items, day: Spoken(span: "Утром"))))
+    let seven = try #require(ClockTime(hour: 7, minute: 0))
+    let eight = try #require(ClockTime(hour: 20, minute: 0))
+    let first = reading.recheck(context(), now: Self.at(21, 0))
+    #expect(
+      first.rows[0].problems.contains(
+        .valuesDisagree(field: .start, code: .clock(seven), model: .clock(eight))))
+    reading.settle(first.rows[0].id, .start, to: .clock(seven))
+    let second = reading.recheck(context(), now: Self.at(21, 0))
+    #expect(second.rows[0].problems.isEmpty)
+    #expect(second.rows[0].span == Self.span(Self.at(7, 0), Self.at(7, 30)))
+    #expect(second.rows[1].span == Self.span(Self.at(9, 0), Self.at(10, 0)))
+  }
+
+  /// Deleting the row that took the text's part gives the part to no other row, so a pick made
+  /// there still holds (PR #143 round 1).
+  @Test func deletingTheFirstRowGivesThePartToNoOther() throws {
+    let items: [ExtractedItem] = [
+      Self.activity("бегал", start: "с 7", end: "до 8"),
+      .activity(
+        ExtractedActivity(
+          name: "читал", start: Self.clock("с 9", "20:00"), end: Self.clock("до 10"))),
+    ]
+    var reading = TextReading(
+      text: "Утром с 7 до 8 бегал, с 9 до 10 читал",
+      extraction: .success(TextExtraction(items: items, day: Spoken(span: "Утром"))))
+    let first = reading.recheck(context(), now: Self.at(23, 0))
+    let evening = try #require(ClockTime(hour: 21, minute: 0))
+    reading.settle(first.rows[1].id, .start, to: .clock(evening))
+    reading.delete(first.rows[0].id)
+    let second = reading.recheck(context(), now: Self.at(23, 0))
+    let row = try #require(second.rows.first { $0.item == 1 })
+    #expect(row.problems.isEmpty)
+    #expect(row.span == Self.span(Self.at(21, 0), Self.at(22, 0)))
+  }
+
+  /// A wake's time the owner typed says a clock, so the text's part goes to no later row (PR #143
+  /// round 1).
+  @Test func aWakeWithATypedTimeSaysAClock() throws {
+    let items: [ExtractedItem] = [
+      .wake(word: "проснулся", at: nil),
+      Self.activity("гулял", start: "с 9", end: "до 10"),
+    ]
+    var reading = TextReading(
+      text: "Ночью проснулся, с 9 до 10 гулял.",
+      extraction: .success(TextExtraction(items: items, day: Spoken(span: "Ночью"))))
+    let first = reading.recheck(context(), now: Self.n(10, 30))
+    let wake = try #require(first.rows.first { $0.kind == .wake })
+    reading.edit(wake.id, time: "07:05")
+    let second = reading.recheck(context(), now: Self.n(10, 30))
+    let walk = try #require(second.rows.first { $0.item == 1 })
+    #expect(walk.problems.isEmpty)
+    #expect(walk.span == Self.span(Self.n(9, 0), Self.n(10, 0)))
+  }
+
+  /// A part the model gives as the day that the text does not say blocks, as any such day (PR #143
+  /// round 1).
+  @Test func aPartNotInTheTextBlocks() {
+    let check = read(
+      "с 7 до 7:45 бегал", [Self.activity("бегал", start: "с 7", end: "до 7:45")],
+      day: Spoken(span: "утром"), now: Self.at(21, 0))
+    #expect(check.problems == [.dayUnread])
+  }
+
   /// The owner's day clears a day code cannot read, and the span's part still settles.
   @Test func theOwnersDayClearsAnUnreadDayWithAPart() {
     let check = read(

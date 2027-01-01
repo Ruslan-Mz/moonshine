@@ -107,6 +107,7 @@ import Testing
     ("December 22, 2026", .date(month: 12, day: 22, year: 2026)),
     ("1 мая", .date(month: 5, day: 1, year: nil)), ("3 Feb", .date(month: 2, day: 3, year: nil)),
     ("on 22 December", .date(month: 12, day: 22, year: nil)),
+    ("yesterday in the morning", .relative(-1)),
   ])
   func aDayReads(_ span: String, _ day: DayRef) {
     #expect(SpokenReaders.day(span) == day)
@@ -125,7 +126,7 @@ import Testing
   @Test(arguments: [
     ("в четверг", 3), ("пятница", 4), ("во вторник", 1), ("в субботу утром", 5), ("Вс", 6),
     ("on Friday", 4), ("Thu", 3), ("thurs.", 3), ("Saturday night", 5), ("SUN", 6),
-    ("понедельник", 0), ("Mon", 0),
+    ("понедельник", 0), ("Mon", 0), ("On Friday in the morning", 4), ("Friday at night", 4),
   ])
   func aWeekdayReads(_ span: String, _ weekday: Int) {
     #expect(SpokenReaders.day(span) == .weekday(weekday))
