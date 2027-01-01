@@ -11,7 +11,7 @@ at: ea03cf2f29953b6d363b548bc03054b692eaab2e
 
 The second of LT3d's two PRs (`docs/specs/phase-2-plan.md`, LT3d-2). It follows § 6 of plan `Claude outputs/next/p2-lt3d-plan.md` revision 2, with the owner's decisions (`Claude outputs/next/lt3d-decisions.md`); no second plan and no critic run (`Claude outputs/next/pr138-round1.md`). Nothing is sent: the flow has no caller in the app until LT4b.
 
-- **The names that go** (`NamesThatGo`, Core): chosen from the mapping and all the stored hours, or none. One line left out, or gone, keeps a name here.
+- **The names that go** (`NamesThatGo`, Core): chosen from the mapping and the hours the app holds, or none. One line left out, or gone, keeps a name here.
 - **The name the model chose** (`known`): in the reply only when names are sent; checked against what was sent; tried after the owner's own word.
 - **The eval's names**: six invented ones with their lines, so `ru-10` and `en-08` are scored.
 - **The lines left out** (`AssistantSettings`, `AssistantModel`): a list that does not read is never "none"; a line that has gone stops everything until it is settled.
@@ -34,8 +34,9 @@ The second of LT3d's two PRs (`docs/specs/phase-2-plan.md`, LT3d-2). It follows 
 | ------- | --- | ----- | ------- |
 | first   | 812 | 906   | 94      |
 | round-1 | 828 | 924   | 96      |
+| owner-1 | 829 | 925   | 96      |
 
-Against the branch point `ea03cf2`, which is still `main`. Since the reviewed head, +36 −20 in five production files. Not counted: the tests (two new files, changes in five others), the documents, the eval's fixtures, and the String Catalog: 39 new keys in EN and RU, +1166 −2. A scratchpad script placed the keys, after checking that the file round-trips byte for byte; another made the documents' replacements, each of a text that occurs once.
+Against the branch point `ea03cf2`. The owner-1 head changes comments and documents only. From the reviewed head to the round-1 head, +36 −20 in five production files. Not counted: the tests (two new files, changes in five others), the documents, the eval's fixtures, and the String Catalog: 39 new keys in EN and RU, +1166 −2. A scratchpad script placed the keys, after checking that the file round-trips byte for byte; another made the documents' replacements, each of a text that occurs once.
 
 ## Red and green
 
@@ -56,7 +57,7 @@ Against the branch point `ea03cf2`, which is still `main`. Since the reviewed he
 - **A test found a defect**: with one group the sheet left its first column empty. On a tie the left column is now the longer one.
 - **Green:** Core 1,222 and the fixtures package's 20; the adapters 739; the app 624 of 624.
 
-**What stays open:** an inflected form of a left-out line's name inside an activity name still goes (accepted, owner, 2026-12-30). The stored hours the names are chosen from are those the app holds, at least the last 365 days; an older entry on a line left out is not seen. A line ticked while macOS's key dialog waits does not change the Read already pressed. How well the model uses the names is not known until the owner's one paid run, after the merge and before LT4b. The sheet, the popover and VoiceOver are seen only in the live check.
+**What stays open:** an inflected form of a left-out line's name inside an activity name still goes (accepted, owner, 2026-12-30). The names are chosen from the hours the app holds: at least the last 365 days, and all of last year; an older entry on a line left out is not seen (accepted, owner, 2027-01-01). A line ticked while macOS's key dialog waits does not change the Read already pressed. How well the model uses the names is not known until the owner's one paid run, after the merge and before LT4b. The sheet, the popover and VoiceOver are seen only in the live check.
 
 ## Review
 
@@ -76,19 +77,19 @@ Round 1 (headless, `deep`, at `92f70ce`; the reviewers read a copy of the head a
 
 Four of the rules with new tests were broken by hand in one build; each made its test fail (5 tests, 6 issues), and the files were restored byte for byte. Not shown failing: the keyboard landing, which has no test and is in the live check, and the space at the end alone, since the comparison of spellings now covers it as well. Green on the round-1 head: Core 1,223 and the fixtures package's 20, the app 626 of 626; the adapters are unchanged.
 
-The owner finding waits for its decision: `Claude outputs/next/pr142-owner-findings.md`.
+The owner finding (Medium, `SourceFeed.swift:74`: the names are chosen from the days the app holds, while the spec said all stored hours) was decided on 2027-01-01, in `Claude outputs/next/pr142-round1.md`: the window is accepted, and the spec, the design and the comments now say it. The logic is unchanged.
 
 ## Method log
 
-| Column          | Value                                                                                                |
-| --------------- | ---------------------------------------------------------------------------------------------------- |
-| Date            | 2026-12-31                                                                                           |
-| Agent           | Claude Code (Opus 5.6)                                                                               |
-| Prompts         | 1 (go on to LT3d-2)                                                                                  |
-| Δ lines         | first head: production +906 −94 (net 812); round-1 head: +924 −96 (net 828); String Catalog +1166 −2 |
-| Accepted as-is  | n/a                                                                                                  |
-| Review findings | round 1 deep: 0 High, 7 Medium, 7 Low (1 owner); the 13 author findings fixed in the round-1 head    |
-| Owner time      | n/a                                                                                                  |
-| Wall time       | n/a                                                                                                  |
-| Tokens / cost   | n/a                                                                                                  |
-| Notes           | 2026-12-31. No live model call and no real Keychain call in the slice.                               |
+| Column          | Value                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-31                                                                                                                  |
+| Agent           | Claude Code (Opus 5.6)                                                                                                      |
+| Prompts         | 1 (go on to LT3d-2)                                                                                                         |
+| Δ lines         | first head: production +906 −94 (net 812); round-1 head: +924 −96 (net 828); String Catalog +1166 −2                        |
+| Accepted as-is  | n/a                                                                                                                         |
+| Review findings | round 1 deep: 0 High, 7 Medium, 7 Low (1 owner); the 13 author findings fixed in the round-1 head, the owner one in owner-1 |
+| Owner time      | n/a                                                                                                                         |
+| Wall time       | n/a                                                                                                                         |
+| Tokens / cost   | n/a                                                                                                                         |
+| Notes           | 2026-12-31. No live model call and no real Keychain call in the slice.                                                      |

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Whether the stored hours were read when names are chosen from them (LT3d-2): a caller says it,
-/// since a name known only in part could stand on a line left out.
+/// Whether the hours the app holds were read when names are chosen from them (LT3d-2): a caller
+/// says it, since a name known only in part could stand on a line left out. The app holds at least
+/// the last 365 days, and all of last year; an older entry is not seen (owner, 2027-01-01).
 public enum HoursRead: Hashable, Sendable {
   case read, notReadYet, partly, failed
 }

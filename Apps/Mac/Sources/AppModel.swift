@@ -686,8 +686,8 @@ final class AppModel {
     let categoryNames: [LifeCategoryKey: String]
   }
 
-  /// Chosen from every stored entry the feed holds and the mapping file, as the reading's own
-  /// lookup is built (`AddTimeModel.context`).
+  /// Chosen from the mapping file and the hours the app holds: at least the last 365 days, and all
+  /// of last year (owner, 2027-01-01), as the reading's own lookup is built (`AddTimeModel.context`).
   private func namesThatGo(
     _ lines: LinesRead, _ categoryNames: [LifeCategoryKey: String], _ mapping: TimeLogMappingState
   ) -> NamesThatGo {

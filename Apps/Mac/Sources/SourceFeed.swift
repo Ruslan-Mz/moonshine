@@ -67,7 +67,7 @@ final class SourceFeed {
   /// An entry read has succeeded: until then `timeRows` is empty because nothing was read.
   private var timeWasRead = false
 
-  /// How far the stored hours are read, for what may be chosen only from all of them (LT3d-2).
+  /// How far the hours the app holds are read, for what may be chosen only from all of those (LT3d-2).
   var hoursRead: HoursRead {
     if timeReadFailed { return .failed }
     if !timeWasRead { return .notReadYet }
