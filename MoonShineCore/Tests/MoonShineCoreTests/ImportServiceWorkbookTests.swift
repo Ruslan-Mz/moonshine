@@ -115,7 +115,9 @@ import Testing
     #expect(await seen.value == true)
   }
 
-  @Test func aFailedTaskImportImportsNoWorkbook() async throws {
+  /// With nothing committed there are no lines to map to; after a commit, a failed import reads
+  /// the workbook on the stored lines (U-17, `HoursAloneTests`).
+  @Test func aFailedTaskImportImportsNoWorkbookWithNothingCommitted() async throws {
     let tasks = GatedTaskProvider(open: true)
     await tasks.setFailing(true)
     let source = FakeWorkbook(

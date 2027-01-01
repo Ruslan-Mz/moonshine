@@ -28,7 +28,8 @@ final class SourceFeed {
   private(set) var importStartedAt: Date?
   /// Imports that ended, committed or not.
   private(set) var importOutcomes = 0
-  /// ⌘R and launch requests dropped because OmniFocus is not running.
+  /// ⌘R and launch requests that found OmniFocus not running: its tasks were not read; the
+  /// hours are, alone (U-17).
   private(set) var droppedRequests = 0
   /// Nil until the coordinator knows it.
   private(set) var omniFocusState: OmniFocusState?
@@ -40,11 +41,24 @@ final class SourceFeed {
   private(set) var approvedLineRemovals: Set<LineKey> = []
   /// An import read the approval and kept it, its read of the budget note incomplete (S4-4d).
   private(set) var approvalKept = false
-  /// The import service's last workbook step (X4b), read after every committed import: the step
-  /// runs only after a commit.
+  /// The import service's last workbook step (X4b), read after every run that may have read the
+  /// hours: a commit, an import that did not commit, and the hours alone (U-17).
   private(set) var workbookStatus: WorkbookStatus?
   /// The import service's last aTimeLogger step (AT), read with the workbook's.
   private(set) var timeLogStatus: TimeLogStatus?
+  /// The import service's last pass over the hours (U-17), read with the steps.
+  private(set) var hoursPass: HoursPass?
+  /// Its last pass that read a source or found it as stored (PR #141 round 1).
+  private(set) var hoursUpdated: HoursPass?
+  /// The last attempt at that pass could not read the store (U-17, critic 2).
+  private(set) var hoursStoreUnreadable = false
+  /// The hours are read alone, shown: never for a tick (u17-decisions 2).
+  private(set) var isReadingHours = false
+  /// When the running read of the hours started, an import's or the hours' own; nil while none
+  /// runs. A source chosen at or before it is being read (U-8).
+  private(set) var hoursStartedAt: Date?
+  /// Reads of the hours alone that ended, shown or not.
+  private(set) var hoursOutcomes = 0
   /// Nil when it could not be built: Today is then unavailable.
   let environment: AppEnvironment?
   private var starting: Task<Void, Never>?
@@ -298,30 +312,69 @@ final class SourceFeed {
     case .started(_, let at):
       isImporting = true
       importStartedAt = at
+      hoursStartedAt = at
     case .committed:
       lastFailure = nil
-      // Before `reload()` moves `lastImport`: until then a newly chosen file reads "not read
-      // yet", never the previous file's reason (PR #89 round 1).
-      workbookStatus = await environment?.coordinator.service.workbookStatus
-      timeLogStatus = await environment?.coordinator.service.timeLogStatus
+      // `reload()` reads the time rows, so every change counted so far is applied.
+      if let changes = await readHoursState() { appliedHoursChanges = changes }
       await reload()
       await readApproval()
       isImporting = false
       importStartedAt = nil
+      hoursStartedAt = nil
       importOutcomes += 1
     case .notCommitted(let failure):
       lastFailure = failure
       if case .loading = state { state = .unavailable }
       await readApproval()
+      // The import read the hours on the stored lines all the same (U-17).
+      await readHours()
       isImporting = false
       importStartedAt = nil
+      hoursStartedAt = nil
       importOutcomes += 1
     case .omniFocusNotRunning:
       droppedRequests += 1  // The note follows `omniFocusState`.
     case .omniFocusState(let new):
       omniFocusState = new
       if new != .notRunning, lastFailure == .providerNotRunning { lastFailure = nil }
+    case .hoursStarted(_, let at):
+      isReadingHours = true
+      hoursStartedAt = at
+    case .hoursEnded:
+      await readHours()
+      isReadingHours = false
+      hoursStartedAt = nil
+      hoursOutcomes += 1
     }
+  }
+
+  /// The service's hours state in one call, so no reader pairs one pass's status with another's
+  /// time: the rows count a source as read from `hoursPass` (U-17). Returns the count of storing
+  /// passes; nil without an environment.
+  private func readHoursState() async -> Int? {
+    guard let state = await environment?.coordinator.service.hoursState else { return nil }
+    (workbookStatus, timeLogStatus, hoursPass, hoursUpdated, hoursStoreUnreadable) = (
+      state.workbook, state.timeLog, state.read, state.updated, state.storeUnreadable
+    )
+    return state.changes
+  }
+
+  /// The count of storing passes whose rows this feed has read (`HoursState.changes`).
+  private var appliedHoursChanges = 0
+
+  /// After a run that did not commit: a new pass reads the mapping files again. The time rows are
+  /// read again when a pass stored a change since the feed last read them, whichever pass it was,
+  /// or when the last read of them did not succeed (critic 5; PR #141 round 1).
+  private func readHours() async {
+    let before = hoursPass
+    guard let changes = await readHoursState() else { return }
+    if hoursPass != before { await readMappings() }
+    guard changes != appliedHoursChanges || loggedTimeUnreadable,
+      let store = environment?.store
+    else { return }
+    appliedHoursChanges = changes
+    await readLoggedAgain(store)
   }
 
   /// A new calendar day, or a wake from sleep past midnight, rebuilds Today from the workspace

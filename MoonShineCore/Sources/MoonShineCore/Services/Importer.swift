@@ -288,6 +288,53 @@ extension Workspace {
   }
 }
 
+/// One pass over the hours' sources, the workbook's step and then aTimeLogger's (U-17).
+public struct HoursPass: Equatable, Sendable {
+  /// The start of the run that read them, an import's or the hours' own: a source chosen at or
+  /// before it is the one read (U-8).
+  public let startedAt: Date
+  public let finishedAt: Date
+  /// The same run committed the tasks and the vault.
+  public let committed: Bool
+  /// A step stored a change, so the stored time rows differ.
+  public let changed: Bool
+
+  public init(startedAt: Date, finishedAt: Date, committed: Bool, changed: Bool) {
+    self.startedAt = startedAt
+    self.finishedAt = finishedAt
+    self.committed = committed
+    self.changed = changed
+  }
+}
+
+/// What the passes over the hours left, read in one call so a reader never pairs one pass's
+/// status with another's time (U-17, PR #141 round 1).
+public struct HoursState: Equatable, Sendable {
+  public let workbook: WorkbookStatus?
+  public let timeLog: TimeLogStatus?
+  public let read: HoursPass?
+  /// The last pass that read a source or found it as stored (`ImportService.hoursUpdated`).
+  public let updated: HoursPass?
+  public let storeUnreadable: Bool
+  /// Counts the passes in this process that stored a change. A reader that compares it with the
+  /// count it last applied misses none, however many passes ran in between.
+  public let changes: Int
+}
+
+/// What one step of the pass over the hours did (U-17).
+public enum HoursStepOutcome: Equatable, Sendable {
+  /// No source, or it could not be read or stored.
+  case notRead
+  /// Read and stored with no change, or found as stored: the stamps and lines were recorded.
+  case current
+  case changed
+}
+
+/// An hours run found no committed workspace: no lines to map the hours to (U-17).
+public struct NothingCommitted: Error, Equatable, Sendable {
+  public init() {}
+}
+
 /// Reads both providers, builds the workspace with the store's identities and commits it.
 public actor ImportService {
   public let tasks: any TaskProvider
@@ -297,8 +344,9 @@ public actor ImportService {
   /// The import path's only clock; a signal's time is read from it too.
   public let clock: ImportClock
   private var current: Task<Workspace, any Error>?
-  /// The queued follow-up and the request it records, read when it starts.
-  private var followUp: (task: Task<Workspace, any Error>, request: ImportRequest)?
+  /// The queued follow-up, the request it records and whether it reads the hours alone (U-17),
+  /// read when it starts.
+  private var followUp: (task: Task<Workspace, any Error>, request: ImportRequest, hoursOnly: Bool)?
   /// Requests waiting on the queued follow-up run (observable by tests).
   private(set) var followUpRequests = 0
   /// The zone the vault is first read in, before the task snapshot says its own; no default:
@@ -323,6 +371,23 @@ public actor ImportService {
   public private(set) var timeLogStatus: TimeLogStatus?
   /// What the last stored read saw, as `workbookKey`; memory only.
   private var timeLogKey: TimeLogKey?
+  /// The last pass over the hours (U-17); memory only, as the steps' statuses. Nil before one.
+  public private(set) var hoursPass: HoursPass?
+  /// The last attempt at that pass could not read the stored lines: the store failed. A pass
+  /// clears it.
+  public private(set) var hoursStoreUnreadable = false
+  /// The passes that stored a change (`HoursState.changes`).
+  private var hoursChanges = 0
+  /// The last pass in which a step read its source or found it as stored: `Hours updated …` and
+  /// the copied week's date count from it, never from a pass whose sources were all refused or
+  /// not chosen (PR #141 round 1, the owner's decisions). Nil before one.
+  public private(set) var hoursUpdated: HoursPass?
+
+  public var hoursState: HoursState {
+    HoursState(
+      workbook: workbookStatus, timeLog: timeLogStatus, read: hoursPass, updated: hoursUpdated,
+      storeUnreadable: hoursStoreUnreadable, changes: hoursChanges)
+  }
 
   public init(
     tasks: any TaskProvider, notes: any NoteProvider, store: any Store,
@@ -343,29 +408,72 @@ public actor ImportService {
   /// The aTimeLogger step (spec AT), after the workbook's, by the same rules: the stamps before
   /// the read, the key recorded only once the store took the change and forgotten by a step that
   /// did not store, and it never throws.
-  public func importTimeLog(lines: [LineKey: LineID]) async {
-    guard let timeLog,
+  @discardableResult
+  public func importTimeLog(lines: [LineKey: LineID]) async -> HoursStepOutcome {
+    guard let timeLog else { return .notRead }
+    guard
       let step = await TimeLogStep.run(
         timeLog, store: store, lines: lines, recorded: timeLogKey, now: clock.wall)
-    else { return }
+    else { return .current }
     timeLogStatus = step.status
     timeLogKey = step.key
+    guard case .stored(let counts) = step.status else { return .notRead }
+    return counts.inserted + counts.replaced + counts.removed > 0 ? .changed : .current
   }
 
-  /// The workbook step (spec X4), after a task import committed; its own method (owner,
-  /// 2026-12-05). The stamps are taken before the read: a save during the read leaves a newer
-  /// stamp than the one recorded, so the next import reads again. The key is recorded only once
-  /// the store took the change, and a step that did not store forgets it, so the next import
-  /// reads again even when the file comes back as it was (PR #88 round 1). It never throws: the
-  /// task import stands either way. Not single-flight on its own: its only caller is the import,
-  /// which is; a trigger of its own (X5) must run it on the import's single flight too.
-  public func importWorkbook(lines: [LineKey: LineID]) async {
-    guard let workbook,
+  /// The workbook step (spec X4), after a task import committed, after one that did not, and
+  /// alone (U-17); its own method (owner, 2026-12-05). The stamps are taken before the read: a
+  /// save during the read leaves a newer stamp than the one recorded, so the next import reads
+  /// again. The key is recorded only once the store took the change, and a step that did not
+  /// store forgets it, so the next import reads again even when the file comes back as it was
+  /// (PR #88 round 1). It never throws: the task import stands either way. Not single-flight on
+  /// its own: its callers are the import's, which is single-flight, the hours alone included.
+  @discardableResult
+  public func importWorkbook(lines: [LineKey: LineID]) async -> HoursStepOutcome {
+    guard let workbook else { return .notRead }
+    guard
       let step = await WorkbookStep.run(
         workbook, store: store, lines: lines, recorded: workbookKey, now: clock.wall)
-    else { return }
+    else { return .current }
     workbookStatus = step.status
     workbookKey = step.key
+    guard case .stored(let counts) = step.status else { return .notRead }
+    return counts.inserted + counts.replaced + counts.removed > 0 ? .changed : .current
+  }
+
+  /// The pass over the hours: the workbook's step, then aTimeLogger's (U-17).
+  private func readHours(lines: [LineKey: LineID], startedAt: Date, committed: Bool) async {
+    let book = await importWorkbook(lines: lines)
+    let log = await importTimeLog(lines: lines)
+    let changed = book == .changed || log == .changed
+    let read = HoursPass(
+      startedAt: startedAt, finishedAt: clock.wall(), committed: committed, changed: changed)
+    hoursPass = read
+    hoursStoreUnreadable = false
+    if changed { hoursChanges += 1 }
+    if book != .notRead || log != .notRead { hoursUpdated = read }
+  }
+
+  /// The pass on the stored lines, after an import that did not commit and for an hours run
+  /// (U-17). Nil with nothing committed: no lines to map to, so nothing is read. A store that
+  /// cannot be read is recorded and rethrown.
+  private func readStoredHours(startedAt: Date) async throws -> Workspace? {
+    let stored: Workspace
+    do {
+      guard try await store.identityMap().version > 0 else { return nil }
+      stored = try await store.workspace()
+    } catch {
+      hoursStoreUnreadable = true
+      throw error
+    }
+    await readHours(
+      lines: WorkbookStoreChange.lines(stored.lines), startedAt: startedAt, committed: false)
+    return stored
+  }
+
+  /// Whether the store holds a committed workspace, so an hours run has lines to map to (U-17).
+  public func holdsCommittedWorkspace() async throws -> Bool {
+    try await store.identityMap().version > 0
   }
 
   /// Full import. An incremental merge is decided after the S3a-1 measurements (S3a-2).
@@ -375,8 +483,10 @@ public actor ImportService {
   /// records the request that queued it, unless a resign-active request joins it: then it records
   /// that one, with its own signal time (ADR-0011, 2026-11-04). It reads the clock when it starts.
   /// A request without a signal time is signalled when it reaches the service.
+  /// `hoursOnly` reads the hours alone, on the stored lines (U-17), on the same single flight: a
+  /// follow-up is full when any request in it is, and returns the stored workspace.
   @discardableResult
-  public func run(_ request: ImportRequest) async throws -> Workspace {
+  public func run(_ request: ImportRequest, hoursOnly: Bool = false) async throws -> Workspace {
     let request =
       request.signalledAt == nil
       ? ImportRequest(trigger: request.trigger, signalledAt: clock.monotonic()) : request
@@ -385,15 +495,17 @@ public actor ImportService {
       task = queued.task
       followUpRequests += 1
       followUp?.request = queued.request.joined(by: request)
+      followUp?.hoursOnly = queued.hoursOnly && hoursOnly
     } else if let current {
       task = Task { [current] in
         _ = await current.result
-        return try await importOnce(promoteFollowUp() ?? request)
+        let next = promoteFollowUp() ?? (request, hoursOnly)
+        return try await importOnce(next.request, hoursOnly: next.hoursOnly)
       }
-      followUp = (task, request)
+      followUp = (task, request, hoursOnly)
       followUpRequests = 1
     } else {
-      task = Task { try await importOnce(request) }
+      task = Task { try await importOnce(request, hoursOnly: hoursOnly) }
       current = task
     }
     let result = await task.result
@@ -407,17 +519,24 @@ public actor ImportService {
     approvalKeptByIncompleteRead = false
   }
 
-  /// Returns the request the follow-up records.
-  private func promoteFollowUp() -> ImportRequest? {
-    let request = followUp?.request
+  /// Returns the request the follow-up records, and whether it reads the hours alone.
+  private func promoteFollowUp() -> (request: ImportRequest, hoursOnly: Bool)? {
+    let next = followUp.map { ($0.request, $0.hoursOnly) }
     current = followUp?.task
     followUp = nil
     followUpRequests = 0
-    return request
+    return next
   }
 
-  private func importOnce(_ request: ImportRequest) async throws -> Workspace {
+  private func importOnce(_ request: ImportRequest, hoursOnly: Bool) async throws -> Workspace {
     let now = clock.wall()
+    // The hours alone (U-17): no snapshot, no vault, no commit and no `imports` row.
+    if hoursOnly {
+      guard let stored = try await readStoredHours(startedAt: now) else {
+        throw NothingCommitted()
+      }
+      return stored
+    }
     var run = PendingImportRun(
       request: request, startedAt: now, started: clock.monotonic(), clock: clock)
     let approved = approvedLineRemovals
@@ -450,14 +569,16 @@ public actor ImportService {
       } else if !vault.lines.isComplete, !approved.isEmpty, approvedLineRemovals == approved {
         approvalKeptByIncompleteRead = true
       }
-      let lines = WorkbookStoreChange.lines(workspace.lines)
-      await importWorkbook(lines: lines)
-      await importTimeLog(lines: lines)
+      await readHours(
+        lines: WorkbookStoreChange.lines(workspace.lines), startedAt: now, committed: true)
       return workspace
     } catch {
       // A record that cannot be written is dropped: the import's own error wins.
       try? await store.recordFailure(
         run, (error as? any ImportFailureKind)?.importFailure ?? .other)
+      // The hours are not OmniFocus' (U-17): they are read on the stored lines, after the row,
+      // so its duration stays the import's own.
+      _ = try? await readStoredHours(startedAt: now)
       throw error
     }
   }

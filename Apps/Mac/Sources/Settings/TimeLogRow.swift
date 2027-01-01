@@ -16,7 +16,7 @@ enum TimeLogReason: Hashable {
   case leftAlone
   /// Records that could not be imported, their line aside.
   case problemDays
-  /// An activity's line is not in the budget note.
+  /// An activity's line is not among the lines read from the budget note.
   case unknownLine
 
   init?(_ status: TimeLogStatus) {
@@ -50,9 +50,10 @@ enum TimeLogReason: Hashable {
 enum TimeLogLine: Equatable {
   case notReadInDemo
   case notChosen
-  /// Chosen after the shown import started, or no step has run since.
+  /// Chosen after the last pass over the hours started, or no pass has run since.
   case notReadYet
-  /// Not read yet, and the running import started after the choice: it reads this folder (U-8).
+  /// Not read yet, and the running read of the hours started after the choice: it reads this
+  /// folder (U-8).
   case reading
   /// Read; `removed` entries went with the last read of the exports (D3), shown until the next
   /// read: an import that finds them unchanged does not read them (owner, PR #113 round 1).
@@ -62,12 +63,12 @@ enum TimeLogLine: Equatable {
   @MainActor init(_ model: AppModel) {
     self.init(
       source: model.source, chosen: model.timeLogExports.chosen, status: model.timeLogStatus,
-      lastImport: model.lastImport, importStartedAt: model.importStartedAt)
+      hoursPass: model.hoursPass, hoursStartedAt: model.hoursStartedAt)
   }
 
   init(
     source: AppModel.Source, chosen: StoredBookmark?, status: TimeLogStatus?,
-    lastImport: ImportRun?, importStartedAt: Date?
+    hoursPass: HoursPass?, hoursStartedAt: Date?
   ) {
     guard source == .live else {
       self = .notReadInDemo
@@ -77,11 +78,11 @@ enum TimeLogLine: Equatable {
       self = .notChosen
       return
     }
-    // As the workbook's row: a step inside an import that started before the choice read the
-    // folder chosen before, or none.
-    let readSince = lastImport.map { $0.startedAt >= chosen.savedAt } ?? false
+    // As the workbook's row: a step in a pass that started before the choice read the folder
+    // chosen before, or none.
+    let readSince = hoursPass.map { $0.startedAt >= chosen.savedAt } ?? false
     guard readSince, let status, status != .unavailable(.notChosen) else {
-      self = VaultLine.readsIt(chosen, importStartedAt) ? .reading : .notReadYet
+      self = VaultLine.readsIt(chosen, hoursStartedAt) ? .reading : .notReadYet
       return
     }
     if let reason = TimeLogReason(status) {
@@ -113,7 +114,9 @@ enum TimeLogWords {
     case .someNotRead: "Some aTimeLogger exports not read"
     case .leftAlone: "Some aTimeLogger days kept as they were"
     case .problemDays: "Some aTimeLogger entries not imported"
-    case .unknownLine: "An aTimeLogger activity's line is not in the budget note"
+    // True whether the line left the note or is new in it and not read yet: the hours are read
+    // without OmniFocus, the note only with it (U-17, decisions B).
+    case .unknownLine: "MoonShine doesn't know the line of an aTimeLogger activity"
     }
   }
 
@@ -148,7 +151,7 @@ enum TimeLogWords {
       )
     case .unknownLine:
       Text(
-        "An aTimeLogger activity's line is not in the budget note — fix atimelogger-mapping.yaml or the note"
+        "MoonShine doesn't know the line of an aTimeLogger activity — fix atimelogger-mapping.yaml or the budget note; a line added to the note is read once OmniFocus runs"
       )
     }
   }
