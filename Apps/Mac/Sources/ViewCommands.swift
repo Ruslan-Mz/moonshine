@@ -7,12 +7,21 @@ struct ViewCommands: Commands {
   @FocusedValue(\.weekStepper) private var weekStepper
   @FocusedValue(\.quarterStepper) private var quarterStepper
   @FocusedValue(\.yearStepper) private var yearStepper
+  @FocusedValue(\.horizonsStepper) private var horizonsStepper
+  @FocusedValue(\.horizonsHome) private var horizonsHome
   @FocusedValue(\.openAddTime) private var openAddTime
   @Environment(\.openWindow) private var openWindow
   @Environment(\.openSettings) private var openSettings
 
   var body: some Commands {
     CommandGroup(before: .sidebar) {
+      // From any screen; on Horizons, Line detail included, back to the quarter it opens on with
+      // everything lit (HZ-2, `design/screens/horizons.md` § Keys).
+      Button("Horizons") {
+        model.selection = .horizons
+        horizonsHome?.run()
+      }
+      .keyboardShortcut("0", modifiers: .command)
       // ⌘3 comes with Month in the usage period.
       Button("Today") { model.selection = .today }
         .keyboardShortcut("1", modifiers: .command)
@@ -57,7 +66,7 @@ struct ViewCommands: Commands {
         if yearStepper != nil {
           Text("Previous Year")
         } else {
-          quarterStepper == nil ? Text("Previous Week") : Text("Previous Quarter")
+          steppingQuarters ? Text("Previous Quarter") : Text("Previous Week")
         }
       }
       .keyboardShortcut(.leftArrow, modifiers: .command)
@@ -68,7 +77,7 @@ struct ViewCommands: Commands {
         if yearStepper != nil {
           Text("Next Year")
         } else {
-          quarterStepper == nil ? Text("Next Week") : Text("Next Quarter")
+          steppingQuarters ? Text("Next Quarter") : Text("Next Week")
         }
       }
       .keyboardShortcut(.rightArrow, modifiers: .command)
@@ -105,6 +114,8 @@ struct ViewCommands: Commands {
       yearStepper.step(by: delta)
     } else if let quarterStepper {
       quarterStepper.step(by: delta)
+    } else if let horizonsStepper {
+      horizonsStepper.step(by: delta)
     } else {
       weekStepper?.step(by: delta)
     }
@@ -112,8 +123,11 @@ struct ViewCommands: Commands {
 
   private func canStep(by delta: Int) -> Bool {
     yearStepper?.canStep(by: delta) ?? quarterStepper?.canStep(by: delta)
-      ?? weekStepper?.canStep(by: delta) ?? false
+      ?? horizonsStepper?.canStep(by: delta) ?? weekStepper?.canStep(by: delta) ?? false
   }
+
+  /// The review's quarters, or Horizons' (HZ-2).
+  private var steppingQuarters: Bool { quarterStepper != nil || horizonsStepper != nil }
 }
 
 extension FocusedValues {

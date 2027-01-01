@@ -15,8 +15,9 @@ public struct HorizonsPage: Hashable, Sendable, Redacted {
   public let hasQuarter: Bool
   /// The quarters the stepper goes through, sorted, each once.
   public let steps: [ReviewPeriod]
-  /// Each step on the page, by id, to the goal on the page it serves.
-  let goals: [ArtifactID: ArtifactID]
+  /// Each step on the page, by id, to the goal on the page it serves; public for the screen's
+  /// VoiceOver words (`Steps`, `For`), so the screen pairs nothing itself (HZ-2).
+  public let goals: [ArtifactID: ArtifactID]
 
   /// The items that stay lit when `item` is chosen (§ Following a thread): every rung always;
   /// an artifact chosen in any of its cells keeps all of them. Pure: it knows no layout.

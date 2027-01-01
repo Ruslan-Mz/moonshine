@@ -495,7 +495,13 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - A second step for the same goal in one row stands under the first, with an empty year cell, and so does a second step for another row's goal; a step that serves none takes a free cell only beside a goal of its own row (the author's decision, 2026-12-29).
     - Demo: a lifetime note and three with one target year each, the corridor's phrase on its 2026–2030 corridor, `essence` on its year and quarter notes and the reasons of ten lines; Italian and `Long horizons` stay without one.
     - Waits: nested lines (`horizons.md` § The rows), until PL records nesting.
-  - [ ] **HZ-2 — The screen**, with ⌘0 and the sidebar (sized at its planning).
+  - [x] **HZ-2 — The screen**, with ⌘0 and the sidebar (risky: a new folder and the opener's ⌘↵; one PR under the risky limit of ~1,300 of 2026-12-30; ~982 raw × 1.13 ≈ 1,110, the factor at `4cc66d9`; plan `Claude outputs/next/p2-hz2-plan.md` revision 2 with `hz2-decisions.md`). `horizons.md` whole; the owner looks at it in Demo before the merge.
+    - The ladder and the rows by `HorizonsPage`; one left edge for the phrases and the reasons at every width, in both languages; the phrases' sizes by one ratio; the far rungs light in large type.
+    - The size by § Whole in the window: a pair, the ladder pinned over scrolling rows, or the whole page scrolling. `ViewThatFits` over the candidates was measured too slow, so the text's heights, measured once for a width, choose; only the chosen candidate is built.
+    - Following a thread by `stays(with:)`; a choice made on another page counts as nothing chosen. The arrows over a grid of items, over empty cells and up the ladder; ⇥ between the ladder and the rows; ↵ and a double click open, ⌘↵ opens the note in Obsidian.
+    - A goal of another row: its line's emoji, else the line's name, and `•` for a goal without a line; never a blank cell (owner, 2026-12-30).
+    - The shown quarter, the choice and an open Line detail last while the window is open and are reset between Demo and Live; ⌘0 on Horizons goes back to its default quarter with everything lit; with no rung the subtitle is the shown quarter (owner, 2026-12-30).
+    - Waits: Settings → Data's line for a phrase that can't be taken, until Data lists problems by note (owner, 2026-12-30); the live check counts them.
   - [ ] **The owner's live check** (counts only): `moonshine-import vault` shows the phrases on lines and notes with invalid 0, and the notes that keep target years and focus ids.
 
 **Outside the phase**

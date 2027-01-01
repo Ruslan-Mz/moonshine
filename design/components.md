@@ -357,7 +357,7 @@ A note on the ladder: its name 11.5 (`horizonDate`) in the column of the lines' 
 
 ## HorizonRow (Horizons)
 
-A line across four columns on one baseline: emoji and name · its reason `tertiary` · the year's goals · the quarter's. 12 or 13 pt, 19.25, 22.5 or 26 from line to line, no hairline, up to 5 pt more between tiers. Name `text` with a goal, `secondary` without, `paused`. Goals: starred `text`, others `secondary`, up to three lines each. In the place of a goal that stands in another row: that line's emoji. `in focus` `tertiary`. An empty cell is the only "nothing". Chosen: `selection` around the text of the cell, as on a rung.
+A line across four columns on one baseline: emoji and name · its reason `tertiary` · the year's goals · the quarter's. 12 or 13 pt, 19.25, 22.5 or 26 from line to line, no hairline, 5 pt more between tiers (HZ-2). Name `text` with a goal, `secondary` without, `paused`. Goals: starred `text`, others `secondary`, up to three lines each. In the place of a goal that stands in another row: that line's emoji, `text`; without one the line's name, `tertiary`; for a goal without a line `•`, `tertiary` (owner, 2026-12-30). `in focus` `tertiary`. An empty cell is the only "nothing". Chosen: `selection` around the text of the cell, as on a rung.
 
 ## Changed by the design rounds of 2026-12-24
 

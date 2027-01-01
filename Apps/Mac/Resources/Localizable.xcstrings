@@ -609,6 +609,70 @@
         }
       }
     },
+    "%@, goal of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@"
+          }
+        }
+      }
+    },
+    "%@, goal of %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@, %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@, goal of year %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@ года"
+          }
+        }
+      }
+    },
+    "%@, goal of year %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@, %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@ года, %3$@"
+          }
+        }
+      }
+    },
     "%@, in %@": {
       "localizations": {
         "en": {
@@ -2129,6 +2193,22 @@
         }
       }
     },
+    "↑ ↓ ← → Follow · ↵ Open · esc All": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ ↓ ← → Follow · ↵ Open · esc All"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ ↓ ← → нить · ↵ открыть · esc всё"
+          }
+        }
+      }
+    },
     "+ %lld more": {
       "localizations": {
         "en": {
@@ -2189,6 +2269,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Копия содержит всё, что хранит MoonShine, включая названия задач и заметок, личные и временные тексты, и не зашифрована. Облачная папка отправляет её в свой сервис. MoonShine не видит, завершена ли отправка."
+          }
+        }
+      }
+    },
+    "a lifetime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a lifetime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вся жизнь"
+          }
+        }
+      }
+    },
+    "A lifetime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A lifetime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вся жизнь"
           }
         }
       }
@@ -2577,6 +2689,22 @@
         }
       }
     },
+    "Back to Horizons (⌘[)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Horizons (⌘[)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назад к горизонтам (⌘[)"
+          }
+        }
+      }
+    },
     "Backup": {
       "localizations": {
         "en": {
@@ -2785,6 +2913,38 @@
         }
       }
     },
+    "For": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ради"
+          }
+        }
+      }
+    },
+    "For: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ради: %@"
+          }
+        }
+      }
+    },
     "High": {
       "localizations": {
         "en": {
@@ -2813,6 +2973,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Чем выше усилие, тем дольше и дороже. Можно ввести id любой модели этого провайдера."
+          }
+        }
+      }
+    },
+    "Horizons": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizons"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горизонты"
+          }
+        }
+      }
+    },
+    "Horizons › %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizons › %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горизонты › %@"
           }
         }
       }
@@ -2877,6 +3069,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Хранится там"
+          }
+        }
+      }
+    },
+    "last quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "прошлый квартал"
+          }
+        }
+      }
+    },
+    "last year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "прошлый год"
           }
         }
       }
@@ -3005,6 +3229,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Папка самого MoonShine"
+          }
+        }
+      }
+    },
+    "next quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "next quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "следующий квартал"
+          }
+        }
+      }
+    },
+    "next year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "next year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "следующий год"
           }
         }
       }
@@ -3153,6 +3409,38 @@
         }
       }
     },
+    "Open Line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Line"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть линию"
+          }
+        }
+      }
+    },
+    "Open Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть заметку"
+          }
+        }
+      }
+    },
     "Paste the key": {
       "localizations": {
         "en": {
@@ -3165,6 +3453,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вставьте ключ"
+          }
+        }
+      }
+    },
+    "Put `type: lifetime` and `essence: \"…\"` at the top of a note, and your phrase stands here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put `type: lifetime` and `essence: \"…\"` at the top of a note, and your phrase stands here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Впишите `type: lifetime` и `essence: \"…\"` в начало любой заметки — и ваша фраза встанет здесь."
           }
         }
       }
@@ -3277,6 +3581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отправлять мои тексты на %@"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаги"
           }
         }
       }
@@ -3513,6 +3833,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Это не может быть ключом: в нём пробелы или другие знаки, которых в ключе не бывает"
+          }
+        }
+      }
+    },
+    "this quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "этот квартал"
+          }
+        }
+      }
+    },
+    "this year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "этот год"
           }
         }
       }
