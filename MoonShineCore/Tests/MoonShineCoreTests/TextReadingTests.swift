@@ -451,6 +451,114 @@ import Testing
     #expect(check.problems == [.dayUnread])
   }
 
+  // MARK: The night of a named day (owner, PR #143 round 1)
+
+  static let saturday = LocalDay(year: 2027, month: 1, day: 30)!
+  static let sunday = LocalDay(year: 2027, month: 1, day: 31)!
+
+  /// The review's first two cases: a clock after midnight moves to the next day and says so; one
+  /// before midnight stays, and the row after it runs on.
+  @Test func theNightOfANamedDayRunsIntoTheNextMorning() {
+    let items = [Self.activity("read", start: "from 1", end: "to 2")]
+    let check = read(
+      "Saturday night I read from 1 to 2", items, day: Spoken(span: "Saturday night"),
+      now: Self.at(10, 0))
+    #expect(check.problems.isEmpty)
+    #expect(check.day == Self.saturday)
+    #expect(
+      check.rows[0].span
+        == Self.span(Self.at(1, 0, day: Self.sunday), Self.at(2, 0, day: Self.sunday)))
+    #expect(check.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+    let before = read(
+      "Saturday night I read from 11 to 1", [Self.activity("read", start: "from 11", end: "to 1")],
+      day: Spoken(span: "Saturday night"), now: Self.at(10, 0))
+    #expect(
+      before.rows[0].span
+        == Self.span(Self.at(23, 0, day: Self.saturday), Self.at(1, 0, day: Self.sunday)))
+    #expect(!before.rows[0].facts.contains(.nightAfterDay(Self.saturday)))
+  }
+
+  /// The review's third case, and midnight itself.
+  @Test func yesterdaysNightFromMidnightIsToday() {
+    let yesterday = Self.d.previous!
+    for start in ["с 12", "с полуночи"] {
+      let check = read(
+        "Вчера ночью \(start) до 1 читал", [Self.activity("читал", start: start, end: "до 1")],
+        day: Spoken(span: "Вчера ночью"), now: Self.at(10, 0))
+      #expect(check.problems.isEmpty, "\(start)")
+      #expect(check.day == yesterday, "\(start)")
+      #expect(check.rows[0].span == Self.span(Self.at(0, 0), Self.at(1, 0)), "\(start)")
+      #expect(check.rows[0].facts.contains(.nightAfterDay(yesterday)), "\(start)")
+    }
+  }
+
+  /// «Сегодня ночью» said in the morning is the night that just ended: today's small hours.
+  @Test func tonightsSmallHoursSaidInTheMorningStayToday() {
+    let check = read(
+      "Сегодня ночью с 2 до 3 не спал", [Self.activity("не спал", start: "с 2", end: "до 3")],
+      day: Spoken(span: "Сегодня ночью"), now: Self.at(8, 0))
+    #expect(check.problems.isEmpty)
+    #expect(check.rows[0].span == Self.span(Self.at(2, 0), Self.at(3, 0)))
+    #expect(!check.rows[0].facts.contains(.nightAfterDay(Self.d)))
+  }
+
+  /// A row's own «ночью» beside a day the text names moves the same way.
+  @Test func aRowsOwnNightMovesToo() {
+    let yesterday = Self.d.previous!
+    let check = read(
+      "Вчера ночью с 1 до 2 читал",
+      [Self.activity("читал", part: "ночью", start: "с 1", end: "до 2")],
+      day: Spoken(span: "Вчера"), now: Self.at(10, 0))
+    #expect(check.problems.isEmpty)
+    #expect(check.rows[0].span == Self.span(Self.at(1, 0), Self.at(2, 0)))
+    #expect(check.rows[0].facts.contains(.nightAfterDay(yesterday)))
+  }
+
+  /// The row after the moved one follows it on the same day, and carries no fact of its own.
+  @Test func theRowAfterTheMovedOneFollowsOnTheSameDay() {
+    let items = [
+      Self.activity("читал", start: "с 1", end: "до 2"),
+      Self.activity("слушал музыку", then: "потом", start: "с 2:30", end: "до 3"),
+    ]
+    let check = read(
+      "В субботу ночью с 1 до 2 читал, потом с 2:30 до 3 слушал музыку", items,
+      day: Spoken(span: "В субботу ночью"), now: Self.at(10, 0))
+    #expect(check.problems.isEmpty)
+    #expect(
+      check.rows[1].span
+        == Self.span(Self.at(2, 30, day: Self.sunday), Self.at(3, 0, day: Self.sunday)))
+    #expect(!check.rows[1].facts.contains(.nightAfterDay(Self.saturday)))
+  }
+
+  /// The owner's ⌘[ one day back: the night of the Friday, on the Saturday morning.
+  @Test func theOwnersDayOneBackMovesTheNightWithIt() {
+    let friday = LocalDay(year: 2027, month: 1, day: 29)!
+    let check = read(
+      "Saturday night I read from 1 to 2", [Self.activity("read", start: "from 1", end: "to 2")],
+      day: Spoken(span: "Saturday night"), now: Self.at(10, 0)
+    ) { $0.day = friday }
+    #expect(check.problems.isEmpty)
+    #expect(check.day == friday)
+    #expect(
+      check.rows[0].span
+        == Self.span(Self.at(1, 0, day: Self.saturday), Self.at(2, 0, day: Self.saturday)))
+    #expect(check.rows[0].facts.contains(.nightAfterDay(friday)))
+  }
+
+  /// A row's own part settles its first clock only; an end that says a part itself keeps it
+  /// (owner, PR #143 round 1).
+  @Test func aRowsOwnPartLeavesItsEndAlone() {
+    let long = read(
+      "утром с 11 до 4 рисовал",
+      [Self.activity("рисовал", part: "утром", start: "с 11", end: "до 4")], now: Self.at(20, 0))
+    #expect(long.rows[0].span == Self.span(Self.at(11, 0), Self.at(16, 0)))
+    let said = read(
+      "утром с 9 до 11 ночью гулял",
+      [Self.activity("гулял", part: "утром", start: "с 9", end: "до 11 ночью")],
+      now: Self.at(23, 30))
+    #expect(said.rows[0].span == Self.span(Self.at(9, 0), Self.at(23, 0)))
+  }
+
   /// The owner's day clears a day code cannot read, and the span's part still settles.
   @Test func theOwnersDayClearsAnUnreadDayWithAPart() {
     let check = read(

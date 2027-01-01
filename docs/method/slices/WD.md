@@ -33,10 +33,11 @@ The architect's brief of 2026-12-31 (`Claude outputs/next/wd-start.md`), decided
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 66  | 77    | 11      |
-| round-1 | 71  | 85    | 14      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 66  | 77    | 11      |
+| round-1           | 71  | 85    | 14      |
+| round-1 decisions | 87  | 103   | 16      |
 
 `first`: 66 net, 1.22 × the estimate of 54.
 
@@ -54,6 +55,13 @@ The architect's brief of 2026-12-31 (`Claude outputs/next/wd-start.md`), decided
 - `TextReading.swift` +3 −2: the item that takes it is chosen deleted or not.
 - `SpokenReaders.swift` +2 −2: `in` and `at` among the day's fillers.
 - Tests +111 −1; the spec +3 −3.
+
+`round-1 decisions`: 87 net, +16 for the owner's decisions (`Claude outputs/next/pr143-round1.md`). Against the merged `main` `6b786d5`, since `origin/main` moved on to #141 meanwhile.
+
+- `TextReading.swift` +12 −2: the night of a named day, and `Values.firstPart`.
+- `TextReadingChain.swift` +6 −3: the part of the first clock, and an end after a start taking only its own words' part.
+- `TextReadingChecks.swift` +3: the fact `nightAfterDay`.
+- Tests +108; the spec +3 −1; `design/screens/log-by-text.md` +1, the fact's words.
 
 ## Tests first
 
@@ -110,12 +118,28 @@ Round 1 was headless and `deep`, at `74f2352`. 17 findings were reported, 11 aft
 - **Low, in the spec:** `tonight` stays unread and blocks. LT4a's line now says that a part, the row's own or the text's, sets the offered half first.
 - **Core:** 1,246 of 1,246.
 
-**The owner's two findings** (`Claude outputs/next/pr143-owner-findings.md`) wait for the owner's decisions:
+**The owner's two findings.** They are in `Claude outputs/next/pr143-owner-findings.md`, decided in `Claude outputs/next/pr143-round1.md` (architect for the owner, 2027-01-01), and applied in the `round-1 decisions` head:
 
-- a night beside a named day, with a clock after midnight (Medium);
-- the weekday rule holding only inside the model's span (Low).
-
-The file also asks about the review's uncounted note: a row's own part settles its end clock too. That is LT1b's behaviour.
+- **`TextReading.swift:369`, fix: (a′), and the move is said.**
+  - The night of a day before today runs into the next morning. When the first clock's part is the night (the text's or the row's own) and the clock is before 06:00, midnight too, it is on the next calendar day.
+  - D stays the named day, and the row carries `nightAfterDay` with it, so one ⌘[ puts right a whole day told from its small hours.
+  - Beside today the clock stays in today's small hours.
+  - It holds for a day the text names and for one the owner chose.
+  - The fact's words went into `design/screens/log-by-text.md`'s table, for LT4b.
+  - The decisions' tests:
+    - the review's three cases (`theNightOfANamedDayRunsIntoTheNextMorning`, `yesterdaysNightFromMidnightIsToday`);
+    - «сегодня ночью» said in the morning (`tonightsSmallHoursSaidInTheMorningStayToday`);
+    - a row's own «ночью» (`aRowsOwnNightMovesToo`);
+    - midnight itself («с полуночи»);
+    - the row after the moved one (`theRowAfterTheMovedOneFollowsOnTheSameDay`);
+    - the owner's ⌘[ (`theOwnersDayOneBackMovesTheNightWithIt`).
+  - With the rule off, five of them failed with 11 issues. The «сегодня» test, which guards the exception for today, failed with 2 issues once today was let through the rule, on its own run.
+- **`SpokenReaders.swift:212`, keep: (b).** The spec's WD entry says the rule holds within the model's span.
+- **The note on a row's own part and its end, fixed as recommended.**
+  - An end after a start takes only the part its own words say («до 11 ночью»), else the first half after the start.
+  - LT1b's line in the spec says so.
+  - `aRowsOwnPartLeavesItsEndAlone` failed with 2 issues with the round-1 rule back; same run as the night rule off, 13 issues in all.
+- **Core:** 1,253 of 1,253.
 
 ## Method log
 
@@ -123,10 +147,10 @@ The file also asks about the review's uncounted note: a row's own part settles i
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Date            | 2027-01-01                                                                                                                                       |
 | Agent           | Claude Code (Opus 5.5); plan-critic once                                                                                                         |
-| Prompts         | 2 (the message that gave WD and TD; the plan's approval)                                                                                         |
-| Δ lines         | +77 −11 production (66 net); tests +242 −16; fixtures +32; docs +8 −2 besides this file                                                          |
-| Accepted as-is  | n/a                                                                                                                                              |
-| Review findings | n/a                                                                                                                                              |
+| Prompts         | 3 (the message that gave WD and TD; the plan's approval; round 1's decisions)                                                                    |
+| Δ lines         | +103 −16 production (87 net) at `round-1 decisions`; tests +459 −15; fixtures +32; docs +12 −3 besides this file                                 |
+| Accepted as-is  | no: round 1's findings, all fixed or decided                                                                                                     |
+| Review findings | round 1 deep: 1 High, 4 Medium, 6 Low (2 owner: 1 fix, 1 keep)                                                                                   |
 | Owner time      | n/a                                                                                                                                              |
 | Wall time       | n/a                                                                                                                                              |
 | Tokens / cost   | the plan's critic 177,631; the session's cost n/a                                                                                                |

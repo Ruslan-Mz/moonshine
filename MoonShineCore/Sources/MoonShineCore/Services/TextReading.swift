@@ -202,6 +202,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
     var end: SpokenClock?
     var duration: Int?
     var at: SpokenClock?
+    /// The part of the day the row's first clock took, its own or the text's (WD).
+    var firstPart: DayPart?
   }
 
   /// One row's place on the clock.
@@ -323,10 +325,18 @@ public struct TextReading: Hashable, Sendable, Redacted {
       }
       var firstInstant: Date?
       if let first, let clock = values[first].firstClock {
-        if let resolved = Self.first(clock, given: given, today: today, now: now, zone: zone) {
-          day = resolved.day
+        // The night of a day before today runs into the next morning: a first clock before 06:00
+        // is on the day after it, and D stays the named day (owner, PR #143 round 1).
+        let night = given.flatMap { named in
+          values[first].firstPart == .night && clock.time.hour < 6 && named < today ? named : nil
+        }
+        if let resolved = Self.first(
+          clock, given: night?.adding(days: 1) ?? given, today: today, now: now, zone: zone)
+        {
+          day = night ?? resolved.day
           firstInstant = resolved.instant
           if resolved.assumed { values[first].timeFacts.append(.halfAssumed) }
+          if let night { values[first].timeFacts.append(.nightAfterDay(night)) }
         } else {
           values[first].blockTime(.clockNotOnDay)
         }

@@ -75,12 +75,15 @@ extension TextReading.Walk {
       if activity.name.isEmpty { values.block(.nameNotStorable) }
       _ = found(0)
       _ = found(1)
-      // The row's own part settles both its clocks, the text's its first only (PR #143 round 1).
+      // A part, the row's own or the text's, settles the row's first clock; an end after a start
+      // takes only the part its own words say (PR #143 round 1, owner).
       let own = activity.part.flatMap { found(2) ? SpokenReaders.part($0) : nil }
       let firstPart = own ?? textPart
+      values.firstPart = firstPart
       values.start = activity.start.flatMap { clock($0, 3, .start, part: firstPart) }
-      values.end = activity.end.flatMap {
-        clock($0, 4, .end, part: activity.start == nil ? firstPart : own)
+      values.end = activity.end.flatMap { end in
+        let part = activity.start == nil ? firstPart : SpokenReaders.part(end.span)
+        return clock(end, 4, .end, part: part)
       }
       if let duration = activity.duration, found(5, time: true) {
         switch SpokenReaders.read(duration) {
