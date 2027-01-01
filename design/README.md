@@ -205,7 +205,7 @@ The draft-2 artboards are unchanged in appearance; the calendar variants are the
 5. **Per-device events vs synced plans**: per ADR-0012 — events never sync; from phase 2 per-day busy minutes (numbers only) are stored and synced as native data.
 6. **Line mapping per device or synced?** **Per device**, never synced (ADR-0012): per-calendar Show, Counts as busy and Line stay on the device, keyed by `calendarIdentifier`; calendar and account titles do not leave it.
 7. **Events outside the day window** (the 06:40 flight): **yes** — shown, pinned, not counted.
-8. **Assistant / MCP (phase 4)**: per ADR-0012 — counts and busy time by default; titles only after an explicit opt-in in Settings.
+8. **Assistant (phase 4) / MCP** (its read-only server after LT4b and before phase 4; owner, 2027-01-01; `screens/settings-chat.md`): per ADR-0012 — counts and busy time by default; titles only after an explicit opt-in in Settings.
 9. **Quiet connect row**: **yes**, `Not now` hides it for 30 days. On iPhone it lives in Settings only.
 10. **Slice and ADR**: ADR-0012; the work is slice **S3c**, before S4 (`docs/specs/phase-1-see.md`).
 11. Which OmniFocus time puts a task on the rail: already decided — planned. The bridge exports the planned date-time (OmniFocus ≥ 4.7, `docs/discovery/snapshot-contract.md`).

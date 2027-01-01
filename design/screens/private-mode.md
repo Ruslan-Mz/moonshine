@@ -43,7 +43,7 @@ Every name and number on the artboards is invented (`demo-data.md` § A chat, an
 
 | Problem                                                                | Answer                                                                                                                                                                                                            |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| How the hidden looks on dense screens, and `Line 1` when there are six | Hidden things are grey and say little; a drawing made of hours leaves or keeps its rhythm; from the third private line on a name of his own (§ What stands instead, § Six private lines)                          |
+| How the hidden looks on dense screens, and `Line 1` when there are six | Hidden things are grey and say little; a drawing made of hours leaves or keeps its rhythm; a name of his own, worth giving from the third private line on (§ What stands instead, § Six private lines)            |
 | Not forgetting it                                                      | The word `Hide` beside the eye five minutes before a meeting and during it, or while the display is mirrored. `Private` in the status bar while it is on, and the same words at every `•••` (§ Not forgetting it) |
 | Turning it off in front of others                                      | It asks once. In a meeting ↩ keeps it hidden (§ On and off)                                                                                                                                                       |
 
@@ -70,13 +70,13 @@ A title that names a private thing in its own words stays as he wrote it. MoonSh
 
 `PrivateNames`: five ways on the same thirteen rows.
 
-|                                   | He can tell them apart | What others ask                                                                       |                               |
-| --------------------------------- | ---------------------- | ------------------------------------------------------------------------------------- | ----------------------------- |
-| **`Line 1` to `Line 6`**          | yes                    | with two nothing, with six: what are the gaps?                                        | taken, it comes by itself     |
-| **A name of his own, `Evenings`** | yes                    | nothing: it is a name like the others                                                 | taken, from the third line on |
-| `Private` for all                 | no                     | what is private, six times                                                            | not taken                     |
-| One row, `6 private lines`        | no                     | little; but tiers and weeks don't add up, and a line that isn't there can't be opened | not taken                     |
-| Covered                           | no                     | everybody looks at the black bars                                                     | for the third layer alone     |
+|                                   | He can tell them apart | What others ask                                                                       |                                                             |
+| --------------------------------- | ---------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **`Line 1` to `Line 6`**          | yes                    | with two nothing, with six: what are the gaps?                                        | taken, it comes by itself                                   |
+| **A name of his own, `Evenings`** | yes                    | nothing: it is a name like the others                                                 | taken, for any private line; worth giving from the third on |
+| `Private` for all                 | no                     | what is private, six times                                                            | not taken                                                   |
+| One row, `6 private lines`        | no                     | little; but tiers and weeks don't add up, and a line that isn't there can't be opened | not taken                                                   |
+| Covered                           | no                     | everybody looks at the black bars                                                     | for the third layer alone                                   |
 
 - **The key is one:** `private: true` gives a number, `private: Evenings` that name. The name is his, true and general; it is regular `text`, not grey.
 - **A value that can't be read hides.** A slip in the note must not show a name: the line is private, and the note's row in Data says what is wrong.
@@ -205,7 +205,7 @@ English and Russian: `copy.md` § Private mode.
 
 For both notes of the round.
 
-1. A private line can have a name of his own, `private: Evenings`, from the third line on; until then `Line 1` and `Line 2` do.
+1. A private line can have a name of his own, `private: Evenings`, and a name he wrote is always shown. From the third private line on it is worth giving one; before that `Line 1` and `Line 2` do (advice, no rule: owner, 2027-01-01).
 2. What is drawn from hours leaves, instead of standing there as `•••`. The columns of numbers keep their width.
 3. Turning it off asks once, and in a meeting ↩ keeps it hidden.
 4. `Hide` stands at the eye before an event with other people. The two ticks for turning on by itself are off at first.

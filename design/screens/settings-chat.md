@@ -92,6 +92,10 @@ In the Assistant tab, under the provider's card: another recipient, another card
 - A closed folder is one row: `41 go`, `16 of 19 go`. `×` takes it off the list.
 - `58 notes go · 3 stay out`. `A note added to one of these folders later goes too.` That sentence is always there: it is what one forgets.
 - The switch for notes can't be on with an empty list: pressed then, it opens the sheet.
+- **Private lines in the text of a note** (owner, 2027-01-01). While the switch for private lines is off, MoonShine looks in the title and the text of every note on the list for the key, the name and the other name of every private line, the same but for case. Where one stands the note stays out, with its reason: `names a private line`.
+- **What is said in other words it can't see,** and the sheet says so: `MoonShine finds a private line by its name. What a note says about it in other words goes.`
+- **The budget note never goes as text,** whatever the switches say: `your budget note`. Its lines go by the first row.
+- **In private mode no note's text goes.**
 
 ## The log
 
@@ -153,7 +157,7 @@ English and Russian: `copy.md` § Settings → Assistant: a chat reads MoonShine
 
 ## In this order
 
-- **1:** the server and the card with its first three rows, the connection, the log. It is what January needs. This slice reads `private:` from the budget note: a line he has marked goes to no chat from the first day on, and the third row, its switch and `6 lines hidden` are there with it.
+- **1:** the server and the card with its first three rows, the connection, the log. It comes after LT4b and before phase 4 (owner, 2027-01-01). This slice reads `private:` from the budget note: a line he has marked goes to no chat from the first day on, and the third row, its switch and `6 lines hidden` are there with it.
 - **With private mode** (`private-mode.md`), which comes after: the chat gets what the screen shows. Until then the caption under the card is its first sentence alone.
 - **2:** the text of notes and its sheet.
 - **C4:** `May write`.
@@ -166,6 +170,8 @@ English and Russian: `copy.md` § Settings → Assistant: a chat reads MoonShine
 - [ ] After the switch, after `Disconnect…` and after ⇧⌘H the next request gets the new answer; no restart of either app.
 - [ ] An answer names what is hidden as numbers, and holds no name of a hidden line, no path and no key.
 - [ ] From the first slice on: a line with `private:`, with a name of its own or with a value that can't be read too, is in no answer while its switch is off, and `6 lines are hidden` says so.
+- [ ] While the switch for private lines is off, a note whose title or text holds the key, the name or the other name of a private line, in any case, is in no answer, and the sheet gives the reason. With the switch on it goes.
+- [ ] The budget note is never given as text. In private mode no note is.
 - [ ] A note with `moonshine_ai: false` is never read, whatever folder it lies in and however it was added.
 - [ ] The log holds no name, no line, no number of an answer.
 - [ ] Both links open the page the facts were read from; the date is the day it was read.

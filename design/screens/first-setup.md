@@ -146,7 +146,7 @@ No key, and MoonShine writes nothing. It gives a text, his chat talks with him, 
 - **He sees all of it,** set to be read, as it will be copied. Nothing is added on the way to the clipboard.
 - **The form is shown by invented examples, not by empty templates.** An example shows quotes, points and indents too, and an empty place invites a chat to fill it. The text says that nothing but the form may be taken from it. It is about climbing, a bakery and stamps, so anything of it that comes back is seen at once.
 - **What is his is marked:** the names of folders and projects, nothing else. A press on a name takes it out, the switch all of them; then the text tells the chat to ask for them. Never in it: titles of tasks, hours, calendars, the names of files. MoonShine sends nothing; where the text goes, he decides when he pastes it.
-- In private mode the names that are hidden on the other pages are hidden here too, and what is hidden is not copied.
+- **A line marked `private:` is left out at first, whatever the mode is** (owner, 2027-01-01): `1 private line left out`, and a press adds it. In private mode the names that are hidden on the other pages are hidden here too, and what is hidden is not copied.
 - **What to talk about:** lines with their hours and what belongs to them are ticked, what each is for and the goals can be added. Later he comes back for one of them; the note he has then stands in the text as `What I have so far`, marked as his.
 - `Copy the Text` ⇧⌘C puts plain text on the clipboard. The step then says `copied today, 10:31`.
 

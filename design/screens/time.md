@@ -33,15 +33,15 @@ Drawn again 2026-12-31, draft-2. `TimeDay` is history (`overlay.md` § October).
 
 Time's Day needs no timer here. It is of use from the first day whose export is there, and it is built before TM1.
 
-|                                  | Before TM1                                                                       | With TM1                                                            |
-| -------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| The records                      | the phone's and the typed ones (Add time, Log by text)                           | this Mac's too                                                      |
-| Changing one                     | a typed one has its fields, `Split…` and `Delete`; a phone's is read, not edited | this Mac's as the typed ones (TM5)                                  |
-| `Not tracked`                    | a gap between two records                                                        | also what a start on one device ended on the other, with `Count it` |
-| The background                   | by its mark in the mapping file (`background: true`)                             | the same                                                            |
-| Two at once                      | when the phone ran two, or a typed one lies over another                         | the same                                                            |
-| At the foot of the inspector     | `The phone’s export of Thu 21:41`                                                | `The phone’s export of Thu 21:41, and this Mac`                     |
-| A day the phone hasn't given yet | the typed records alone, `On this Mac · 2 records`                               | this Mac's and the typed ones                                       |
+|                                  | Before TM1                                                                                                                                                                     | With TM1                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| The records                      | the phone's and the typed ones (Add time, Log by text)                                                                                                                         | this Mac's too                                                      |
+| Changing one                     | nothing here in the first version, which is read only, the typed ones too (owner, 2027-01-01): a typed one is changed in Add time's day list (U-19a), a phone's in aTimeLogger | this Mac's and the typed ones, with TM5                             |
+| `Not tracked`                    | a gap between two records                                                                                                                                                      | also what a start on one device ended on the other, with `Count it` |
+| The background                   | by its mark in the mapping file (`background: true`)                                                                                                                           | the same                                                            |
+| Two at once                      | when the phone ran two, or a typed one lies over another                                                                                                                       | the same                                                            |
+| At the foot of the inspector     | `The phone’s export of Thu 21:41`                                                                                                                                              | `The phone’s export of Thu 21:41, and this Mac`                     |
+| A day the phone hasn't given yet | the typed records alone, `On this Mac · 2 records`                                                                                                                             | this Mac's and the typed ones                                       |
 
 Which lines are work is asked here, where the bar of the day first shows it.
 
@@ -74,7 +74,7 @@ Which lines are work is asked here, where the bar of the day first shows it.
 
 - **The day,** always: from waking to the last record, the bar of `DayBalance`, `Work` · `Everything else` · `Not tracked`, then the lines with most time first, nine and `12 more`. The bar gives each minute to what lay on top; a line has all its hours, and a background says how much of them was under others.
 - **The chosen record** on top of it: its times, its name and line, the fields of § Editing, and where it comes from, in one or two sentences: `From this Mac. The timer ran until 17:20. On the phone 💪 Stretching began at 17:01, so it counts until then.` On top stand the times that count, in the fields the times that are stored: here 16:06–17:01 over an end of 17:20.
-- **A record of the phone's is read, not edited:** the next export would bring it back. It has its times, its line, where it comes from, and in place of the fields `Change it in aTimeLogger, then export again` (`TimerStates2`). No `Split…`, no `Delete`, no handles in the column; ↩ and ⌫ do nothing, and the status bar doesn't name them. Those are for records from this Mac and typed ones.
+- **A record of the phone's is read, not edited:** the next export would bring it back. It has its times, its line, where it comes from, and in place of the fields `Change it in aTimeLogger, then export again` (`TimerStates2`). No `Split…`, no `Delete`, no handles in the column; ↩ and ⌫ do nothing, and the status bar doesn't name them. Those are for records from this Mac and typed ones, and come with TM5; until then every record here is read.
 
 ### Editing
 
@@ -153,6 +153,7 @@ Day: a `ScrollView` with a fixed-height `ZStack` timeline, blocks placed with to
 - [ ] The bar's three parts add up to the time from waking to the last record, with a background and with two at once.
 - [ ] A day without the phone's export shows no `Not tracked`.
 - [ ] Without a timer on this Mac the Thursday of `demo-data.md` has the phone's sums, and no `Count it`.
+- [ ] In the first version no record can be changed here, a typed one either: no fields, no `Split…`, no `Delete`, no handles.
 - [ ] A record of the phone's can't be changed here by a key, a drag or a menu. An export read again changes nothing on the page.
 - [ ] An edit that would overlap a neighbour offers trim or cancel and changes nothing until chosen; every edit undoes with ⌘Z.
 - [ ] A day mark that was not reached draws nothing; no red, no "missed", no score for switching.
