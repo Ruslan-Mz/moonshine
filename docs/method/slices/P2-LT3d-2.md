@@ -30,13 +30,13 @@ The second of LT3d's two PRs (`docs/specs/phase-2-plan.md`, LT3d-2). It follows 
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 812 | 906   | 94      |
-| round-1 | 828 | 924   | 96      |
-| owner-1 | 829 | 925   | 96      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 812 | 906   | 94      |
+| round-1           | 828 | 924   | 96      |
+| round-1 decisions | 829 | 925   | 96      |
 
-Against the branch point `ea03cf2`. The owner-1 head changes comments and documents only. From the reviewed head to the round-1 head, +36 −20 in five production files. Not counted: the tests (two new files, changes in five others), the documents, the eval's fixtures, and the String Catalog: 39 new keys in EN and RU, +1166 −2. A scratchpad script placed the keys, after checking that the file round-trips byte for byte; another made the documents' replacements, each of a text that occurs once.
+Against the branch point `ea03cf2`. The round-1 decisions head changes comments and documents only. From the reviewed head to the round-1 head, +36 −20 in five production files. Not counted: the tests (two new files, changes in five others), the documents, the eval's fixtures, and the String Catalog: 39 new keys in EN and RU, +1166 −2. A scratchpad script placed the keys, after checking that the file round-trips byte for byte; another made the documents' replacements, each of a text that occurs once.
 
 ## Red and green
 
@@ -81,15 +81,15 @@ The owner finding (Medium, `SourceFeed.swift:74`: the names are chosen from the 
 
 ## Method log
 
-| Column          | Value                                                                                                                       |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Date            | 2026-12-31                                                                                                                  |
-| Agent           | Claude Code (Opus 5.6)                                                                                                      |
-| Prompts         | 1 (go on to LT3d-2)                                                                                                         |
-| Δ lines         | first head: production +906 −94 (net 812); round-1 head: +924 −96 (net 828); String Catalog +1166 −2                        |
-| Accepted as-is  | n/a                                                                                                                         |
-| Review findings | round 1 deep: 0 High, 7 Medium, 7 Low (1 owner); the 13 author findings fixed in the round-1 head, the owner one in owner-1 |
-| Owner time      | n/a                                                                                                                         |
-| Wall time       | n/a                                                                                                                         |
-| Tokens / cost   | n/a                                                                                                                         |
-| Notes           | 2026-12-31. No live model call and no real Keychain call in the slice.                                                      |
+| Column          | Value                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2026-12-31                                                                                                                            |
+| Agent           | Claude Code (Opus 5.6)                                                                                                                |
+| Prompts         | 1 (go on to LT3d-2)                                                                                                                   |
+| Δ lines         | first head: production +906 −94 (net 812); round-1 head: +924 −96 (net 828); String Catalog +1166 −2                                  |
+| Accepted as-is  | n/a                                                                                                                                   |
+| Review findings | round 1 deep: 0 High, 7 Medium, 7 Low (1 owner); the 13 author findings fixed in the round-1 head, the owner one in round-1 decisions |
+| Owner time      | n/a                                                                                                                                   |
+| Wall time       | n/a                                                                                                                                   |
+| Tokens / cost   | n/a                                                                                                                                   |
+| Notes           | 2026-12-31. No live model call and no real Keychain call in the slice.                                                                |
