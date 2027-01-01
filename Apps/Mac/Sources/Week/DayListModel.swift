@@ -53,7 +53,7 @@ final class DayListModel {
     let rows = feed.timeRows
     let key = ReadKey(revision: feed.revision, day: day)
     if let built, built.key == key { return (built.items, built.tracked) }
-    let read = (items: DayList.items(rows, day: day), tracked: DayList.tracked(rows, day: day))
+    let read = (items: DayList.items(rows, day: day), tracked: Self.tracked(rows, day: day))
     built = (key, read.items, read.tracked)
     return read
   }
@@ -75,8 +75,21 @@ final class DayListModel {
       unread: feed.unreadTimeDays, failed: feed.timeReadFailed, day: day)
   }
 
-  /// Time's Tracked for the day (`DayList.tracked`), not the items' sum: a pair counts its part.
+  /// Time's Tracked for the day, not the items' sum: a pair counts its part.
   var tracked: Int { read().tracked }
+
+  /// The day's tracked minutes, the figure Time's Tracked row shows for it (`TimeWeek`): the day's
+  /// own rows through the hours ledger, so a pair counts only its part of the day, and typed
+  /// minutes count over the workbook's on one line, never beside them; no estimate. Saturates
+  /// (PR #145 round 1). Here, not in Core: only the app and tests use what `Derived/` declares
+  /// (P-GQ).
+  nonisolated static func tracked(_ rows: [StoredRow<TimeEntry>], day: LocalDay) -> Int {
+    let ledger = HoursLedger(entries: rows.map(\.value).filter { $0.day == day })
+    return ledger.cells.values.reduce(0) { sum, cell in
+      let (total, overflow) = sum.addingReportingOverflow(cell.shown ?? 0)
+      return overflow ? .max : total
+    }
+  }
 
   private var context: DayListEdit.Context? {
     guard let window, let built = window.context, let feed else { return nil }
@@ -133,9 +146,11 @@ final class DayListModel {
   }
 
   /// An open entry that a re-read took away is left, and the footer says nothing was stored, so
-  /// the list never waits on fields it no longer draws (PR #145 round 1).
+  /// the list never waits on fields it no longer draws (PR #145 round 1). Not while a change is
+  /// being stored: an import's read may bring its new rows before the command's own read does,
+  /// and the change did go through (the architect, PR #145 round 1's fix diff).
   func settle() {
-    guard let edit else { return }
+    guard !isStoring, let edit else { return }
     let ids = edit.item.rows.map(\.id)
     guard !items.contains(where: { $0.rows.map(\.id) == ids }) else { return }
     self.edit = nil
@@ -181,6 +196,9 @@ final class DayListModel {
     let old = edit.item.rows[0].id
     if await run(command, done: done, action: action, then: edit.entryID, undone: old) {
       self.edit = nil
+    } else {
+      // A store that failed may have found the entry gone: leave it then.
+      settle()
     }
   }
 

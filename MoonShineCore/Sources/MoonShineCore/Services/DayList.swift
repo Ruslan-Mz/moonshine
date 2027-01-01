@@ -78,18 +78,6 @@ public enum DayList {
     }.map(\.element)
   }
 
-  /// The day's tracked minutes, the figure Time's Tracked row shows for it (`TimeWeek`): the day's
-  /// own rows through the hours ledger, so a pair counts only its part of the day, and typed
-  /// minutes count over the workbook's on one line, never beside them; no estimate. Saturates
-  /// (PR #145 round 1).
-  public static func tracked(_ rows: [StoredRow<TimeEntry>], day: LocalDay) -> Int {
-    let ledger = HoursLedger(entries: rows.map(\.value).filter { $0.day == day })
-    return ledger.cells.values.reduce(0) { sum, cell in
-      let (total, overflow) = sum.addingReportingOverflow(cell.shown ?? 0)
-      return overflow ? .max : total
-    }
-  }
-
   /// `first` ends where `second` starts, at the next day's midnight, and both come from one
   /// confirmation: one span split at midnight (ADR-0016). The name is the phone's or the
   /// workbook's from the source key, where theirs is kept (PR #145 round 1).

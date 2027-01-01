@@ -113,20 +113,6 @@ import Testing
     #expect(Self.ids([evening, rest], Self.wednesday) == [[evening.id, rest.id]])
   }
 
-  /// The footer's figure is Time's Tracked for the day: only the day's own rows, so a pair counts
-  /// its part of each day, through the hours ledger, so typed minutes count over the workbook's
-  /// on one line, never beside them (PR #145 round 1).
-  @Test func theDaysTrackedTimeIsItsOwnRowsNativeOverTheWorkbook() throws {
-    let pair = try night()
-    let typed = Self.row(try A.typed(carving, name: "Whittling", minutes: 30))
-    let book = Self.row(try A.workbook(carving, minutes: 90))
-    let rows = pair + [typed, book]
-    #expect(DayList.tracked(rows, day: Self.tuesday) == 40)
-    #expect(DayList.tracked(rows, day: Self.wednesday) == 40)
-    #expect(DayList.tracked([book], day: Self.wednesday) == 90)
-    #expect(DayList.tracked(rows, day: Self.monday) == 0)
-  }
-
   @Test func itemsGoByTimeWithTheUntimedLast() throws {
     let late = try Self.rows(carving, "Whittling", from: A.at(20, 0), to: A.at(20, 40))
     let early = try Self.rows(.line(world.core.id), "Breath", from: A.at(7, 5), to: A.at(7, 30))

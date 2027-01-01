@@ -281,6 +281,33 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(list.tracked - without == 30)
   }
 
+  /// The footer's figure is Time's Tracked for the day: only the day's own rows, so a pair counts
+  /// its part of each day, through the hours ledger, so typed minutes count over the workbook's
+  /// on one line, never beside them (PR #145 round 1; moved from Core for P-GQ).
+  @Test func theDaysTrackedTimeIsItsOwnRowsNativeOverTheWorkbook() throws {
+    let day = try demoDay
+    let before = try #require(day.previous)
+    let earlier = try #require(before.previous)
+    func row(_ entry: TimeEntry) -> StoredRow<TimeEntry> {
+      StoredRow(id: .generate(), value: entry, recordedAt: DemoEnvironment.now)
+    }
+    let line = TimeSubject.lifeOps(.errands)
+    let evening = row(try typed("Errand", 23, 20, 0, 0, day: before, endDay: day, subject: line))
+    let night = row(try typed("Errand", 0, 0, 0, 10, day: day, subject: line))
+    let untimed = row(
+      try TimeEntry.validated(
+        day: day, clock: nil, minutes: 30, subject: line, source: .manual, activity: "Errand"))
+    let book = row(
+      try TimeEntry.validated(
+        day: day, clock: nil, minutes: 90, subject: line, source: .excel,
+        sourceKey: SourceKey.workbook(day: day, section: nil, group: "Group", item: "Item")))
+    let rows = [evening, night, untimed, book]
+    #expect(DayListModel.tracked(rows, day: before) == 40)
+    #expect(DayListModel.tracked(rows, day: day) == 40)
+    #expect(DayListModel.tracked([book], day: day) == 90)
+    #expect(DayListModel.tracked(rows, day: earlier) == 0)
+  }
+
   /// The chosen entry is kept by its id: after a change that moves it, it is still the one
   /// chosen, and ⌘⌫ deletes it, not the one now in its old place (PR #145 round 1).
   @Test func theChosenEntryStaysChosenWhenTheListIsResorted() async throws {
@@ -321,6 +348,30 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(list.edit != nil)
     list.settle()
     #expect(list.edit != nil)
+  }
+
+  /// While a change is being stored, an import's read that brings its new rows first does not
+  /// leave the entry as not stored: the change went through (the architect, PR #145 round 1).
+  @Test func aChangeBeingStoredIsNotLeftByAnEarlierRead() async throws {
+    let (model, addTime) = try await seeded()
+    let list = try listed(addTime, nil)
+    list.open()
+    let old = try #require(list.edit?.item.rows.map(\.id))
+    list.update { $0.time = "20" }
+    // The command's own read of the rows waits; an import's read comes in before it.
+    store.holdNextRead()
+    let storing = Task { await list.store() }
+    await waitFor { store.isHolding }
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 && !list.items.contains { $0.rows.map(\.id) == old } }
+    #expect(list.isStoring)
+    list.settle()
+    #expect(list.edit != nil)
+    store.release()
+    await storing.value
+    #expect(list.edit == nil)
+    #expect(list.notice == .changed(name: "Repotting", span: nil, minutes: 20))
+    #expect(await typedRows().map(\.value.minutes) == [20])
   }
 
   /// An undo that fails after Done closed the list says so on Time (PR #145 round 1).
