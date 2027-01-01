@@ -20,7 +20,7 @@ The architect's brief of 2026-12-31 (`Claude outputs/next/wd-start.md`), decided
   - A wake's and a bed's clock take none (decisions 1).
   - Reading the part never adds a problem, so the owner's day still clears an unread day.
 - **A text on two days:** a weekday is "a day the text names", so the rule stands; `aWeekdayEveningAndItsMorning` shows it.
-- **The eval set** gains two invented cases: `ru-11` (a weekday) and `en-10` (a part given as the day, with the part settling the first clock). It now has 23 cases, 21 scored. `noScoredTextNamesAWeekday` became `aScoredTextNamesAWeekday`. Nothing here calls a model: running the eval is the owner's.
+- **The eval set** gains two invented cases: `ru-11` (a weekday) and `en-10` (a part given as the day, with the part settling the first clock). It now has 23 cases, all scored, since #142 (LT3d-2) turned `ru-10` and `en-08` on. `noScoredTextNamesAWeekday` became `aScoredTextNamesAWeekday`. Nothing here calls a model: running the eval is the owner's.
 
 **One change from the plan.** Revision 2 read the first clock's row again with the text's part, after `first` was found. It is built as one pass instead: the part goes to the first item that says a clock, found from the items (a wake's or bed's time the owner corrected counts as said), and `values()` takes it on that pass.
 
@@ -65,6 +65,18 @@ The stubs came first: `DayRef.weekday` gave nil, `partOnly` gave nil, and `day`,
     - `ru-11` naming no weekday: `aScoredTextNamesAWeekday` 1 and `everyScoredCase…` 1.
   - **The place** (`TextReadingTests`): the span's place not checked, `aPartAfterTheFirstClockSettlesNothing` 2 issues.
 - **Then green:** 1,219 of 1,219 Core tests. `swift format lint --strict` is clean, and the six Swift files are the formatter's output.
+- **After `main` was brought in:** 1,240 of 1,240.
+
+## Main brought in
+
+`178350a` merges origin/main (#142, P2-LT3d-2), not part of this PR's change. The first `review` refused before it started, since the PR was behind `main`.
+
+- Two conflicts, resolved by keeping both sides:
+  - `fixtures/eval/ideal-replies.json`: `main`'s `ru-10` reply, then this PR's `ru-11`;
+  - `DictationEvalTests`: 23 cases, all scored (`main` had 21 of 21), with `main`'s comment.
+- `TextReading.swift` and `TextReadingChain.swift` merged without a conflict. `main`'s change (the name the model chose, `known`, `keepWords`) does not touch the day, the part or `values()`.
+- `known` is optional in the reply, so this PR's two ideal replies decode without it.
+- The factor and its branch point stay at `788fb78`.
 
 ## Method log
 
