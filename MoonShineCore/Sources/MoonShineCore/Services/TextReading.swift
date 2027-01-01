@@ -75,9 +75,6 @@ public struct TextReadingCheck: Sendable, Redacted {
 /// confirming twice stores once; they change only through `renewIDs()`, after ⌘Z (LT4a). A deleted
 /// row's ids are never used again.
 public struct TextReading: Hashable, Sendable, Redacted {
-  /// The longest Sleep row derived (owner, 2026-12-22).
-  public static let maxSleepMinutes = 14 * 60
-
   public let text: String
   public let extraction: Result<TextExtraction, ExtractionProblem>
   public private(set) var commandID: CommandID

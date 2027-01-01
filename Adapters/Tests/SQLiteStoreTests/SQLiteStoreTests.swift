@@ -232,11 +232,11 @@ import Testing
     try await store.writer.read { db in
       #expect(
         try SQLiteStore.migrator.appliedIdentifiers(db)
-          == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+          == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
       for table in [
         "workspace", "external_ref", "line", "artifact", "note", "tag", "project", "task",
         "changes", "imports", "time_entry", "day_boundary", "command", "capture", "plan_day",
-        "plan_line",
+        "plan_line", "every_day_row",
       ] {
         #expect(try db.tableExists(table), "\(table)")
       }
@@ -254,7 +254,7 @@ import Testing
         try SQLiteStore.migrator.hasCompletedMigrations(db)
       )
     }
-    #expect(applied == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+    #expect(applied == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"])
     #expect(completed)
   }
 

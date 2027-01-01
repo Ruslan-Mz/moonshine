@@ -198,6 +198,12 @@ Both stay. The unit of comparison is **(day, line)**.
 
 **Amendment (2027-01-01, owner; spec slice U-19a, `docs/specs/phase-1-see.md`).** A typed or dictated entry can be changed and deleted before TM5, in the add-time window's day list (⌘E). A change is one `editEntries` command and a delete one `deleteEntries` (§ Commands' `EditTimeEntry` and `DeleteTimeEntry`, for these two sources only): the stored row is removed, softly, and a change inserts its new values with `edited` set and the entry's source kept; the old values stay in the softly removed row, the command's record keeps its id (ADR-0013: ids, kinds and times), and undo restores that row. A removed row that undo may still need is never purged. An entry of any other source is never changed or removed by a command: the store refuses it in the transaction. An overlap is shown, and both entries count; the overlap choice stays TM5's.
 
+**Amendment (2027-01-01, owner; spec slice U-19b-1, `docs/specs/phase-1-see.md`).** `Every day` in the add-time window types a wake and a bed:
+
+- A boundary has a third source, `manual` (stated). Of the typed and the dictated ones of one day, the one confirmed most recently is used, after Health's; § Records' sentence on two dictated wakes holds for both sources.
+- A time typed over or cleared takes away every typed and dictated boundary of that kind and day, softly, in the command that stores the new one; undo restores them by id. Health's is never removed: the store refuses it in the transaction.
+- The table stores as `manual` entries the Sleep between a bed and the next waking and the time from the waking to getting up, both split at midnight. The Sleep has no activity name, which tells it from one the owner typed. None is stored over 14 hours, or where the phone has Sleep over half of it or more. Getting up is no boundary: it is the end of its entry.
+
 ### Consequences
 
 - Good — exact hours with one action; the forecast gets actual against estimate per task and per line.

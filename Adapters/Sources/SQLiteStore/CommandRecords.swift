@@ -8,11 +8,11 @@ struct CommandRecord: Codable, PersistableRecord {
   static let databaseTableName = "command"
   static let databaseColumnEncodingStrategy = DatabaseColumnEncodingStrategy.convertToSnakeCase
   struct Attrs: Codable {}
-  /// The JSON of `undo`: the ids of the rows the command inserted, and of the entries it removed,
-  /// which a command stored before U-19a does not name: read as none.
+  /// The JSON of `undo`: the ids of the rows the command inserted, and of the entries and
+  /// boundaries it removed, which one stored before U-19a or U-19b does not name: read as none.
   struct Undo: Codable {
     var entries, boundaries: [UUID]
-    var restoredEntries: [UUID]?
+    var restoredEntries, restoredBoundaries: [UUID]?
   }
   var id: UUID
   var seq: Int64
@@ -30,10 +30,12 @@ struct CommandRecord: Codable, PersistableRecord {
     autonomy = command.autonomy.rawValue
     state = CommandState.done.rawValue
     // A command that removes nothing keeps the JSON it had before U-19a.
-    let restored = command.undo.restoredEntries.map(\.uuid)
+    let entries = command.undo.restoredEntries.map(\.uuid)
+    let boundaries = command.undo.restoredBoundaries.map(\.uuid)
     undo = Undo(
       entries: command.undo.entries.map(\.uuid), boundaries: command.undo.boundaries.map(\.uuid),
-      restoredEntries: restored.isEmpty ? nil : restored)
+      restoredEntries: entries.isEmpty ? nil : entries,
+      restoredBoundaries: boundaries.isEmpty ? nil : boundaries)
     self.recordedAt = recordedAt
   }
 
@@ -56,7 +58,8 @@ struct CommandRecord: Codable, PersistableRecord {
       undo: CommandUndo(
         entries: undo.entries.map(TimeEntryID.init),
         boundaries: undo.boundaries.map(DayBoundaryID.init),
-        restoredEntries: (undo.restoredEntries ?? []).map(TimeEntryID.init)),
+        restoredEntries: (undo.restoredEntries ?? []).map(TimeEntryID.init),
+        restoredBoundaries: (undo.restoredBoundaries ?? []).map(DayBoundaryID.init)),
       recordedAt: Date(millis: recordedAt), undoneAt: undoneAt.map(Date.init(millis:)))
   }
 
@@ -96,7 +99,12 @@ extension SQLiteStore {
         // names is one the stored command never confirmed (PR #123 round 1).
         return .alreadyDone
       }
-      try Self.checkRemoved(command.removed, db)
+      try Self.checkRemoved(
+        command.removed, db, TimeRecords.entries, value: TimeRecords.entry
+      ) { TimeEntrySource.typed.contains($0.source) }
+      try Self.checkRemoved(
+        command.removedBoundaries, db, TimeRecords.boundaries, value: TimeRecords.boundary
+      ) { DayBoundary.Source.stated.contains($0.source) }
       try Self.applyCommand(command.change, db, at: at)
       let last = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(seq), 0) FROM command") ?? 0
       try CommandRecord(command, seq: last + 1, recordedAt: at).insert(db)
@@ -152,22 +160,25 @@ extension SQLiteStore {
   }
 
   /// Inside the command's transaction, each row it removes is read as stored: it must be live,
-  /// typed or dictated, and hold the value the command saw. The phone's and the workbook's are
-  /// never removed, whatever the caller says (U-19a, F3).
-  private static func checkRemoved(_ removed: [Identified<TimeEntry>], _ db: Database) throws {
+  /// typed or dictated, and hold the value the command saw. The phone's, the workbook's and
+  /// Health's are never removed, whatever the caller says (U-19a, F3; U-19b).
+  private static func checkRemoved<Value>(
+    _ removed: [Identified<Value>], _ db: Database, _ table: String,
+    value: (TimeRecords.Columns) throws(TimeRowProblem) -> Value, isTyped: (Value) -> Bool
+  ) throws {
     for row in removed {
       let stored = try Row.fetchOne(
-        db, sql: "SELECT * FROM \(TimeRecords.entries) WHERE id = ? AND removed_at IS NULL",
+        db, sql: "SELECT * FROM \(table) WHERE id = ? AND removed_at IS NULL",
         arguments: [row.id.uuid])
       guard let stored else { throw CommandRefused.contentDiffers }
-      let value: TimeEntry
+      let read: Value
       do throws(TimeRowProblem) {
-        value = try TimeRecords.entry(TimeRecords.Columns(row: stored, table: TimeRecords.entries))
+        read = try value(TimeRecords.Columns(row: stored, table: table))
       } catch {
         throw CommandRefused.unreadable
       }
-      guard TimeEntrySource.typed.contains(value.source) else { throw CommandRefused.notTyped }
-      guard value == row.value else { throw CommandRefused.contentDiffers }
+      guard isTyped(read) else { throw CommandRefused.notTyped }
+      guard read == row.value else { throw CommandRefused.contentDiffers }
     }
   }
 }
