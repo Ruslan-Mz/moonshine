@@ -53,7 +53,7 @@ struct EveryDayWorld {
 
   func table(
     rows: [EveryDayRow]? = nil, days: ClosedRange<Int> = -3...9,
-    state: EveryDayTable.ReadState = .read
+    state: EveryDayTable.ReadState = .read, zone: TimeZone = zone
   ) async -> EveryDayTable {
     let range = day(days.lowerBound)...day(days.upperBound)
     let entries = await store.timeEntries(in: range)
@@ -65,10 +65,10 @@ struct EveryDayWorld {
         timeZone: Self.zone)
       read[day(n)] = EveryDayTable.Day(
         wake: found.storedWake, bed: found.storedBed,
-        stated: boundaries.rows.filter { $0.value.day == day(n) })
+        boundaries: boundaries.rows.filter { $0.value.day == day(n) })
     }
     return EveryDayTable(
-      zone: Self.zone, lines: world.workspace.lines, rows: rows ?? self.rows,
+      zone: zone, lines: world.workspace.lines, rows: rows ?? self.rows,
       entries: entries.rows, days: read, state: state)
   }
 
@@ -120,11 +120,13 @@ struct EveryDayWorld {
   }
 
   func put(
-    _ kind: DayBoundary.Kind, _ at: Date, on n: Int, source: DayBoundary.Source = .dictation
+    _ kind: DayBoundary.Kind, _ at: Date, on n: Int, source: DayBoundary.Source = .dictation,
+    recorded: Date? = nil
   ) async throws {
     let boundary = try DayBoundary.validated(
       kind: kind, at: at, timeZone: Self.zone, day: day(n), source: source)
-    try await store.apply(TimeChange(insertedBoundaries: [Identified(boundary)]), at: at)
+    try await store.apply(
+      TimeChange(insertedBoundaries: [Identified(boundary)]), at: recorded ?? at)
   }
 
   /// Every live entry, with the days as numbers.

@@ -26,12 +26,15 @@ enum EveryDayRecords {
       // 0 or 1 only: GRDB reads any other number as true.
       let isOn: Int = try columns.required("is_on")
       guard (0...1).contains(isOn) else { return nil }
-      let subject: String? = try columns.optional("subject")
+      // A part of a line without its subject is damage, never a row without a line.
+      let hasLine = ["subject", "line_id", "life_category"].contains {
+        !(row[$0] as DatabaseValue).isNull
+      }
       return try EveryDayRow.validated(
         id: EveryDayRowID(uuid: uuid), kind: try columns.known("kind"),
         name: try columns.optional("name"),
         earlierNames: try JSONDecoder().decode([String].self, from: Data(names.utf8)),
-        line: subject == nil ? nil : try columns.subject(),
+        line: hasLine ? try columns.subject() : nil,
         order: try columns.required("ordinal"), isOn: isOn == 1)
     } catch {
       return nil

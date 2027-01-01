@@ -210,6 +210,21 @@ import Testing
     }
   }
 
+  /// A row for a time has no line: one with a part of it is damaged, not whole.
+  @Test(arguments: ["line_id = X'00112233445566778899AABBCCDDEEFF'", "life_category = 'food'"])
+  func aTimeRowWithAPartOfALineIsCounted(damage: String) async throws {
+    let store = try SQLiteStore(timeZone: Self.zone)
+    let row = try EveryDayRow.validated(kind: .wokeUp)
+    try await store.saveEveryDayRow(row, at: now)
+    try await store.writer.writeWithoutTransaction { db in
+      try db.execute(sql: "PRAGMA ignore_check_constraints = ON")
+      try db.execute(sql: "UPDATE every_day_row SET \(damage)")
+      try db.execute(sql: "PRAGMA ignore_check_constraints = OFF")
+    }
+    let read = try await store.everyDayRows()
+    #expect(read.rows.isEmpty && read.unreadable == 1)
+  }
+
   @Test func theSchemaRefusesAnIdThatIsNoUUID() async throws {
     let store = try SQLiteStore(timeZone: Self.zone)
     try await store.saveEveryDayRow(try chosen()[0], at: now)

@@ -185,15 +185,24 @@ import Testing
 
   /// The owner's words and times stay out of every printed form (CLAUDE.md rule 5).
   @Test func nothingTypedIsInAPrintedForm() async throws {
-    let draft = w.typed([(1, w.woke, "0711")])
+    try await w.put(w.at(1, 20, 5), w.at(1, 20, 45), .line(w.music.id), name: "Ukulele")
+    let draft = w.typed([(0, w.bed, "2312"), (1, w.woke, "0711"), (1, w.juggling, "2030 2110")])
     let table = await w.table()
     let check = table.check(draft, now: w.at(3, 12))
-    for value in [draft, table, check, w.ukulele, table.cell(w.id(1, w.woke))] as [Any] {
-      var dumped = ""
-      dump(value, to: &dumped)
-      for text in ["\(value)", String(reflecting: value), dumped] {
-        #expect(!text.contains("0711") && !text.contains("Ukulele"))
-      }
+    let cell = table.cell(w.id(1, w.ukulele))
+    let checked = try #require(check.cells[w.id(1, w.woke)])
+    let fact = try #require(checked.facts.first)
+    let typed = try #require(draft.cells.values.first)
+    let day = try #require(table.days[w.day(1)])
+    let values: [Any] = [
+      draft, typed, table, day, cell, cell.value, EveryDayCell.Beside.sleep(w.at(1, 7)), check,
+      checked, fact, EveryDayRefusal.upNotAfterWaking(up: w.at(1, 7), woke: w.at(1, 8)), w.ukulele,
+    ]
+    for value in values {
+      // The type's name and nothing else, whatever form an instant or a name would have.
+      let name = String(describing: type(of: value))
+      #expect("\(value)" == name && String(reflecting: value) == name)
+      #expect(Mirror(reflecting: value).children.isEmpty, "\(name)")
     }
   }
 }

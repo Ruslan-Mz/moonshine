@@ -52,6 +52,8 @@ public enum EveryDayRefusal: Hashable, Sendable, Redacted {
   case wakingNotAfterBed(woke: Date, bed: Date)
   /// Going to bed before getting up, or before waking when there is no getting up.
   case bedNotAfterUp(bed: Date, up: Date)
+  /// An activity that starts at the next day's waking or later: it is that day's.
+  case afterNextWaking(Date)
   /// Several entries stand there: it is no field.
   case several
   /// An activity's, in the rows' words.
@@ -211,8 +213,23 @@ extension EveryDayTable {
       }
     }
 
-    /// What the cell holds once this is stored. No getting up without its waking.
+    /// Health's time stands there: a typed one is stored under it and moves nothing.
+    private func isMeasured(_ kind: EveryDayRow.Kind, _ day: LocalDay) -> Bool {
+      switch kind {
+      case .wokeUp: table.days[day]?.measured.contains(.wake) ?? false
+      case .wentToBed: table.days[day]?.measured.contains(.bed) ?? false
+      case .gotUp, .activity: false
+      }
+    }
+
+    /// The typed cell of a time that what follows depends on.
+    private func moving(_ kind: EveryDayRow.Kind, _ day: LocalDay) -> Cell? {
+      isMeasured(kind, day) ? nil : typed(kind, day)
+    }
+
+    /// The day's time once this is stored. No getting up without its waking.
     private func time(_ kind: EveryDayRow.Kind, _ day: LocalDay) -> Date? {
+      if isMeasured(kind, day) { return standing(kind, day) }
       if kind == .gotUp, time(.wokeUp, day) == nil { return nil }
       switch typed(kind, day).flatMap({ newTimes[$0.id] }) {
       case .cleared: return nil
@@ -229,10 +246,7 @@ extension EveryDayTable {
     private mutating func read(_ cell: Cell) {
       let (kind, day) = (cell.row.kind, cell.id.day)
       if cell.text.isEmpty {
-        // A measured time is not his to clear: it goes on standing there.
-        let at = standing(kind, day)
-        let isHis = kind == .gotUp || stated(kind, day).contains { $0.value.at == at }
-        if at != nil, isHis { newTimes[cell.id] = .cleared }
+        if standing(kind, day) != nil { newTimes[cell.id] = .cleared }
         return
       }
       guard let clock = TypedTime.clock(cell.text), let at = instant(clock, kind, on: day) else {
@@ -268,7 +282,7 @@ extension EveryDayTable {
     }
 
     private mutating func relate(_ day: LocalDay) {
-      let (woke, up, bed) = (typed(.wokeUp, day), typed(.gotUp, day), typed(.wentToBed, day))
+      let (woke, up, bed) = (moving(.wokeUp, day), typed(.gotUp, day), moving(.wentToBed, day))
       let (wokeAt, bedAt) = (time(.wokeUp, day), time(.wentToBed, day))
       if let up, !up.text.isEmpty, wokeAt == nil {
         if woke.map({ isRefused($0.id) }) != true { refuse(up.id, .needsWaking) }
@@ -288,7 +302,7 @@ extension EveryDayTable {
         let woke = time(.wokeUp, next), woke <= bed
       else { return }
       flag(
-        [typed(.wokeUp, next), typed(.wentToBed, evening)],
+        [moving(.wokeUp, next), moving(.wentToBed, evening)],
         .wakingNotAfterBed(woke: woke, bed: bed))
     }
 
@@ -303,7 +317,7 @@ extension EveryDayTable {
         out.replacingBoundaries += old
         return
       }
-      guard let at = time(kind, day), at != standing(kind, day) else { return }
+      guard case .at(let at) = newTimes[cell.id], at != standing(kind, day) else { return }
       do throws(DayBoundaryProblem) {
         let boundary = try DayBoundary.validated(
           kind: kind == .wentToBed ? .bed : .wake, at: at, timeZone: table.zone, day: day,
@@ -319,7 +333,7 @@ extension EveryDayTable {
     /// the first stretch's start, a waking the last one's end.
     private mutating func night(_ evening: LocalDay) {
       guard let next = evening.adding(days: 1) else { return }
-      let typed = [typed(.wentToBed, evening), typed(.wokeUp, next)].compactMap { $0 }
+      let typed = [moving(.wentToBed, evening), moving(.wokeUp, next)].compactMap { $0 }
       guard let seed = typed.first?.typed.seed, !typed.contains(where: { isRefused($0.id) })
       else { return }
       let (oldBed, oldWoke) = (standing(.wentToBed, evening), standing(.wokeUp, next))
@@ -327,36 +341,40 @@ extension EveryDayTable {
       guard bed != oldBed || woke != oldWoke else { return }
 
       let stretches = table.stretches(phone: false)
-      // One without a name was made by code from the two times; a named one is the owner's own row.
-      let made = stretches.filter { item in
-        guard item.first.activity == nil, let span = item.span else { return false }
-        return span.start == oldBed || span.end == oldWoke
-          || [(oldBed, oldWoke), (bed, woke)].contains { Self.shared(span, $0.0, $0.1) > 0 }
+      // The night that stands there: without a name, at one of its two times, and what lies between
+      // them. Log by text stores a sleep in the day without a name too, and that one is no part.
+      let unnamed = stretches.filter { $0.first.activity == nil }
+      let atATime = unnamed.filter { $0.span?.start == oldBed || $0.span?.end == oldWoke }
+      var stored = atATime
+      if let oldBed, let oldWoke, !atATime.isEmpty {
+        stored += unnamed.filter { item in
+          guard let span = item.span, !atATime.contains(item) else { return false }
+          return oldBed <= span.start && span.end <= oldWoke
+        }
       }
-      var from: Date?
-      var to: Date?
-      var old = made
+      let from: Date
+      let to: Date
+      var old: [DayListItem]
       if let bed, let woke {
         (from, to) = (bed, woke)
-        // His row is this night when they share half of either; an evening's nap is not.
-        old += stretches.filter { item in
-          guard item.first.activity != nil, let span = item.span else { return false }
+        // Any other Sleep is this night when they share half of either; an evening's nap is not.
+        old = stretches.filter { item in
+          guard let span = item.span else { return false }
           let half = min(span.duration, woke.timeIntervalSince(bed)) / 2
-          return Self.shared(span, bed, woke) >= half
+          return stored.contains(item) || Self.shared(span, bed, woke) >= half
         }
       } else {
-        // One of the times is not known: only the end that had its time moves, or goes with it.
-        old = made.filter { item in
-          (oldBed != nil && oldBed != bed && item.span?.start == oldBed)
-            || (oldWoke != nil && oldWoke != woke && item.span?.end == oldWoke)
-        }
+        // One of the times is not known: a stretch whose own time was cleared goes, and one whose
+        // own time was typed moves, each by itself.
+        let atBed = oldBed == bed ? [] : atATime.filter { $0.span?.start == oldBed }
+        let atWaking = oldWoke == woke ? [] : atATime.filter { $0.span?.end == oldWoke }
+        let gone = (bed == nil ? atBed : []) + (woke == nil ? atWaking : [])
+        out.replacing += gone.flatMap(\.rows)
+        old = ((bed == nil ? [] : atBed) + (woke == nil ? [] : atWaking))
+          .filter { !gone.contains($0) }
         guard let span = old.first?.span else { return }
-        from = oldBed == bed || span.start != oldBed ? span.start : bed
-        to = oldWoke == woke || span.end != oldWoke ? span.end : woke
-      }
-      guard let from, let to else {
-        out.replacing += old.flatMap(\.rows)
-        return
+        from = span.start == oldBed ? bed ?? span.start : span.start
+        to = span.end == oldWoke ? woke ?? span.end : span.end
       }
       old.sort { ($0.span?.start ?? from) < ($1.span?.start ?? from) }
       let fact: EveryDayFact
@@ -374,7 +392,7 @@ extension EveryDayTable {
       }
       for cell in typed where !cell.text.isEmpty { out.cells[cell.id]?.facts.append(fact) }
       if spans.isEmpty {
-        out.replacing += old.filter { $0.first.activity == nil }.flatMap(\.rows)
+        out.replacing += stored.flatMap(\.rows)
       } else if spans != old.compactMap(\.span) {
         out.replacing += old.flatMap(\.rows)
         for (index, span) in spans.enumerated() {
@@ -407,7 +425,7 @@ extension EveryDayTable {
     /// The time before getting up, from the waking to it. Moved by the waking alone, it keeps its
     /// own name and line.
     private mutating func morning(_ day: LocalDay) {
-      let (woke, up) = (typed(.wokeUp, day), typed(.gotUp, day))
+      let (woke, up) = (moving(.wokeUp, day), typed(.gotUp, day))
       let typed = [up, woke].compactMap { $0 }
       guard let cell = typed.first, let row = table.beforeGettingUp,
         !typed.contains(where: { isRefused($0.id) })
@@ -446,6 +464,8 @@ extension EveryDayTable {
         out.replacing += old.flatMap(\.rows)
         return
       }
+      let starts = table.start(of: id.day, wake: time(.wokeUp, id.day))
+      let ends = id.day.adding(days: 1).flatMap { table.start(of: $0, wake: time(.wokeUp, $0)) }
       let time: TypedTime
       switch TypedTime.parse(cell.text, ghost: nil, nextDayEnd: TypedTime.latestNextDayEnd) {
       case .success(let typed): time = typed
@@ -458,8 +478,11 @@ extension EveryDayTable {
         {
           span = stands
         } else {
-          switch read(time, on: id.day) {
-          case .success(let read): span = read
+          switch read(time, on: id.day, after: starts) {
+          case .success(let read):
+            // Past the next waking it would stand in that day's column, not in this cell.
+            if let read, let ends, read.start >= ends { return refuse(id, .afterNextWaking(ends)) }
+            span = read
           case .failure(.unreadable): return refuse(id, .row(.unreadable))
           case .failure(.endsAfterNextMorning): return refuse(id, .row(.endsAfterNextMorning))
           case .failure(.endBeforeStart(let start, let end)):
@@ -494,15 +517,24 @@ extension EveryDayTable {
         slot: 0, for: id, isOwn: true)
     }
 
-    /// A start before the day's waking, or 04:00 where none is known, is after midnight.
-    private func read(_ time: TypedTime, on day: LocalDay) -> Result<
-      DateInterval?, TypedTime.SpanProblem
-    > {
-      let starts = table.start(of: day, wake: self.time(.wokeUp, day))
-        .flatMap { ClockTime(of: $0, in: table.zone)?.minuteOfDay }
+    /// A start before the day's waking, or 04:00 where none is known, is after midnight. Compared as
+    /// instants: a waking stored in another zone may be another day's clock time here. A time the
+    /// clock skips has none, so its minute is compared.
+    private func read(
+      _ time: TypedTime, on day: LocalDay, after starts: Date?
+    ) -> Result<DateInterval?, TypedTime.SpanProblem> {
+      var isNextDay = false
+      if case .range(let from, _, _) = time, let starts {
+        let first = ClockTime(of: starts, in: table.zone)?.minuteOfDay ?? 0
+        isNextDay =
+          TypedTime.instant(from, on: day, in: table.zone) == nil
+          ? from.minuteOfDay < first
+          : TypedTime.instant(
+            from, on: day, in: table.zone, after: starts.addingTimeInterval(-1)) == nil
+      }
       return TypedTime.span(
-        time, on: day, ghost: nil, until: TypedTime.latestNextDayEnd, nextMorningBefore: starts,
-        in: table.zone)
+        time, on: day, ghost: nil, until: TypedTime.latestNextDayEnd,
+        nextMorningBefore: isNextDay ? 24 * 60 : nil, in: table.zone)
     }
 
     private static func refusal(_ problem: TypedTime.Refusal) -> AddTimeRefusal {

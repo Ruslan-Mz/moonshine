@@ -200,9 +200,9 @@ Both stay. The unit of comparison is **(day, line)**.
 
 **Amendment (2027-01-01, owner; spec slice U-19b-1, `docs/specs/phase-1-see.md`).** `Every day` in the add-time window types a wake and a bed:
 
-- A boundary has a third source, `manual` (stated). Of the typed and the dictated ones of one day, the one confirmed most recently is used, after Health's; § Records' sentence on two dictated wakes holds for both sources.
+- A boundary has a third source, `manual` (stated). Of the typed and the dictated ones of one day, the one confirmed most recently is used, after Health's; § Records' sentences on two dictated wakes and on the mark more than 15 minutes from Health's hold for both sources.
 - A time typed over or cleared takes away every typed and dictated boundary of that kind and day, softly, in the command that stores the new one; undo restores them by id. Health's is never removed: the store refuses it in the transaction.
-- The table stores as `manual` entries the Sleep between a bed and the next waking and the time from the waking to getting up, both split at midnight. The Sleep has no activity name, which tells it from one the owner typed. None is stored over 14 hours, or where the phone has Sleep over half of it or more. Getting up is no boundary: it is the end of its entry.
+- The table stores as `manual` entries the Sleep between a bed and the next waking and the time from the waking to getting up, both split at midnight. The Sleep has no activity name, which tells it from one the owner typed. None is stored over 14 hours, or where the phone has Sleep over half of it or more. Where Health's time stands, both are measured from it, not from the typed one. Getting up is no boundary: it is the end of its entry.
 
 ### Consequences
 

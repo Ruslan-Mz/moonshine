@@ -372,7 +372,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
 - [ ] **P2-R2 — Adherence in Core** (plain; ~310 × 1.49 ≈ 462).
   - The day's template: version, variant order (away without an away variant, a version with a skipped variant: not judged), ladders applied.
   - LT2b's `DayBoundaries.resolve`, reused; the second-source mark, computed when read.
-  - The bed from a Sleep entry, when neither Health nor dictation gave one: its rule is decided at this slice's planning (from LT2b; owner, 2026-12-21).
+  - The bed from a Sleep entry, when no stored boundary gave one (Health's, dictated or, since U-19b-1, typed): its rule is decided at this slice's planning (from LT2b; owner, 2026-12-21).
   - Per block and day:
     - the states;
     - tolerances, with minutes claimed by one block only (question 32);
@@ -400,6 +400,7 @@ X5, the first usable slice (the workbook's hours by week), is the 8th PR (X4 is 
     - The setup doc for the shortcut: the fixed files and their rolling window, and that iCloud Drive keeps them end-to-end encrypted only with Advanced Data Protection, the owner's choice (owner, 2026-11-04).
   - [ ] **H2 — Sleep, storage and the import** (~230 × 1.49 ≈ 343).
     - The main sleep → wake and bed through LT2b's boundary-day function.
+    - How a cell of `Every day` says that Health's time stands over a typed one (from U-19b-1; the typed one stays stored).
     - `Measurement` in ARCHITECTURE's shape.
     - Keys that survive duplicates.
     - Retention by day: a day is read only when every file covering it is readable (owner, 2026-11-01). A covered day with steps 0, no sleep rows and no workouts is `notRead(emptyDay)` and deletes nothing: a run on a locked phone looks exactly like that.

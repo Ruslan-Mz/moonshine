@@ -301,7 +301,141 @@ import Testing
     #expect(entry.clock?.start == w.at(2, 6, 25) && entry.minutes == 25 && entry.edited)
   }
 
+  // MARK: - What the first review found (PR #150)
+
+  /// Log by text stores a sleep in the day without a name, like the night.
+  @Test func aSleepInTheDayIsNoPartOfTheNight() async throws {
+    let doze = w.span(w.at(1, 17, 5), w.at(1, 17, 55))
+    try await w.put(doze.start, doze.end, World.sleep, source: .dictation)
+    // No night is made over 14 hours, and nothing goes.
+    try await w.confirm([(1, w.bed, "1615"), (2, w.woke, "0725")], now: now)
+    #expect(await w.nights() == [doze])
+    try await w.confirm([(1, w.bed, "2240")], now: now)
+    #expect(await w.nights() == [doze, w.span(w.at(1, 22, 40), w.at(2, 7, 25))])
+    // One that is the night, told without its two times, is not doubled.
+    try await w.put(w.at(2, 23, 20), w.at(3, 6, 35), World.sleep, source: .dictation)
+    try await w.confirm([(2, w.bed, "2310"), (3, w.woke, "0645")], now: now)
+    #expect(await w.nights().last == w.span(w.at(2, 23, 10), w.at(3, 6, 45)))
+    #expect(await w.nights().count == 3)
+  }
+
+  /// One time cleared and the other typed, at once or one after the other: the same is left.
+  @Test func oneConfirmationLeavesWhatTwoDo() async throws {
+    func left(_ steps: [[(Int, EveryDayRow, String)]]) async throws -> [DateInterval] {
+      let w = try EveryDayWorld()
+      // Each world has its own rows: the same kinds are found by their kind.
+      func own(_ row: EveryDayRow) -> EveryDayRow { row.kind == .wokeUp ? w.woke : w.bed }
+      try await w.put(.bed, w.at(1, 22, 35), on: 1)
+      try await w.put(.wake, w.at(2, 6, 50), on: 2)
+      try await w.put(w.at(1, 22, 35), w.at(2, 2, 20), World.sleep, source: .dictation)
+      try await w.put(w.at(2, 3, 5), w.at(2, 6, 50), World.sleep, source: .dictation)
+      for step in steps {
+        try await w.confirm(step.map { ($0.0, own($0.1), $0.2) }, now: now)
+      }
+      return await w.nights()
+    }
+    let (noBed, woke) = ((1, w.bed, ""), (2, w.woke, "0710"))
+    for steps in [[[noBed, woke]], [[noBed], [woke]], [[woke], [noBed]]] {
+      #expect(try await left(steps) == [w.span(w.at(2, 3, 5), w.at(2, 7, 10))])
+    }
+    let (bed, noWaking) = ((1, w.bed, "2305"), (2, w.woke, ""))
+    for steps in [[[bed, noWaking]], [[bed], [noWaking]], [[noWaking], [bed]]] {
+      #expect(try await left(steps) == [w.span(w.at(1, 23, 5), w.at(2, 2, 20))])
+    }
+  }
+
+  /// A waking keeps the day it was stored on when the zone changes: there it is the evening before.
+  @Test func anActivityAfterAWakingFromAnotherZoneIsItsDays() async throws {
+    let west = TimeZone(identifier: "America/New_York")!
+    try await w.put(.wake, w.at(1, 6, 5), on: 1)
+    for (text, hour) in [("2040 2115", 20), ("1310 1325", 13)] {
+      let check = await w.table(zone: west).check(w.typed([(1, w.juggling, text)]), now: now)
+      let cell = try #require(check.cells[w.id(1, w.juggling)])
+      #expect(cell.refusal == nil)
+      let start = try #require(cell.span?.start)
+      #expect(LocalDay(containing: start, timeZone: west) == w.day(1))
+      #expect(ClockTime(of: start, in: west)?.hour == hour)
+    }
+  }
+
+  /// A later waking from elsewhere leaves the typed one and the entry that starts at it stored.
+  @Test(arguments: [DayBoundary.Source.dictation, .health])
+  func gettingUpIsFoundWhenTheWakingCameFromElsewhere(source: DayBoundary.Source) async throws {
+    try await w.confirm([(0, w.bed, "0015"), (1, w.woke, "0650"), (1, w.up, "0725")], now: now)
+    // One of the name in the night is no getting up.
+    try await w.put(w.at(1, 2, 30), w.at(1, 2, 50), .unmapped, name: "Lying awake")
+    try await w.put(.wake, w.at(1, 7, 10), on: 1, source: source, recorded: w.at(4, 8))
+    let cell = await w.table().cell(w.id(1, w.up))
+    #expect(cell.value == .time(w.at(1, 7, 25)))
+    try await w.confirm([(1, w.up, "0725")], now: now)
+    #expect(
+      await w.spans { $0.activity == "Lying awake" }
+        == [w.span(w.at(1, 2, 30), w.at(1, 2, 50)), w.span(w.at(1, 7, 10), w.at(1, 7, 25))])
+  }
+
+  /// Health's waking stays the day's, so the night and the time in bed are measured from it.
+  @Test func whatFollowsComesFromTheTimeThatCounts() async throws {
+    try await w.put(.wake, w.at(1, 6, 20), on: 1, source: .health)
+    try await w.confirm([(0, w.bed, "2305"), (1, w.woke, "0645"), (1, w.up, "0710")], now: now)
+    #expect(await w.nights() == [w.span(w.at(0, 23, 5), w.at(1, 6, 20))])
+    #expect(
+      await w.spans { $0.activity == "Lying awake" } == [w.span(w.at(1, 6, 20), w.at(1, 7, 10))])
+    #expect(await w.table().cell(w.id(1, w.up)).value == .time(w.at(1, 7, 10)))
+    let again = await w.table().check(w.typed([(1, w.up, "0710")]), now: now)
+    #expect(again.entries.isEmpty && again.replacing.isEmpty)
+    // A typed time at Health's own minute, cleared: Health's stands, and the night with it.
+    try await w.put(.wake, w.at(1, 6, 20), on: 1, source: .manual)
+    let cleared = await w.table().check(w.typed([(1, w.woke, "")]), now: now)
+    #expect(cleared.replacingBoundaries.count == 2 && cleared.replacing.isEmpty)
+    // Typed past getting up it is stored and moves nothing: the reason would be Health's time.
+    let late = await w.table().check(w.typed([(1, w.woke, "0730")]), now: now)
+    #expect(late.refusedCount == 0 && late.entries.isEmpty && late.boundaries.count == 1)
+  }
+
+  /// His own row is the night from half of either on, whichever of the two is shorter.
+  @Test(arguments: [
+    (waking: "0700", start: (22, 11), minutes: 100, isTaken: true),
+    ("0700", (22, 10), 100, true), ("0700", (22, 9), 100, false),
+    ("0100", (19, 1), 300, true), ("0100", (19, 0), 300, true), ("0100", (18, 59), 300, false),
+  ])
+  func aNamedSleepIsTheNightFromHalfOfEither(
+    waking: String, start: (Int, Int), minutes: Int, isTaken: Bool
+  ) async throws {
+    let from = w.at(1, start.0, start.1)
+    try await w.put(
+      from, from.addingTimeInterval(Double(minutes) * 60), World.sleep, name: "Zzz")
+    let check = await w.table().check(
+      w.typed([(1, w.bed, "2300"), (2, w.woke, waking)]), now: now)
+    #expect(check.replacing.isEmpty == !isTaken)
+  }
+
+  /// What is typed over overlaps nothing it replaces; two typed cells each say theirs.
+  @Test func overlapsAreWithWhatStaysAndWhatElseIsTyped() async throws {
+    func overlap(_ check: EveryDayCheck, _ row: EveryDayRow) -> Int? {
+      check.cells[w.id(2, row)]?.facts.compactMap {
+        if case .row(.overlap(let overlap)) = $0 { overlap.minutes } else { nil }
+      }.first
+    }
+    try await w.put(w.at(2, 19), w.at(2, 19, 45), .unmapped, name: "Juggling")
+    let over = await w.table().check(w.typed([(2, w.juggling, "1915 1955")]), now: now)
+    #expect(over.entries.count == 1 && overlap(over, w.juggling) == nil)
+    let both = await w.table().check(
+      w.typed([(2, w.juggling, "1915 1955"), (2, w.ukulele, "1940 2010")]), now: now)
+    #expect(overlap(both, w.juggling) == 15 && overlap(both, w.ukulele) == 15)
+  }
+
   // MARK: - Refusals
+
+  /// It would stand in the next day's column, and typed again there be stored twice.
+  @Test func anActivityAfterTheNextWakingIsTheNextDays() async throws {
+    let woke = w.at(2, 3, 10)
+    #expect(
+      await refusal([(1, w.juggling, "0330 0350"), (2, w.woke, "0310")]) == .afterNextWaking(woke))
+    #expect(await refusal([(1, w.juggling, "0300 0320"), (2, w.woke, "0310")]) == nil)
+    try await w.put(.wake, woke, on: 2)
+    #expect(await refusal([(1, w.juggling, "0310 0350")]) == .afterNextWaking(woke))
+    #expect(await refusal([(2, w.juggling, "0330 0350")]) == nil)
+  }
 
   @Test func aTimeThatCannotStandIsRefusedWithItsReason() async throws {
     #expect(await refusal([(2, w.woke, "7")]) == .notATime)
@@ -354,6 +488,9 @@ import Testing
     #expect(await refusal([(2, w.ukulele, "0330 0410")]) == .row(.endsAfterNextMorning))
     #expect(await refusal([(3, w.ukulele, "0900 0945")]) == .row(.inTheFuture))
     #expect(await refusal([(4, w.ukulele, "20")]) == .row(.inTheFuture))
+    // Today's own, and one that ends this minute.
+    #expect(await refusal([(3, w.ukulele, "20")]) == nil)
+    #expect(await refusal([(3, w.ukulele, "0855 0930")]) == nil)
     let gone = try EveryDayRow.validated(
       id: w.ukulele.id, kind: .activity, name: "Ukulele", line: .line(.generate()))
     let check = await w.table(rows: [gone]).check(w.typed([(2, gone, "20")]), now: now)

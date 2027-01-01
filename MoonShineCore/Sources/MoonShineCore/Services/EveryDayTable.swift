@@ -53,18 +53,26 @@ public struct EveryDayTable: Sendable, Redacted {
   }
 
   /// A day's two times as the one rule for them gives them (only ones stored as such, never one
-  /// taken from a Sleep or the day window), and every live stated boundary of the day: the ones a
+  /// taken from a Sleep or the day window), and the live stated boundaries of the day: the ones a
   /// typed time replaces (u19b1-decisions, 2).
   public struct Day: Hashable, Sendable, Redacted {
     public let wake: Date?
     public let bed: Date?
-    public let stated: [StoredRow<DayBoundary>]
+    let stated: [StoredRow<DayBoundary>]
+    /// The times that are Health's: typed over, they stay the day's.
+    let measured: Set<DayBoundary.Kind>
 
-    /// Health's among `stated` are left out: none of them is ever replaced.
-    public init(wake: Date?, bed: Date?, stated: [StoredRow<DayBoundary>]) {
+    /// `boundaries` are every live one of the day, Health's too.
+    public init(wake: Date?, bed: Date?, boundaries: [StoredRow<DayBoundary>]) {
       self.wake = wake
       self.bed = bed
-      self.stated = stated.filter { DayBoundary.Source.stated.contains($0.value.source) }
+      stated = boundaries.filter { DayBoundary.Source.stated.contains($0.value.source) }
+      var measured: Set<DayBoundary.Kind> = []
+      for boundary in boundaries.map(\.value) where boundary.source == .health {
+        let counts = boundary.kind == .wake ? wake : bed
+        if boundary.at == counts { measured.insert(boundary.kind) }
+      }
+      self.measured = measured
     }
   }
 
@@ -212,14 +220,22 @@ public struct EveryDayTable: Sendable, Redacted {
     ).filter { item in item.span.map { column.contains($0.start) } ?? (item.first.day == day) }
   }
 
-  /// The time before getting up: the entry of its name that starts at the day's waking.
+  /// The time before getting up: the entry of its name that starts at the day's waking, or at a
+  /// stated one that no longer counts, since a waking from Health or Log by text leaves it there.
   func morning(_ day: LocalDay) -> DayListItem? {
-    guard let row = beforeGettingUp, let wake = days[day]?.wake else { return nil }
+    guard let row = beforeGettingUp, let times = days[day], let wake = times.wake else {
+      return nil
+    }
+    let wakings = Set(times.stated.map(\.value).filter { $0.kind == .wake }.map(\.at) + [wake])
+    func distance(_ item: DayListItem) -> TimeInterval {
+      item.span.map { abs($0.start.timeIntervalSince(wake)) } ?? .infinity
+    }
     return joined(
       entries.filter {
         TimeEntrySource.typed.contains($0.value.source) && row.finds($0.value.activity)
       }, by: DayList.meet
-    ).first { $0.span?.start == wake }
+    ).filter { $0.span.map { wakings.contains($0.start) } ?? false }
+      .min { distance($0) < distance($1) }
   }
 
   /// Sleep with clock times as it was slept: parts that touch at midnight are one stretch, one with
