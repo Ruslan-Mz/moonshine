@@ -1,8 +1,8 @@
 import MoonShineCore
 import SwiftUI
 
-/// The day's list in the add-time window (⌘E, U-19a; `design-every-day/additions.md` § 1.6, board
-/// `AddTime-EveryDay-List`): in the middle of the sheet, in place of the rows. ↑↓ choose, ↩ opens a
+/// The day's list in the add-time window (⌘E, U-19a; `design/screens/add-time.md` § The day's
+/// list, board `AddTime-EveryDay-List`): in the middle of the sheet, in place of the rows. ↑↓ choose, ↩ opens a
 /// typed entry and ↩ again stores it, Esc leaves it, ⌘⌫ deletes, ⌘Z brings it back. The phone's
 /// and the workbook's are read only.
 struct DayListView: View {
@@ -251,7 +251,7 @@ struct DayListView: View {
   }
 }
 
-/// The day's list's words (`design-every-day/additions.md` § 2.2). None says "failed".
+/// The day's list's words (`design/copy.md`, the day's list). None says "failed".
 enum DayListWords {
   /// Where an entry comes from; an entry of another source says nothing.
   static func from(_ from: DayListItem.From) -> Text {

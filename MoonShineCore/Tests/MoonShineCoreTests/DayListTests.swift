@@ -84,7 +84,8 @@ import Testing
 
   @Test func eachItemSaysWhereItIsFromAndWhatMayBeDone() throws {
     let typed = try Self.rows(violin, "Scales", from: A.at(18, 0), to: A.at(18, 20))
-    let told = try Self.rows(violin, "Etude", from: A.at(18, 30), to: A.at(18, 50), source: .dictation)
+    let told = try Self.rows(
+      violin, "Etude", from: A.at(18, 30), to: A.at(18, 50), source: .dictation)
     let codesNight = try Self.rows(
       .lifeOps(.sleep), nil, from: A.at(1, 5), to: A.at(6, 35), source: .dictation)
     let phone = Self.row(try A.phone(.lifeOps(.food), 12, 0, 12, 30, name: "Lunch"))

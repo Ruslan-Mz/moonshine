@@ -2,8 +2,8 @@ import Foundation
 import MoonShineCore
 import Observation
 
-/// The day's list in the add-time window (⌘E, U-19a; `design-every-day/additions.md` § 1.6): the
-/// day's entries, one opened for a change, and what the last change or delete did. Every rule is
+/// The day's list in the add-time window (⌘E, U-19a; `design/screens/add-time.md` § The day's
+/// list): the day's entries, one opened for a change, and what the last change or delete did. Every rule is
 /// Core's (`DayList`, `DayListEdit`); this keeps the state, reads the clock and runs the command.
 @MainActor @Observable
 final class DayListModel {

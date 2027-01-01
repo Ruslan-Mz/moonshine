@@ -1,7 +1,7 @@
 import Foundation
 
 /// One entry of the day's list (⌘E, U-19a): a stored row, or the two a span split at midnight was
-/// stored as (`design-every-day/additions.md` § 1.6).
+/// stored as (`design/screens/add-time.md` § The day's list).
 public struct DayListItem: Hashable, Sendable, Redacted {
   /// Where it is from, in the list's words: typed and dictated are one.
   public enum From: Hashable, Sendable {

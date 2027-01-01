@@ -2536,7 +2536,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Изменить запись»"
+            "value": "изменение записи"
           }
         }
       }
@@ -2664,7 +2664,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Удалить запись»"
+            "value": "удаление записи"
           }
         }
       }

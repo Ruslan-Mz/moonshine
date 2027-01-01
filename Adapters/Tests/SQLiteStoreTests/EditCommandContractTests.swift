@@ -36,7 +36,8 @@ import Testing
   /// One entry stored by a command of its own, returned as the list would hold it.
   func stored(_ value: TimeEntry, _ store: any Store) async throws -> StoredRow<TimeEntry> {
     let row = Identified(value)
-    _ = try await store.run(try LogEntries(id: .generate(), entries: [row], boundaries: []).run, at: now)
+    let command = try LogEntries(id: .generate(), entries: [row], boundaries: [])
+    _ = try await store.run(command.run, at: now)
     return try #require(
       try await store.timeEntries(in: value.day...value.day).rows.first { $0.id == row.id })
   }
