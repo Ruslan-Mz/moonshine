@@ -32,7 +32,35 @@ import Testing
       window.contentView?.layoutSubtreeIfNeeded()
     }
 
-    func settle() async { try? await Task.sleep(for: .milliseconds(120)) }
+    /// Until the main thread has nothing left to do: a fixed wait is too short on a slow runner.
+    func settle() async {
+      let clock = ContinuousClock()
+      let end = clock.now + .seconds(10)
+      try? await Task.sleep(for: .milliseconds(100))
+      var idle = 0
+      while idle < 5, clock.now < end {
+        window.contentView?.layoutSubtreeIfNeeded()
+        let start = clock.now
+        try? await Task.sleep(for: .milliseconds(5))
+        idle = clock.now - start < .milliseconds(25) ? idle + 1 : 0
+      }
+    }
+
+    /// Until the rows have the keyboard, which they take after they appear: a field's own editor, or
+    /// for the open answers the view that holds them all.
+    func ready(_ part: LogTextFocus.Part) async {
+      let clock = ContinuousClock()
+      let start = clock.now
+      var isThere: Bool {
+        part == .answers ? window.firstResponder === window.contentView : field != nil
+      }
+      while !isThere, clock.now < start + .seconds(10) {
+        try? await Task.sleep(for: .milliseconds(10))
+      }
+      print("the keyboard came after \(clock.now - start)")
+      if !isThere { Issue.record("no row took the keyboard in ten seconds") }
+      await settle()
+    }
 
     /// A key by its code on any layout, as the keyboard sends it.
     func press(_ key: Key, _ flags: NSEvent.ModifierFlags = []) async {
@@ -89,7 +117,7 @@ import Testing
   @Test func returnThenCommandReturnStoresTheDrawnNight() async throws {
     let (_, text) = try await nights.read(.rows)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.answers)
     await hosted.press(.return)
     #expect(text.page()?.rows[1].line == "Food · Life ops")
     #expect(text.page()?.toAnswer == 0)
@@ -101,7 +129,7 @@ import Testing
   @Test func arrowsChooseAnAnswer() async throws {
     let (_, text) = try await nights.read(.rows)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.answers)
     await hosted.press(.right)
     await hosted.press(.right)
     await hosted.press(.right)
@@ -114,7 +142,7 @@ import Testing
   @Test func commandReturnWithAnAnswerLeftStoresNothing() async throws {
     let (_, text) = try await nights.read(.rows)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.answers)
     await hosted.press(.return, .command)
     await nights.world.waitFor { text.footer != nil }
     #expect(text.footer == .toAnswer(1))
@@ -127,7 +155,7 @@ import Testing
   @Test func theFieldsTakeWhatIsTyped() async throws {
     let (_, text) = try await nights.read(.rows)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.answers)
     await hosted.press(.up, [.command, .option])
     #expect(hosted.field == "19:20–20:10")
     // Coming to a field changes nothing.
@@ -148,7 +176,7 @@ import Testing
   @Test func aLineIsTypedAndCompleted() async throws {
     let (_, text) = try await nights.read(.night)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.line)
     #expect(hosted.field == "")
     await hosted.type("Vio")
     #expect(text.page()?.rows[8].mark == .toAnswer)
@@ -161,7 +189,7 @@ import Testing
   @Test func commandDeleteDeletesTheRow() async throws {
     let (_, text) = try await nights.read(.night)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.line)
     await hosted.press(.delete, .command)
     #expect(text.page()?.rows.count == 8)
     #expect(text.page()?.rows.last?.name == "Woke up")
@@ -173,11 +201,11 @@ import Testing
   @Test func theStripsKeysWorkFromARow() async throws {
     let (_, text) = try await nights.read(.night)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.line)
     await hosted.press(.letterE, [.command, .option])
     #expect(!text.current.showsRows)
     text.showRows()
-    await hosted.settle()
+    await hosted.ready(.line)
     // Back at the rows, the keyboard is where it was after Read.
     #expect(hosted.field == "")
     await hosted.press(.delete, [.command, .shift])
@@ -189,7 +217,7 @@ import Testing
   @Test func aSleepRowTakesNoTime() async throws {
     let (_, text) = try await nights.read(.night)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.line)
     for _ in 0..<6 { await hosted.press(.up) }
     #expect(hosted.field == nil)
     await hosted.press(.letterE)
@@ -203,7 +231,7 @@ import Testing
   @Test func tabGoesFromFieldToField() async throws {
     let (_, text) = try await nights.read(.night)
     let hosted = Hosted(text)
-    await hosted.settle()
+    await hosted.ready(.line)
     await hosted.press(.up)
     #expect(hosted.field == "06:55")
     await hosted.press(.tab)
