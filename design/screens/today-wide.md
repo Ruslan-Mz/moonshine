@@ -43,12 +43,12 @@ In the morning: the top three, now, the list, and the focus when he looks up. Th
 
 Four means, one meaning each. Nothing else on the screen uses them:
 
-| Means  | Says                 | Where                                                                        |
-| ------ | -------------------- | ---------------------------------------------------------------------------- |
-| size   | priority             | the three titles, 15 semibold; everything else is 13 or less                 |
-| accent | now, and a selection | the now label and its line or dot; the selected task and its goals           |
-| amber  | a deadline           | the `Due` badge in the list and the due row in the day                       |
-| a box  | time                 | the day's blocks. No card, chip or frame anywhere else; the badge is amber's |
+| Means  | Says                 | Where                                                                                                                                                             |
+| ------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| size   | priority             | the main thing he has agreed on, 17 semibold, then one or two at 15 medium (`coach.md`); without one the three titles, 15 semibold; everything else is 13 or less |
+| accent | now, and a selection | the now label and its line or dot; the selected task and its goals                                                                                                |
+| amber  | a deadline           | the `Due` badge in the list and the due row in the day                                                                                                            |
+| a box  | time                 | the day's blocks. No card, chip or frame anywhere else; the badge is amber's                                                                                      |
 
 The focus column fades with distance, as a landscape does: the month and the starred goals in `text`, the quarter's other artifacts in `secondary`, what is paused in `paused`.
 
@@ -72,7 +72,7 @@ Measured right of the sidebar, whatever its width; hiding it (⌃⌘S) counts.
 - **The list needs 614** for every title of the sample day: margins 40, checkbox 30, emoji 24, title 340, `Estimate` 84, `When` 96. The `Project` column adds 120 to 270. Past 884 the list gains nothing.
 - **Between 1100 and the second column:** first the titles get whole, then `Project` comes (list 734), then the day grows from 300 to 340, where its titles get whole too. What is left over is the list's right margin.
 - **The second column** comes at 614 + 320 + 336 = 1270. The `Project` column makes room for it, and comes back at 1454, when there is room for all three. That is the trade this layout is: `Project → Line → Artifact` on each of thirty rows, or what for, said once, in a column.
-- **Growing on:** the focus to 420, then the day to 440 (the place of the Tracked lane, § Room for what comes). Past 1744 the surplus is the list's right margin.
+- **Growing on:** the focus to 420, then the day to 440 (it was the Tracked lane's place, which goes: § Room for what comes). Past 1744 the surplus is the list's right margin.
 - The artboards draw the sidebar at the 236 pt of `principles.md`, so everything right of it has 36 pt less than in the app.
 
 ## The list
@@ -80,7 +80,7 @@ Measured right of the sidebar, whatever its width; hiding it (⌃⌘S) counts.
 Top to bottom as in `today.md`: Anchors, the column header, Top 3, the lines, From earlier, Life ops, Done today. What changes:
 
 1. **One emoji column.** 24 pt between the checkbox and the title. In a line's section the emoji stands in the header and the name over the titles; elsewhere it stands before its task. All titles start at one edge.
-2. **Top 3:** rows of 46. The title 15 semibold; under it, 12 `secondary`, what it is for: the line, and the line's starred goal if it has one, `Research · ★ Second revision sent`. The caption `5 flagged — 3 shown` and `Show all` stay in its header; the rows `Show all` adds are ordinary ones.
+2. **Top 3:** rows of 46. The title 15 semibold; under it, 12 `secondary`, what it is for: the line, and the line's starred goal if it has one, `Research · ★ Second revision sent`. The caption `5 flagged — 3 shown` and `Show all` stay in its header; the rows `Show all` adds are ordinary ones. While the coach is on, agreements take the places first: the main thing, the others by their time, then flagged tasks as here. Their time stands in ink under `When`; the field `Agree on a time…` follows the third (`coach.md` § On Today).
 3. **A line's name and artifact stand once,** in its header, not on every row under it: `🔬 Research ★ Second revision sent · 3 open · ≈ 35 min est.`. A line without a starred goal shows the artifact its trace ends at, in `tertiary`. Its rows show the project alone (`Second revision › Figures` inside a group). Rows outside the sections show `Line · Project`. The whole trace stays the tooltip of the title and what VoiceOver reads.
 4. **A line with one task has no header of its own.** It would say the row again: one task, its estimate. Those lines share the section `One task each`, in the lines' order. It is U-1's rule for action groups, applied to lines. On the sample day five headers stand where ten would.
 5. **Order of the lines:** foundation, then lines with a starred goal of this quarter, then the others; the vault's order inside each. A starred goal that is done moves no line and marks no task. A starred goal is an artifact of the quarter note with `priority: true` (vault contract § 2.1); `serves` makes no star, so a step towards a priority artifact of the year is starred only when the quarter note says so itself.
@@ -147,17 +147,18 @@ The foundation lines and the lines of the starred goals, vault order: hours, ses
 
 ## Keys
 
-No new shortcut.
+One with the coach: ⌥⌘A.
 
-| Key               | Does                                                                    |
-| ----------------- | ----------------------------------------------------------------------- |
-| ⌃⌘I               | hides and shows the right side, both columns together                   |
-| Tab, ⇧Tab         | sidebar, list, day, focus                                               |
-| ↑ ↓               | rows; in the focus: goals, steps, lines                                 |
-| ↵, a double click | a task or a step: OmniFocus, as now · a goal or a line: its Line detail |
-| ⌘↵                | a goal: its note in Obsidian · a task or a step: OmniFocus              |
-| Esc               | lets go of the chosen goal                                              |
-| ⌥⌘F               | `Show all` of Top 3, as now                                             |
+| Key               | Does                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| ⌃⌘I               | hides and shows the right side, both columns together                                |
+| Tab, ⇧Tab         | sidebar, list, day, focus                                                            |
+| ↑ ↓               | rows; in the focus: goals, steps, lines                                              |
+| ↵, a double click | a task or a step: OmniFocus, as now · a goal or a line: its Line detail              |
+| ⌘↵                | a goal: its note in Obsidian · a task or a step: OmniFocus                           |
+| Esc               | lets go of the chosen goal                                                           |
+| ⌥⌘F               | `Show all` of Top 3, as now                                                          |
+| ⌥⌘A               | with the coach on: the line; on a task or an agreement, its time (`coach.md` § Keys) |
 
 ## States
 
@@ -170,6 +171,8 @@ No new shortcut.
 - **The first 14 and the last 21 days of a quarter:** `Open Q1 2027 review` stands under the quarter's header; in one rail at the top, as now.
 - **No Day section** (no calendar access and no task with a time): the day column holds Touched today; with nothing touched it is not drawn, and the focus stands alone. With nothing for either column, `Nothing on the rail today` stands in one rail, as now.
 - **The right rail hidden:** the list keeps its 884, the subtitle gets the day's facts back.
+- **No line yet:** no groups and no `One task each`; all open tasks in one list, in the task app's order, with their project. With the first line the others stand under `No line yet`, open, and stay there as long as step 4 has no answer or a line of the note isn't read. Then they are `Life ops`, folded as now. Otherwise a new person's whole day would be folded away.
+- **No anchors, no flagged task, no quarter's note:** nothing stands in their place (`Setup-Halfway-Today`).
 
 ## One rail: what changes under 1270
 
@@ -181,10 +184,10 @@ With it come the changes of § The list and the rows in place of cards. At 1100 
 
 Nothing of it is drawn.
 
-- **The Tracked lane** (`today.md` § Time): the day goes to 440 before the list gets a margin, so both lanes have their width: gutter 40, Plan 200, Tracked 160.
-- **A running timer:** its pill in the row as drawn in `timer-mac.md`; `Today so far` as the first block of the day column, above the timeline. On the sample day about 300 pt are free there, now that the goals have left.
-- **The day's checkpoints** (ADR-0022): their card under `Today so far`, their times as marks in the gutter of the timeline.
+- **A running timer** (`Today-Running`): the pill under `When`; ▶ at the end of the chosen row's name. In the day's column what happened takes the place of what was planned: a session is a filled row at its real time with its minutes (`loadSegment` at 72 %, the past steps back), a session on a task stands instead of the task's outline, one without a task is a row of its own. What runs has the ring of a chosen row and its time in accent. One lane, so the day keeps its width.
+- **The checkpoints and the coach** (ADR-0022 and the coach's, not written yet): drawn, `checkpoints.md` and `coach.md`. One block without a frame, the first of the day's column, under `Today so far` once there is one; the set times as rings in the gutter.
 - **The Reminders strip** stays above the anchors on its band, as drawn.
+- **Private mode** (`private-mode.md`, `Private-Today`): the day's sums leave the subtitle and the headers, the estimates are `•••`; a line's private tasks are one row with their number.
 
 ## Copy
 
@@ -217,7 +220,7 @@ All strings, English and Russian: `copy.md` § Today on a wide window. The words
 ## Acceptance
 
 - [ ] At 900, 1033, 1034, 1269, 1270, 1453, 1454 and 1720 pt right of the sidebar the parts have the widths of § Widths; no title of the sample day is cut in the list from 900 up.
-- [ ] The three titles of Top 3 are the only text larger than 13 in the content; only now and a selection are in accent; only deadlines are amber; only the day's rows have a frame or a fill, but for the `Due` badge and a selection.
+- [ ] The three titles of Top 3, the main thing at 17 and a question while it waits are the only text larger than 13 in the content; only now and a selection are in accent; only deadlines are amber; only the day's rows have a frame or a fill, but for the `Due` badge and a selection.
 - [ ] Every open task stands in the list or the strip once; the subtitle, the headers and the folds add up to the same number as before.
 - [ ] A line with one task has no header; with two or more it has one, with its number and its sum.
 - [ ] No step in the focus is a task that stands on Today, and no step stands twice.

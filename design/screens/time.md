@@ -4,7 +4,13 @@ status: draft-5
 date: 2026-10-28
 slice: Time view, phase 2 slices P2-RV, X5 and TM5 (docs/specs/phase-2-plan.md; ADR-0016)
 artboards:
-  [mockups/TimeDay.dc.html, mockups/TimeWeek.dc.html, "+ -Dark variants"]
+  [
+    mockups/TimeDay2.dc.html,
+    mockups/TimeDay2-1100-RU.dc.html,
+    mockups/TimeDay2-Ways.dc.html,
+    mockups/TimeWeek.dc.html,
+    "+ -Dark variants",
+  ]
 related:
   - "[[0016-time-tracking-interval-entries-one-timer-sources-reconciled]]"
   - "[[timer-mac]]"
@@ -19,41 +25,61 @@ Week answers what each day holds and what could still go there (`week-2.md`); Ti
 
 Both modes count by ADR-0016: a line's time is the full duration of its own entries; the day's clock time is the union of all intervals; **in parallel** = timed entries in full − by the clock (entries without clock times, such as the workbook's, are never parallel; ADR-0016's note of 2026-12-12). Every place a day total appears names which one it is.
 
-## Day (`TimeDay`, 21:40 on Thu 1 Oct)
+## Day (`TimeDay2`, Thu 4 March)
 
-### Layout
+Drawn again 2026-12-31, draft-2. `TimeDay` is history (`overlay.md` § October). The lanes' open question is answered: the axis here is true, not compressed, and its height is the rows'.
 
-- **Toolbar:** `Time`, subtitle `Thursday, 1 October · Tracked 21 h 25 min · by the clock 21 h 10 min · in parallel 15 min`; `Day | Week` (⌃⌘1 / ⌃⌘2); `‹ Today ›` (⌘← / ⌘→ step a day; View ▸ Go to Today); search.
-- **Balance strip** (52): `since 06:40 · 15 h` · the `DayBalance` bar (220 wide) · `Work 6 h 44 min` · `Everything else 7 h 46 min` · `Not tracked 30 min` · `36 intervals` on the right.
-- **Timeline.** It spans from the earlier of the day window's start and the end of the night's Sleep, rounded down to the hour, to the later of the window's end and now, rounded up: 06:00–22:00 on the demo day. 42 pt per hour at 1×; ⌘+ and ⌘− step 1× · 2× · 4×. Tracked time before the span is one pinned row (`00:00–06:00 · 😴 Sleep · 6 h`); plan items outside it are pinned rows as on the Day rail (`Due 23:59 Submit workshop abstract 🤖`).
-- **Lanes:** hours 44 · **Plan** 290: events and timed tasks as `DayRailRow` rows (`components.md` § Day rail), each at its proportional position on this view's hour axis (owner, 2026-11-23) · **Tracked** 360 · **Day marks** (the rest).
-- **Open for phase 2's design round** (owner, 2026-11-23): do the Time view's lanes use the compressed axis too? The Day rail's two lanes share one compressed axis (owner, 2026-11-20; `day-rail-dense.md` § Layout, "Two lanes (phase 2)"); this view keeps its proportional hour axis until that round decides.
-- **Tracked blocks** (`TrackedBlock`): work in `workSegment`, everything else in `loadSegment`; up to three sub-lanes where sessions ran in parallel (the 08:15–08:30 📐 Math beside 🚌 Transport). Label: emoji, name and duration at 24 pt or more; emoji and duration from 11 pt; nothing below (tooltip). Running: 1.5 pt accent outline, growing with "now". Selected: 2 pt accent outline and two edge handles. Edited: a small pencil glyph. Confirmed from a calendar event: a calendar glyph. Marked (§ Check mark of `timer-mac.md`): dashed outline and `clock.badge.questionmark`.
-- **Not tracked:** gaps between the end of the night's Sleep and now are hatched in the Tracked lane (12:40–13:00, 16:55–17:00, 18:25–18:30).
-- **Day marks lane:** a flag where a floor or a day portion was reached: `🎻 1 h is in · 17:40` (20 min at 15:20 plus 40 min of the 17:00 lesson). A mark not reached draws nothing: never "missed" (ADR-0016).
-- **Now** rule in accent with `now 21:40`.
+### On its own (before there is a timer on this Mac)
 
-### A day full of short switches
+Time's Day needs no timer here. It is of use from the first day whose export is there, and it is built before TM1.
 
-The owner switches constantly; the demo day has 15 intervals between 10:00 and 12:40, 5 to 18 minutes each. At 42 pt per hour a 5-minute interval is 3.5 pt: drawn one by one they would be a stripe of slivers with no labels.
+|                                  | Before TM1                                                                                                                                                                     | With TM1                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| The records                      | the phone's and the typed ones (Add time, Log by text)                                                                                                                         | this Mac's too                                                      |
+| Changing one                     | nothing here in the first version, which is read only, the typed ones too (owner, 2027-01-01): a typed one is changed in Add time's day list (U-19a), a phone's in aTimeLogger | this Mac's and the typed ones, with TM5                             |
+| `Not tracked`                    | a gap between two records                                                                                                                                                      | also what a start on one device ended on the other, with `Count it` |
+| The background                   | by its mark in the mapping file (`background: true`)                                                                                                                           | the same                                                            |
+| Two at once                      | when the phone ran two, or a typed one lies over another                                                                                                                       | the same                                                            |
+| At the foot of the inspector     | `The phone’s export of Thu 21:41`                                                                                                                                              | `The phone’s export of Thu 21:41, and this Mac`                     |
+| A day the phone hasn't given yet | the typed records alone, `On this Mac · 2 records`                                                                                                                             | this Mac's and the typed ones                                       |
 
-- **Cluster rule:** a run of 3 or more consecutive intervals, each shorter than 20 min, with gaps under 5 min and no parallel session, is drawn as **one block** (`SwitchCluster`): one slice per interval with 1 pt between them, in its work or everything-else fill, and one label on a card chip: the subjects' emoji by share (`🤖 🔬 📥`) and `15 intervals`. The same rule makes the cluster on Today's rail.
-- **Selecting the cluster** (click, or ↑↓ onto it) lists its intervals in the inspector, each editable. At 4× the cluster dissolves into separate blocks once every member is at least 11 pt high.
-- **Not judged.** The count is a fact; there is no "fragmented" or "focus score", no colour for switching, and no longest-stretch figure in phase 2.
-- In the **week table** short switches do not show at all: cells are sums. The `Intervals` row counts them per day.
+Which lines are work is asked here, where the bar of the day first shows it.
 
-### Inspector (340)
+### Layout (`TimeDay2`)
 
-- **Selected cluster:** `10:00–12:40` · `2 h 40 min · 15 intervals` · the shares (`🤖 AI/ML 1 h 38 min · 🔬 Research 51 min · 📥 Inbox 11 min`) · one row per interval (time range · emoji · subject · minutes). The selected row opens an editor under it.
-- **Selected interval:** Start and End fields (↑↓ step 5 min, typing allowed), `For` (the palette's subjects; nested lines are not offered, ADR-0019), Note, `Split…`, `Delete`, and a source line (`timer · session 10:35`).
-- **Not tracked:** the day's gaps, each with `Fill…`, which opens a manual entry with the gap's bounds. `Fill…` arrives after phase 2: `manual` entries exist from LT2b for the add-time window only (owner, 2026-12-21; `docs/specs/phase-2-plan.md` § Non-goals).
-- **Nothing selected:** the full `DayBalance` (as Today's card).
-- Key hints: `↑↓ interval · ↩ edit · ⌫ delete · ⌘Z undo · ⌘+ ⌘− scale`.
+**Every record has its name, without zooming.** A day of forty records has eighteen shorter than a quarter of an hour. To scale they are slivers. So the names leave the blocks: the layers stand to scale in a narrow column, and beside it the records are rows, evenly spaced, each led to its layer. It is how a geologist writes a drill core: thin strata keep their thickness, and their names their size.
+
+| `TimeDay2-Ways`, the same forty   | Named                    |                                                           |
+| --------------------------------- | ------------------------ | --------------------------------------------------------- |
+| October: to scale, 42 pt an hour  | 8, and 12 more by a sign | clusters and a zoom had to make up for it                 |
+| a page of music, two hours a line | 18 in full               | the best to drag in; a record breaks at the end of a line |
+| **a core (taken)**                | **40, with both times**  | the shape of the day in the column, its text beside it    |
+
+- **Toolbar:** `Time`, subtitle `Thursday, 4 March · 40 records · 14 h 35 min by the clock · 2 h 3 min in parallel` (the last one from 1200 pt on); `Day | Week`; `‹ Thu 4 Mar ›` (⌘← ⌘→); `Add Time` (⌘L).
+- **From the left:** hours 44 · **Plan** 190 (170 in a narrow window), events and timed tasks at their height, planned in outline · the background's line 8 · **Tracked**, the column, 84 · the leaders 40 · the rows, all the rest.
+- **The scale is what the rows need:** the height of the window over the time from waking to the last record, and never less than 18 pt for a row. At 1440 × 900 forty-two rows stand without scrolling; with more, or in a small window, the page scrolls and the scale grows.
+- **A row stands as near to its layer as its neighbours let it:** the sum of the squared distances is the smallest, the order is kept.
+- **Names from half an hour on are semibold,** so the eye finds in the list what is big in the column.
+- **Beside the name, one fact:** the task (`Second revision` _Answer reviewer two_), `in the background`, or a floor that was reached here, `20 min are in · 16:12`. A floor not reached says nothing.
+- **The background** has one row, at its start, and its line along the others; where nothing lies on it the line is as wide as the column.
+- **Two at once** share the column's width for as long as they do; each has its row.
+- **Not tracked** is a hatched layer with a row. If a start on one device ended what ran on the other (`overlay.md` § One hour on two devices), the row says what that was, `Not tracked · on the phone: Tea`, and `Count it` gives it back. Both records stay stored as they came; a row shows what counts.
+- **Hours without clock times** (typed as minutes) stand under the last row, `Without a time`, with no layer.
+- **Sleep** before waking is one pinned row on top.
+- **Today** has the accent line of now through Plan and the column.
+
+**A day the phone hasn't given yet** has what this Mac holds, its own records and the typed ones, and the page says it: `On this Mac · 4 records`, and under the rows `The phone’s records come with its next export. The last one: Wed 3 Mar, 21:52`. No `Not tracked` and no sums of the day then: what isn't known isn't missing.
+
+### Inspector (320)
+
+- **The day,** always: from waking to the last record, the bar of `DayBalance`, `Work` · `Everything else` · `Not tracked`, then the lines with most time first, nine and `12 more`. The bar gives each minute to what lay on top; a line has all its hours, and a background says how much of them was under others.
+- **The chosen record** on top of it: its times, its name and line, the fields of § Editing, and where it comes from, in one or two sentences: `From this Mac. The timer ran until 17:20. On the phone 💪 Stretching began at 17:01, so it counts until then.` On top stand the times that count, in the fields the times that are stored: here 16:06–17:01 over an end of 17:20.
+- **A record of the phone's is read, not edited:** the next export would bring it back. It has its times, its line, where it comes from, and in place of the fields `Change it in aTimeLogger, then export again` (`TimerStates2`). No `Split…`, no `Delete`, no handles in the column; ↩ and ⌫ do nothing, and the status bar doesn't name them. Those are for records from this Mac and typed ones, and come with TM5; until then every record here is read.
 
 ### Editing
 
 - Commands of ADR-0016, each undoable with ⌘Z: `EditTimeEntry` (fields, edge drag), `SplitTimeEntry`, `DeleteTimeEntry` (TM5); `LogTime` (`Fill…`) with its own slice, after phase 2.
-- Edge drag snaps to 5 min; ⌥ drags by the minute.
+- The chosen layer has handles, unless it is the phone's; a drag snaps to 5 minutes, ⌥ goes by the minute, and the fields take any time. There is no zoom: the names don't need it, and a time is typed faster than aimed at.
 - **An edit never overlaps silently** (ADR-0016): `New end 15:30 overlaps 🎻 Violin 15:20–15:40 by 10 min.` · `Trim 🎻 Violin to 15:30–15:40` · `Cancel` (`TimerStates`).
 - Deleting leaves a gap; from the slice that builds it, `Fill…` gives it to a neighbour or a new subject.
 
@@ -84,7 +110,7 @@ The selected cell: `🤖 AI/ML · Mon 28 Sep`, `5 h 40 min · 9 intervals · tim
 X5 builds the Week mode alone, over the stored entries; the rest of this section is still the target.
 
 1. **Absence.** Core computes By the clock (the union of a day's intervals), In parallel (the clock entries' minutes less that union) and Intervals from any entry with clock times. While no entry of the shown week has them, all three and Not tracked are absent, not zero: the totals show the Tracked row only, and, when the week has entries, one line: `By the clock, in parallel, not tracked and intervals need start and end times; these hours have none.` With clock entries the three rows show; Not tracked stays absent until a slice shows it from the day's wake (`DayBoundaries.resolve`, in Core since LT2b, has no reader yet), with `Not tracked needs the day's wake time.` The definitions line names only the rows shown.
-2. **Day | Week** is hidden until TM5 or P2-RV adds Day or Routine. ⌃⌘1 / ⌃⌘2 are registered by the review's `Quarter` and `Year` (PR #102 round 1); since U-8 they open the review from any screen, Time included (owner, 2026-12-22). Once Time's modes exist, the pair switches them on Time and opens the review from every other screen; TM5 builds Time's half (owner, 2026-12-22, PR #116 round 1).
+2. **Day | Week** is hidden until Time's Day, which comes before TM1 (§ On its own; until 2026-12-31: TM5), or P2-RV adds Day or Routine; the slice that comes first also builds Time's half of the keys below. ⌃⌘1 / ⌃⌘2 are registered by the review's `Quarter` and `Year` (PR #102 round 1); since U-8 they open the review from any screen, Time included (owner, 2026-12-22). Once Time's modes exist, the pair switches them on Time and opens the review from every other screen; TM5 builds Time's half (owner, 2026-12-22, PR #116 round 1).
 3. **The inspector** lists a workbook cell's entries by workbook group, items most minutes first (`Group › Item` with its section only when the cell spans several sections); the Week column's cell does the same for the week. MoonShine's side lists its named items, most minutes first: aTimeLogger's activities and typed or dictated names (AT-b), each spelling as it is written, untrimmed, since this list is where the owner sees what a mapping rule must name (owner, PR #124 round 1); each side's total line sits directly above its own items, MoonShine's first (owner, PR #113 round 1); the Not mapped list, which has no totals, names each side above its items when both have some. Projects and tasks of native entries come with LT4. The Not mapped hint names the mapping file its items come from: `excel-mapping.yaml` for workbook labels, `atimelogger-mapping.yaml` only when an aTimeLogger activity is among them; typed or dictated names get no hint, since their line comes from the add-time window (LT2c; owner, PR #113 round 1). The two-sources block shows both totals and the sentence, without the choices. Keys shown: `↑↓←→ cell · ⌥→ ⌥← activities · ⌘← ⌘→ week` (⌥→ ⌥← since U-10, item 11; ↩ and ⌘Z come with Day and editing).
 4. **Edges.** Entries are per day, so a week across two month sheets needs nothing. Today's column is on `track`, headed `Thu 1`, with `so far` in its tooltip and VoiceOver label; the subtitle says `so far` (amended by the owner, 2026-12-14, U-6 and PR #100 round 1: the full form fits the 64 pt column on some days and not others). A week with no entry keeps its rows with empty cells and says `No hours stored for this week.` ‹ stops at the first whole ISO week inside the days the app reads (365 days back and at least to 1 January of last year, R1-Y C1, owner 2026-12-14; or further to the store's first completion), › at this week. When stored hours can't be read, `Stored hours can't be read — totals may be short` replaces the empty-week line, and stands under a week with entries.
 5. **Not mapped:** one row after Life ops, both sides added, counted in Tracked, only when the week has some. Its labels are in the inspector; with nothing selected the inspector shows the week's unmapped list and the hint of each side that has items in it (item 3), else `Select a cell to see its entries.`
@@ -99,12 +125,14 @@ X5 builds the Week mode alone, over the stored entries; the rest of this section
 
 **From Line detail** (`line-activities.md`, 2026-12-24): ↵ on Hours or on an activity opens this view on that week, the line's row open and the same cell chosen. It adds the row to the open ones, as ⌥→ does.
 
+- **Nothing to show yet:** `EmptyPage` with the sentence of `first-setup.md` § A page with nothing to show yet. In the sidebar the view is `tertiary`.
+
 ## Narrow windows
 
 `principles.md`: the window must work at 1100 × 700; the inspector stays shown and hides with ⌃⌘I (owner, 2026-10-27), and columns truncate.
 
 - **Week:** the day columns shrink from 64 to 52, Week from 92 to 80, Budget from 140 to 90 (tail truncation, the full text in a tooltip), Line from 184 to 140: 674 in all. In the narrow widths today's header reads `Thu 1` with its track fill, and `so far` moves to its tooltip and VoiceOver label (owner, 2026-12-12, PR #97 round 1); since U-6 it does at every width (§ Layout). At 1100 × 700 with the inspector hidden (864 for the table) every column shows; with it shown (564) the Line column stays pinned and the day columns scroll sideways.
-- **Day:** the Plan lane shrinks from 290 to 180 and the Tracked lane from 360 to 220; Day marks become a glyph with the text in a tooltip. That is 512 with the hours and padding, so it fits at 1100 × 700 with the inspector shown (524).
+- **Day:** at 1100 × 700 with the inspector hidden the rows have 380 pt and the page scrolls (`TimeDay2-1100-RU`). With the inspector the Plan leaves first, then the leaders shrink to 24.
 - Nothing is dropped and no other text changes; cells keep `h:mm`.
 
 ## Data
@@ -119,8 +147,14 @@ Day: a `ScrollView` with a fixed-height `ZStack` timeline, blocks placed with to
 
 ## Acceptance
 
-- [ ] Every number on both artboards derives from `design/demo-data.md` § Draft-5 (`Tracked 21 h 25 min · by the clock 21 h 10 min · in parallel 15 min` on Thursday; `90 h 45 min · 90 h · 45 min` for the week so far). X5 (2026-12-12): the Week artboard's line, Life ops and per-day Tracked figures come from Demo's workbook (Tuesday and the week add Woodwork's 30 min); the clock totals and the two-sources cell wait for TM1's Demo timer entries.
-- [ ] The 10:00–12:40 run is one cluster with `15 intervals`; selecting it lists 15 rows; at 4× it shows separate blocks.
+- [ ] Every number on `TimeDay2` derives from `design/demo-data.md` § A timer at the desk (Thursday 4 March: 40 records, `14 h 35 min by the clock · 2 h 3 min in parallel`), and every number on `TimeWeek` from its § Draft-5 (`90 h 45 min · 90 h · 45 min` for the week so far). X5 (2026-12-12): the Week artboard's line, Life ops and per-day Tracked figures come from Demo's workbook (Tuesday and the week add Woodwork's 30 min); the clock totals and the two-sources cell wait for TM1's Demo timer entries.
+- [ ] On `demo-data.md`'s Thursday every one of the forty records shows its name and both times at 1440 × 900 without scrolling.
+- [ ] Rows keep the order of their beginnings, never touch, and none is farther from its layer than its neighbours force it to be.
+- [ ] The bar's three parts add up to the time from waking to the last record, with a background and with two at once.
+- [ ] A day without the phone's export shows no `Not tracked`.
+- [ ] Without a timer on this Mac the Thursday of `demo-data.md` has the phone's sums, and no `Count it`.
+- [ ] In the first version no record can be changed here, a typed one either: no fields, no `Split…`, no `Delete`, no handles.
+- [ ] A record of the phone's can't be changed here by a key, a drag or a menu. An export read again changes nothing on the page.
 - [ ] An edit that would overlap a neighbour offers trim or cancel and changes nothing until chosen; every edit undoes with ⌘Z.
 - [ ] A day mark that was not reached draws nothing; no red, no "missed", no score for switching.
 - [x] The week table puts no word, colour or bar between the Week and Budget columns.
