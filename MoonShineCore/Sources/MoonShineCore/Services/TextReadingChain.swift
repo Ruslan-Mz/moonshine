@@ -59,6 +59,7 @@ extension TextReading.Walk {
           chosen()
           return SpokenClock(pick)
         }
+        values.offered[field] = offered
         values.blockTime(
           .valuesDisagree(field: field, code: .clock(offered), model: .clock(model.time)))
         return nil
@@ -147,7 +148,10 @@ extension TextReading.Walk {
   ) {
     var chainEnd: Date?
     var acrossWake = false
-    var segmentDay = day
+    // In the night, the first row's own day: its limit and the rows after it count from there.
+    var segmentDay = night?.stands ?? day
+    // The moved row was deleted: the first row after it on the morning says why (owner, WD-2).
+    var factDue = false
     // Since the wake before: the latest end while the last row had clock times, a spoken bed,
     // and the beds' rows (PR #120 round 1, O5).
     var timedEnd: Date?
@@ -163,7 +167,15 @@ extension TextReading.Walk {
     var gapFrom: Date?
     for k in items.indices {
       let ids = reading.itemIDs[indices[k]]
-      guard !reading.deleted.contains(ids.row) else { continue }
+      let moved = night.flatMap { $0.item == k ? $0 : nil }
+      guard !reading.deleted.contains(ids.row) else {
+        // A row deleted changes itself alone: the rows after the night's stay where they stood.
+        if let moved {
+          chainEnd = anchor(values[k], moved)
+          factDue = moved.onMorning
+        }
+        continue
+      }
       var value = values[k]
       let isFirst = k == first
       let end = chainEnd
@@ -193,6 +205,14 @@ extension TextReading.Walk {
         let rowDay =
           placed.span.flatMap { LocalDay(containing: $0.start, timeZone: zone) }
           ?? pinned ?? segmentDay
+        // The move is said: on the night's row unless it waits for a pick, else on the first row
+        // after it on the morning (owner, WD-2).
+        if let moved, moved.onMorning, edited != nil || value.timeProblems.isEmpty {
+          placed.facts.append(.nightAfterDay(moved.named))
+        } else if factDue, let night, rowDay == night.stands {
+          placed.facts.append(.nightAfterDay(night.named))
+          factDue = false
+        }
         if let span = placed.span {
           // A gap after the row above, or the time it shares with the activity before.
           if let gapFrom {
@@ -219,6 +239,7 @@ extension TextReading.Walk {
           .activity, ids: ids, item: indices[k], spans: located[k].spans, day: rowDay,
           placed: placed, values: value, subject: subject,
           name: subject.activity ?? activity.name)
+        if let moved, placed.span == nil { chainEnd = anchor(value, moved) }
       case .wake:
         let at = instant(value.at, forward: true)
         if value.at != nil, at == nil { value.blockTime(.clockNotOnDay) }
@@ -277,6 +298,18 @@ extension TextReading.Walk {
       return Self.first(clock, given: day, today: today, now: now, zone: zone)?.instant
     }
     return WallTime.nearest(clock.halves, to: chainEnd, forwardOnly: forward, in: zone)
+  }
+
+  /// Where the night's row would end as it was said, else where it starts: the rows after it stay
+  /// there when it is deleted or gives no span of its own (owner, WD-2).
+  private func anchor(_ value: Values, _ night: TextReading.Walk.Night) -> Date {
+    var said = value
+    said.timeProblems = []
+    said.start = said.start ?? said.offered[.start].map { SpokenClock($0) }
+    said.end = said.end ?? said.offered[.end].map { SpokenClock($0) }
+    let start = said.start != nil ? night.start : nil
+    return placeSpoken(said, start: start, chainEnd: nil, day: night.stands).span?.end
+      ?? night.start
   }
 
   /// A row's time as said (plan revision 2 §4.2).
