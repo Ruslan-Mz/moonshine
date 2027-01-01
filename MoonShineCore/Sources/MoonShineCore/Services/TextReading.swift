@@ -209,6 +209,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
     var at: SpokenClock?
     /// The part of the day the row's first clock took, its own or the text's (WD).
     var firstPart: DayPart?
+    /// Code's half a part offered while the owner has not picked (WD-2).
+    var offered: [TextValueField: ClockTime] = [:]
   }
 
   /// One row's place on the clock.
@@ -238,6 +240,30 @@ public struct TextReading: Hashable, Sendable, Redacted {
     var stretches: [Stretch] = []
     /// The wakes a dropped «встал» follows, by item (PR #120 round 2, C).
     var risen = Set<Int>()
+    var night: Night?
+
+    /// The night of a named day before today, read from the text's first item that says a clock,
+    /// deleted or corrected or not; it runs into the next morning (owner, PR #143; WD-2).
+    struct Night: Redacted {
+      /// The named day, D.
+      let named: LocalDay
+      /// The item, in the chain's order.
+      let item: Int
+      /// Where the night's row stands, judged on the start the owner typed, else on the spoken
+      /// clock: the morning after `named` for a clock before 06:00.
+      let stands: LocalDay
+      /// Where the text puts the night, judged on the spoken clock: the rows after the night's row
+      /// count from here, whatever the owner does to that row (owner, PR #147 round 1).
+      let follows: LocalDay
+      /// The spoken clock's instant on `follows`, where the rows after it go on from; none in an
+      /// hour the zone skips.
+      let start: Date?
+      let assumed: Bool
+      /// Judged on the half the part offers, not yet picked: the row says nothing (owner, WD-2).
+      let waiting: Bool
+      var onMorning: Bool { stands != named }
+      var followsOnMorning: Bool { follows != named }
+    }
 
     /// A stretch of sleep: its start S, its wake's instant, and the rows of its wake and of the
     /// beds since the wake before.
@@ -301,7 +327,9 @@ public struct TextReading: Hashable, Sendable, Redacted {
       // The text's day span where the text says it: a part of the day alone is no day (WD).
       let daySpan = extraction.day.flatMap { inText($0.span) ? $0.span : nil }
       let alone = daySpan.flatMap(SpokenReaders.partOnly)
-      let dayPart = textPart(daySpan, alone: alone, items: items, kept: kept, located: located)
+      let said = firstSaid(items: items, kept: kept)
+      let dayPart = textPart(
+        daySpan, alone: alone, said: said, items: items, kept: kept, located: located)
       var values = zip(kept, located).map { index, place in
         let row = reading.itemIDs[index].row
         return Self.values(
@@ -323,25 +351,31 @@ public struct TextReading: Hashable, Sendable, Redacted {
         if values[k].at == nil { values[k].blockTime(.valueUnread) }
       }
       let given = reading.day ?? (alone == nil ? textDay(today: today) : nil)
+      // A deleted row's typed time is gone with it (PR #147 round 1).
+      let typed = said.flatMap { k -> String? in
+        let row = reading.itemIDs[kept[k]].row
+        return reading.deleted.contains(row) ? nil : reading.times[row]
+      }
+      night = Self.night(
+        given: given, today: today, said: said, items: items, kept: kept, values: values,
+        typed: typed, now: now, zone: zone)
       // D and the first clock time's instant (spec LT1b, "One text spans two days" and "An open
-      // first clock time"), among the rows the owner kept.
-      let first = values.indices.first {
+      // first clock time"), among the rows the owner kept; in the night, the night's item, kept or
+      // not (WD-2).
+      var first = values.indices.first {
         values[$0].firstClock != nil && !reading.deleted.contains(reading.itemIDs[kept[$0]].row)
       }
       var firstInstant: Date?
-      if let first, let clock = values[first].firstClock {
-        // The night of a day before today runs into the next morning: a first clock before 06:00
-        // is on the day after it, and D stays the named day (owner, PR #143 round 1).
-        let night = given.flatMap { named in
-          values[first].firstPart == .night && clock.time.hour < 6 && named < today ? named : nil
-        }
-        if let resolved = Self.first(
-          clock, given: night?.adding(days: 1) ?? given, today: today, now: now, zone: zone)
-        {
-          day = night ?? resolved.day
+      if let night {
+        first = night.item
+        day = night.named
+        firstInstant = night.start
+        if night.assumed { values[night.item].timeFacts.append(.halfAssumed) }
+      } else if let first, let clock = values[first].firstClock {
+        if let resolved = Self.first(clock, given: given, today: today, now: now, zone: zone) {
+          day = resolved.day
           firstInstant = resolved.instant
           if resolved.assumed { values[first].timeFacts.append(.halfAssumed) }
-          if let night { values[first].timeFacts.append(.nightAfterDay(night)) }
         } else {
           values[first].blockTime(.clockNotOnDay)
         }
@@ -372,16 +406,9 @@ public struct TextReading: Hashable, Sendable, Redacted {
     /// not, so deleting it gives the part to no other row, whose pick it would undo (PR #143
     /// round 1).
     private func textPart(
-      _ span: String?, alone: DayPart?, items: [ExtractedItem], kept: [Int],
+      _ span: String?, alone: DayPart?, said: Int?, items: [ExtractedItem], kept: [Int],
       located: [LocatedItem]
     ) -> (item: Int, part: DayPart)? {
-      let said = kept.indices.first { k in
-        let ids = reading.itemIDs[kept[k]]
-        switch items[kept[k]] {
-        case .activity(let activity): return activity.start != nil || activity.end != nil
-        case .wake(_, let at), .bed(_, let at): return at != nil || reading.times[ids.row] != nil
-        }
-      }
       guard let span, let part = alone ?? SpokenReaders.part(span), let k = said,
         case .activity(let activity) = items[kept[k]],
         case .found(let day)? = TextSpans.locate([[span]], in: reading.text).first?.spans.first,
@@ -389,6 +416,52 @@ public struct TextReading: Hashable, Sendable, Redacted {
         day.scalars.upperBound <= clock.scalars.lowerBound
       else { return nil }
       return (kept[k], part)
+    }
+
+    /// The first kept item that says a clock, deleted or not; a wake's or bed's typed time counts.
+    private func firstSaid(items: [ExtractedItem], kept: [Int]) -> Int? {
+      kept.indices.first { k in
+        let ids = reading.itemIDs[kept[k]]
+        switch items[kept[k]] {
+        case .activity(let activity): return activity.start != nil || activity.end != nil
+        case .wake(_, let at), .bed(_, let at): return at != nil || reading.times[ids.row] != nil
+        }
+      }
+    }
+
+    /// The night, when the first item that says a clock is an activity whose part is the night, on
+    /// a named day before today. Judged on the start the owner typed, else on the clock the part
+    /// settled, or offers while he has not picked: its start when it says one, else its end. None
+    /// when neither is there; a clock in an hour the zone skips has no start (owner, WD-2; PR #147
+    /// round 1).
+    static func night(
+      given: LocalDay?, today: LocalDay, said: Int?, items: [ExtractedItem], kept: [Int],
+      values: [Values], typed: String?, now: Date, zone: TimeZone
+    ) -> Night? {
+      guard let named = given, named < today, let k = said,
+        case .activity(let activity) = items[kept[k]], values[k].firstPart == .night
+      else { return nil }
+      var typedStart: ClockTime?
+      if let typed,
+        case .success(.range(let start, _, false)) = TypedTime.parse(
+          typed, ghost: nil, nextDayEnd: TypedTime.latestNextDayEnd)
+      {
+        typedStart = start
+      }
+      let field: TextValueField = activity.start != nil ? .start : .end
+      let settled = field == .start ? values[k].start : values[k].end
+      let offered = values[k].offered[field].map { SpokenClock($0) }
+      guard let clock = settled ?? offered ?? typedStart.map({ SpokenClock($0) }) else {
+        return nil
+      }
+      let morning = named.adding(days: 1) ?? named
+      let follows = clock.time.hour < 6 ? morning : named
+      let stands = typedStart.map { $0.hour < 6 ? morning : named } ?? follows
+      let resolved = first(clock, given: follows, today: today, now: now, zone: zone)
+      return Night(
+        named: named, item: k, stands: stands, follows: follows, start: resolved?.instant,
+        assumed: resolved?.assumed ?? false,
+        waiting: settled == nil && offered != nil && typed == nil)
     }
 
     private func inText(_ span: String) -> Bool {

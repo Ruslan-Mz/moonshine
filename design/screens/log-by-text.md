@@ -75,7 +75,7 @@ After Read the keyboard goes to the first `●`. With none, the first `○` is c
 
 - `↩` picks an answer and goes to the next `●`; after the last one, to the next `○`.
 - `⌥⌘↓` and `⌥⌘↑` step through `●` and `○` only; `↑ ↓` through every row.
-- A `○` needs no action: ⌘↩ accepts it. Changing the value clears the mark and leaves `changed by you`.
+- A `○` needs no action: ⌘↩ accepts it. Changing the value clears the mark and leaves `changed by you`, except `nightAfterDay`, which stays while the row stands on the morning after the named night (WD-2).
 - ⌘↩ with a `●` left stores nothing: `Nothing stored — 1 row needs an answer.`, and the keyboard goes there.
 
 For the night drawn in `LogText-Rows` the whole path is: ⌘L, ⌘V, ⇧⌘↩, ↩, ⌘↩.
@@ -184,6 +184,8 @@ Each `Open Settings` lands on the row that settles it; `endpointRefused` opens t
 | edited                                          |     | under the row                  | `changed by you`                                                                         | `изменено вами`                                                     |
 
 `halfAssumed` and `modelRead` are about a time: a row that has none yet says neither, since its problem asks for one.
+
+`nightAfterDay` (WD-2) stands at the start; on a row with no clock time, at its minutes; after the night's row is deleted, at the start of the first row after it on the morning.
 
 `not stored` is said of the bedtime or the waking. The Sleep row beside it is stored.
 
