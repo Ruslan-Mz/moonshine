@@ -87,7 +87,7 @@ Every name and phrase on the artboards is invented (`demo-data.md` § Horizons).
 
 ## The rows
 
-Under the ladder, with two dates as their only heads: `2027`, `Q2 2027`.
+Under the ladder, with two dates as their only heads: `2027`, `Q2 2027`. From their line to the first row's stands the rows' pitch and 8 more, as the artboards' 27 over 19 (HZ-2).
 
 | Column        | Content                                                                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------- |
@@ -98,10 +98,10 @@ Under the ladder, with two dates as their only heads: `2027`, `Q2 2027`.
 
 From left to right a row goes as the ladder goes down, from far to near: why, this year, this quarter. The Year review goes the same way, the goal and then its quarter steps.
 
-- **All lines, in the vault's order,** Foundation, Active, Maintenance, Paused, with a little more air between the tiers and no names for them. A nested line stands under its parent.
+- **All lines, in the vault's order,** Foundation, Active, Maintenance, Paused, with a little more air between the tiers, 5 more than between two rows, and no names for them. A nested line stands under its parent.
 - **A goal stands once.** Dropped ones and those carried on are left out, done ones stay, and nothing tells the state: that is what the reviews are for. Within a line the starred goals come first, then the note's order.
 - **Several goals on one line** are rows under each other. A step stands beside the goal it serves; one that serves none takes the first free place beside a goal of its own line, never beside another line's goal or `in focus`, and with none free a place of its own (HZ-1, 2026-12-29). A second step for the same goal stands under the first, its year cell empty.
-- **A step for another line's goal** has that line's emoji in the year's column: `🧾 Grant papers · 🪵 · Print grant decided`. Its tooltip names the goal. A goal with several `lines` stands with the first, and the others show the first one's emoji.
+- **A step for another line's goal** has that line's emoji in the year's column: `🧾 Grant papers · 🪵 · Print grant decided`. Its tooltip names the goal. A goal with several `lines` stands with the first, and the others show the first one's emoji. A line without an emoji shows its name, `tertiary`; a goal without a line shows `•`, `tertiary`, with the same tooltip and VoiceOver's words. The cell is never blank (owner, 2026-12-30, HZ-2).
 - **`in focus`,** `tertiary`, stands in the quarter's column beside a year's goal that the quarter's `focus:` names and that has no step of its own.
 - **A goal without a line,** or with one that the budget note doesn't have, stands at the end, without a name.
 - **A column stands there when its note does.** Without a year's note the quarter's goals follow the reasons.
@@ -157,16 +157,16 @@ What this gives, measured on the artboards:
 
 ## Keys
 
-| Key               | Does                                                                                                                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ⌘0                | Horizons, from any screen; on it: back to the quarter it opens on, with everything lit                                                                                                       |
-| ↓ ↑               | the next, the previous one in the same column. On opening nothing is chosen, and the first ↓ takes the first line. Above the first line ↑ climbs the ladder, from this quarter to a lifetime |
-| → ←               | along the row: the line, its goal, its step; empty cells are passed over                                                                                                                     |
-| ⇥ ⇧⇥              | sidebar, ladder, rows                                                                                                                                                                        |
-| ↵, a double click | a line: Line detail · a goal, a phrase: its note in Obsidian                                                                                                                                 |
-| ⌘↵                | the note in Obsidian; for a line the budget note                                                                                                                                             |
-| ⌘← ⌘→             | the quarter before, the quarter after                                                                                                                                                        |
-| Esc · ⌘R          | everything lit again · reads again                                                                                                                                                           |
+| Key               | Does                                                                                                                                                                                                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ⌘0                | Horizons, from any screen; on it: back to the quarter it opens on, with everything lit                                                                                                                                                                                                             |
+| ↓ ↑               | the next, the previous one in the same column. On opening nothing is chosen, and the first ↓ takes the first line. Above the first line ↑ climbs the ladder, from this quarter to a lifetime. With nothing further in its column ↓ goes on to the nearest item of the next row that has one (HZ-2) |
+| → ←               | along the row: the line, its goal, its step, on through the line's next goals; empty cells are passed over                                                                                                                                                                                         |
+| ⇥ ⇧⇥              | sidebar, ladder, rows                                                                                                                                                                                                                                                                              |
+| ↵, a double click | a line: Line detail · a goal, a phrase: its note in Obsidian                                                                                                                                                                                                                                       |
+| ⌘↵                | the note in Obsidian; for a line the budget note                                                                                                                                                                                                                                                   |
+| ⌘← ⌘→             | the quarter before, the quarter after                                                                                                                                                                                                                                                              |
+| Esc · ⌘R          | everything lit again · reads again                                                                                                                                                                                                                                                                 |
 
 One new shortcut, a digit; the others are named keys, and none depends on a key's place. ⌘[ comes back from Line detail to the same line.
 
@@ -186,7 +186,7 @@ Right of the sidebar, with rows in 12 pt; in 13 pt the first two columns are 213
 
 - **From 1,180 pt** right of the sidebar every line has room for its reason. Below that the reasons have no column: a line without a goal shows its reason across the two goal columns, on their left edge; for the others it is in the name's tooltip and is read by VoiceOver.
 - The goals grow no wider than 410 and 350, so that a step stays near its goal. What is left is margin on the right.
-- The phrases have the whole width from their edge.
+- The phrases have the width from their edge to the right edge's margin (HZ-2).
 
 ## States
 
@@ -195,7 +195,7 @@ Right of the sidebar, with rows in 12 pt; in 13 pt the first two columns are 213
 - **No horizon note at all** (`Horizons-Empty`): the lines, and in the ladder's place one line: ``Put `type: lifetime` and `essence: "…"` at the top of a note, and your phrase stands here.`` It is there as long as the ladder is empty, and it goes with the first note. The quotes are part of it: a phrase often holds a colon.
 - **No budget note:** the ladder and the goals, without names.
 - **The vault was not read:** what was shown stays, with the status bar's sentence, as on the other screens. With nothing stored yet the ladder's place has the quarterly review's `The vault was not read — the status bar says why`.
-- **A phrase that can't be taken** (too long, broken into lines): the title stands, and Settings → Data names the note and the key.
+- **A phrase that can't be taken** (too long, broken into lines): the title stands. Settings → Data will name the note and the key once it lists problems by note; until then the live check counts them (owner, 2026-12-30, HZ-2).
 
 ## Words
 
@@ -244,14 +244,14 @@ essence: "To make things worth repairing, and to know the names of what grows."
 
 ## SwiftUI
 
-- `SidebarItem.horizons`, first; `Button("Horizons")` with `.keyboardShortcut("0", modifiers: .command)` in `ViewCommands`; `quarterStepper` for `‹ ›` and ⌘← ⌘→.
-- `ViewThatFits(in: .vertical)` over the eight pairs of § Whole in the window, and last the one with its rows in a `ScrollView`. The choice depends on the window and the data, never on what is chosen, so following a thread can't change a size.
+- `SidebarItem.horizons`, first; `Button("Horizons")` with `.keyboardShortcut("0", modifiers: .command)` in `ViewCommands`; `HorizonsStepper` for `‹ ›` and ⌘← ⌘→, its own steps beside the review's `quarterStepper`. The arrows stand before the title, which names the page and its quarters, as U-13 places a stepper (`components.md` § Stepper `‹ ›`); the artboards draw them after it (HZ-2). On Horizons ⌘↵ reads `Open in Obsidian`.
+- `ViewThatFits(in: .vertical)` over the eight pairs of § Whole in the window, and last the one with its rows in a `ScrollView`. The choice depends on the window and the data, never on what is chosen, so following a thread can't change a size. Built otherwise (HZ-2): `ViewThatFits` over the candidates was measured too slow on 30 lines and nine rungs, so the text's heights, measured once for a width, choose the candidate by the same rule, and only that one is built, in a scroll view at least as high as the window (`docs/method/slices/P2-HZ2.md`).
 - `HorizonsSheet(page:size:widths:)` is a `VStack(alignment: .leading, spacing: 0)`: rungs, air, rows. A rung is an `HStack(alignment: .firstTextBaseline)`; the air is `Spacer(minLength: size * 0.5).frame(maxHeight: size * 0.8)`; the rows are one `Grid(alignment: .leadingFirstTextBaseline)`, and a reason across two columns is `.gridCellColumns(2)`. Not `Table`, not `List`: one left edge runs through both parts.
 - Two pure functions with the tables above as their tests: `HorizonsWidths(available:rowSize:)` and `HorizonsSize.phrases(count:highest:)`.
 - `Font.system(size:weight:)` with `.light` for the far rungs when the highest is 22 or more. With Bold Text or Increase Contrast all are regular, and the rest steps back to 50 %.
 - **Following:** one environment value with the ids that stay, as Today has; the cells read it. The page is one focusable view with `.onKeyPress`; the next id comes from a pure function over the grid of ids, where an empty cell is nil.
 - **VoiceOver:** the ladder is a list, a rung one element: `2077, in 50 years: The seed library is older than any of its keepers.` A line reads its reason; a goal `Two small editions, printed and signed, goal of 2027, Woodcut and small editions`, with its steps as custom content. What steps back is still read.
-- Artboards break a long phrase into even lines; `Text` doesn't, and need not.
+- Artboards break a long phrase into even lines, and so does the page (HZ-2): `HorizonsEvenLines`, a `Layout` around the phrase, gives a phrase of two lines or more the narrowest width that keeps its number of lines; only the candidate that stands builds it.
 
 ## What it needs from Core
 

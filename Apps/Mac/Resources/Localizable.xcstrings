@@ -609,6 +609,70 @@
         }
       }
     },
+    "%@, goal of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@"
+          }
+        }
+      }
+    },
+    "%@, goal of %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@, %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@, goal of year %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@ года"
+          }
+        }
+      }
+    },
+    "%@, goal of year %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, goal of %2$@, %3$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, цель %2$@ года, %3$@"
+          }
+        }
+      }
+    },
     "%@, in %@": {
       "localizations": {
         "en": {
@@ -2429,6 +2493,886 @@
         }
       }
     },
+    "A ticked line keeps its name on this Mac. A line you add to the budget note later goes unless you tick it here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A ticked line keeps its name on this Mac. A line you add to the budget note later goes unless you tick it here."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название отмеченной линии остаётся на этом Mac. Линия, которую вы добавите в заметку бюджета позже, уходит, пока вы её здесь не отметите."
+          }
+        }
+      }
+    },
+    "Choose Lines…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Lines…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать линии…"
+          }
+        }
+      }
+    },
+    "Consent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Согласие"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        }
+      }
+    },
+    "It Has a New Name…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It Has a New Name…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У неё новое название…"
+          }
+        }
+      }
+    },
+    "Key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ"
+          }
+        }
+      }
+    },
+    "Lines left out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines left out"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исключённые линии"
+          }
+        }
+      }
+    },
+    "Names of your activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names of your activities"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Названия ваших активностей"
+          }
+        }
+      }
+    },
+    "No name goes now: the logged hours haven’t been read in full": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No name goes now: the logged hours haven’t been read in full"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас названия не уходят: записанные часы прочитаны не полностью"
+          }
+        }
+      }
+    },
+    "No name goes: the aTimeLogger mapping file can’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No name goes: the aTimeLogger mapping file can’t be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Названия не уходят: файл соответствий aTimeLogger не читается"
+          }
+        }
+      }
+    },
+    "None. The names of all %lld lines go": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "None. The name of %lld line goes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "None. The names of all %lld lines go"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Нет. Уходят названия всех линий: %lld"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Нет. Уходят названия всех %lld линий"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Нет. Уходят названия всех %lld линий"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Нет. Уходят названия всех %lld линий"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Nothing is sent until you make it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is sent until you make it again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока вы не составите его заново, ничего не отправляется."
+          }
+        }
+      }
+    },
+    "Nothing is sent until you settle this: under a new name it would go.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is sent until you settle this: under a new name it would go."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока вы не решите, ничего не отправляется: под новым названием она бы ушла."
+          }
+        }
+      }
+    },
+    "Put %@ back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put %@ back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуть %@"
+          }
+        }
+      }
+    },
+    "Show…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать…"
+          }
+        }
+      }
+    },
+    "So your own word for something finds the name you already use. At most the 200 most used; never one without a line or a Life ops category, or on a line left out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So your own word for something finds the name you already use. At most the 200 most used; never one without a line or a Life ops category, or on a line left out."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы ваше слово нашло название, которым вы уже пользуетесь. Не больше 200 самых частых; без тех, у которых нет ни линии, ни категории «Быт и система», и тех, чья линия исключена."
+          }
+        }
+      }
+    },
+    "Take It Off the List": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take It Off the List"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать из списка"
+          }
+        }
+      }
+    },
+    "The list of lines left out can’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of lines left out can’t be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список исключённых линий не читается"
+          }
+        }
+      }
+    },
+    "The old list is gone; tick the lines to leave out again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The old list is gone; tick the lines to leave out again"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежнего списка нет; отметьте исключённые линии заново"
+          }
+        }
+      }
+    },
+    "The whole text, the names and ids of %lld lines and %lld Life ops categories": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole text, the names and ids of %#@lines@ and %#@categories@"
+          },
+          "substitutions": {
+            "categories": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Life ops category"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Life ops categories"
+                    }
+                  }
+                }
+              }
+            },
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg line"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg lines"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь текст, названия и идентификаторы %#@lines@ и %#@categories@ «Быт и система»"
+          },
+          "substitutions": {
+            "categories": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категории"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категорий"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категорий"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категории"
+                    }
+                  }
+                }
+              }
+            },
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg линии"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg линий"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg линий"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg линии"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The whole text, the names and ids of %lld lines and %lld Life ops categories, and the names of %lld activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole text, the names and ids of %#@lines@ and %#@categories@, and %#@names@"
+          },
+          "substitutions": {
+            "categories": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Life ops category"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Life ops categories"
+                    }
+                  }
+                }
+              }
+            },
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg line"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg lines"
+                    }
+                  }
+                }
+              }
+            },
+            "names": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "the name of %arg activity"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "the names of %arg activities"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь текст, названия и идентификаторы %#@lines@ и %#@categories@ «Быт и система», %#@names@"
+          },
+          "substitutions": {
+            "categories": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категории"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категорий"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категорий"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg категории"
+                    }
+                  }
+                }
+              }
+            },
+            "lines": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg линии"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg линий"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg линий"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg линии"
+                    }
+                  }
+                }
+              }
+            },
+            "names": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "названия %arg активности"
+                    }
+                  },
+                  "few": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "названия %arg активностей"
+                    }
+                  },
+                  "many": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "названия %arg активностей"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "названия %arg активности"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The whole text, the names and ids of your lines and Life ops categories, and the names of your activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole text, the names and ids of your lines and Life ops categories, and the names of your activities"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь текст, названия и идентификаторы ваших линий и категорий «Быт и система», названия ваших активностей"
+          }
+        }
+      }
+    },
+    "What goes with a text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What goes with a text"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что уходит вместе с текстом"
+          }
+        }
+      }
+    },
+    "Your text always goes whole, even where it names a line left out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your text always goes whole, even where it names a line left out."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст всегда уходит целиком, даже если в нём названа исключённая линия."
+          }
+        }
+      }
+    },
+    "a line left out has gone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a line left out has gone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "одной из исключённых линий больше нет"
+          }
+        }
+      }
+    },
+    "can’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "can’t be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не читается"
+          }
+        }
+      }
+    },
+    "needs you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "needs you"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ждёт вас"
+          }
+        }
+      }
+    },
+    "none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нет"
+          }
+        }
+      }
+    },
+    "not accepted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not accepted"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не принят"
+          }
+        }
+      }
+    },
+    "not offered": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not offered"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "такой там нет"
+          }
+        }
+      }
+    },
+    "not set up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not set up"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не настроено"
+          }
+        }
+      }
+    },
+    "off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "off"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "выключено"
+          }
+        }
+      }
+    },
+    "set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "set"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "настроено"
+          }
+        }
+      }
+    },
+    "the list of lines left out can’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the list of lines left out can’t be read"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "список исключённых линий не читается"
+          }
+        }
+      }
+    },
+    "“%@” was left out and is no longer in the budget note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was left out and is no longer in the budget note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Линия «%@» была исключена, но её больше нет в заметке бюджета"
+          }
+        }
+      }
+    },
+    "↑ ↓ ← → Follow · ↵ Open · esc All": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ ↓ ← → Follow · ↵ Open · esc All"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ ↓ ← → нить · ↵ открыть · esc всё"
+          }
+        }
+      }
+    },
     "+ %lld more": {
       "localizations": {
         "en": {
@@ -2493,6 +3437,38 @@
         }
       }
     },
+    "a lifetime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a lifetime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вся жизнь"
+          }
+        }
+      }
+    },
+    "A lifetime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A lifetime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вся жизнь"
+          }
+        }
+      }
+    },
     "A task, action group or project with this tag and a due date is a milestone.": {
       "localizations": {
         "en": {
@@ -2505,22 +3481,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Задача, группа действий или проект с этим тегом и сроком — веха."
-          }
-        }
-      }
-    },
-    "A ticked line keeps its name on this Mac. A line you add to the budget note later goes unless you tick it here.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A ticked line keeps its name on this Mac. A line you add to the budget note later goes unless you tick it here."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Название отмеченной линии остаётся на этом Mac. Линия, которую вы добавите в заметку бюджета позже, уходит, пока вы её здесь не отметите."
           }
         }
       }
@@ -2893,6 +3853,22 @@
         }
       }
     },
+    "Back to Horizons (⌘[)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Horizons (⌘[)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назад к горизонтам (⌘[)"
+          }
+        }
+      }
+    },
     "Backup": {
       "localizations": {
         "en": {
@@ -2953,38 +3929,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Календари · %lld"
-          }
-        }
-      }
-    },
-    "Choose Lines…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose Lines…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Выбрать линии…"
-          }
-        }
-      }
-    },
-    "Consent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consent"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Согласие"
           }
         }
       }
@@ -3101,22 +4045,6 @@
         }
       }
     },
-    "Done": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Готово"
-          }
-        }
-      }
-    },
     "Effort": {
       "localizations": {
         "en": {
@@ -3145,6 +4073,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "«Экспортировать записи времени…» — в меню «Файл»"
+          }
+        }
+      }
+    },
+    "For": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ради"
+          }
+        }
+      }
+    },
+    "For: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ради: %@"
           }
         }
       }
@@ -3181,6 +4141,38 @@
         }
       }
     },
+    "Horizons": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizons"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горизонты"
+          }
+        }
+      }
+    },
+    "Horizons › %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizons › %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горизонты › %@"
+          }
+        }
+      }
+    },
     "Hours could not be read.": {
       "localizations": {
         "en": {
@@ -3209,22 +4201,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Часы записаны по %@."
-          }
-        }
-      }
-    },
-    "It Has a New Name…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It Has a New Name…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "У неё новое название…"
           }
         }
       }
@@ -3261,34 +4237,34 @@
         }
       }
     },
-    "Key": {
+    "last quarter": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Key"
+            "value": "last quarter"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ключ"
+            "value": "прошлый квартал"
           }
         }
       }
     },
-    "Lines left out": {
+    "last year": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lines left out"
+            "value": "last year"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Исключённые линии"
+            "value": "прошлый год"
           }
         }
       }
@@ -3421,18 +4397,34 @@
         }
       }
     },
-    "Names of your activities": {
+    "next quarter": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Names of your activities"
+            "value": "next quarter"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Названия ваших активностей"
+            "value": "следующий квартал"
+          }
+        }
+      }
+    },
+    "next year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "next year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "следующий год"
           }
         }
       }
@@ -3449,90 +4441,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ночи"
-          }
-        }
-      }
-    },
-    "No name goes now: the logged hours haven’t been read in full": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No name goes now: the logged hours haven’t been read in full"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сейчас названия не уходят: записанные часы прочитаны не полностью"
-          }
-        }
-      }
-    },
-    "No name goes: the aTimeLogger mapping file can’t be read": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No name goes: the aTimeLogger mapping file can’t be read"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Названия не уходят: файл соответствий aTimeLogger не читается"
-          }
-        }
-      }
-    },
-    "None. The names of all %lld lines go": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "None. The name of %lld line goes"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "None. The names of all %lld lines go"
-                }
-              }
-            }
-          }
-        },
-        "ru": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Нет. Уходят названия всех линий: %lld"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Нет. Уходят названия всех %lld линий"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Нет. Уходят названия всех %lld линий"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Нет. Уходят названия всех %lld линий"
-                }
-              }
-            }
           }
         }
       }
@@ -3581,38 +4489,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сейчас ничего не отправляется · %@"
-          }
-        }
-      }
-    },
-    "Nothing is sent until you make it again.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is sent until you make it again."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пока вы не составите его заново, ничего не отправляется."
-          }
-        }
-      }
-    },
-    "Nothing is sent until you settle this: under a new name it would go.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is sent until you settle this: under a new name it would go."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пока вы не решите, ничего не отправляется: под новым названием она бы ушла."
           }
         }
       }
@@ -3697,6 +4573,38 @@
         }
       }
     },
+    "Open Line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Line"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть линию"
+          }
+        }
+      }
+    },
+    "Open Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Note"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть заметку"
+          }
+        }
+      }
+    },
     "Paste the key": {
       "localizations": {
         "en": {
@@ -3713,18 +4621,18 @@
         }
       }
     },
-    "Put %@ back": {
+    "Put `type: lifetime` and `essence: \"…\"` at the top of a note, and your phrase stands here.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Put %@ back"
+            "value": "Put `type: lifetime` and `essence: \"…\"` at the top of a note, and your phrase stands here."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вернуть %@"
+            "value": "Впишите `type: lifetime` и `essence: \"…\"` в начало любой заметки — и ваша фраза встанет здесь."
           }
         }
       }
@@ -3841,50 +4749,18 @@
         }
       }
     },
-    "Show…": {
+    "Steps": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show…"
+            "value": "Steps"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Показать…"
-          }
-        }
-      }
-    },
-    "So your own word for something finds the name you already use. At most the 200 most used; never one without a line or a Life ops category, or on a line left out.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So your own word for something finds the name you already use. At most the 200 most used; never one without a line or a Life ops category, or on a line left out."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чтобы ваше слово нашло название, которым вы уже пользуетесь. Не больше 200 самых частых; без тех, у которых нет ни линии, ни категории «Быт и система», и тех, чья линия исключена."
-          }
-        }
-      }
-    },
-    "Take It Off the List": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Take It Off the List"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Убрать из списка"
+            "value": "Шаги"
           }
         }
       }
@@ -3953,22 +4829,6 @@
         }
       }
     },
-    "The list of lines left out can’t be read": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The list of lines left out can’t be read"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Список исключённых линий не читается"
-          }
-        }
-      }
-    },
     "The old key couldn’t be removed from the Keychain — it is still there": {
       "localizations": {
         "en": {
@@ -3981,322 +4841,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Старый ключ не удалось удалить из Связки ключей — он остался на месте"
-          }
-        }
-      }
-    },
-    "The old list is gone; tick the lines to leave out again": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The old list is gone; tick the lines to leave out again"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прежнего списка нет; отметьте исключённые линии заново"
-          }
-        }
-      }
-    },
-    "The whole text, the names and ids of %lld lines and %lld Life ops categories": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The whole text, the names and ids of %#@lines@ and %#@categories@"
-          },
-          "substitutions": {
-            "categories": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg Life ops category"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg Life ops categories"
-                    }
-                  }
-                }
-              }
-            },
-            "lines": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg line"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg lines"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Весь текст, названия и идентификаторы %#@lines@ и %#@categories@ «Быт и система»"
-          },
-          "substitutions": {
-            "categories": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg категории"
-                    }
-                  },
-                  "few": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg категорий"
-                    }
-                  },
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg категорий"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg категории"
-                    }
-                  }
-                }
-              }
-            },
-            "lines": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg линии"
-                    }
-                  },
-                  "few": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg линий"
-                    }
-                  },
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg линий"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg линии"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "The whole text, the names and ids of %lld lines and %lld Life ops categories, and the names of %lld activities": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The whole text, the names and ids of %#@lines@ and %#@categories@, and %#@names@"
-          },
-          "substitutions": {
-            "categories": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg Life ops category"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg Life ops categories"
-                    }
-                  }
-                }
-              }
-            },
-            "lines": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg line"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg lines"
-                    }
-                  }
-                }
-              }
-            },
-            "names": {
-              "argNum": 3,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "the name of %arg activity"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "the names of %arg activities"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Весь текст, названия и идентификаторы %#@lines@ и %#@categories@ «Быт и система», %#@names@"
-          },
-          "substitutions": {
-            "categories": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg категории"
-                    }
-                  },
-                  "few": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg категорий"
-                    }
-                  },
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg категорий"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg категории"
-                    }
-                  }
-                }
-              }
-            },
-            "lines": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg линии"
-                    }
-                  },
-                  "few": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg линий"
-                    }
-                  },
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg линий"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg линии"
-                    }
-                  }
-                }
-              }
-            },
-            "names": {
-              "argNum": 3,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "названия %arg активности"
-                    }
-                  },
-                  "few": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "названия %arg активностей"
-                    }
-                  },
-                  "many": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "названия %arg активностей"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "названия %arg активности"
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }
@@ -4441,22 +4985,6 @@
         }
       }
     },
-    "The whole text, the names and ids of your lines and Life ops categories, and the names of your activities": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The whole text, the names and ids of your lines and Life ops categories, and the names of your activities"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Весь текст, названия и идентификаторы ваших линий и категорий «Быт и система», названия ваших активностей"
-          }
-        }
-      }
-    },
     "This can’t be a key: it has spaces or other characters a key never has": {
       "localizations": {
         "en": {
@@ -4469,6 +4997,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Это не может быть ключом: в нём пробелы или другие знаки, которых в ключе не бывает"
+          }
+        }
+      }
+    },
+    "this quarter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this quarter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "этот квартал"
+          }
+        }
+      }
+    },
+    "this year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "этот год"
           }
         }
       }
@@ -4569,22 +5129,6 @@
         }
       }
     },
-    "What goes with a text": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What goes with a text"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Что уходит вместе с текстом"
-          }
-        }
-      }
-    },
     "What never goes": {
       "localizations": {
         "en": {
@@ -4597,22 +5141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что не уходит"
-          }
-        }
-      }
-    },
-    "Your text always goes whole, even where it names a line left out.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your text always goes whole, even where it names a line left out."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Текст всегда уходит целиком, даже если в нём названа исключённая линия."
           }
         }
       }
@@ -4633,22 +5161,6 @@
         }
       }
     },
-    "a line left out has gone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a line left out has gone"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "одной из исключённых линий больше нет"
-          }
-        }
-      }
-    },
     "a model": {
       "localizations": {
         "en": {
@@ -4661,22 +5173,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "модель"
-          }
-        }
-      }
-    },
-    "can’t be read": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "can’t be read"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "не читается"
           }
         }
       }
@@ -4709,22 +5205,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "согласие"
-          }
-        }
-      }
-    },
-    "needs you": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "needs you"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ждёт вас"
           }
         }
       }
@@ -7885,38 +8365,6 @@
         }
       }
     },
-    "none": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "none"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "нет"
-          }
-        }
-      }
-    },
-    "not accepted": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "not accepted"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "не принят"
-          }
-        }
-      }
-    },
     "not mapped %@": {
       "localizations": {
         "en": {
@@ -7961,38 +8409,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ещё не прочитано"
-          }
-        }
-      }
-    },
-    "not offered": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "not offered"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "такой там нет"
-          }
-        }
-      }
-    },
-    "not set up": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "not set up"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "не настроено"
           }
         }
       }
@@ -12885,22 +13301,6 @@
         }
       }
     },
-    "off": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "off"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "выключено"
-          }
-        }
-      }
-    },
     "one-off tasks": {
       "localizations": {
         "en": {
@@ -13341,22 +13741,6 @@
         }
       }
     },
-    "set": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "set"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "настроено"
-          }
-        }
-      }
-    },
     "so far": {
       "localizations": {
         "en": {
@@ -13529,22 +13913,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "линии не прочитаны"
-          }
-        }
-      }
-    },
-    "the list of lines left out can’t be read": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the list of lines left out can’t be read"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "список исключённых линий не читается"
           }
         }
       }
@@ -13853,22 +14221,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%@» — не время. Введите 40, 1:20 или 21:40–22:20."
-          }
-        }
-      }
-    },
-    "“%@” was left out and is no longer in the budget note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” was left out and is no longer in the budget note"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Линия «%@» была исключена, но её больше нет в заметке бюджета"
           }
         }
       }

@@ -27,6 +27,26 @@ enum Tokens {
   static let loadSegment = dynamic(light: 0xC9D3E6, dark: 0x4A5468)
   static let hoursMark = dynamic(light: 0x7F93B9, dark: 0x8291AF)
   static let hatch = dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.22, darkAlpha: 0.22)
+  /// The text greys, exact, where the system's stand too faint (PR #140's pictures): on Horizons;
+  /// the rest of the app keeps the system's for now (`design/tokens.md`). With Increase Contrast
+  /// `tertiary` takes `secondary`'s value.
+  static let secondary = Color(nsColor: secondaryColor)
+  static let tertiary = Color(nsColor: tertiaryColor)
+  static var secondaryColor: NSColor { grey(secondaryValue(in:)) }
+  static var tertiaryColor: NSColor { grey(tertiaryValue(in:)) }
+
+  /// The greys' values in the appearance the system matches: light, dark, and with Increase
+  /// Contrast, its own two.
+  static func secondaryValue(in match: NSAppearance.Name?) -> Int {
+    match == .darkAqua || match == .accessibilityHighContrastDarkAqua ? 0xA6A6AD : 0x5F5F67
+  }
+
+  static func tertiaryValue(in match: NSAppearance.Name?) -> Int {
+    if match == .accessibilityHighContrastAqua || match == .accessibilityHighContrastDarkAqua {
+      return secondaryValue(in: match)
+    }
+    return match == .darkAqua ? 0x8D8D95 : 0x74747C
+  }
 
   /// A calendar's colour toned toward the tokens (`design/components.md` § CalendarDot):
   /// saturation at most 35 %, lightness 50–60 % in light mode and 65–75 % in dark; `paused`
@@ -85,6 +105,15 @@ enum Tokens {
         let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         return rgb(isDark ? dark : light, alpha: isDark ? darkAlpha : lightAlpha)
       })
+  }
+
+  private static func grey(_ value: @escaping @Sendable (NSAppearance.Name?) -> Int) -> NSColor {
+    NSColor(name: nil) { appearance in
+      let match = appearance.bestMatch(from: [
+        .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
+      ])
+      return rgb(value(match), alpha: 1)
+    }
   }
 
   private static func rgb(_ hex: Int, alpha: CGFloat) -> NSColor {
