@@ -93,6 +93,7 @@ The stubs came first: `DayRef.weekday` gave nil, `partOnly` gave nil, and `day`,
 - `TextReading.swift` and `TextReadingChain.swift` merged without a conflict. `main`'s change (the name the model chose, `known`, `keepWords`) does not touch the day, the part or `values()`.
 - `known` is optional in the reply, so this PR's two ideal replies decode without it.
 - The factor and its branch point stay at `788fb78`.
+- **A second merge:** `fa6d57b` merges origin/main again (#141, U-17), cleanly, after round 1's decisions and after `pr143-fix.diff` was written. It is not part of this PR's change. Core: 1,272 of 1,272.
 
 ## Review
 
