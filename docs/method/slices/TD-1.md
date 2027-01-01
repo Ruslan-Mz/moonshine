@@ -88,6 +88,15 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
   - the app 754 tests in 843 runs (`xcbuild test`);
   - `swift format lint --strict` clean; every changed Swift file is the formatter's output.
 
+## Main brought in
+
+`1159b7a` merges origin/main (#145, U-19a) after the first push. It is not part of this PR's change. The PR had no CI run: it conflicted with `main` in one place, `docs/specs/phase-2-plan.md`'s TM5.
+
+- This PR's title and its sentence on TD are kept, with `main`'s restore by id.
+- `main`'s last bullet, "TM5 keeps the Day view", now reads "TM5 keeps editing in the Day view", since the view comes with TD.
+- `AppModel.swift` merged without a conflict. No code of `main`'s builds a `TimeLogRule` or a snapshot.
+- On the merged head: Core 1,360 of 1,360, Adapters all, and the app 774 tests in 863 runs.
+
 ## Method log
 
 | Column          | Value                                                                                                                                                               |
