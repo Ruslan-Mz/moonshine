@@ -128,6 +128,16 @@ Round 1 (headless, `deep`, at `fc8fa78`): 30 findings were reported, 13 after me
   - The review's two cases are `correctingTheNightsRowLeavesTheRowsAfter`, red with 5 issues against the `round-1` head (`a823eff`).
 - **Core:** 1,294 of 1,294.
 - **No round 2:** no High.
+- **For the architect:** `Claude outputs/next/pr147-fix.diff`, from the reviewed head `fc8fa78` to `d0117a9`, with no merge in it.
+
+## Main brought in
+
+`60d58af` merges origin/main (#146, P2-LT4b-1) after the fix diff was written. It is not part of this PR's change. Two conflicts, both sides kept:
+
+- `design/screens/log-by-text.md`: `main`'s paragraph, then this PR's;
+- `docs/specs/phase-2-plan.md`: `main`'s line, which already has "(WD, below)".
+
+`TextReading.swift` merged without a conflict: #146 added `confirms(_:)`. The resolution is in `Claude outputs/next/pr147-merge.diff`. Core: 1,296 of 1,296.
 
 ## Method log
 
