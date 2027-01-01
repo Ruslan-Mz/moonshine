@@ -46,6 +46,9 @@ public struct TextRow: Hashable, Sendable, Redacted {
   public let at: Date?
   public let minutes: Int?
   public let subject: TimeSubject?
+  /// The name an activity is stored with: the owner's words, or the name of his the model chose
+  /// for them (`proposedName`); nil for every other row.
+  public let activity: String?
   /// The model's candidates the owner picks from (`subjectAmbiguous`).
   public let candidates: [TimeSubject]
   public let problems: [TextRowProblem]
@@ -96,6 +99,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public private(set) var settled: [TextRowID: [TextValueField: TextValueChoice]] = [:]
   /// The owner's bedtime-or-waking answers (LT4a).
   public private(set) var answered: [TextRowID: SpokenBoundary] = [:]
+  /// The rows whose words the owner keeps over the name the model chose (question 40).
+  public private(set) var wordsKept: Set<TextRowID> = []
 
   /// A kept reading opened again from its stored reply, with what was sent then, and no call
   /// (LT4a). Nil for a capture that was never read. A reply that no longer decodes is the
@@ -137,6 +142,9 @@ public struct TextReading: Hashable, Sendable, Redacted {
   /// otherwise or not at all (LT4a; owner, 2026-12-26).
   public mutating func answer(_ id: TextRowID, boundary: SpokenBoundary) { answered[id] = boundary }
 
+  /// The entry is stored with the owner's own words, on the line the chosen name gave.
+  public mutating func keepWords(_ id: TextRowID) { wordsKept.insert(id) }
+
   /// New command, row and entry ids and no capture, so a list undone after ⌘Z can be stored again
   /// (LT2b's rule); every correction stays on its row (owner, 2026-12-26).
   public mutating func renewIDs() {
@@ -152,6 +160,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
         uniqueKeysWithValues: corrections.compactMap { id, value in moved[id].map { ($0, value) } })
     }
     deleted = Set(deleted.compactMap { moved[$0] })
+    wordsKept = Set(wordsKept.compactMap { moved[$0] })
     pinned = move(pinned)
     times = move(times)
     picked = move(picked)

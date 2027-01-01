@@ -16,16 +16,16 @@ enum SettingsTab: Hashable, CaseIterable {
 
 /// A row Settings can land on. The first six are those a status note speaks of
 /// (`design/screens/settings.md` § From the status bar to the row); no note speaks of the
-/// Assistant's three, which Log by text lands on (LT4b).
+/// Assistant's four, which Log by text lands on (LT4b) and `What it needs` goes to.
 enum SettingsRow: Hashable, CaseIterable {
   case omniFocus, vault, workbook, timeLog, dataFolder, backup
-  case assistantConsent, assistantKey, assistantModel
+  case assistantConsent, assistantKey, assistantModel, assistantLines
 
   var tab: SettingsTab {
     switch self {
     case .omniFocus, .vault, .workbook, .timeLog, .dataFolder: .data
     case .backup: .backup
-    case .assistantConsent, .assistantKey, .assistantModel: .assistant
+    case .assistantConsent, .assistantKey, .assistantModel, .assistantLines: .assistant
     }
   }
 

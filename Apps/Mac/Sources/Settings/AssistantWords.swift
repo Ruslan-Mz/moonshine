@@ -57,7 +57,44 @@ struct AssistantWords {
     case .keyRefused: text("the key isn’t accepted")
     case .modelNotOffered: text("the model isn’t offered")
     case .mapping: text("the aTimeLogger mapping file can’t be read")
-    case .lines: text("the lines haven’t been read")
+    case .lines: linesNotRead
+    case .leftOutGone: text("a line left out has gone")
+    case .leftOutUnreadable: text("the list of lines left out can’t be read")
+    }
+  }
+
+  var linesNotRead: String { text("the lines haven’t been read") }
+
+  // MARK: What it needs
+
+  func part(_ part: AssistantModel.Part) -> (name: String, word: String?) {
+    let name =
+      switch part.row {
+      case .assistantConsent: text("Consent")
+      case .assistantKey: text("Key")
+      case .assistantModel: text("Model")
+      default: text("Lines")
+      }
+    return (name, part.word.map(word))
+  }
+
+  private func word(_ word: AssistantModel.Part.Word) -> String {
+    switch word {
+    case .off: text("off")
+    case .none: text("none")
+    case .unreadable: text("can’t be read")
+    case .refused: text("not accepted")
+    case .notOffered: text("not offered")
+    case .toSettle(let count): text("\(count) to settle")
+    }
+  }
+
+  /// The mark's word for VoiceOver.
+  func mark(_ mark: AssistantModel.Part.Mark) -> String {
+    switch mark {
+    case .set: text("set")
+    case .notSetUp: text("not set up")
+    case .needsYou: text("needs you")
     }
   }
 
@@ -65,14 +102,57 @@ struct AssistantWords {
 
   // MARK: The facts
 
-  /// Without numbers while no request can be built.
-  func goes(_ counts: (lines: Int, categories: Int)?) -> String {
-    guard let counts else {
-      return text("The whole text, the names and ids of your lines and Life ops categories")
+  /// Without numbers while no request can be built, and then with the names whenever they are
+  /// switched on: it may say more than goes, never less.
+  func goes(_ goes: AssistantInput.Goes?, sendsNames: Bool) -> String {
+    guard let goes else {
+      return sendsNames
+        ? text(
+          "The whole text, the names and ids of your lines and Life ops categories, and the names of your activities"
+        ) : text("The whole text, the names and ids of your lines and Life ops categories")
     }
-    return text(
-      "The whole text, the names and ids of your \(counts.lines) lines and \(counts.categories) Life ops categories"
+    let (lines, categories, names) = (goes.lines, goes.categories, goes.names.count)
+    if names > 0 {
+      return text(
+        "The whole text, the names and ids of \(lines) lines and \(categories) Life ops categories, and the names of \(names) activities"
+      )
+    }
+    return goes.isPartOfLines
+      ? text(
+        "The whole text, the names and ids of \(lines) lines and \(categories) Life ops categories"
+      )
+      : text(
+        "The whole text, the names and ids of your \(lines) lines and \(categories) Life ops categories"
+      )
+  }
+
+  // MARK: What goes with a text
+
+  /// Under the names' switch while it is on; nil while nothing can be sent anyway, which the first
+  /// line says.
+  func names(_ input: AssistantInput) -> String? {
+    switch input.names {
+    case nil: nil
+    case .mappingUnreadable:
+      text("No name goes: the aTimeLogger mapping file can’t be read")
+    case .hoursNotRead:
+      text("No name goes now: the logged hours haven’t been read in full")
+    case .names: input.goes.map { text("\($0.names.count) names go now") }
+    }
+  }
+
+  func noneLeftOut(of lines: Int) -> String { text("None. The names of all \(lines) lines go") }
+
+  func linesThatGo(_ going: Int, of lines: Int) -> String {
+    text(
+      "\(going) of \(lines) line names go. MoonShine still finds the other \(lines - going) in a text, on this Mac."
     )
+  }
+
+  func leftOut(_ count: Int, of lines: Int) -> String { text("\(count) of \(lines) left out") }
+
+  func gone(_ key: LineKey) -> String {
+    text("“\(key.rawValue)” was left out and is no longer in the budget note")
   }
 
   func keptThere(_ terms: AssistantProvider.Terms) -> String {

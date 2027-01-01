@@ -20,7 +20,7 @@ related: ["[[settings]]", "[[log-by-text]]"]
 
 One tab that answers three questions in this order: **does it work, to whom does my text go, what goes with it.** Every name and number on the artboards is invented (`demo-data.md` § Settings with the Assistant). The two facts about the provider are real and dated.
 
-**Built in two PRs** (owner, 2026-12-30). LT3d-1 has the tab with the first line, `Model`, `Effort`, the provider's card and the key. LT3d-2 adds `What it needs`, the third card (§ 3) with its sheet and its two problems, and Demo's invented state. LT4b, which has the window, adds the landing of § Arriving from Log by text and `⌘W goes back to your text`.
+**Built in two PRs** (owner, 2026-12-30). LT3d-1 has the tab with the first line, `Model`, `Effort`, the provider's card and the key. LT3d-2 has `What it needs`, the third card (§ 3) with its sheet and its two problems, and Demo's invented state. LT4b, which has the window, adds the landing of § Arriving from Log by text and `⌘W goes back to your text`.
 
 ## Layout
 
@@ -29,7 +29,7 @@ The native `Settings` window, 640 wide as every tab (`settings.md` § Tabs). Dra
 ### 1. One card per feature: `Log by text`
 
 - **First line: the answer.** `Ready · a text is read when you press Read`, `Two things to set up · consent and a key`, or `Nothing is sent now · the key can’t be read, and a line left out has gone`. A key the host refused and a model it does not offer do not stop a Read: alone they say `The last text wasn’t read · the key isn’t accepted`; beside a stop that does, `Nothing is sent now` leads and names them all (owner, 2026-12-31).
-- **What it needs**, as small buttons: `Consent` · `Key` · `Model`. A check for what is there, `○` for what is not set up yet, `●` for what was set up and now stops it, always with a word (`off`, `none`, `can’t be read`). `Lines` joins them only while it stops something. Pressing one goes to its row below.
+- **What it needs**, as small buttons: `Consent` · `Key` · `Model`. A check for what is there, `○` for what is not set up yet, `●` for what was set up and now stops it, always with a word (`off`, `none`, `can’t be read`, `not accepted`, `not offered`). `Lines` joins them only while it stops something. Pressing one goes to its row below.
 - **Model**: an editable field with a menu of the ids MoonShine has measured, the default first. Any other id can be typed; it is stored on Return and on leaving the field, trimmed. Text that is no model id is not stored: the field goes back and the row says why. The menu has `claude-sonnet-5-6` (the default), `claude-opus-5-5` and `claude-haiku-5-5`; `claude-opus-5-6` was measured and is not offered (§ What the tab needs from LT3d, 5).
 - **Effort**: `Low` · `Medium` · `High`.
 - A later feature is one more card like this, with its own model and effort. With two providers the card gains `Provider` above `Model`.
@@ -49,7 +49,7 @@ The title carries the host as the endpoint rule names it (`docs/specs/phase-2-pl
   | Training        | `Not used to train models` · `their page`                                                                                                                                                                                            |
 
 - **The terms belong to the model.** The two facts above are for the offered models. For any other id both say `MoonShine hasn’t checked this model’s terms. Read their page before you turn this on`. Moving to a model with other terms turns the switch off, in both directions, and another typed id does too; only a press turns it on again (owner, 2026-12-30).
-- **`What goes` is always true.** Until the lines have been read it has no numbers: `The whole text, the names and ids of your lines and Life ops categories`. Its numbers follow the choices in the third card at once: leave a line out and the 9 becomes 8. So the text he agreed to and what is sent cannot drift apart.
+- **`What goes` is always true.** Until the lines have been read, and while the list of lines left out stops everything, it has no numbers: `The whole text, the names and ids of your lines and Life ops categories`, with `, and the names of your activities` while their switch is on. Its numbers follow the choices in the third card at once: leave a line out and the 9 becomes 8. So the text he agreed to and what is sent cannot drift apart.
 - **The switch names the act:** `Send my texts to api.anthropic.com`. Off: `Off. Nothing goes there until you turn this on`. On: `On since 5 February 2027`. Turned off again: `Off since 9 February 2027. Texts read before that stay there as long as “Kept there” says`.
 - Under the card: `“Kept there” and “Training” as their pages said on 30 December 2026.` A year later the sentence shows its own age.
 - **Key**, one row; nothing is drawn until the Keychain has answered:
@@ -68,20 +68,21 @@ The title carries the host as the endpoint rule names it (`docs/specs/phase-2-pl
 
 For every provider alike, so a choice is made once.
 
-- **Names of your activities**, a switch, off by default. `So your own word for something finds the name you already use. At most the 200 most used; never one without a line or a Life ops category, or on a line left out.` When on: `34 names go now` and `Show…`, a popover with exactly those names, in the order they are sent.
+- **Names of your activities**, a switch, off by default. `So your own word for something finds the name you already use. At most the 200 most used; never one without a line or a Life ops category, or on a line left out.` When on: `34 names go now` and `Show…`, a popover with exactly those names, in the order they are sent. With no name there is no `Show…`. `No name goes: the aTimeLogger mapping file can’t be read` and `No name goes now: the logged hours haven’t been read in full` stand in the count's place: the names are chosen from the mapping and from the hours the app holds, at least the last 365 days, and all of last year (owner, 2027-01-01, PR #142 round 1), or not at all.
   - A name goes when it stands on a line or a Life ops category, and never when it stands on a line left out. A name known under several lines (the mapping, the history) goes only when none of them is left out; when in doubt it does not go (owner, 2026-12-26, PR #127 round 1).
   - A Life ops category that was never renamed goes by its id alone. The consent may say more than is sent, never less, so its text stays.
-- **Lines left out** shows only the exceptions: `👨‍👩‍👧 Family ×` `🧘 Core practice ×`, or `None. The names of all 11 lines go`. The short list is what he needs to recognise a year later. `×` puts a line back.
+- **Lines left out** shows only the exceptions: `👨‍👩‍👧 Family ×` `🧘 Core practice ×`, or `None. The names of all 11 lines go`. The short list is what he needs to recognise a year later. `×` puts a line back. While the lines have not been read the row says so and has no button.
 - **`Choose Lines…`** (`SettingsAssistant-Lines`) opens a sheet with all lines in their groups, in two columns. A tick means left out. A group's own box ticks the whole group. `3 of 25 left out`, `Cancel`, `Done`. Twenty-five lines in six groups fit without scrolling.
-- Under the row: `9 of 11 line names go. MoonShine still finds the other two in a text, on this Mac.` Under the card: `Your text always goes whole, even where it names a line left out.`
+- Under the row, while a line is left out: `9 of 11 line names go. MoonShine still finds the other 2 in a text, on this Mac.` Under the card: `Your text always goes whole, even where it names a line left out.`
 
 ## When the list of lines needs a look
 
 `SettingsAssistant-Check`. Nothing is sent while either stands (`AIFailure.leftOutStale`, `.leftOutUnreadable`).
 
 - **A line left out has gone from the budget note.** `“calligraphy” was left out and is no longer in the budget note` / `Nothing is sent until you settle this: under a new name it would go.` The reason is said because the stop is otherwise puzzling. Two ways out, and each is an answer:
-  - `It Has a New Name…`: a menu of the lines, in their groups; the one chosen is left out instead.
+  - `It Has a New Name…`: a menu of the lines, in their groups; the one chosen is left out instead. A line already left out is not in it.
   - `Take It Off the List`: the line no longer exists.
+  - `Choose Lines…` stays beside them. The sheet shows only the lines there are, so its `Done` keeps the one that has gone on the list until it is settled. Its lines are those it opened with, whatever an import brings meanwhile.
 - **The list can’t be read.** `The list of lines left out can’t be read` / `Nothing is sent until you make it again.` One button, `Choose Lines…`: the sheet opens with no ticks and the note `The old list is gone; tick the lines to leave out again`, and only `Done` stores it. `None` is an answer too, once he has pressed Done.
 
 ## Arriving from Log by text
@@ -118,7 +119,7 @@ When the last thing is in place the first line turns to `Ready`, and for this vi
 
 ## Demo
 
-The tab opens in Demo with one line on top: `Demo never sends anything.` Under it stands an invented state, kept in memory only: consent on, a key saved, Sonnet 5.6 at `Low`, Demo's own lines (owner, 2026-12-30; this replaces "shows what is stored"). Demo touches neither the Keychain nor the stored settings, and opens no page. In LT3d-1 the line stands alone; the invented state comes with LT3d-2.
+The tab opens in Demo with one line on top: `Demo never sends anything.` Under it stands an invented state, kept in memory only: consent on, a key saved, Sonnet 5.6 at `Low`, Demo's own lines (owner, 2026-12-30; this replaces "shows what is stored"). Demo touches neither the Keychain nor the stored settings, and opens no page. Every control works on that state, a pasted key is dropped and only its day kept, no activity name goes until one is typed there, and all of it starts again with the app. A change of source makes the tab anew, so what was typed under one never reaches the other.
 
 ## Copy
 

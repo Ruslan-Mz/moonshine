@@ -1,10 +1,14 @@
 import MoonShineCore
 import SwiftUI
 
-/// Settings → Assistant (`design/screens/settings-assistant.md`; LT3d-1): does it work, to whom
-/// does a text go, what goes with it. Applied at once. Demo says that it sends nothing.
+/// Settings → Assistant (`design/screens/settings-assistant.md`; LT3d): does it work, to whom
+/// does a text go, what goes with it (`WhatGoesWithAText.swift`). Applied at once. Demo says that
+/// it sends nothing, above an invented state.
 struct AssistantSettingsView: View {
   @Bindable var model: AppModel
+  /// The selected source's when the view was made: a change of source makes a new view, so what
+  /// was typed in Demo is never committed to Live, nor the other way.
+  let assistant: AssistantModel
   /// The model id as typed; committed on Return, on leaving the field, the tab and the window.
   @State private var modelDraft: String
   /// The pasted key: view state only, emptied on Save, on Esc and when the tab goes.
@@ -12,29 +16,30 @@ struct AssistantSettingsView: View {
   /// `Replace…` turned the row back into the field; the old key stays until Save.
   @State private var isReplacing = false
   @State private var isRemoving = false
+  @State var showsNames = false
+  @State var isChoosing = false
   @State private var marked: SettingsRow?
-  @FocusState private var focused: SettingsRow?
+  @FocusState var focused: SettingsRow?
   @Environment(\.openTarget) private var openTarget
-  @Environment(\.locale) private var locale
+  @Environment(\.locale) var locale
   @Environment(\.timeZone) private var zone
 
   init(model: AppModel) {
     self.model = model
+    assistant = model.assistant
     _modelDraft = State(initialValue: model.assistant.model ?? "")
   }
 
-  private var assistant: AssistantModel { model.assistant }
-  private var words: AssistantWords { AssistantWords(locale: locale, zone: zone) }
+  var words: AssistantWords { AssistantWords(locale: locale, zone: zone) }
 
   var body: some View {
+    let input = model.assistantInput(locale)
     ScrollViewReader { proxy in
       Form {
-        if model.source == .demo {
-          Text("Demo never sends anything.")
-        } else {
-          feature
-          provider
-        }
+        if model.source == .demo { Text("Demo never sends anything.") }
+        feature(input)
+        provider(input)
+        whatGoes(input)
       }
       .formStyle(.grouped)
       .frame(width: 640)
@@ -76,11 +81,12 @@ struct AssistantSettingsView: View {
 
   // MARK: Log by text
 
-  private var feature: some View {
+  private func feature(_ input: AssistantInput) -> some View {
     Section("Log by text") {
-      if let answer = assistant.answer(model.assistantInput(locale)) {
+      if let answer = assistant.answer(input) {
         Text(words.answer(answer)).fontWeight(.medium)
       }
+      parts(input)
       row(.assistantModel) {
         LabeledContent("Model") {
           HStack(spacing: 6) {
@@ -128,9 +134,9 @@ struct AssistantSettingsView: View {
 
   // MARK: The provider
 
-  private var provider: some View {
+  private func provider(_ input: AssistantInput) -> some View {
     Section {
-      facts
+      facts(input)
       consent
       key
     } header: {
@@ -140,10 +146,12 @@ struct AssistantSettingsView: View {
     }
   }
 
-  private var facts: some View {
+  private func facts(_ input: AssistantInput) -> some View {
     Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
       fact(Text("When"), Text("Only when you press Read, one text at a time"))
-      fact(Text("What goes"), Text(verbatim: words.goes(model.assistantInput(locale).goes)))
+      fact(
+        Text("What goes"),
+        Text(verbatim: words.goes(input.goes, sendsNames: assistant.sendsNames)))
       fact(Text("What never goes"), Text("Logged hours, tasks, notes, calendars"))
       fact(
         Text("Kept there"), Text(verbatim: words.keptThere(assistant.terms)), page: .retention,
@@ -272,11 +280,11 @@ struct AssistantSettingsView: View {
   private func keyButtons(_ state: AssistantModel.KeyState) -> some View {
     HStack(spacing: 8) {
       let tries = state == .unreadable || state == .noAnswer
-      if tries { first("Try Again") { Task { await assistant.tryKeyAgain() } } }
       if tries {
+        first("Try Again", .assistantKey) { Task { await assistant.tryKeyAgain() } }
         Button("Replace…", action: replace)
       } else {
-        first("Replace…", replace)
+        first("Replace…", .assistantKey, replace)
       }
       Button("Remove") { isRemoving = true }
     }
@@ -288,10 +296,12 @@ struct AssistantSettingsView: View {
   }
 
   /// The row's first button takes the landing's focus, and ↵ or Space presses it (`SourceRow`).
-  private func first(_ label: LocalizedStringKey, _ act: @escaping () -> Void) -> some View {
+  func first(_ label: LocalizedStringKey, _ row: SettingsRow, _ act: @escaping () -> Void)
+    -> some View
+  {
     Button(label, action: act)
       .focusable()
-      .focused($focused, equals: .assistantKey)
+      .focused($focused, equals: row)
       .onKeyPress(keys: [.return, .space]) { _ in
         act()
         return .handled
@@ -305,7 +315,7 @@ struct AssistantSettingsView: View {
   }
 
   /// A row to land on: its `●`, and the mark until the next click or key.
-  private func row(_ row: SettingsRow, @ViewBuilder content: () -> some View) -> some View {
+  func row(_ row: SettingsRow, @ViewBuilder content: () -> some View) -> some View {
     content()
       .overlay(alignment: .topLeading) {
         if needsALook(row) { NeedsALookMark() }
@@ -316,11 +326,11 @@ struct AssistantSettingsView: View {
       .id(row)
   }
 
-  private func note(_ says: String) -> some View {
+  func note(_ says: String) -> some View {
     Text(verbatim: says).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
   }
 
-  private func caption(_ text: Text) -> some View {
+  func caption(_ text: Text) -> some View {
     text.font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
   }
 }
