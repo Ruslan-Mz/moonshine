@@ -535,7 +535,7 @@ final class MovableClock: Sendable {
 /// An in-memory store a test scripts: its next entry read can be held after it read the store
 /// (what it returns is what the store held before the wait), its reads can fail or return rows
 /// that did not read, and its commands can fail before or after they wrote.
-final class ScriptedStore: Store {
+final class ScriptedStore: Store, CaptureStore {
   enum Failure: Sendable { case beforeWriting, afterWriting }
   struct Failed: Error {}
 
@@ -546,6 +546,13 @@ final class ScriptedStore: Store {
     var undo = false
     var reads = false
     var problems: [UnreadableRow<TimeEntry>] = []
+    var saves = false
+    var lists = false
+    var deletes = false
+    var never = false
+    var holdSave = false
+    var heldSave: CheckedContinuation<Void, Never>?
+    var unreadable: [CaptureItem] = []
   }
 
   let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
@@ -556,6 +563,18 @@ final class ScriptedStore: Store {
   func release() { script.withLock { $0.held.take() }?.resume() }
   func failRun(_ failure: Failure?) { script.withLock { $0.run = failure } }
   func failUndo(_ fails: Bool) { script.withLock { $0.undo = fails } }
+  /// Captures (LT4b): a save, a list or a delete that fails, and a save that never ends.
+  func failSaves(_ fails: Bool) { script.withLock { $0.saves = fails } }
+  func failLists(_ fails: Bool) { script.withLock { $0.lists = fails } }
+  func failDeletes(_ fails: Bool) { script.withLock { $0.deletes = fails } }
+  func neverSave(_ never: Bool) { script.withLock { $0.never = never } }
+  /// The next save waits at a gate before it writes.
+  func holdNextSave() { script.withLock { $0.holdSave = true } }
+  var isHoldingSave: Bool { script.withLock { $0.heldSave != nil } }
+  func releaseSave() { script.withLock { $0.heldSave.take() }?.resume() }
+  func addUnreadableCapture(_ id: CaptureID) {
+    script.withLock { $0.unreadable.append(.unreadable(id, .unreadable(column: "text"))) }
+  }
   func failReads(_ fails: Bool) { script.withLock { $0.reads = fails } }
   func addProblems(_ problems: [UnreadableRow<TimeEntry>]) {
     script.withLock { $0.problems += problems }
@@ -585,6 +604,35 @@ final class ScriptedStore: Store {
   func undo(_ id: CommandID, at now: Date) async throws -> CommandOutcome {
     if script.withLock({ $0.undo }) { throw Failed() }
     return try await inner.undo(id, at: now)
+  }
+
+  func saveCapture(_ capture: Capture, replacing replaced: CaptureID?) async throws {
+    let (fails, never) = script.withLock { ($0.saves, $0.never) }
+    if never { try? await Task.sleep(for: .seconds(3_600)) }
+    if fails || never { throw Failed() }
+    let holds = script.withLock { state in
+      defer { state.holdSave = false }
+      return state.holdSave
+    }
+    if holds { await withCheckedContinuation { gate in script.withLock { $0.heldSave = gate } } }
+    try await inner.saveCapture(capture, replacing: replaced)
+  }
+  func markInterpreted(_ id: CaptureID, at now: Date, reply: KeptReply) async throws {
+    try await inner.markInterpreted(id, at: now, reply: reply)
+  }
+  func openCaptures(limit: Int) async throws -> OpenCaptures {
+    if script.withLock({ $0.lists }) { throw Failed() }
+    let (open, unreadable) = (
+      await inner.openCaptures(limit: limit), script.withLock { $0.unreadable }
+    )
+    return OpenCaptures(items: open.items + unreadable, total: open.total + unreadable.count)
+  }
+  func deleteCapture(_ id: CaptureID) async throws {
+    if script.withLock({ $0.deletes }) { throw Failed() }
+    await inner.deleteCapture(id)
+  }
+  func purgeCaptures(interpretedBefore date: Date) async throws -> Int {
+    await inner.purgeCaptures(interpretedBefore: date)
   }
 
   func identityMap() async throws -> VersionedIdentityMap { try await inner.identityMap() }

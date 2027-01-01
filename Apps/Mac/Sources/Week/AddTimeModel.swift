@@ -17,6 +17,8 @@ final class AddTimeModel {
     /// list" (owner, 2026-12-22).
     case earlierListStored
     case earlierNotUndone
+    /// ⌘Q was held: this many rows are typed and not stored (LT4b-1; `lt4b-quit.md`).
+    case quitHeld(Int)
   }
 
   /// What Time says after a confirmation or an undo.
@@ -28,7 +30,6 @@ final class AddTimeModel {
   @ObservationIgnored private weak var feed: SourceFeed?
   var isPresented = false
   private(set) var draft: AddTimeDraft?
-  private(set) var mapping: TimeLogMappingState = .absent
   private(set) var footer: Footer?
   private(set) var notice: Notice?
   /// Counts notices, so the view's 8-second timer clears only its own.
@@ -58,14 +59,14 @@ final class AddTimeModel {
   /// per keystroke (PR #119 round 1).
   private struct ContextKey: Equatable {
     let feed: Int
-    let mapping: Int
     let day: LocalDay
     let state: AddTimeDay.ReadState
   }
 
   @ObservationIgnored private var built: (key: ContextKey, context: AddTimeContext)?
-  /// Counts the mapping's reads, for `ContextKey`.
-  @ObservationIgnored private var mappingReads = 0
+
+  /// The feed's, read again when the window opens; absent before its first read and in Demo.
+  var mapping: TimeLogMappingState { feed?.timeLogMapping.map(Self.mappingState) ?? .absent }
 
   /// What the draft is checked against now: the workspace's lines and zone, the stored rows, and
   /// whether the chosen day's rows all read.
@@ -73,9 +74,10 @@ final class AddTimeModel {
     // Read through the observed properties, so a view that shows it follows their changes.
     guard let overview, let feed, let draft else { return nil }
     let rows = feed.timeRows
+    let mapping = mapping
     let state = Self.readState(
       unread: feed.unreadTimeDays, failed: feed.timeReadFailed, day: draft.day)
-    let key = ContextKey(feed: feed.revision, mapping: mappingReads, day: draft.day, state: state)
+    let key = ContextKey(feed: feed.revision, day: draft.day, state: state)
     if let built, built.key == key { return built.context }
     let entries = overview.logged.entries
     let context = AddTimeContext(
@@ -144,12 +146,7 @@ final class AddTimeModel {
     isPresented = true
     // The stored notice lasts until the next action (`add-time.md` § States 3).
     notice = nil
-    guard let reader = feed?.environment?.timeLogMapping else { return }
-    Task { [weak self] in
-      let read = await reader()
-      self?.mapping = Self.mappingState(read)
-      self?.mappingReads += 1
-    }
+    Task { [weak feed] in await feed?.readTimeLogMapping() }
   }
 
   /// No mapping file, or none chosen, is absent; a file that is there and does not read is
@@ -167,10 +164,27 @@ final class AddTimeModel {
   /// Esc and Cancel: the draft stays in memory.
   func close() { isPresented = false }
 
+  /// Rows typed and not stored, which quitting would lose. A closed window's draft of an earlier
+  /// default day is none: the next opening drops it.
+  var typedRows: [AddTimeRow] {
+    guard let draft, isPresented || !draft.isStale(now: now, zone: zone) else { return [] }
+    return draft.rows.filter { !$0.isEmpty }
+  }
+
+  /// ⌘Q was held: the window stands open on those rows and says so (`lt4b-quit.md`).
+  func quitWasHeld() {
+    footer = .quitHeld(typedRows.count)
+    notice = nil
+    isPresented = true
+  }
+
   func edit(_ id: AddTimeRowID, _ change: (inout AddTimeRow) -> Void) {
     draft?.update(id, change)
     if case .refused = footer { footer = nil }
-    if footer == .notStored || footer == .tooManyEntries { footer = nil }
+    switch footer {
+    case .notStored, .tooManyEntries, .quitHeld: footer = nil
+    case .refused, .earlierListStored, .earlierNotUndone, nil: break
+    }
     quieten()
   }
 
@@ -185,6 +199,7 @@ final class AddTimeModel {
       earlier = nil
       footer = nil
     }
+    if case .quitHeld = footer { footer = nil }
     quieten()
   }
 

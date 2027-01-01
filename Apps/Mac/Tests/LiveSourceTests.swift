@@ -206,7 +206,7 @@ final class Reading: Sendable {
 }
 
 /// A store whose identity map cannot be read.
-struct UnreadableStore: Store {
+struct UnreadableStore: Store, NoCaptures {
   let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
   struct Unreadable: Error {}
 
@@ -247,7 +247,7 @@ struct UnreadableStore: Store {
 
 /// A store that has committed once, but whose workspace cannot be read; with `gate`, the
 /// identity map waits until the gate opens.
-struct HalfReadableStore: Store {
+struct HalfReadableStore: Store, NoCaptures {
   let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
   var gate: FakeTasks?
   struct Unreadable: Error {}
@@ -330,7 +330,7 @@ final class RecordingStorage: SettingsStorage {
 private func live(
   _ state: OmniFocusState, tasks: FakeTasks = FakeTasks(),
   notes: any NoteProvider = DemoVault(),
-  store: any Store = InMemoryStore(timeZone: DemoVault.calendar.timeZone),
+  store: any Store & CaptureStore = InMemoryStore(timeZone: DemoVault.calendar.timeZone),
   reading: Reading? = nil, clock: ImportClock = DemoEnvironment.clock,
   source: (any ChangeSignalSource)? = nil, closes: Closes? = nil,
   mapping: Result<MappingFile.Read, MappingFileError> = .success(
@@ -1231,7 +1231,7 @@ private func isUnavailable(_ state: AppModel.State) -> Bool {
 
 /// A store whose time-entry reads fail while `failing` is set, and add one invented unreadable
 /// row while `withAnUnreadableRow` is set; everything else is the inner one.
-final class EntriesFailingStore: Store {
+final class EntriesFailingStore: Store, NoCaptures {
   let inner = InMemoryStore(timeZone: DemoVault.calendar.timeZone)
   private let flag = Mutex(false)
   private let unreadableRow = Mutex(false)
