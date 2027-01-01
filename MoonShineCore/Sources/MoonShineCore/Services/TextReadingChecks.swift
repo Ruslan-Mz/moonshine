@@ -96,6 +96,9 @@ public enum TextRowFact: Hashable, Sendable, Redacted {
   case noAnchor
   /// The first clock time's half of the day was assumed (owner, PR #117 round 1).
   case halfAssumed
+  /// The night of the named day, one before today, runs into the next morning: the first clock,
+  /// before 06:00, is on the day after it (owner, PR #143 round 1).
+  case nightAfterDay(LocalDay)
   case derivedSleep
   /// On the wake: no evening end and no bed, so no Sleep row.
   case sleepGapUnknown

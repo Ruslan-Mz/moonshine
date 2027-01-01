@@ -202,6 +202,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
     var end: SpokenClock?
     var duration: Int?
     var at: SpokenClock?
+    /// The part of the day the row's first clock took, its own or the text's (WD).
+    var firstPart: DayPart?
   }
 
   /// One row's place on the clock.
@@ -291,11 +293,16 @@ public struct TextReading: Hashable, Sendable, Redacted {
       }
       let kept = items.indices.filter { !dropped.contains($0) }
       let located = TextSpans.locate(kept.map { items[$0].spans }, in: reading.text)
+      // The text's day span where the text says it: a part of the day alone is no day (WD).
+      let daySpan = extraction.day.flatMap { inText($0.span) ? $0.span : nil }
+      let alone = daySpan.flatMap(SpokenReaders.partOnly)
+      let dayPart = textPart(daySpan, alone: alone, items: items, kept: kept, located: located)
       var values = zip(kept, located).map { index, place in
         let row = reading.itemIDs[index].row
         return Self.values(
           items[index], place, settled: reading.settled[row] ?? [:],
-          answered: reading.answered[row] != nil)
+          answered: reading.answered[row] != nil,
+          textPart: index == dayPart?.item ? dayPart?.part : nil)
       }
       // A wake's or bed's time the owner corrected: one exact clock time, before D is chosen, so
       // D, the chain and Sleep follow it. Word problems stay (PR #120 round 1, O4).
@@ -310,7 +317,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
         }
         if values[k].at == nil { values[k].blockTime(.valueUnread) }
       }
-      let given = reading.day ?? textDay(today: today)
+      let given = reading.day ?? (alone == nil ? textDay(today: today) : nil)
       // D and the first clock time's instant (spec LT1b, "One text spans two days" and "An open
       // first clock time"), among the rows the owner kept.
       let first = values.indices.first {
@@ -318,10 +325,18 @@ public struct TextReading: Hashable, Sendable, Redacted {
       }
       var firstInstant: Date?
       if let first, let clock = values[first].firstClock {
-        if let resolved = Self.first(clock, given: given, today: today, now: now, zone: zone) {
-          day = resolved.day
+        // The night of a day before today runs into the next morning: a first clock before 06:00
+        // is on the day after it, and D stays the named day (owner, PR #143 round 1).
+        let night = given.flatMap { named in
+          values[first].firstPart == .night && clock.time.hour < 6 && named < today ? named : nil
+        }
+        if let resolved = Self.first(
+          clock, given: night?.adding(days: 1) ?? given, today: today, now: now, zone: zone)
+        {
+          day = night ?? resolved.day
           firstInstant = resolved.instant
           if resolved.assumed { values[first].timeFacts.append(.halfAssumed) }
+          if let night { values[first].timeFacts.append(.nightAfterDay(night)) }
         } else {
           values[first].blockTime(.clockNotOnDay)
         }
@@ -344,6 +359,31 @@ public struct TextReading: Hashable, Sendable, Redacted {
         return nil
       }
       return read
+    }
+
+    /// The item the text's day span gives its part to, alone or beside a day, and never a problem
+    /// (WD): the first kept item that says a clock, when it is an activity and the span stands
+    /// before that clock; a wake's and a bed's clock take no part (owner, 2027-01-01). Deleted or
+    /// not, so deleting it gives the part to no other row, whose pick it would undo (PR #143
+    /// round 1).
+    private func textPart(
+      _ span: String?, alone: DayPart?, items: [ExtractedItem], kept: [Int],
+      located: [LocatedItem]
+    ) -> (item: Int, part: DayPart)? {
+      let said = kept.indices.first { k in
+        let ids = reading.itemIDs[kept[k]]
+        switch items[kept[k]] {
+        case .activity(let activity): return activity.start != nil || activity.end != nil
+        case .wake(_, let at), .bed(_, let at): return at != nil || reading.times[ids.row] != nil
+        }
+      }
+      guard let span, let part = alone ?? SpokenReaders.part(span), let k = said,
+        case .activity(let activity) = items[kept[k]],
+        case .found(let day)? = TextSpans.locate([[span]], in: reading.text).first?.spans.first,
+        case .found(let clock)? = located[k].spans[activity.start != nil ? 3 : 4],
+        day.scalars.upperBound <= clock.scalars.lowerBound
+      else { return nil }
+      return (kept[k], part)
     }
 
     private func inText(_ span: String) -> Bool {
