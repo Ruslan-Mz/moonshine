@@ -56,6 +56,8 @@ public struct TimeDay: Sendable {
     /// The night's is its piece's start the day before.
     public let start: Date
     public let end: Date
+    /// False when the night's piece the day before may be among rows that did not read.
+    public let startKnown: Bool
   }
 
   /// Each minute of the span once, to what lay on top (`time.md` § Inspector).
@@ -140,23 +142,34 @@ public struct TimeDay: Sendable {
     recordCount = clocked.count + untimed.count
     clock = TimeWeek.clockTotals(clocked.map(\.clock))
 
-    // The night: today's Sleep from midnight, joined to yesterday's that ends there.
+    // Waking: Health's, a dictated one or a Sleep entry's end, never the day window's; else the
+    // first record that is no night's piece.
+    let resolved = DayBoundaries.resolve(
+      day: day, boundaries: TimeRows(rows: boundaries.rows(of: day) ?? []),
+      entries: TimeRows(rows: mine), window: .standard, timeZone: timeZone
+    ).wake
+    let wake = resolved.flatMap { $0.source == .dayWindow ? nil : Self.minute($0.at) }
+    let stored = resolved.flatMap { [.health, .dictation].contains($0.source) ? $0.at : nil }
+    // The night: today's Sleep from midnight, joined to yesterday's that ends there, or one across
+    // a stored wake (PR #149 round 1).
     func fromMidnight(_ timed: Timed) -> Bool {
       day.interval(in: timed.clock.timeZone)?.start == timed.clock.start
     }
-    let sleep = clocked.first { $0.row.value.subject == .lifeOps(.sleep) && fromMidnight($0) }
+    let sleep = clocked.first { timed in
+      timed.row.value.subject == .lifeOps(.sleep)
+        && (fromMidnight(timed)
+          || stored.map { timed.clock.start < $0 && $0 < timed.clock.end } ?? false)
+    }
+    let before = day.adding(days: -1)
+    let beforeRead =
+      read == .read || read == .partly && !unreadDays.contains(nil) && !unreadDays.contains(before)
     night = sleep.map { sleep in
-      let before = day.adding(days: -1)
       let evening = kept.filter { $0.value.day == before && $0.value.subject == .lifeOps(.sleep) }
         .compactMap(\.value.clock).filter { $0.end == sleep.clock.start }.map(\.start).min()
-      return Pinned(row: sleep.row, start: evening ?? sleep.clock.start, end: sleep.clock.end)
+      return Pinned(
+        row: sleep.row, start: evening ?? sleep.clock.start, end: sleep.clock.end,
+        startKnown: evening != nil || beforeRead)
     }
-    // Waking: Health's, a dictated one or a Sleep entry's end, never the day window's; else the
-    // first record that is no night's piece.
-    let wake = DayBoundaries.resolve(
-      day: day, boundaries: TimeRows(rows: boundaries.rows(of: day) ?? []),
-      entries: TimeRows(rows: mine), window: .standard, timeZone: timeZone
-    ).wake.flatMap { $0.source == .dayWindow ? nil : Self.minute($0.at) }
     let awake =
       [wake, night?.end].compactMap { $0 }.max()
       ?? clocked.first { !fromMidnight($0) }?.clock.start
@@ -165,7 +178,7 @@ public struct TimeDay: Sendable {
         timed.row.id != sleep?.row.id && awake.map { timed.clock.end <= $0 } ?? false
       }.map(\.row.id))
     beforeWaking = clocked.filter { pinned.contains($0.row.id) }.map {
-      Pinned(row: $0.row, start: $0.clock.start, end: $0.clock.end)
+      Pinned(row: $0.row, start: $0.clock.start, end: $0.clock.end, startKnown: true)
     }
     let column = clocked.filter { $0.row.id != sleep?.row.id && !pinned.contains($0.row.id) }
     if let first = column.first, let end = column.map(\.clock.end).max() {
@@ -245,13 +258,14 @@ public struct TimeDay: Sendable {
     day: LocalDay, status: TimeLogStatus?, exports: TimeLogExportDays?, setUp: Bool
   ) -> Phone {
     guard setUp else { return .notThePhones }
+    // A day before the cutover is never the phone's, whatever the last step did.
+    if let exports, day < exports.from { return .notThePhones }
     switch status {
     case nil: return .notKnownYet
     case .unavailable(.notChosen): return .notThePhones
     case .unavailable, .notStored: return .unreadable
     case .stored(let counts):
       guard counts.notRead == 0, let exports else { return .unreadable }
-      guard day >= exports.from else { return .notThePhones }
       guard let last = exports.lastDay, let newest = exports.newest, day <= last else {
         return .notGivenYet(lastExport: exports.newest)
       }

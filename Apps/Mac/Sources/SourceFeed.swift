@@ -48,6 +48,9 @@ final class SourceFeed {
   private(set) var timeLogStatus: TimeLogStatus?
   /// The exports' times and days from its last step that stored a whole read (TD), read with it.
   private(set) var timeLogDays: TimeLogExportDays?
+  /// Read from the service, and shown with the rows it describes (PR #149 round 1): a day the
+  /// phone gave is never shown before its records are read.
+  @ObservationIgnored private var readTimeLogDays: TimeLogExportDays?
   /// The import service's last pass over the hours (U-17), read with the steps.
   private(set) var hoursPass: HoursPass?
   /// Its last pass that read a source or found it as stored (PR #141 round 1).
@@ -198,6 +201,7 @@ final class SourceFeed {
       if mine == loggedReads {
         timeRows = rows.rows
         unreadTimeDays = rows.problems.map(\.day)
+        timeLogDays = readTimeLogDays
         timeReadFailed = false
         timeWasRead = true
       }
@@ -392,7 +396,7 @@ final class SourceFeed {
     (workbookStatus, timeLogStatus, hoursPass, hoursUpdated, hoursStoreUnreadable) = (
       state.workbook, state.timeLog, state.read, state.updated, state.storeUnreadable
     )
-    timeLogDays = state.timeLogDays
+    readTimeLogDays = state.timeLogDays
     return state.changes
   }
 
@@ -408,7 +412,11 @@ final class SourceFeed {
     if hoursPass != before { await readMappings() }
     guard changes != appliedHoursChanges || loggedTimeUnreadable,
       let store = environment?.store
-    else { return }
+    else {
+      // No row changed: the rows shown are the ones the new days describe.
+      timeLogDays = readTimeLogDays
+      return
+    }
     appliedHoursChanges = changes
     await readLoggedAgain(store)
   }

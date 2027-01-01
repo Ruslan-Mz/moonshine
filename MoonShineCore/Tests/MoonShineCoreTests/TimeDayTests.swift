@@ -95,12 +95,13 @@ import Testing
         sourceKey: SourceKey.workbook(day: day, section: nil, group: nil, item: item)))
   }
 
-  static func wake(_ day: LocalDay, _ time: String) -> StoredRow<DayBoundary> {
+  static func wake(_ day: LocalDay, _ time: String, source: DayBoundary.Source = .health)
+    -> StoredRow<DayBoundary>
+  {
     StoredRow(
       id: .generate(),
       value: try! DayBoundary.validated(
-        kind: .wake, at: at(day, time), timeZone: zone, day: day,
-        source: .health),
+        kind: .wake, at: at(day, time), timeZone: zone, day: day, source: source),
       recordedAt: Date(timeIntervalSince1970: 0))
   }
 
@@ -392,6 +393,11 @@ import Testing
     #expect(phone(Self.thursdayDay, .stored(short)) == .unreadable)
     #expect(phone(Self.thursdayDay, stored, nil) == .unreadable)
     #expect(phone(Self.wednesday, stored, Self.exports(problems: [Self.wednesday])) == .unreadable)
+    // A day before the cutover is not the phone's, whatever the last step did (PR #149 round 1).
+    let december = LocalDay(year: 2026, month: 12, day: 31)!
+    #expect(phone(december, .stored(short)) == .notThePhones)
+    #expect(phone(december, .notStored) == .notThePhones)
+    #expect(phone(december, .unavailable(.folderMissing)) == .notThePhones)
     let none = TimeLogExportDays(
       from: Self.from, days: [:], newest: nil, lastDay: nil, problemDays: [])
     #expect(phone(Self.thursdayDay, stored, none) == .notGivenYet(lastExport: nil))
@@ -566,5 +572,109 @@ import Testing
   @Test func todayIsKnown() {
     let day = Self.make(Self.thursdayRows(), now: Self.at(Self.thursdayDay, "22:00"))
     #expect(day.isToday)
+  }
+
+  // MARK: PR #149 round 1
+
+  /// A night's Sleep that began after midnight, with a stored wake inside it, is the night: pinned,
+  /// with no layer, and waking at its end.
+  @Test func aSleepAfterMidnightAcrossTheWakeIsTheNight() throws {
+    let rows = [
+      Self.phone(Self.thursdayDay, "00:40", "06:30", "Sleep", .lifeOps(.sleep)),
+      Self.phone(Self.thursdayDay, "07:00", "08:00", "Breakfast", .lifeOps(.food)),
+    ]
+    let day = Self.make(rows, boundaries: .read([Self.wake(Self.thursdayDay, "06:20")]))
+    #expect(day.night.map(\.row.id) == rows[0].id)
+    #expect(day.records.map(\.row.id) == [rows[1].id])
+    #expect(day.span == Self.interval(Self.thursdayDay, "06:30", "08:00"))
+    #expect(day.bar == TimeDay.Bar(lines: 0, lifeOps: 60, notMapped: 0, notTracked: 30))
+  }
+
+  /// The rows' order, kinds and aims: a background's start, every other row's middle.
+  @Test func theSlotsGoInOrderAndAimRight() {
+    let rows = [
+      Self.typed(Self.thursdayDay, "08:00", "09:00", .lifeOps(.transport), activity: "Train"),
+      Self.phone(Self.thursdayDay, "08:10", "08:40", "Email", .lifeOps(.inbox)),
+      Self.phone(Self.thursdayDay, "09:30", "10:00", "Lunch", .lifeOps(.food)),
+    ]
+    let day = Self.make(rows)
+    #expect(day.slots.map(\.kind) == [.record(0), .record(1), .notTracked(0), .record(2)])
+    #expect(
+      day.slots.map(\.target)
+        == ["08:00", "08:25", "09:15", "09:45"].map {
+          Self.at(Self.thursdayDay, $0)
+        })
+  }
+
+  /// A record that lies across the wake starts the span.
+  @Test func aRecordAcrossTheWakeStartsTheSpan() {
+    let day = Self.make(
+      [Self.phone(Self.thursdayDay, "07:05", "07:20", "Hygiene", .lifeOps(.hygiene))],
+      boundaries: .read([Self.wake(Self.thursdayDay, "07:10")]))
+    #expect(day.span == Self.interval(Self.thursdayDay, "07:05", "07:20"))
+    #expect(day.bar == TimeDay.Bar(lines: 0, lifeOps: 15, notMapped: 0, notTracked: 0))
+  }
+
+  @Test func aDictatedWakeWakesTheDay() {
+    let day = Self.make(
+      [Self.phone(Self.thursdayDay, "06:58", "07:30", "Breakfast", .lifeOps(.food))],
+      boundaries: .read([Self.wake(Self.thursdayDay, "06:20", source: .dictation)]))
+    #expect(day.span == Self.interval(Self.thursdayDay, "06:20", "07:30"))
+  }
+
+  /// When the day before did not read whole and no evening piece is found, the night's start is
+  /// not known; when it read whole, a night from midnight began there.
+  @Test func theNightsStartIsKnownOnlyFromADayRead() throws {
+    let rows = [
+      Self.phone(Self.thursdayDay, "00:00", "06:30", "Sleep", .lifeOps(.sleep)),
+      Self.phone(Self.thursdayDay, "07:00", "07:30", "Tea", .lifeOps(.food)),
+    ]
+    let unread = try #require(
+      Self.make(rows, read: .partly, unreadDays: [Self.wednesday]).night)
+    #expect(!unread.startKnown && unread.start == Self.at(Self.thursdayDay, "00:00"))
+    #expect(
+      try #require(Self.make(rows, read: .partly, unreadDays: [nil]).night).startKnown == false)
+    #expect(try #require(Self.make(rows).night).startKnown)
+    let joined = rows + [Self.phone(Self.wednesday, "23:10", "24:00", "Sleep", .lifeOps(.sleep))]
+    let evening = try #require(
+      Self.make(joined, read: .partly, unreadDays: [Self.wednesday]).night)
+    #expect(evening.startKnown && evening.start == Self.at(Self.wednesday, "23:10"))
+  }
+
+  /// A lane freed inside a group of overlapping records is taken again.
+  @Test func aFreedLaneIsTakenAgain() {
+    let day = Self.make([
+      Self.phone(Self.thursdayDay, "10:00", "10:30", "Tea", .lifeOps(.food)),
+      Self.phone(Self.thursdayDay, "10:10", "11:00", "Map room", Self.l("archive")),
+      Self.phone(Self.thursdayDay, "10:40", "10:50", "Email", .lifeOps(.inbox)),
+    ])
+    #expect(day.records.map(\.lane) == [0, 1, 0])
+    #expect(day.records.map(\.lanes) == [2, 2, 2])
+  }
+
+  /// An estimate is never a record, with clock times or without.
+  @Test func estimatesNeverShow() {
+    let timed = Self.stored(
+      try! TimeEntry.validated(
+        day: Self.thursdayDay,
+        clock: ClockSpan(
+          start: Self.at(Self.thursdayDay, "10:00"), end: Self.at(Self.thursdayDay, "11:00"),
+          timeZone: Self.zone),
+        minutes: 60, subject: Self.l("maths"), source: .omnifocusEstimate))
+    let untimed = Self.stored(
+      try! TimeEntry.validated(
+        day: Self.thursdayDay, clock: nil, minutes: 30, subject: Self.l("maths"),
+        source: .omnifocusEstimate))
+    let day = Self.make([timed, untimed], phone: .notThePhones)
+    #expect(day.records.isEmpty && day.untimed.isEmpty && day.recordCount == 0)
+    #expect(day.items == [])
+  }
+
+  /// A background that reaches its line's floor keeps its one fact: in the background.
+  @Test func aBackgroundKeepsItsFactWhenItReachesAFloor() {
+    let train = Self.typed(
+      Self.thursdayDay, "08:00", "09:00", Self.l("violin"), activity: "Train")
+    let day = Self.make([train])
+    #expect(day.facts == [train.id: .background])
   }
 }

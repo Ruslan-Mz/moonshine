@@ -41,9 +41,10 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 
 ## Heads
 
-| Head  | Net | Added | Removed |
-| ----- | --- | ----- | ------- |
-| first | 626 | 649   | 23      |
+| Head    | Net | Added | Removed |
+| ------- | --- | ----- | ------- |
+| first   | 626 | 649   | 23      |
+| round-1 | 648 | 672   | 24      |
 
 `first`: 626 net, 1.03 × the estimate of 605.
 
@@ -94,6 +95,8 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 - The script tests were not run locally before the first push; `node --test scripts/plain-rules.test.mjs` now passes, 849 of 849.
 - Locally `scripts/check-calendar-isolation.test.mjs` fails in the sandbox, because swiftc can't write its module cache there. CI's `swift` job runs it and passed.
 
+`round-1`: 648 net, +22 for round 1's author fixes, counted against `origin/main` after the merge. `TimeDay.swift` +26 −12 (the night across a stored wake, its start marked unknown, the cutover's precedence) and `SourceFeed.swift` +10 −2 (the days published with their rows). Tests +153 −5; the spec +6 −4, the design +4 −4.
+
 ## Main brought in
 
 `1159b7a` merges origin/main (#145, U-19a) after the first push. It is not part of this PR's change. The PR had no CI run: it conflicted with `main` in one place, `docs/specs/phase-2-plan.md`'s TM5.
@@ -102,6 +105,51 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 - `main`'s last bullet, "TM5 keeps the Day view", now reads "TM5 keeps editing in the Day view", since the view comes with TD.
 - `AppModel.swift` merged without a conflict. No code of `main`'s builds a `TimeLogRule` or a snapshot.
 - On the merged head: Core 1,360 of 1,360, Adapters all, and the app 774 tests in 863 runs.
+
+## Review
+
+| Round | Mode | High | Medium | Low | Owner |
+| ----- | ---- | ---- | ------ | --- | ----- |
+| 1     | deep | 0    | 5      | 12  | 2     |
+
+Round 1 (headless, `deep`, at `db38cd2`): 28 findings reported, 18 after merging; 9 verified, 7 confirmed (2 lowered to Low), 2 refuted. The agents worked on a `git archive` export: `git worktree add` was refused in the headless run. The whole Core suite passed there.
+
+**The author's findings, fixed in the `round-1` head.** Red means the test failed against `db38cd2`'s code. Green there means the shipped code was right, and the test was shown red with its rule broken by hand: six such breaks in one run failed the six tests with 8 issues, and nothing else.
+
+- **Medium:** a night's Sleep that began after midnight, with a stored wake inside it, stood in the column and the bar.
+  - Such a Sleep is now the night, pinned, and waking is its end.
+  - `aSleepAfterMidnightAcrossTheWakeIsTheNight`, red with 4 issues.
+- **Medium:** no test held the slots' order, kinds and targets.
+  - `theSlotsGoInOrderAndAimRight`; red with the targets moved to the records' ends.
+- **Medium:** no test held a record across the wake starting the span.
+  - `aRecordAcrossTheWakeStartsTheSpan`; red without the `min`.
+- **Low:** a day before `from` was `unreadable` after a failed step.
+  - The cutover is compared first.
+  - `thePhonesStates`, red with 3 issues.
+- **Low:** no test had a dictated wake.
+  - `aDictatedWakeWakesTheDay`; red with dictation left out.
+- **Low:** the night's start became 00:00 when the day before did not read.
+  - `Pinned.startKnown` is false then.
+  - `theNightsStartIsKnownOnlyFromADayRead`, red with 2 issues.
+- **Low:** no test freed a lane inside a group.
+  - `aFreedLaneIsTakenAgain`; red with lanes never reused.
+- **Low:** no test for estimates, nor for a background reaching its floor.
+  - `estimatesNeverShow`; red with estimates kept.
+  - `aBackgroundKeepsItsFactWhenItReachesAFloor`; red with the floor's fact overwriting.
+- **Low:** `timeLogDays` was shown before the rows it describes.
+  - It is now published with the rows, or at once when no row changed.
+  - `LoggedTimeFeedTests.theExportsDaysReachTheModel`, a new app test of the wiring; red with both publishes removed (774 of 775 passed).
+- **Low, the spec:**
+  - the bar adds up to the span less the plain gap;
+  - a day before `from`, and when it has no span;
+  - TD in the build order, and the Day view's place in TM4–TM6.
+- **Low, the design:**
+  - the bar's four parts (`time.md:75`, `:153`, `copy.md`);
+  - `DayBoundaries.resolve`'s reader (`time.md:112`).
+
+At `round-1`: Core 1,368 of 1,368, and the app 775 tests in 864 runs.
+
+**The owner's findings** (`Claude outputs/next/pr149-owner-findings.md`): which Sleep entry may wake the Day (`TimeDay.swift:159`), and a record still running at the export (`:205`). They wait for the owner's decisions.
 
 ## Method log
 
