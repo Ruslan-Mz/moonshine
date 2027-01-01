@@ -1256,13 +1256,16 @@ test("P-GX round 1: the link and .task patterns stay linear on a long run of spa
 // LT2b (owner, 2026-12-21, the plan's approval) adds DayBoundaries.swift, a day's wake and bed over
 // the stored rows; only the app and tests may call it. L-1 (owner, 2026-12-26) adds WeekAccount.swift,
 // the week's account of hours above Lines over the same ledger. HZ-1 (owner, 2026-12-29, the plan's
-// approval) adds Horizons.swift, the Horizons page over the stored notes, lines and artifacts.
+// approval) adds Horizons.swift, the Horizons page over the stored notes, lines and artifacts. TD-1
+// (owner, 2027-01-01, the plan's approval) adds TimeDay.swift, Time's Day over the stored rows, and
+// CoreLayout.swift, the places of its rows beside the core column.
 const derivedFolder = "MoonShineCore/Sources/MoonShineCore/Derived/";
 const derivedFiles = () => repoGit(["ls-files", "-z", "--", derivedFolder]).split("\0").filter(Boolean);
 test("P-GQ: Derived/ holds only the files the owner placed there", () => {
   assert.deepEqual(
     derivedFiles().map((path) => path.slice(derivedFolder.length)).sort(),
     [
+      "CoreLayout.swift",
       "DayBoundaries.swift",
       "Horizons.swift",
       "HoursLedger.swift",
@@ -1270,6 +1273,7 @@ test("P-GQ: Derived/ holds only the files the owner placed there", () => {
       "Overview.swift",
       "PeriodReview.swift",
       "Stats.swift",
+      "TimeDay.swift",
       "TimeWeek.swift",
       "Trace.swift",
       "WeekAccount.swift",

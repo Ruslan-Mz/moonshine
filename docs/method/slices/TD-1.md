@@ -88,6 +88,12 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
   - the app 754 tests in 843 runs (`xcbuild test`);
   - `swift format lint --strict` clean; every changed Swift file is the formatter's output.
 
+**CI on the merged head** (`cf7ff66`) failed in `docs`, and only there. `scripts/plain-rules.test.mjs` pins the files of `Core/Derived/` (P-GQ item 4): a new file there is the owner's to place, and the approved plan placed `TimeDay.swift` and `CoreLayout.swift` there.
+
+- The next commit adds both to the list, with a dated line as the earlier slices did. This PR is risky, so the owner merges it and sees the list change.
+- The script tests were not run locally before the first push; `node --test scripts/plain-rules.test.mjs` now passes, 849 of 849.
+- Locally `scripts/check-calendar-isolation.test.mjs` fails in the sandbox, because swiftc can't write its module cache there. CI's `swift` job runs it and passed.
+
 ## Main brought in
 
 `1159b7a` merges origin/main (#145, U-19a) after the first push. It is not part of this PR's change. The PR had no CI run: it conflicted with `main` in one place, `docs/specs/phase-2-plan.md`'s TM5.
