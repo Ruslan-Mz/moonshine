@@ -245,8 +245,8 @@ Read from the code on 2026-12-24 (`TextReading`, `TextReadingChecks`, `LogByText
 - The strip: `Text(AttributedString)` in a `ScrollViewReader`, one identifier per line fragment, or an `NSTextView` when the click on a word needs it; read-only and selectable.
 - Dotted underline: `.underline(true, pattern: .dot, color: .primary)`. Marks: `Circle` filled or stroked, 8 pt, each with a VoiceOver label (`to answer`, `to look at`), so the shape is never the only carrier.
 - A row at rest: `Text`s. The row with the keyboard: the shipped `TextField`s in the same column widths, so nothing moves.
-- Answers: a row of `Button`s with one focus; ← → through `onMoveCommand`, ↩ through the focused button.
-- Shortcuts are `keyboardShortcut` on buttons, never `onKeyPress` with a character: with the Russian layout on, `onKeyPress` receives the Cyrillic letter. `Read`, `Read again`, `Open Settings` and `Edit Text` in a failure are one button with one shortcut.
+- Answers: a row of `Button`s with one focus; ← → ↩ through `onKeyPress` on the row that holds them (LT4b-2).
+- Shortcuts are `keyboardShortcut` on buttons, never `onKeyPress` with a character: with the Russian layout on, `onKeyPress` receives the Cyrillic letter. ⇧⌘⌫ is no letter and is an `onKeyPress`: the Mac’s Backspace is U+007F, which `.keyboardShortcut(.delete)` never matches, and declared as that character the shortcut matches plain ⌘⌫ too, which deletes one row (LT4b-2). `Read`, `Read again`, `Open Settings` and `Edit Text` in a failure are one button with one shortcut.
 
 ## Narrow window (1100 × 700, Time's inspector shown): `LogText-Rows-RU`, `LogText-Failed-RU`
 

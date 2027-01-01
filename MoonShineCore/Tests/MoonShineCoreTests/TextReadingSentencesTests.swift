@@ -19,6 +19,7 @@ import Testing
   }
 
   static let darning = R.activity("darning", start: "from 19:00", end: "to 19:30")
+  static let darningTitled = R.activity("Darning", start: "from 19:00", end: "to 19:30")
   static let bed = ExtractedItem.bed(word: "Went to bed", at: R.clock("at 23:10"))
 
   @Test func aSentenceWithNoSpanOfAnyRowIsCounted() {
@@ -44,6 +45,28 @@ import Testing
     #expect(Self.count("в 7 ч. утра слушал дождь", []) == 1)
     #expect(Self.count("rain on the roof\nwind in the gutter", []) == 2)
     #expect(Self.count("Rain… Wind?! “Hail.” Then sun", []) == 4)
+  }
+
+  /// The number of a list's line, a short form and an initial end none (PR #148 round 1).
+  @Test func aNumberAShortFormOrAnInitialEndsNone() {
+    #expect(
+      Self.count(
+        "1. Darning from 19:00 to 19:30.\n2. Went to bed at 23:10.", [Self.darningTitled, Self.bed])
+        == 0)
+    #expect(Self.count("Darning from 19:00 to 19:30 with Dr. Alder.", [Self.darningTitled]) == 0)
+    #expect(Self.count("Darning from 19:00 to 19:30 with A. Alder.", [Self.darningTitled]) == 0)
+    #expect(Self.count("Гулял по ул. Садовой, д. 5", []) == 1)
+    // A number elsewhere, `I` and a longer word do.
+    #expect(Self.count("The clock struck 7. Rain fell", []) == 2)
+    #expect(Self.count("She sang and so did I. Rain fell", []) == 2)
+    #expect(Self.count("Everybody slept. Rain fell", []) == 2)
+  }
+
+  /// A sentence may open with a digit, or hold nothing else.
+  @Test func aDigitOpensASentence() {
+    let text = "Darning from 19:00 to 19:30. 20:10 the gutter dripped."
+    #expect(Self.count(text, [Self.darningTitled]) == 1)
+    #expect(Self.count("Rain fell. 20:10.", []) == 2)
   }
 
   /// Nothing said is no sentence.

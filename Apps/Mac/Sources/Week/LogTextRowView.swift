@@ -145,12 +145,8 @@ struct LogTextRowView: View {
         .frame(minWidth: 48, minHeight: 21, alignment: .leading)
         .padding(.horizontal, 8)
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.primary, lineWidth: 1.5))
-    } else if place == .time, row.underlined.contains(.start), let dash = text.firstIndex(of: "–") {
-      Text(dotted(String(text[..<dash])) + AttributedString(text[dash...]))
-    } else if row.underlined.contains(place) {
-      // Under the name alone: the line's emoji stands apart.
-      let apart = place == .line ? emoji : ""
-      Text(AttributedString(apart) + dotted(String(text.dropFirst(apart.count))))
+    } else if let value = row.dotted(place) {
+      Text(AttributedString(value.before) + dotted(value.text) + AttributedString(value.after))
     } else if place == .line, case .lifeOps(_?) = row.row.subject,
       let suffix = text.range(of: " · ", options: .backwards)
     {
@@ -158,14 +154,6 @@ struct LogTextRowView: View {
     } else {
       Text(verbatim: text).foregroundStyle(ink(place))
     }
-  }
-
-  /// The line's emoji and the space after it, as the Line column begins.
-  private var emoji: String {
-    guard case .line(let id)? = row.row.subject,
-      let emoji = lines.first(where: { $0.id == id })?.emoji, row.line.hasPrefix(emoji + " ")
-    else { return "" }
-    return emoji + " "
   }
 
   private func dotted(_ text: String) -> AttributedString {
@@ -250,7 +238,7 @@ struct LogTextRowView: View {
     .focusEffectDisabled()
     .focused(focus, equals: LogTextFocus(row: row.id, part: .answers))
     .onKeyPress(phases: .down) { press in
-      guard isPlain(press) else { return move(press) }
+      guard press.isPlain else { return move(press) }
       switch press.key {
       case .leftArrow: answer = max(answer - 1, 0)
       case .rightArrow: answer = min(answer + 1, row.answers.count - 1)
@@ -358,7 +346,7 @@ struct LogTextRowView: View {
 
   private func fieldKey(_ press: KeyPress, _ part: LogTextFocus.Part) -> KeyPress.Result {
     let found = matches
-    guard !found.isEmpty, isPlain(press) else { return move(press) }
+    guard !found.isEmpty, press.isPlain else { return move(press) }
     switch press.key {
     case .upArrow: choice = max(choice - 1, 0)
     case .downArrow: choice = min(choice + 1, found.count - 1)
@@ -367,11 +355,6 @@ struct LogTextRowView: View {
     default: return .ignored
     }
     return .handled
-  }
-
-  /// With no ⌘ ⌥ ⌃ ⇧. An arrow key has modifiers of its own.
-  private func isPlain(_ press: KeyPress) -> Bool {
-    press.modifiers.isDisjoint(with: [.command, .option, .control, .shift])
   }
 
   /// ⌘⌫ deletes the row; Tab goes on; ↑ ↓ go to the same field of the next row, if it has one.
@@ -390,7 +373,7 @@ struct LogTextRowView: View {
       focus.wrappedValue = to
       return .handled
     }
-    guard isPlain(press),
+    guard press.isPlain,
       press.key == .upArrow || press.key == .downArrow,
       let next = model.page()?.row(press.key == .downArrow ? 1 : -1, from: row.id)
     else { return .ignored }
@@ -399,7 +382,7 @@ struct LogTextRowView: View {
   }
 
   private func sleepKey(_ press: KeyPress) -> KeyPress.Result {
-    if press.key == .return, isPlain(press) {
+    if press.key == .return, press.isPlain {
       go(model.page()?.row(1, from: row.id), nil)
       return .handled
     }

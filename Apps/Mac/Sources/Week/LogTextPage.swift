@@ -37,6 +37,8 @@ struct LogTextPage: Redacted {
     let name: String
     /// The Line column: a line or a category, or what is stored of a boundary.
     let line: String
+    /// The line's emoji and the space after it, with which `line` begins.
+    let emoji: String
     let time: String
     /// What the Time field holds when the keyboard comes to it.
     let typed: String
@@ -57,6 +59,30 @@ struct LogTextPage: Redacted {
     var id: TextRowID { row.id }
     var isChained: Bool { row.facts.contains(.chained) }
     var canKeepWords: Bool { row.facts.contains(.proposedName) }
+
+    /// What of a value the dotted underline stands under, and what stands beside it.
+    struct Dotted: Hashable, Redacted {
+      let before: String
+      let text: String
+      let after: String
+    }
+
+    /// Nil where nothing was assumed.
+    func dotted(_ place: LogTextPlace) -> Dotted? {
+      switch place {
+      case .activity where underlined.contains(.activity):
+        Dotted(before: "", text: name, after: "")
+      case .line where underlined.contains(.line):
+        Dotted(before: emoji, text: String(line.dropFirst(emoji.count)), after: "")
+      case .time where underlined.contains(.time): Dotted(before: "", text: time, after: "")
+      case .time where underlined.contains(.start):
+        // A bedtime, a waking and minutes alone are one value, with no end beside it.
+        Dotted(
+          before: "", text: String(time.prefix { $0 != "–" }),
+          after: String(time.drop { $0 != "–" }))
+      default: nil
+      }
+    }
 
     /// Where the keyboard lands when it comes to this row by itself.
     var part: LogTextFocus.Part {
@@ -86,14 +112,15 @@ struct LogTextPage: Redacted {
   }
 
   enum Item: Identifiable, Redacted {
-    case day(LocalDay)
+    case day(LocalDay, before: TextRowID)
     case gap(before: TextRowID, minutes: Int)
     case row(Row)
 
     var id: AnyHashable {
       switch self {
-      case .day(let day): day
-      case .gap(let row, _): [row]
+      // By the row under it: a day can come twice.
+      case .day(_, let row): ["day", row] as [AnyHashable]
+      case .gap(let row, _): ["gap", row] as [AnyHashable]
       case .row(let row): row.id
       }
     }
@@ -122,7 +149,7 @@ struct LogTextPage: Redacted {
       let shown = Self.row(row, words, lineText: lineTexts[row.id], isTyping: typing == row.id)
       let own = (row.at ?? row.span?.start).flatMap { LocalDay(containing: $0, timeZone: zone) }
       if let own = own ?? row.day, own != day {
-        items.append(.day(own))
+        items.append(.day(own, before: row.id))
         day = own
       }
       for case .gap(let minutes) in row.facts {
@@ -151,7 +178,8 @@ struct LogTextPage: Redacted {
       lineText.map { words.unknownLine($0) } ?? problem.map { words.problem($0) }
     return Row(
       row: row, mark: asked != nil ? .toAnswer : marked.isEmpty ? nil : .toLookAt,
-      name: words.name, line: lineText ?? words.line, time: words.time,
+      name: words.name, line: lineText ?? words.line,
+      emoji: lineText == nil ? words.emoji : "", time: words.time,
       typed: words.reading.times[row.id] ?? words.timeField, length: words.length,
       underlined: underlined, asked: waits ? nil : asked, question: waits ? nil : question,
       answers: isOpen ? problem.map { answers($0, of: row) } ?? [] : [],

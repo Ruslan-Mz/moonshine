@@ -275,6 +275,14 @@ struct LogTextRowWords: Redacted {
     }
   }
 
+  /// The line's emoji and the space after it.
+  var emoji: String {
+    guard row.kind == .activity, row.problems.first != .subjectAmbiguous,
+      case .line(let id)? = row.subject, let emoji = lines.first(where: { $0.id == id })?.emoji
+    else { return "" }
+    return emoji + " "
+  }
+
   /// `Thursday`; Russian says `отбой, чт`.
   private func ownerOfNight(_ day: LocalDay) -> String {
     guard locale.language.languageCode != .russian, let start = day.interval(in: zone)?.start

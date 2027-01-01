@@ -14,6 +14,8 @@ struct LogTextReadView: View {
   @FocusState private var focus: LogTextFocus?
   /// The row the keyboard came to last; it stays chosen while a button has it.
   @State private var chosen: TextRowID?
+  /// The list has the keyboard while no row does: nothing is marked, or nothing is left to answer.
+  @FocusState private var isListFocused: Bool
 
   var body: some View {
     let isField = focus?.part == .line || focus?.part == .time
@@ -25,21 +27,32 @@ struct LogTextReadView: View {
       Divider()
       footer(page)
     }
-    .background { keys }
+    .background {
+      keys
+      Color.clear.focusable().focusEffectDisabled().focused($isListFocused)
+        .accessibilityHidden(true)
+    }
     // Not a shortcut: as `.delete` the Mac's Backspace never matches it, and as U+007F plain ⌘⌫,
     // which deletes one row, matches it too.
-    .onKeyPress(phases: .down) { press in
-      guard AddTimeFocus.isBackspace(press.key), !model.isStoring,
-        press.modifiers.isSuperset(of: [.command, .shift])
-      else { return .ignored }
-      model.discard()
-      return .handled
-    }
+    .onKeyPress(phases: [.down, .repeat], action: listKey)
     // Each time the rows come, and not as they appear: a field that is not in the window yet takes
     // no keyboard.
     .task(id: page == nil) {
+      let page = model.page()
+      if page?[chosen] == nil { chosen = nil }
       await Task.yield()
-      if focus == nil { go(to: model.page()?.first) }
+      if focus == nil { go(to: page?.first) }
+    }
+    .onChange(of: page?.rows.map(\.id) ?? []) { old, new in
+      // `Undo the earlier list` gives every row a new id.
+      guard old.count == new.count, let chosen, let index = old.firstIndex(of: chosen),
+        new[index] != chosen
+      else { return }
+      let part = focus?.part
+      Task {
+        await Task.yield()
+        go(to: model.page()?[new[index]], part: part)
+      }
     }
     .onChange(of: focus) { old, new in
       if let old, old.part == .line, old != new { model.leaveLine(old.row) }
@@ -48,9 +61,38 @@ struct LogTextReadView: View {
   }
 
   private func go(to row: LogTextPage.Row?, part: LogTextFocus.Part? = nil) {
-    guard let row else { return }
+    guard let row else {
+      // The answers are gone with the last question, and the keyboard with them.
+      if focus == nil || focus?.part == .answers { isListFocused = true }
+      return
+    }
     chosen = row.id
     focus = LogTextFocus(row: row.id, part: part.map(row.part(from:)) ?? row.part)
+  }
+
+  /// ⇧⌘⌫ wherever the keyboard is, and the rows' keys while the list has it. A held ⌘⌫ deletes
+  /// one row: its repeats would clear the field the keyboard came to.
+  private func listKey(_ press: KeyPress) -> KeyPress.Result {
+    let keys = AddTimeFocus.keys(press.modifiers)
+    if AddTimeFocus.isBackspace(press.key), keys.contains(.command) {
+      if press.phase == .repeat { return .handled }
+      if keys.contains(.shift) {
+        guard !model.isStoring else { return .ignored }
+        model.discard()
+        return .handled
+      }
+      guard isListFocused, let chosen else { return .ignored }
+      delete(chosen)
+      return .handled
+    }
+    guard isListFocused, press.isPlain, let page = model.page() else { return .ignored }
+    switch press.key {
+    case .downArrow: go(to: page.row(1, from: chosen))
+    case .upArrow: go(to: page.row(-1, from: chosen))
+    case .tab: go(to: page[chosen] ?? page.rows.first)
+    default: return .ignored
+    }
+    return .handled
   }
 
   // MARK: The strip
@@ -129,7 +171,7 @@ struct LogTextReadView: View {
 
   @ViewBuilder private func item(_ item: LogTextPage.Item, in page: LogTextPage) -> some View {
     switch item {
-    case .day(let day):
+    case .day(let day, _):
       HStack(spacing: 8) {
         Text(verbatim: LogTextWords.day(day, model.zone, locale))
           .font(.system(size: 11, weight: .semibold)).foregroundStyle(Tokens.tertiary)
@@ -229,6 +271,11 @@ struct LogTextReadView: View {
     let left = model.page()
     go(to: left?[next?.id] ?? left?.rows.last)
   }
+}
+
+extension KeyPress {
+  /// With no ⌘ ⌥ ⌃ ⇧. An arrow key has modifiers of its own.
+  var isPlain: Bool { modifiers.isDisjoint(with: [.command, .option, .control, .shift]) }
 }
 
 /// The columns of a row, its head's too: the mark's margin, then the widths of the artboards.

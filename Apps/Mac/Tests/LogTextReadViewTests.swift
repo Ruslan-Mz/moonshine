@@ -63,14 +63,14 @@ import Testing
     }
 
     /// A key by its code on any layout, as the keyboard sends it.
-    func press(_ key: Key, _ flags: NSEvent.ModifierFlags = []) async {
+    func press(_ key: Key, _ flags: NSEvent.ModifierFlags = [], held: Bool = false) async {
       let isArrow = [.up, .down, .left, .right].contains(key)
       let typed = key == .tab && flags.contains(.shift) ? "\u{19}" : key.characters
       let event = NSEvent.keyEvent(
         with: .keyDown, location: .zero, modifierFlags: isArrow ? flags.union(.function) : flags,
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
         context: nil, characters: typed, charactersIgnoringModifiers: typed,
-        isARepeat: false, keyCode: key.rawValue)
+        isARepeat: held, keyCode: key.rawValue)
       guard let event else { return }
       // As the app does: a key with ⌘ that is nobody's shortcut is typed.
       if !flags.contains(.command) || !window.performKeyEquivalent(with: event) {
@@ -87,6 +87,15 @@ import Testing
 
     /// The text of the field that has the keyboard; nil when none has.
     var field: String? { (window.firstResponder as? NSTextView)?.string }
+
+    /// What is drawn now.
+    var picture: Data? {
+      guard let view = window.contentView,
+        let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)
+      else { return nil }
+      view.cacheDisplay(in: view.bounds, to: bitmap)
+      return bitmap.tiffRepresentation
+    }
   }
 
   enum Key: UInt16 {
@@ -94,6 +103,7 @@ import Testing
     case `return` = 36
     case tab = 48
     case delete = 51
+    case escape = 53
     case left = 123
     case right = 124
     case down = 125
@@ -105,6 +115,7 @@ import Testing
       case .return: "\r"
       case .tab: "\t"
       case .delete: "\u{7F}"
+      case .escape: "\u{1B}"
       case .left: "\u{F702}"
       case .right: "\u{F703}"
       case .down: "\u{F701}"
@@ -143,10 +154,15 @@ import Testing
     let (_, text) = try await nights.read(.rows)
     let hosted = Hosted(text)
     await hosted.ready(.answers)
+    // From another row, the keyboard goes back to the one that asks.
+    await hosted.press(.down)
+    #expect(hosted.field != nil)
     await hosted.press(.return, .command)
     await nights.world.waitFor { text.footer != nil }
+    await hosted.settle()
     #expect(text.footer == .toAnswer(1))
     #expect(hosted.stored == 0)
+    #expect(hosted.field == nil)
     await hosted.press(.return)
     #expect(text.page()?.toAnswer == 0)
   }
@@ -157,6 +173,14 @@ import Testing
     let hosted = Hosted(text)
     await hosted.ready(.answers)
     await hosted.press(.up, [.command, .option])
+    #expect(hosted.field == "19:20–20:10")
+    await hosted.press(.down, [.command, .option])
+    #expect(hosted.field == nil)
+    // From a row with no mark it passes over the others with none, round the end.
+    await hosted.press(.down)
+    await hosted.press(.down)
+    #expect(text.page()?.rows[3...].allSatisfy { $0.mark == nil } == true)
+    await hosted.press(.down, [.command, .option])
     #expect(hosted.field == "19:20–20:10")
     // Coming to a field changes nothing.
     #expect(text.page()?.rows[0].mark == .toLookAt)
@@ -197,6 +221,112 @@ import Testing
     #expect(hosted.field == "06:55")
   }
 
+  /// A row deleted in the middle gives the keyboard to the next one, and ⌘⌫ held deletes no more:
+  /// neither that row nor what stands in its field (PR #148 round 1).
+  @Test func aHeldCommandDeleteDeletesOneRow() async throws {
+    let (_, text) = try await nights.read(.night)
+    let hosted = Hosted(text)
+    await hosted.ready(.line)
+    for _ in 0..<4 { await hosted.press(.up) }
+    #expect(hosted.field == "03:20" || hosted.field == "02:40–03:10")
+    let before = try #require(text.page()).rows
+    let at = try #require(before.firstIndex { $0.typed == hosted.field })
+    await hosted.press(.delete, .command)
+    #expect(text.page()?.rows.count == before.count - 1)
+    for _ in 0..<3 { await hosted.press(.delete, .command, held: true) }
+    #expect(text.page()?.rows.count == before.count - 1)
+    #expect(hosted.field == nil || hosted.field == before[at + 1].typed)
+    #expect(text.current.reading?.times.isEmpty == true)
+  }
+
+  /// With no row marked none is chosen, and the keys work all the same (PR #148 round 1).
+  @Test func aListWithNothingMarkedTakesTheKeys() async throws {
+    let (_, text) = try await darning()
+    var hosted = Hosted(text)
+    await hosted.settle()
+    #expect(hosted.field == nil)
+    await hosted.press(.down)
+    #expect(hosted.field == "19:10–19:40")
+    hosted = Hosted(text)
+    await hosted.settle()
+    await hosted.press(.delete, [.command, .shift])
+    #expect(text.page() == nil)
+  }
+
+  /// After the last answer nothing is left to look at, and ↓ goes on from that row (PR #148
+  /// round 1).
+  @Test func afterTheLastAnswerTheArrowsGoOn() async throws {
+    let (_, text) = try await nights.read(
+      "Porridge from 19:10 to 19:40, darning from 20:10 to 20:30.",
+      LogTextNights.reply(
+        [
+          LogTextNights.activity(
+            "Porridge", "from 19:10", "to 19:40", candidates: ["food", "family"]),
+          LogTextNights.activity("darning", "from 20:10", "to 20:30"),
+        ], day: nil), now: LogTextNights.at(5, 9, 0))
+    let hosted = Hosted(text)
+    await hosted.ready(.answers)
+    await hosted.press(.return)
+    #expect(text.page()?.toAnswer == 0)
+    await hosted.press(.down)
+    #expect(hosted.field == "20:10–20:30")
+  }
+
+  /// The completion list: ↑ ↓ choose, ↩ and Tab take the choice, the first Esc closes the list and
+  /// the second the window (PR #148 round 1).
+  @Test func theCompletionListHasItsKeys() async throws {
+    let (_, text) = try await nights.read(.night)
+    let hosted = Hosted(text)
+    await hosted.ready(.line)
+    await hosted.type("Co")
+    await hosted.press(.down)
+    await hosted.press(.down)
+    await hosted.press(.up)
+    await hosted.press(.down)
+    await hosted.press(.return)
+    #expect(text.page()?.rows[8].line == "Cooking · Life ops")
+    await hosted.press(.tab, .shift)
+    await hosted.type("Vio")
+    await hosted.press(.tab)
+    #expect(text.page()?.rows[8].line == "🎻 Violin")
+    #expect(hosted.field == "06:55–07:15")
+    await hosted.press(.tab, .shift)
+    await hosted.type("Co")
+    await hosted.press(.escape)
+    #expect(hosted.closed == 0)
+    #expect(hosted.field == "Co")
+    await hosted.press(.return)
+    #expect(text.page()?.rows[8].line == "Co")
+    await hosted.press(.escape)
+    #expect(hosted.closed == 1)
+  }
+
+  /// The rows have new ids after `Undo the earlier list`, and the keyboard stays in its row.
+  @Test func theKeyboardStaysInItsRowWhenTheIDsAreNew() async throws {
+    let (_, text) = try await nights.read(.night)
+    let hosted = Hosted(text)
+    await hosted.ready(.line)
+    await hosted.press(.up)
+    nights.world.store.failRun(.afterWriting)
+    #expect(!(await text.confirm(undoManager: nil)))
+    nights.world.store.failRun(nil)
+    let first = try #require(text.page()?.rows.first)
+    text.correct { $0.edit(first.id, time: "21:10-22:00") }
+    #expect(!(await text.confirm(undoManager: nil)))
+    await text.undoEarlier()
+    await hosted.settle()
+    #expect(text.page()?.rows.first?.id != first.id)
+    #expect(hosted.field == "06:55")
+  }
+
+  private func darning() async throws -> (AppModel, LogTextModel) {
+    try await nights.read(
+      "Darning from 19:10 to 19:40.",
+      LogTextNights.reply(
+        [LogTextNights.activity("Darning", "from 19:10", "to 19:40")], day: nil),
+      now: LogTextNights.at(5, 9, 0))
+  }
+
   /// The strip's keys: ⌥⌘E opens the field, ⇧⌘⌫ discards the text, both from a row's field.
   @Test func theStripsKeysWorkFromARow() async throws {
     let (_, text) = try await nights.read(.night)
@@ -220,8 +350,12 @@ import Testing
     await hosted.ready(.line)
     for _ in 0..<6 { await hosted.press(.up) }
     #expect(hosted.field == nil)
+    // The key changes no time, and the line that says why then stands out.
+    let before = try #require(hosted.picture)
+    #expect(hosted.picture == before)
     await hosted.press(.letterE)
     #expect(text.page()?.rows[2].time == "22:50–02:40")
+    #expect(hosted.picture != before)
     await hosted.press(.delete, .command)
     #expect(text.page()?.rows.count == 8)
     #expect(text.page()?.rows[2].name == "Woke up")

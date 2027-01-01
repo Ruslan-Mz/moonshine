@@ -151,8 +151,8 @@ public struct TextReading: Hashable, Sendable, Redacted {
   public mutating func confirms(_ capture: CaptureID?) { self.capture = capture }
 
   /// New command, row and entry ids and no capture, so a list undone after ⌘Z can be stored again
-  /// (LT2b's rule); every correction stays on its row (owner, 2026-12-26).
-  public mutating func renewIDs() {
+  /// (LT2b's rule); every correction stays on its row (owner, 2026-12-26). Returns each row's new id by its old one.
+  @discardableResult public mutating func renewIDs() -> [TextRowID: TextRowID] {
     let old = itemIDs + sleepIDs
     commandID = .generate()
     capture = nil
@@ -171,6 +171,7 @@ public struct TextReading: Hashable, Sendable, Redacted {
     picked = move(picked)
     settled = move(settled)
     answered = move(answered)
+    return moved
   }
 
   struct RowIDs: Hashable, Sendable {

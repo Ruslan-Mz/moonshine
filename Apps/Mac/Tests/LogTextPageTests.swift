@@ -125,7 +125,7 @@ import Testing
   static func lines(_ page: LogTextPage, _ locale: Locale) -> [String] {
     page.items.map { item in
       switch item {
-      case .day(let day): LogTextWords.day(day, LogTextNights.zone, locale)
+      case .day(let day, _): LogTextWords.day(day, LogTextNights.zone, locale)
       case .gap(_, let minutes): "gap \(minutes)"
       case .row(let row):
         ([row.name, row.line, row.time, row.length]
@@ -172,6 +172,8 @@ import Testing
     #expect(rows.map(\.isChained) == [false, true, true, false, false, false, false, true])
     #expect(rows[2].underlined == [.activity])
     #expect(rows[2].notes == ["your words: “the Dante episode”"])
+    #expect(rows[0].told == rows[0].notes)
+    #expect(rows[2].told.contains("your words: “the Dante episode”"))
     #expect(rows.map(\.canKeepWords) == [false, false, true, false, false, false, false, false])
   }
 
@@ -222,6 +224,7 @@ import Testing
         "it follows the rows around it: change 22:50 or 02:40",
       ])
     #expect(page.rows[2].notes.isEmpty)
+    #expect(page.rows[2].told.contains("1 h 10 min on Fri, 2 h 40 min on Sat"))
     #expect(page.rows[2].part == .row)
     #expect(page.first?.id == page.rows[8].id)
     #expect(page.rows[8].part == .line)
@@ -275,6 +278,61 @@ import Testing
     #expect(page.first?.id == ids[0])
     #expect(await text.confirm(undoManager: nil))
     #expect(await nights.world.dictated().count == 7)
+  }
+
+  /// Every `●` comes before any `○`, wherever they stand (PR #148 round 1).
+  @Test func anAnswerGoesToTheNextQuestionPastALook() async throws {
+    let (_, text) = try await nights.read(
+      "February 4. Porridge from 18:00 to 18:30. The Boccaccio chapter from 19:00 to 19:40. Knitting from 20:20 to 20:40.",
+      LogTextNights.reply(
+        [
+          LogTextNights.activity(
+            "Porridge", "from 18:00", "to 18:30", candidates: ["food", "family"]),
+          LogTextNights.activity(
+            "The Boccaccio chapter", "from 19:00", "to 19:40", known: "Italian podcast"),
+          LogTextNights.activity(
+            "Knitting", "from 20:20", "to 20:40", candidates: ["food", "family"]),
+        ], day: "February 4"), now: LogTextNights.at(5, 9, 0))
+    let ids = try #require(text.page()).rows.map(\.id)
+    try #require(text.page()?.rows.map(\.mark) == [.toAnswer, .toLookAt, .toAnswer])
+    text.answer(ids[0], .line(.lifeOps(.cooking)))
+    #expect(text.page()?.afterAnswer(ids[0])?.id == ids[2])
+  }
+
+  /// One day can come twice, and every item still has an id of its own (PR #148 round 1).
+  @Test func everyItemHasItsOwnID() async throws {
+    let (_, text) = try await nights.read(
+      "February 4. Darning from 23:10 to 23:50. Humming from 0:10 to 0:40. Then tidying.",
+      LogTextNights.reply(
+        [
+          LogTextNights.activity("Darning", "from 23:10", "to 23:50"),
+          LogTextNights.activity("Humming", "from 0:10", "to 0:40"),
+          LogTextNights.activity("tidying"),
+        ], day: "February 4"), now: LogTextNights.at(5, 9, 0))
+    let items = try #require(text.page()).items
+    let days = items.compactMap { if case .day(let day, _) = $0 { day.description } else { nil } }
+    #expect(days.count > Set(days).count)
+    #expect(Set(items.map(\.id)).count == items.count)
+  }
+
+  /// The dotted underline stands under the value named, and no more (PR #148 round 1).
+  @Test func theUnderlineStandsUnderTheValue() async throws {
+    let (_, text) = try await nights.read(.rows)
+    let rows = try #require(text.page()).rows
+    #expect(rows[0].dotted(.time) == .init(before: "", text: "19:20", after: "–20:10"))
+    #expect(rows[0].dotted(.line) == nil)
+    #expect(rows[2].dotted(.activity) == .init(before: "", text: "Italian podcast", after: ""))
+    let (_, night) = try await nights.read(.night)
+    let breath = try #require(night.page()?.rows.last)
+    #expect(breath.dotted(.line) == .init(before: "🧘 ", text: "Core practice", after: ""))
+    // A bedtime has one time, all of it assumed.
+    let (_, bed) = try await nights.read(
+      "Went to bed at 10:30.",
+      LogTextNights.reply([LogTextNights.boundary("bed", "Went to bed", "at 10:30")], day: nil),
+      now: LogTextNights.at(5, 9, 0))
+    let row = try #require(bed.page()?.rows.first)
+    #expect(row.underlined == [.start])
+    #expect(row.dotted(.time) == .init(before: "", text: row.time, after: ""))
   }
 
   @Test func withNothingMarkedNoRowIsChosen() async throws {
@@ -365,6 +423,56 @@ import Testing
     text.leaveLine(ids[3])
     #expect(text.page()?[ids[3]]?.line == "🎻 Violin")
     #expect(await text.confirm(undoManager: nil))
+  }
+
+  /// A line spelled in passing is no pick: cleared, the field leaves the line that stood there
+  /// (PR #148 round 1).
+  @Test func aLineSpelledInPassingIsNoPick() async throws {
+    let (_, text) = try await nights.read(.rows)
+    let id = try #require(text.page()).rows[3].id
+    text.typeLine(id, "Food")
+    #expect(text.page()?[id]?.line == "Food · Life ops")
+    text.typeLine(id, "Food court")
+    #expect(text.page()?[id]?.mark == .toAnswer)
+    text.typeLine(id, "")
+    text.leaveLine(id)
+    #expect(text.page()?[id]?.line == "🧘 Core practice")
+    #expect(text.page()?[id]?.notes == [])
+  }
+
+  /// A line that is there only later is his pick from then on, and the row never goes back to the
+  /// line it had without a word (PR #148 round 1). Here the names change with the language.
+  @Test func aLineNamedLaterIsHisPick() async throws {
+    let (_, text) = try await nights.read(.rows)
+    let id = try #require(text.page()).rows[3].id
+    text.typeLine(id, "Готовка")
+    text.leaveLine(id)
+    #expect(text.page()?[id]?.mark == .toAnswer)
+    await text.windowOpened(locale: Self.russian)
+    #expect(text.page()?[id]?.mark == nil)
+    #expect(text.page()?[id]?.line == "Готовка · Быт и система")
+    text.leaveLine(id)
+    #expect(text.page()?[id]?.line == "Готовка · Быт и система")
+  }
+
+  /// `Undo the earlier list` gives the rows new ids, and what stands typed goes with them (PR #148
+  /// round 1).
+  @Test func aTypedLineOutlivesTheEarlierList() async throws {
+    let (_, text) = try await nights.read(.night)
+    nights.world.store.failRun(.afterWriting)
+    #expect(!(await text.confirm(undoManager: nil)))
+    nights.world.store.failRun(nil)
+    let ids = try #require(text.page()).rows.map(\.id)
+    text.correct { $0.edit(ids[0], time: "21:10-22:00") }
+    #expect(!(await text.confirm(undoManager: nil)))
+    #expect(text.footer == .earlierListStored)
+    text.typeLine(ids[0], "Basket weaving")
+    await text.undoEarlier()
+    let row = try #require(text.page()?.rows.first)
+    #expect(row.id != ids[0])
+    #expect(row.line == "Basket weaving")
+    #expect(!(await text.confirm(undoManager: nil)))
+    #expect(text.footer == .toAnswer(1))
   }
 
   /// A deleted row's text blocks nothing, and an answer replaces the text typed before it.
