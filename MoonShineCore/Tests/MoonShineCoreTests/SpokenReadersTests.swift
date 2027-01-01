@@ -107,15 +107,72 @@ import Testing
     ("December 22, 2026", .date(month: 12, day: 22, year: 2026)),
     ("1 мая", .date(month: 5, day: 1, year: nil)), ("3 Feb", .date(month: 2, day: 3, year: nil)),
     ("on 22 December", .date(month: 12, day: 22, year: nil)),
+    ("yesterday in the morning", .relative(-1)),
   ])
   func aDayReads(_ span: String, _ day: DayRef) {
     #expect(SpokenReaders.day(span) == day)
   }
 
-  /// Owner, 2026-12-22: weekday names are not read.
-  @Test(arguments: ["в понедельник", "on Monday", "на днях", "32.12", "22 декабрября", "22", ""])
+  /// Owner, 2026-12-22; WD: a weekday with a word that changes it is not read, nor `tonight`.
+  @Test(arguments: [
+    "last Monday", "в позапрошлый понедельник", "tonight", "на днях", "32.12", "22 декабрября",
+    "22", "",
+  ])
   func aDayOutsideTheTableIsNotRead(_ span: String) {
     #expect(SpokenReaders.day(span) == nil)
+  }
+
+  /// WD: a weekday alone, with a preposition or a part of the day, RU and EN.
+  @Test(arguments: [
+    ("в четверг", 3), ("пятница", 4), ("во вторник", 1), ("в субботу утром", 5), ("Вс", 6),
+    ("on Friday", 4), ("Thu", 3), ("thurs.", 3), ("Saturday night", 5), ("SUN", 6),
+    ("понедельник", 0), ("Mon", 0), ("On Friday in the morning", 4), ("Friday at night", 4),
+  ])
+  func aWeekdayReads(_ span: String, _ weekday: Int) {
+    #expect(SpokenReaders.day(span) == .weekday(weekday))
+  }
+
+  /// WD: a word beside a weekday that changes it, or a date, leaves it unread; a range or a habit
+  /// is no day.
+  @Test(arguments: [
+    "last Thursday", "в прошлый вторник", "в эту пятницу", "next Friday", "this Tuesday",
+    "по четвергам", "со вторника", "Fridays", "пятница 5", "Friday, February 5",
+  ])
+  func aWeekdayWithAWordThatChangesItIsNotRead(_ span: String) {
+    #expect(SpokenReaders.day(span) == nil)
+  }
+
+  /// WD: the latest such day not after today, today included.
+  @Test func aWeekdayIsTheLatestNotAfterToday() {
+    // Self.today is Wednesday 2027-02-03.
+    #expect(DayRef.weekday(2).day(today: Self.today) == Self.today)
+    #expect(DayRef.weekday(1).day(today: Self.today) == Self.day(2027, 2, 2))
+    #expect(DayRef.weekday(0).day(today: Self.today) == Self.day(2027, 2, 1))
+    #expect(DayRef.weekday(6).day(today: Self.today) == Self.day(2027, 1, 31))
+    #expect(DayRef.weekday(3).day(today: Self.today) == Self.day(2027, 1, 28))
+    // Across a year: 2027-01-01 is a Friday.
+    #expect(DayRef.weekday(5).day(today: Self.day(2027, 1, 1)) == Self.day(2026, 12, 26))
+    // Before the count's Monday: 2023-12-31 is a Sunday.
+    #expect(DayRef.weekday(6).day(today: Self.day(2023, 12, 31)) == Self.day(2023, 12, 31))
+    #expect(DayRef.weekday(4).day(today: Self.day(2023, 12, 31)) == Self.day(2023, 12, 29))
+    #expect(DayRef.weekday(7).day(today: Self.today) == nil)
+    #expect(DayRef.weekday(-1).day(today: Self.today) == nil)
+  }
+
+  /// WD: a part of the day with no day beside it, which is no day.
+  @Test(arguments: [
+    ("утром", DayPart.morning), ("ночью", .night), ("in the morning", .morning),
+    ("at night", .night), ("Днём", .afternoon), ("in the afternoon", .afternoon),
+  ])
+  func aPartAloneReads(_ span: String, _ part: DayPart) {
+    #expect(SpokenReaders.partOnly(span) == part)
+  }
+
+  @Test(arguments: [
+    "вчера утром", "this morning", "last night", "tonight", "утром и днём", "прошлой ночью", "",
+  ])
+  func aPartWithAnotherWordIsNotAPartAlone(_ span: String) {
+    #expect(SpokenReaders.partOnly(span) == nil)
   }
 
   @Test func aDayIsReadAgainstToday() {
@@ -215,7 +272,8 @@ import Testing
         == .disagree(code: yesterday, model: Self.day(2027, 2, 1)))
     #expect(
       SpokenReaders.read(
-        Spoken(span: "в понедельник", model: .value(Self.day(2027, 2, 1))), today: Self.today)
+        Spoken(span: "в прошлый понедельник", model: .value(Self.day(2027, 2, 1))),
+        today: Self.today)
         == .unread)
     #expect(SpokenReaders.read(Spoken<LocalDay>(span: "31.02"), today: Self.today) == .unread)
   }

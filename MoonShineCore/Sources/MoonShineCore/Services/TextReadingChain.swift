@@ -23,12 +23,13 @@ extension TextReading.Walk {
   typealias Values = TextReading.Values
   typealias Placed = TextReading.Placed
 
-  /// What code reads in each of an item's spans (LT1a), and the half a part of the day settles. A
-  /// value read two ways takes the owner's choice when it is one of the two (LT4a); a wake's or
-  /// bed's word he answered is no longer read against the table, though it must still be his.
+  /// What code reads in each of an item's spans (LT1a), and the half a part of the day settles:
+  /// the row's own, else the text's day's when the row has it (WD). A value read two ways takes
+  /// the owner's choice when it is one of the two (LT4a); a wake's or bed's word he answered is no
+  /// longer read against the table, though it must still be his.
   static func values(
     _ item: ExtractedItem, _ place: LocatedItem, settled: [TextValueField: TextValueChoice],
-    answered: Bool
+    answered: Bool, textPart: DayPart?
   ) -> Values {
     var values = Values()
     if place.outOfOrder { values.facts.append(.spansOutOfOrder) }
@@ -74,9 +75,16 @@ extension TextReading.Walk {
       if activity.name.isEmpty { values.block(.nameNotStorable) }
       _ = found(0)
       _ = found(1)
-      let part = activity.part.flatMap { found(2) ? SpokenReaders.part($0) : nil }
-      values.start = activity.start.flatMap { clock($0, 3, .start, part: part) }
-      values.end = activity.end.flatMap { clock($0, 4, .end, part: part) }
+      // A part, the row's own or the text's, settles the row's first clock; an end after a start
+      // takes only the part its own words say (PR #143 round 1, owner).
+      let own = activity.part.flatMap { found(2) ? SpokenReaders.part($0) : nil }
+      let firstPart = own ?? textPart
+      values.firstPart = firstPart
+      values.start = activity.start.flatMap { clock($0, 3, .start, part: firstPart) }
+      values.end = activity.end.flatMap { end in
+        let part = activity.start == nil ? firstPart : SpokenReaders.part(end.span)
+        return clock(end, 4, .end, part: part)
+      }
       if let duration = activity.duration, found(5, time: true) {
         switch SpokenReaders.read(duration) {
         case .agreed(let minutes), .code(let minutes): values.duration = minutes

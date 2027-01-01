@@ -51,11 +51,20 @@ public enum DayRef: Hashable, Sendable, Redacted {
   /// 0 today, −1 yesterday, −2 the day before.
   case relative(Int)
   case date(month: Int, day: Int, year: Int?)
+  /// 0 Monday … 6 Sunday (WD).
+  case weekday(Int)
 
   /// The day; a date with no year in the latest year it exists and is not after `today` (owner,
-  /// 2026-12-22). Nil for no such day.
+  /// 2026-12-22), a weekday the latest such day not after `today` (WD). Nil for no such day.
   public func day(today: LocalDay) -> LocalDay? {
     switch self {
+    case .weekday(let weekday):
+      // Counted on the labels from a Monday, 2024-01-01, with a remainder that is never negative.
+      guard (0...6).contains(weekday), let monday = LocalDay(year: 2024, month: 1, day: 1) else {
+        return nil
+      }
+      let today7 = (monday.days(to: today) % 7 + 7) % 7
+      return today.adding(days: -((today7 - weekday + 7) % 7))
     case .relative(let days): return today.adding(days: days)
     case .date(let month, let day, let year?): return LocalDay(year: year, month: month, day: day)
     case .date(let month, let day, nil):
@@ -179,8 +188,16 @@ public enum SpokenReaders {
     return found.count == 1 ? found.first : nil
   }
 
-  /// `вчера`, `yesterday`, `22 декабря`, `22.12.2026`, `2026-12-22`, `December 22, 2026`; no
-  /// weekday names (owner, 2026-12-22).
+  /// A part of the day with no other word but `in`, `the` or `at`, which is no day (WD). `tonight`
+  /// says today's evening, so it is none.
+  public static func partOnly(_ span: String) -> DayPart? {
+    let words = Token.split(span).map(\.text).filter { !["in", "the", "at"].contains($0) }
+    guard words.count == 1, words[0] != "tonight" else { return nil }
+    return parts[words[0]]
+  }
+
+  /// `вчера`, `yesterday`, `22 декабря`, `22.12.2026`, `2026-12-22`, `December 22, 2026` (owner,
+  /// 2026-12-22); a weekday alone, `в четверг`, `Thu` (WD).
   public static func day(_ span: String) -> DayRef? {
     let trimmed = span.trimmingCharacters(in: .whitespacesAndNewlines)
     let iso = trimmed.split(separator: "-", omittingEmptySubsequences: false)
@@ -191,6 +208,8 @@ public enum SpokenReaders {
     }
     let words = Token.split(trimmed).map(\.text).filter { !dayFillers.contains($0) }
     if let days = relative[words.joined(separator: " ")] { return .relative(days) }
+    // Any other word beside a weekday changes it, so the guard below refuses it (WD).
+    if words.count == 1, let weekday = weekdays[words[0]] { return .weekday(weekday) }
     let numbers = words.filter { $0.first?.isNumber == true }
     let months = words.compactMap { monthNames[$0] }
     guard numbers.count + months.count == words.count else { return nil }
@@ -328,9 +347,26 @@ public enum SpokenReaders {
   ]
   /// Words around a day that say nothing more about it.
   private static let dayFillers: Set<String> = [
-    "on", "the", "of", "в", "утром", "днем", "вечером", "ночью", "morning", "afternoon",
-    "evening", "night",
+    "on", "the", "of", "in", "at", "в", "во", "утром", "днем", "вечером", "ночью", "morning",
+    "afternoon", "evening", "night",
   ]
+  /// The nominative and accusative and the short forms, 0 Monday (WD); a range or a habit
+  /// («со вторника», «по четвергам», `Fridays`) is no day.
+  private static let weekdays: [String: Int] = {
+    let forms = [
+      ["понедельник", "пн", "monday", "mon"], ["вторник", "вт", "tuesday", "tue", "tues"],
+      ["среда", "среду", "ср", "wednesday", "wed"],
+      ["четверг", "чт", "thursday", "thu", "thur", "thurs"],
+      ["пятница", "пятницу", "пт", "friday", "fri"],
+      ["суббота", "субботу", "сб", "saturday", "sat"],
+      ["воскресенье", "вс", "sunday", "sun"],
+    ]
+    var names: [String: Int] = [:]
+    for (index, day) in forms.enumerated() {
+      for name in day { names[name] = index }
+    }
+    return names
+  }()
   private static let monthNames: [String: Int] = {
     let ru = [
       ["январь", "января"], ["февраль", "февраля"], ["март", "марта"], ["апрель", "апреля"],
