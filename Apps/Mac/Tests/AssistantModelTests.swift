@@ -100,9 +100,12 @@ import Testing
   }
 
   static func input(
-    lines: LinesRead = .read([]), mappingUnreadable: Bool = false
+    lines: LinesRead = .read([]), mappingUnreadable: Bool = false,
+    leftOut: LeftOutRead = .absent, names: NamesThatGo? = nil
   ) -> AssistantInput {
-    AssistantInput(lines: lines, categoryNames: [:], mappingUnreadable: mappingUnreadable)
+    AssistantInput(
+      lines: lines, categoryNames: [:], mappingUnreadable: mappingUnreadable, leftOut: leftOut,
+      names: names)
   }
 
   static func stored(_ consent: AssistantConsent, in storage: RecordingStorage) {
@@ -290,13 +293,13 @@ import Testing
     let none = Self.model(FakeKeys())
     await none.lookAtKey()
     #expect(none.key == AssistantModel.KeyState.none)
-    #expect(none.rowsNeedingALook.isEmpty)
+    #expect(none.rowsNeedingALook(lines: .read([])).isEmpty)
     let silent = FakeKeys(.found(AssistantKey(Self.key)))
     silent.state.withLock { $0.lookFails = true }
     let model = Self.model(silent)
     await model.lookAtKey()
     #expect(model.key == .noAnswer)
-    #expect(model.rowsNeedingALook == [.assistantKey])
+    #expect(model.rowsNeedingALook(lines: .read([])) == [.assistantKey])
     silent.state.withLock { $0.lookFails = false }
     await model.tryKeyAgain()
     #expect(model.key == .saved(Self.noon))
@@ -368,7 +371,7 @@ import Testing
       let model = Self.model(keys, storage)
       await model.tryKeyAgain()
       #expect(model.key == .unreadable)
-      #expect(model.rowsNeedingALook == [.assistantKey])
+      #expect(model.rowsNeedingALook(lines: .read([])) == [.assistantKey])
       // Kept over a relaunch, for the same item.
       let again = Self.model(keys, storage)
       await again.lookAtKey()
@@ -597,7 +600,7 @@ import Testing
     #expect(model.modelNotOffered)
     await model.record(.unauthorized, of: reading)
     #expect(model.answer(Self.input()) == .stopped([.keyRefused, .modelNotOffered]))
-    #expect(model.rowsNeedingALook == [.assistantKey, .assistantModel])
+    #expect(model.rowsNeedingALook(lines: .read([])) == [.assistantKey, .assistantModel])
     await model.saveKey(Self.key)
     #expect(model.answer(Self.input()) == .stopped([.modelNotOffered]))
     _ = model.commitModel("claude-haiku-5-5")
@@ -649,28 +652,40 @@ import Testing
     struct Item: Decodable { let key: String }
     let lines: [Item]
     let categories: [Item]
+    let names: [String]?
   }
 
-  /// The numbers are those of the request itself, decoded (`settings-assistant.md` § Acceptance).
+  /// The numbers and the names shown are those of the request itself, decoded, after a change of a
+  /// line and of the names' switch (`settings-assistant.md` § Acceptance).
   @Test func whatGoesIsCountedFromTheRequest() async throws {
     let lines = try await demoOverview().workspace.lines
     try #require(lines.count > 1)
-    for some in [lines, Array(lines.dropFirst()), []] {
+    let many = (0..<230).map { "Invented name \($0)" }
+    for (leftOut, names) in [
+      (LeftOutRead.absent, nil), (.read([lines[0].key]), nil), (.absent, .names(many)),
+      (.read([lines[0].key, lines[1].key]), .names(["Invented name"])), (.absent, .hoursNotRead),
+    ] as [(LeftOutRead, NamesThatGo?)] {
       let input = AssistantInput(
-        lines: .read(some), categoryNames: TimeWeekScreen.categoryNames(Self.english),
-        mappingUnreadable: false)
+        lines: .read(lines), categoryNames: TimeWeekScreen.categoryNames(Self.english),
+        mappingUnreadable: false, leftOut: leftOut, names: names)
       let goes = try #require(input.goes)
+      var known: [String] = []
+      if case .names(let names) = names { known = names }
       let request = try LogByTextRequest.build(
-        text: "An invented evening", lines: input.lines, leftOut: .absent,
-        categoryNames: input.categoryNames, names: [], effort: .low
+        text: "An invented evening", lines: input.lines, leftOut: leftOut,
+        categoryNames: input.categoryNames, names: known, effort: .low
       ).get().request
       let sent = try JSONDecoder().decode(Payload.self, from: Data(request.user.utf8))
       #expect(goes.lines == sent.lines.count)
-      #expect(goes.lines == some.count)
+      #expect(goes.lines == lines.count - leftOut.keys.count)
       #expect(goes.categories == sent.categories.count)
       #expect(goes.categories == LifeCategoryKey.defaults.count)
+      #expect(goes.names == sent.names ?? [])
+      #expect(goes.names.count == min(known.count, LogByTextRequest.maxNames))
     }
     #expect(Self.input(lines: .unreadable).goes == nil)
+    #expect(Self.input(leftOut: .unreadable).goes == nil)
+    #expect(Self.input(leftOut: .read(["gone"])).goes == nil)
   }
 
   // MARK: The app's model

@@ -15,7 +15,7 @@ public enum ExtractionProblem: String, Error, Hashable, Sendable {
   case spanInvalid
   /// The owner's text is empty or over `TextExtraction.maxTextScalars`.
   case textInvalid
-  /// Over `TextExtraction.maxReplyBytes`: no reply of 200 items of bounded spans is that long.
+  /// Over `TextExtraction.maxReplyBytes`, which no real reply reaches.
   case tooLarge
 }
 
@@ -48,10 +48,14 @@ public struct ExtractedActivity: Hashable, Sendable, Redacted {
   public let duration: Spoken<Int>?
   /// Line or Life ops keys the model proposes, at most three (owner, 2026-12-22).
   public let candidates: [String]
+  /// One of the owner's activity names sent, which his words mean (question 40); nil when none
+  /// does, and when no names were sent.
+  public let known: String?
 
   public init(
     name: String, then: String? = nil, part: String? = nil, start: Spoken<ClockTime>? = nil,
-    end: Spoken<ClockTime>? = nil, duration: Spoken<Int>? = nil, candidates: [String] = []
+    end: Spoken<ClockTime>? = nil, duration: Spoken<Int>? = nil, candidates: [String] = [],
+    known: String? = nil
   ) {
     self.name = name
     self.then = then
@@ -60,6 +64,7 @@ public struct ExtractedActivity: Hashable, Sendable, Redacted {
     self.end = end
     self.duration = duration
     self.candidates = candidates
+    self.known = known
   }
 }
 
@@ -92,7 +97,8 @@ public struct TextExtraction: Hashable, Sendable, Redacted {
   public static let maxSpanScalars = 200
   public static let maxKeyScalars = 64
   public static let maxTextScalars = 4_000
-  /// 200 items of six spans of 200 scalars at four bytes each, with their keys, stay below it.
+  /// Far above any real reply: `LogByTextRequest.maxOutputTokens` ends one long before. Only 200 items
+  /// with every one of their seven spans at its limit, in four-byte scalars, would pass it.
   public static let maxReplyBytes = 1 << 20
 
   public let items: [ExtractedItem]
@@ -166,6 +172,14 @@ public struct TextExtraction: Hashable, Sendable, Redacted {
       "required":["span","value"],"properties":{"span":{"type":"string"},
       "value":{"type":"string","description":"HH:MM, 24-hour, empty when not read"}}}]}}}
     """
+
+  /// `schema` with each activity's `known`, for a request that sends names.
+  public static let schemaWithNames =
+    schema
+    .replacingOccurrences(of: #""candidates"],"#, with: #""candidates","known"],"#)
+    .replacingOccurrences(
+      of: #""candidates":{"#,
+      with: #""known":{"type":["string","null"],"description":"one of names"},"candidates":{"#)
 }
 
 /// The reply's decoding: every object's keys checked, every span and key bounded; a model value
@@ -206,7 +220,7 @@ private struct Reply: Decodable {
     case "activity":
       let c = try Key.object(
         decoder,
-        ["kind", "name", "then", "part", "start", "end", "duration", "candidates"])
+        ["kind", "name", "then", "part", "start", "end", "duration", "candidates", "known"])
       var candidates: [String] = []
       if c.contains(Key("candidates")), try !c.decodeNil(forKey: Key("candidates")) {
         // Counted before any is read.
@@ -227,7 +241,7 @@ private struct Reply: Decodable {
           duration: try minutes(c),
           candidates: try candidates.filter { !$0.isEmpty }.map {
             try span($0, limit: TextExtraction.maxKeyScalars)
-          }))
+          }, known: try optionalSpan(c.decodeIfPresent(String.self, forKey: Key("known")))))
     case "wake", "bed":
       let c = try Key.object(decoder, ["kind", "word", "at"])
       // An empty word blocks its own row in the reading.

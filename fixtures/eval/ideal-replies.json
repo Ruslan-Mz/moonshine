@@ -62,6 +62,12 @@
     ],
     "day": null
   },
+  "ru-10": {
+    "items": [
+      { "kind": "activity", "name": "поиграл гаммы", "then": null, "part": "Вечером", "start": null, "end": null, "duration": { "span": "25 минут", "value": 25 }, "candidates": [], "known": "Гаммы" }
+    ],
+    "day": null
+  },
   "ru-11": {
     "items": [
       { "kind": "activity", "name": "лепил из глины", "then": null, "part": null, "start": { "span": "с 18:40", "value": "18:40" }, "end": { "span": "до 19:30", "value": "19:30" }, "duration": null, "candidates": ["pottery"] }
@@ -116,6 +122,12 @@
       { "kind": "activity", "name": "astronomy", "then": null, "part": null, "start": { "span": "from 20:00", "value": "20:00" }, "end": { "span": "to 21:30", "value": "21:30" }, "duration": null, "candidates": [] },
       { "kind": "activity", "name": "reading", "then": null, "part": null, "start": null, "end": null, "duration": { "span": "40 minutes", "value": 40 }, "candidates": ["reading"] },
       { "kind": "activity", "name": "tidied the kitchen", "then": "Finally", "part": null, "start": null, "end": null, "duration": { "span": "15 minutes", "value": 15 }, "candidates": ["house"] }
+    ],
+    "day": null
+  },
+  "en-08": {
+    "items": [
+      { "kind": "activity", "name": "Did my scales", "then": null, "part": null, "start": null, "end": null, "duration": { "span": "20 minutes", "value": 20 }, "candidates": [], "known": "Scales" }
     ],
     "day": null
   },

@@ -132,6 +132,11 @@ public enum TextRowFact: Hashable, Sendable, Redacted {
   case proposed
   /// A candidate that names no line or category.
   case proposalUnknown
+  /// The model chose one of the owner's names for his words: its line, and `TextRow.activity` is
+  /// that name until he keeps his words (question 40).
+  case proposedName
+  /// The model gave a name it was not sent, or one that gives no line any more: not used.
+  case knownNameUnknown
   /// The owner corrected the value; `TimeEntry.edited` stays unset (decisions).
   case edited
 }

@@ -55,11 +55,11 @@ public struct ActivityLines: Sendable, Redacted {
 
   public static let maxCompletions = 8
 
-  private let mapping: TimeLogMapping?
+  let mapping: TimeLogMapping?
   public let mappingUnreadable: Bool
-  private let lines: [LineKey: LineID]
+  let lines: [LineKey: LineID]
   /// The workspace's lines' names by id, folded, for completing by a line's name (LT2c-5).
-  private let lineNames: [LineID: String]
+  let lineNames: [LineID: String]
   /// Each rule's `also` words, trimmed and folded once per read (PR #126 round 1).
   private let alsoWords: [(activity: String, words: [String])]
   /// Each offered name folded once per read.
@@ -213,7 +213,7 @@ public struct ActivityLines: Sendable, Redacted {
     folded.hasPrefix(query) || words(folded).dropFirst().contains { $0.hasPrefix(query) }
   }
 
-  private static func words(_ folded: String) -> [String] {
+  static func words(_ folded: String) -> [String] {
     folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
   }
 
