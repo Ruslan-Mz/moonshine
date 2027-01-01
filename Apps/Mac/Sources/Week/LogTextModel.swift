@@ -25,7 +25,7 @@ struct LogText: Identifiable, Redacted {
     case demo
   }
 
-  struct Stored: Hashable {
+  struct Stored: Hashable, Redacted {
     let id: CaptureID
     let text: String
   }
@@ -327,16 +327,21 @@ final class LogTextModel {
     self.locale = locale
     notice = nil
     footer = nil
-    mappingReads += 1
-    let reading = Task { [weak feed] in
-      await feed?.readTimeLogMapping()
-      return
-    }
-    mapping = reading
+    let reading = readMapping()
     let listing = Task { await readKept() }
     await reading.value
-    mappingReads -= 1
     await listing.value
+  }
+
+  /// The count falls inside the task, so a press that waited for it finds it read.
+  private func readMapping() -> Task<Void, Never> {
+    mappingReads += 1
+    let reading = Task {
+      await feed?.readTimeLogMapping()
+      mappingReads -= 1
+    }
+    mapping = reading
+    return reading
   }
 
   /// The texts the store holds, beside those in memory, which know more: his corrections, an edit.
@@ -358,8 +363,8 @@ final class LogTextModel {
       guard var text = waiting.text, text.stored != nil, isOver(text.readAt) else {
         return waiting
       }
-      // His edit was never read: it stays, the read text it came from is gone.
-      guard text.isEdited else { return nil }
+      // What he wrote since is only here: it stays, the read text it came from is gone.
+      guard text.text != text.stored?.text else { return nil }
       text.stored = nil
       text.readAt = nil
       return KeptText(text, isDiscarded: waiting.isDiscarded)
@@ -387,7 +392,8 @@ final class LogTextModel {
   /// (owner, 2027-01-01).
   func windowClosed() {
     setAside()
-    flush(quitting: false)
+    sweepDiscarded()
+    queueWrites(saves: toSave(edits: false))
   }
 
   /// The open text goes to the list. An empty field gives the text it held back; with none, it is
@@ -539,6 +545,12 @@ final class LogTextModel {
     _ call: ReadCall, _ press: AssistantReading, _ source: LogTextSource, _ flow: LogByTextFlow
   ) async {
     await mapping?.value
+    // A file that did not read may have been corrected since: this press looks again.
+    if case .failure(let failure)? = feed?.timeLogMapping,
+      case .invalid = AddTimeModel.mappingState(.failure(failure))
+    {
+      await readMapping().value
+    }
     guard call.goesOn() else {
       self.call = nil
       return
@@ -599,51 +611,58 @@ final class LogTextModel {
     gone.text = call.saved.text
     gone.stored = call.saved
     removals.append(KeptText(gone))
-    flush(quitting: false)
+    queueWrites(saves: [])
   }
 
   // MARK: Writes
 
   /// Texts only in memory that should be in the store. Quitting keeps the state he left: an edit
   /// in the open field takes the read text's place, one behind the rows goes (owner, 2027-01-01).
-  var unsaved: [Unsaved] { toSave(quitting: true).map { Unsaved(id: $0.id, text: $0.text) } }
+  func unsaved(edits: Bool) -> [Unsaved] {
+    toSave(edits: edits).map { Unsaved(id: $0.id, text: $0.text) }
+  }
 
-  private func toSave(quitting: Bool) -> [LogText] {
+  private func toSave(edits: Bool) -> [LogText] {
     ([current] + kept.filter { !$0.isDiscarded }.compactMap(\.text)).filter {
-      needsSave($0, quitting: quitting)
+      needsSave($0, edits: edits)
     }
   }
 
-  private func needsSave(_ text: LogText, quitting: Bool) -> Bool {
+  private func needsSave(_ text: LogText, edits: Bool) -> Bool {
     guard TextExtraction.checkText(text.text) == nil, text.stored?.text != text.text else {
       return false
     }
-    return text.reading == nil || (quitting && !text.showsRows && text.isEdited)
+    return text.reading == nil || (edits && !text.showsRows && text.isEdited)
   }
 
   var hasWrites: Bool {
-    writing > 0 || !removals.isEmpty || kept.contains(where: \.isDiscarded) || !unsaved.isEmpty
+    writing > 0 || !removals.isEmpty || kept.contains(where: \.isDiscarded)
+      || !unsaved(edits: true).isEmpty
   }
 
-  private func flush(quitting: Bool) {
+  /// From here on ⌘Z brings none of them back.
+  private func sweepDiscarded() {
     removals += kept.filter(\.isDiscarded)
     kept.removeAll(where: \.isDiscarded)
     discards = []
-    let saves = toSave(quitting: quitting).map(\.id)
+  }
+
+  private func queueWrites(saves texts: [LogText], edits: Bool = false) {
+    let saves = texts.map(\.id)
     guard !saves.isEmpty || !removals.isEmpty else { return }
     let previous = writes
     writing += 1
     writes = Task {
       await previous?.value
-      for id in saves { await save(id, quitting: quitting) }
+      for id in saves { await save(id, edits: edits) }
       await deleteDiscarded()
       writing -= 1
     }
   }
 
-  private func save(_ id: UUID, quitting: Bool) async {
+  private func save(_ id: UUID, edits: Bool) async {
     guard let store = environment?.captures, var text = text(id),
-      needsSave(text, quitting: quitting)
+      needsSave(text, edits: edits)
     else { return }
     let target = text.target()
     let saved = LogText.Stored(id: target.id, text: text.text)
@@ -684,11 +703,17 @@ final class LogTextModel {
     }
   }
 
-  /// At quitting: writes what waits; false when a text is still only in memory.
-  func settleWrites() async -> Bool {
-    flush(quitting: true)
+  /// At quitting: the texts never read, and with `edits` those that take a read text's place.
+  func saveForQuit(edits: Bool) async {
+    queueWrites(saves: toSave(edits: edits), edits: edits)
     await writes?.value
-    return unsaved.isEmpty
+  }
+
+  /// The quit goes on: what was discarded is deleted.
+  func deleteForQuit() async {
+    sweepDiscarded()
+    queueWrites(saves: [])
+    await writes?.value
   }
 
   /// The quit was held because a text could not be kept in time.

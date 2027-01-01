@@ -514,34 +514,51 @@ final class AppModel {
 
   /// Writes the texts before the stores close. False holds the quit: a text could not be kept in
   /// time, or typed rows wait. Only once for the same ones, so the next ⌘Q quits (owner,
-  /// 2027-01-01).
+  /// 2027-01-01). A held quit has replaced no read text and deleted none (PR #146 round 1).
   func settleBeforeQuit(within limit: Duration = .seconds(2)) async -> Bool {
     let texts = feeds.values.map(\.logText)
+    let deadline = ContinuousClock.now + limit
+    for edits in [false, true] {
+      let saves = texts.map { text in Task { await text.saveForQuit(edits: edits) } }
+      await Self.finish(saves, deadline)
+      if holdsQuit(texts, edits: edits) { return false }
+    }
+    await Self.finish(texts.map { text in Task { await text.deleteForQuit() } }, deadline)
+    return true
+  }
+
+  /// Until every task has ended or the time is up. Not a task group, which would wait for a write
+  /// that never ends.
+  private static func finish(_ tasks: [Task<Void, Never>], _ deadline: ContinuousClock.Instant)
+    async
+  {
     let (ended, end) = AsyncStream.makeStream(of: Void.self)
-    // Not a task group, which would wait for a write that never ends.
-    let writes = texts.map { text in Task { _ = await text.settleWrites() } }
     Task {
-      for write in writes { await write.value }
+      for task in tasks { await task.value }
       end.finish()
     }
     let timer = Task {
-      try? await Task.sleep(for: limit)
+      try? await Task.sleep(until: deadline)
       end.finish()
     }
     for await _ in ended {}
     timer.cancel()
-    let (left, rows) = (Set(texts.flatMap(\.unsaved)), typedRows)
+  }
+
+  /// Something would be lost that no ⌘Q was held for yet: it is said where it waits.
+  private func holdsQuit(_ texts: [LogTextModel], edits: Bool) -> Bool {
+    let (left, rows) = (Set(texts.flatMap { $0.unsaved(edits: edits) }), typedRows)
     guard !left.isSubset(of: heldFor.texts) || !(rows.isEmpty || rows == heldFor.rows) else {
-      return true
+      return false
     }
     heldFor = (left, rows)
-    for text in texts where !text.unsaved.isEmpty { text.quitWasHeld() }
+    for text in texts where !text.unsaved(edits: edits).isEmpty { text.quitWasHeld() }
     if !rows.isEmpty {
       select(.live)
       selection = .time
       feeds[.live]?.addTime.quitWasHeld()
     }
-    return false
+    return true
   }
 
   /// Once; a source never selected is not built for it.

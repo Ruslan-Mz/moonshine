@@ -199,6 +199,7 @@ final class AddTimeModel {
       earlier = nil
       footer = nil
     }
+    if case .quitHeld = footer { footer = nil }
     quieten()
   }
 

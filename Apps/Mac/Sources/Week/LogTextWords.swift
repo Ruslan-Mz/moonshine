@@ -28,10 +28,12 @@ enum LogTextWords {
     }
   }
 
-  static func next(_ trouble: LogText.Trouble) -> LogTextNext {
+  /// Nil in Demo, where no press would ever read it.
+  static func next(_ trouble: LogText.Trouble) -> LogTextNext? {
     switch trouble {
     case .assistant(let failure): next(failure)
-    case .reply, .notKept, .demo: .readAgain
+    case .reply, .notKept: .readAgain
+    case .demo: nil
     }
   }
 
@@ -197,9 +199,17 @@ struct LogTextRowWords: Redacted {
   private var above: ArraySlice<TextRow> {
     rows.firstIndex { $0.id == row.id }.map { rows[..<$0] } ?? []
   }
-  /// Where a start not said begins.
+  /// Where a start not said begins, as Core's chain has it: after a waking at its time, after a
+  /// bedtime at the later of that and the row above. A Sleep row ends at the waking under it.
   private var chainEnd: ClockTime? {
-    above.last { $0.span != nil }?.span.flatMap { ClockTime(of: $0.end, in: zone) }
+    above.reduce(nil as Date?) { end, row in
+      switch row.kind {
+      case .activity: row.span?.end ?? end
+      case .wake: row.at
+      case .bed: [end, row.at].compactMap { $0 }.max()
+      case .sleep: end
+      }
+    }.flatMap { ClockTime(of: $0, in: zone) }
   }
 
   /// `“a bit past nine” read by the assistant as 21:05`, for each value only the model read.
@@ -270,17 +280,17 @@ struct LogTextRowWords: Redacted {
 
   // MARK: Facts
 
-  func fact(_ fact: TextRowFact) -> String {
+  /// Nil when the row has no time yet and the fact is about it: the row's problem asks for one.
+  func fact(_ fact: TextRowFact) -> String? {
     switch fact {
     case .halfAssumed:
-      let said = clocks.first
+      guard let said = clocks.first, let taken = said.taken else { return nil }
       return localized(
-        "“\(said?.said.span ?? "")”: morning or evening isn’t said · taken as \(said?.taken.map(clock) ?? "")"
-      )
+        "“\(said.said.span)”: morning or evening isn’t said · taken as \(clock(taken))")
     case .nightAfterDay(let named):
       let next = named.adding(days: 1).map(dayInText) ?? ""
       return localized("the night after \(dayInText(named)) · taken as \(next)")
-    case .modelRead: return modelReads.joined(separator: " · ")
+    case .modelRead: return modelReads.isEmpty ? nil : modelReads.joined(separator: " · ")
     case .proposed: return localized("line proposed by the assistant")
     case .proposedName: return localized("your words: “\(word)”")
     case .spansOutOfOrder:

@@ -36,7 +36,7 @@ import Testing
   struct Said {
     let rows: [TextRow]
     let words: [LogTextRowWords]
-    func facts(_ index: Int) -> [String] { rows[index].facts.map(words[index].fact) }
+    func facts(_ index: Int) -> [String] { rows[index].facts.compactMap(words[index].fact) }
     func problems(_ index: Int) -> [String] { rows[index].problems.map(words[index].problem) }
   }
 
@@ -135,10 +135,10 @@ import Testing
       .ignoredByMapping, .mappingLineMissing, .fromHistory, .proposed, .proposalUnknown,
       .proposedName, .knownNameUnknown, .edited,
     ] {
-      #expect(Self.isSaid { words($0).fact(fact) }, "\(fact)")
+      #expect(Self.isSaid { words($0).fact(fact) ?? "" }, "\(fact)")
     }
     let saturday = try #require(LocalDay(year: 2027, month: 2, day: 6))
-    #expect(Self.isSaid { words($0).fact(.nightAfterDay(saturday)) })
+    #expect(Self.isSaid { words($0).fact(.nightAfterDay(saturday)) ?? "" })
     let clock = try #require(ClockTime(hour: 21, minute: 15))
     for problem: TextRowProblem in [
       .spanNotInText, .valueUnread, .clockNotOnDay, .boundaryWithoutTime, .boundaryWordUnread,
@@ -165,7 +165,7 @@ import Testing
   /// The day named and the one after it, over a month's end, with the value marked.
   @Test func aNightNamesBothItsDays() throws {
     let named = try #require(LocalDay(year: 2027, month: 1, day: 31))
-    func words(_ locale: Locale) -> String {
+    func words(_ locale: Locale) -> String? {
       Self.said("slept at 22:30", [.bed(word: "slept", at: Self.clock("at 22:30"))], locale)
         .words[0].fact(.nightAfterDay(named))
     }
@@ -213,6 +213,43 @@ import Testing
     #expect(typed.problems(0) == ["The end, 20:15, is before the start, 21:00."])
   }
 
+  /// The start not said is where Core's chain is: after a bedtime, and after a waking under a row
+  /// with clock times (PR #146 round 1).
+  @Test func anEndBeforeAChainedStartNamesTheChainsStart() {
+    let bed = Self.said(
+      "sanding from 21:00 to 22:15, went to bed at 22:50, reading till 22:30",
+      [
+        Self.activity("sanding", start: Self.clock("from 21:00"), end: Self.clock("to 22:15")),
+        .bed(word: "went to bed", at: Self.clock("at 22:50")),
+        Self.activity("reading", end: Self.clock("till 22:30")),
+      ])
+    #expect(bed.problems(2) == ["The end, 22:30, is before the start, 22:50."])
+    let wake = Self.said(
+      "sanding from 02:00 to 02:30, woke up at 20:40, reading till 20:10",
+      [
+        Self.activity("sanding", start: Self.clock("from 02:00"), end: Self.clock("to 02:30")),
+        .wake(word: "woke up", at: Self.clock("at 20:40")),
+        Self.activity("reading", end: Self.clock("till 20:10")),
+      ], now: Self.at(23, 0))
+    #expect(wake.rows.map(\.kind) == [.activity, .wake, .activity])
+    #expect(
+      wake.problems(2) == ["The end, 20:10, is before the start, 20:40."])
+  }
+
+  /// A row with no time yet says none of the facts about it, and no sentence that ends in nothing.
+  @Test func aRowWithNoTimeSaysNothingOfIt() {
+    let open = Self.said(
+      "sanding from 7:20", [Self.activity("sanding", start: Self.clock("from 7:20"))])
+    #expect(open.rows[0].facts.contains(.halfAssumed))
+    #expect(open.rows[0].problems == [.noTime])
+    #expect(open.words[0].fact(.halfAssumed) == nil)
+    let read = Self.said(
+      "sanding from nine-ish",
+      [Self.activity("sanding", start: Self.clock("from nine-ish", "21:05"))])
+    #expect(read.rows[0].facts.contains(.modelRead))
+    #expect(read.words[0].fact(.modelRead) == nil)
+  }
+
   /// 2026-03-29 has no 02:30 in Berlin.
   @Test func aTimeTheClockSkipsIsNamedWithItsDay() {
     let day = LocalDay(year: 2026, month: 3, day: 29)!
@@ -255,12 +292,30 @@ import Testing
     #expect(early.facts(2).contains("from the row above to waking"))
   }
 
-  /// `log-by-text.md` § Facts: eleven ask for a look, the others are quiet.
-  @Test func theMarksAreTheDesigns() {
-    #expect(LogTextWords.isMarked(.proposed))
-    #expect(LogTextWords.isMarked(.bedBeforeEnd))
-    #expect(!LogTextWords.isMarked(.fromHistory))
-    #expect(!LogTextWords.isMarked(.chained))
-    #expect(!LogTextWords.isMarked(.edited))
+  /// `log-by-text.md` § Facts: twelve ask for a look, the others are quiet.
+  @Test func theMarksAreTheDesigns() throws {
+    let day = try #require(LocalDay(year: 2027, month: 2, day: 6))
+    let overlap = AddTimeOverlap(
+      subject: .unmapped, span: DateInterval(start: Self.at(20, 0), end: Self.at(21, 0)),
+      minutes: 20, sameEntry: false)
+    let marked: [TextRowFact] = [
+      .halfAssumed, .nightAfterDay(day), .modelRead, .proposed, .proposedName, .spansOutOfOrder,
+      .overlap(minutes: 15), .overlapsStored(overlap), .bedBeforeEnd, .sleepGapUnknown,
+      .sleepGapTooLong(minutes: 900), .endAfterWake,
+    ]
+    let quiet: [TextRowFact] = [
+      .chained, .noAnchor, .gap(minutes: 10), .splitsAtMidnight(before: 20, after: 30),
+      .derivedSleep, .nightWaking, .laterBed, .daytimeSleep, .riseNotBoundary, .fromHistory,
+      .notMapped, .ignoredByMapping, .mappingLineMissing, .proposalUnknown, .knownNameUnknown,
+      .edited,
+    ]
+    #expect(marked.filter { !LogTextWords.isMarked($0) }.isEmpty)
+    #expect(quiet.filter(LogTextWords.isMarked).isEmpty)
+  }
+
+  /// No press in Demo would read a text, so none is offered.
+  @Test func demoOffersNoButton() {
+    #expect(LogTextWords.next(.demo) == nil)
+    #expect(LogTextWords.next(.notKept) == .readAgain)
   }
 }

@@ -47,7 +47,7 @@ It relies on LT3a (PR #123): the capture and its kept reply, `LogByTextFlow`, `A
 
 With no text the window is Add time: under `Every day`, or the line that offers it, the text field is one line, and the typed rows follow. With the keyboard it opens downwards over the empty rows, three lines, then as many as the text needs: about twelve without the table, eight beside two activities, three beside six; then it scrolls inside itself. Nothing above it moves. Without the keyboard it is one line again, also with a text in it. Kept texts stand there as one line, `2 kept texts`, and open with the keyboard too.
 
-**From Read on the rows need the height, and `Every day` folds to its name.** What was typed in it or as rows waits, and the name says so: `Every day · 2 typed, not stored yet`. ⌘↩ stores the list of the text. With something waiting the window stays and the table opens again: what the text gave stands in it, what he typed stands there as typed over it, and the next ⌘↩ stores that. A value the text gave too waits no longer. While the window stays, its footer says what was stored, in the status's words. (Owner, 2027-01-01. The table, its fold and its cells come with U-19b; until then the same holds for typed rows.)
+**From Read on the rows need the height, and `Every day` folds to its name.** What was typed in it or as rows waits, and the name says so: `Every day · 2 typed, not stored yet`. ⌘↩ stores the list of the text. With something waiting the window stays and the table opens again: what the text gave stands in it, what he typed stands there as typed over it, and the next ⌘↩ stores that. A value the text gave too waits no longer. While the window stays, its footer says what was stored, in the status's words. (Owner, 2027-01-01. The table, its fold and its cells come with LT4b-4, after U-19b. LT4b-2 builds the same for typed rows: they wait, and the second ⌘↩ stores them.)
 
 **⌘L puts the keyboard in the text field**, or on the first kept text. With `Every day` on, ⌘L again goes to its table, then to the rows, and round; ⇧Tab from the text goes up into the table (owner, 2027-01-01). Until Log by text is set up (no consent or no key) it starts in the table, or without rows chosen in the first typed row, as Add time does, with the text field one ⇧Tab before the rows. A paste or a dictation in a cell that is no time goes to the text field.
 
@@ -132,8 +132,9 @@ The text is kept in every case. The button is the only accent on the sheet, and 
 | noConsent, noKey                        | state 6                                                                                                      | `Ничего не отправлено. Чтобы прочитать текст, ассистенту нужны:` · `ваше согласие отправлять тексты на api.anthropic.com · выключено` · `ключ для api.anthropic.com · нет` | Open Settings |
 | refused                                 | `The assistant declined to read this text.`                                                                  | `Ассистент отказался читать этот текст.`                                                                                                                                   | Edit Text     |
 | cutOff                                  | `The answer was cut off. A shorter text will fit: read it in two parts.`                                     | `Ответ оборвался. Поместится текст покороче: прочитайте его в две части.`                                                                                                  | Edit Text     |
+| a Read in Demo                          | `Demo never sends anything.`                                                                                 | `Демо никогда ничего не отправляет.`                                                                                                                                       | none          |
 
-Each `Open Settings` lands on the row that settles it.
+Each `Open Settings` lands on the row that settles it; `endpointRefused` opens the tab on no row until AP2 (`settings-assistant.md`). In Demo no button stands there: no press would read the text.
 
 ## Several kept texts
 
@@ -141,11 +142,11 @@ Each `Open Settings` lands on the row that settles it.
 - On opening with kept texts, they are a list where the text would be: the first words, when it was written, what it waits for. Two lines each, the oldest night first, at most three shown, then the list scrolls; more than 20 say `20 newest of 23`.
 - The keyboard is on the first. `↩` opens it, `⌘⌫` discards it, Tab goes to the empty text field, and **⌘V from anywhere in the list starts a new text.** The list never stands in the way of a new note.
 - A discarded text stays in the list as `Discarded · Undo ⌘Z` until the window closes; only then is it deleted.
-- What each says: `8 rows, 1 to answer · kept 5 more days` · `read Fri 5 Feb · kept 5 more days` (after a restart opening it shows its rows again, from the reading kept beside the text; the owner's corrections are not kept, and the marks show again, so the row says nothing about it) · `not read yet · kept until you read or discard it`. On the last day: `kept until 09:20 today`. A read text past its 7 days is left out of the list when the window opens, though the store deletes it only at its next opening; LT4 filters by `interpretedAt`.
+- What each says: `8 rows, 1 to answer · kept 5 more days` · `read Fri 5 Feb · kept 5 more days` (after a restart opening it shows its rows again, from the reading kept beside the text; the owner's corrections are not kept, and the marks show again, so the row says nothing about it) · `not read yet · kept until you read or discard it`. On the last day: `kept until 09:20 today`. A read text past its 7 days is deleted when the window opens, as when the app starts, and is never listed, also when that deletion fails.
 - After ⌘↩ the others wait for the next opening. Discarding one never touches stored time.
 - **A text over 4,000 characters** can't be kept: it stays in memory and says `Too long to keep on this Mac · it stays here until you quit` (owner, 2027-01-01).
 - **A save that fails on closing** leaves the text in memory, and Time's status says `Couldn’t keep the text on this Mac · it stays here until you quit`. Quitting tries again (owner, 2027-01-01).
-- **Quitting** keeps an unread text and deletes the discarded ones. When a text can't be kept within two seconds the quit is held once and the window says why; the next ⌘Q quits (owner, 2027-01-01). Typed rows hold it by the same rule (`add-time.md` § Data).
+- **Quitting** keeps an unread text and deletes the discarded ones. A quit that is held has deleted none and replaced no read text, so ⌘Z still brings a discarded one back. When a text can't be kept within two seconds the quit is held once and the window says why; the next ⌘Q quits (owner, 2027-01-01). Typed rows hold it by the same rule (`add-time.md` § Data).
 
 ## Facts, EN and RU
 
@@ -180,6 +181,8 @@ Each `Open Settings` lands on the row that settles it.
 | notMapped, ignoredByMapping, mappingLineMissing |     | the Line column, under the row | Add time's words                                                                         | слова окна «Добавить время»                                         |
 | proposalUnknown, knownNameUnknown (LT3d)        |     | under the row                  | `the assistant named something not on your list; it isn’t used`                          | `ассистент назвал то, чего нет в вашем списке; это не используется` |
 | edited                                          |     | under the row                  | `changed by you`                                                                         | `изменено вами`                                                     |
+
+`halfAssumed` and `modelRead` are about a time: a row that has none yet says neither, since its problem asks for one.
 
 `not stored` is said of the bedtime or the waking. The Sleep row beside it is stored.
 
@@ -262,7 +265,7 @@ Facts, then at most one question. No percentages, no "are you sure", no apology,
 - [ ] The marks and the dotted underline read in greyscale and with VoiceOver; no red, no amber.
 - [ ] Changing a time, a line, a name or the day moves every row after it at once, Sleep included; a key on Sleep's time is answered.
 - [ ] A waking in the night, a nap and a second bedtime say `not stored`, and no boundary is stored for them.
-- [ ] Closing the window, quitting and every failure keep the text; ⌘↩ and Discard are the only ways it goes, besides the 7 days of a read one.
+- [ ] Closing the window, quitting and every failure keep the text; ⌘↩ and Discard are the only ways it goes, besides the 7 days of a read one and what § Several kept texts and § Layout, 3 say of quitting: a text that can’t be kept goes with the second ⌘Q, and an edit left behind its rows goes.
 - [ ] Two kept texts are both offered on opening, and ⌘V starts a third without touching them.
 - [ ] Nothing typed is left behind unsaid: with a text and cells both typed, one ⌘↩ stores the one, the window stays, and the next stores the other, whichever came first.
 - [ ] The first letter of a text, and the tenth line, move neither the table nor the top of the field.

@@ -247,6 +247,96 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(text.check?.rows.first?.subject == .line(violin.id))
   }
 
+  /// ⌘↩ waits for that read too, and then stores (PR #146 round 1).
+  @Test func confirmWaitsForTheMapping() async throws {
+    let mapping = Mapping("violin")
+    let (_, text) = try await loaded(Answers(.success(Self.sawn)), mapping: mapping)
+    await read(text, Self.sawing)
+    let gate = DispatchSemaphore(value: 0)
+    mapping.gate.withLock { $0 = gate }
+    let opening = Task { await text.windowOpened(locale: Helpers.english) }
+    await waitFor { text.isWaiting }
+    let confirming = Task { await text.confirm(undoManager: nil) }
+    await waitFor { text.isStoring }
+    #expect(await dictated().isEmpty)
+    mapping.gate.withLock { $0 = nil }
+    gate.signal()
+    #expect(await confirming.value)
+    #expect(await dictated().map(\.activity) == ["sawing"])
+    await opening.value
+  }
+
+  /// Read again after the mapping file was corrected reads the file again (PR #146 round 1).
+  @Test func readAgainSeesACorrectedMapping() async throws {
+    let answers = Answers(.success(Self.sawn))
+    let mapping = Mapping("violin")
+    mapping.set(.failure(.mappingInvalid))
+    let (_, text) = try await loaded(answers, mapping: mapping)
+    await read(text, Self.sawing)
+    #expect(text.current.trouble == .assistant(.mappingUnreadable))
+    #expect(answers.calls == 0)
+    mapping.set(Mapping.names("sawing", "violin"))
+    text.read()
+    await text.settled()
+    #expect(answers.calls == 1)
+    let violin = try #require(text.lines?.first { $0.key == "violin" })
+    #expect(text.check?.rows.first?.subject == .line(violin.id))
+  }
+
+  /// A mapping file read twice at once: each read waits at a gate of its own.
+  final class TwoReads: Sendable {
+    let gates = [DispatchSemaphore(value: 0), DispatchSemaphore(value: 0)]
+    let started = Mutex(0)
+    var reader: TimeLogMappingReader {
+      TimeLogMappingReader {
+        let turn = self.started.withLock { count in
+          defer { count += 1 }
+          return count
+        }
+        self.gates[turn].wait()
+        return Mapping.names(turn == 0 ? "older" : "newer", "violin")
+      }
+    }
+  }
+
+  /// The newest read counts, whichever ends last, and every caller waits for it.
+  @Test(arguments: [true, false])
+  func theNewestReadOfTheMappingCounts(olderEndsLast: Bool) async throws {
+    let (model, _) = try await loaded(Answers(.success(Self.sawn)))
+    let reads = TwoReads()
+    let feed = SourceFeed(
+      environment: AppEnvironment.make(
+        tasks: SnapshotFileTaskProvider(url: trackedSnapshot), notes: DemoVault(), store: store,
+        importer: Importer(metaTagGroups: DemoMapping.metaTagGroups),
+        vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil, workbookMapping: nil,
+        timeLog: nil, timeLogMapping: reads.reader,
+        mapping: .groups(DemoMapping.metaTagGroups), clock: DemoEnvironment.clock,
+        source: DemoSignals()),
+      deadlineRule: model.deadlineRule, milestoneRule: model.milestoneRule)
+    func name() -> String? {
+      ["older", "newer"].first { feed.timeLogMapping == Mapping.names($0, "violin") }
+    }
+    var atReturn: [String?] = []
+    let older = Task {
+      await feed.readTimeLogMapping()
+      atReturn.append(name())
+    }
+    await waitFor { reads.started.withLock { $0 } == 1 }
+    let newer = Task {
+      await feed.readTimeLogMapping()
+      atReturn.append(name())
+    }
+    await waitFor { reads.started.withLock { $0 } == 2 }
+    reads.gates[olderEndsLast ? 1 : 0].signal()
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(name() == (olderEndsLast ? "newer" : nil))
+    reads.gates[olderEndsLast ? 0 : 1].signal()
+    await older.value
+    await newer.value
+    #expect(name() == "newer")
+    #expect(atReturn == ["newer", "newer"])
+  }
+
   /// Author 2, A: discarded while the mapping is waited for, nothing is stored and nothing sent.
   @Test func aTextDiscardedBeforeTheCallIsNotSent() async throws {
     let answers = Answers(.success(Self.sawn))
@@ -320,6 +410,49 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     await text.settled()
     #expect(await captures().isEmpty)
     #expect(text.kept.isEmpty)
+  }
+
+  /// The same while the text itself is being stored: the deletion runs first, the save lands after
+  /// it, and the text goes all the same (PR #146 round 1).
+  @Test func aTextDeletedWhileItIsStoredLeavesNothing() async throws {
+    let answers = Answers(.success(Self.sawn))
+    let (_, text) = try await loaded(answers)
+    store.holdNextSave()
+    text.write(Self.sawing)
+    text.read()
+    await waitFor { store.isHoldingSave }
+    text.discard()
+    text.windowClosed()
+    await waitFor { !text.hasWrites }
+    #expect(await captures().isEmpty)
+    store.releaseSave()
+    await text.settled()
+    #expect(answers.calls == 0)
+    #expect(await captures().isEmpty)
+    #expect(text.kept.isEmpty)
+  }
+
+  /// A late answer deletes its own text only: another one discarded since can come back.
+  @Test func aLateAnswerLeavesOtherDiscardedTexts() async throws {
+    let answers = Answers(.success(Self.sawn))
+    let (_, text) = try await loaded(answers)
+    text.write(Self.sanding)
+    text.windowClosed()
+    await text.settled()
+    answers.hold()
+    text.write(Self.sawing)
+    text.read()
+    await waitFor { answers.isHeld }
+    text.discard()
+    text.windowClosed()
+    await text.windowOpened(locale: Helpers.english)
+    let other = try #require(text.kept.first { $0.text?.text == Self.sanding }?.id)
+    text.discard(other)
+    answers.release()
+    await text.settled()
+    #expect(await captures().map(\.text) == [Self.sanding])
+    text.undoDiscard()
+    #expect(text.kept.first { $0.id == other }?.isDiscarded == false)
   }
 
   /// Author 3: an answer that could not be used leaves Read on, live and from a kept text.
@@ -569,6 +702,37 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(await dictated().map(\.minutes) == [75])
   }
 
+  /// An undo the store refuses brings nothing back: the text's hours are still stored.
+  @Test func anUndoThatFailsBringsNoTextBack() async throws {
+    let (_, text) = try await loaded(Answers(.success(Self.sawn)))
+    await read(text, Self.sawing)
+    let undo = UndoManager()
+    #expect(await text.confirm(undoManager: undo))
+    store.failUndo(true)
+    undo.undo()
+    await waitFor { text.notice == .undoFailed }
+    #expect(text.current.text.isEmpty)
+    #expect(text.kept.isEmpty)
+    #expect(await dictated().count == 1)
+  }
+
+  @Test func anEarlierListNotUndoneIsSaid() async throws {
+    let (_, text) = try await loaded(Answers(.success(Self.sawn)))
+    await read(text, Self.sawing)
+    store.failRun(.afterWriting)
+    #expect(!(await text.confirm(undoManager: nil)))
+    store.failRun(nil)
+    let row = try #require(text.check?.rows.first)
+    text.correct { $0.edit(row.id, time: "13:00-14:15") }
+    #expect(!(await text.confirm(undoManager: nil)))
+    store.failUndo(true)
+    await text.undoEarlier()
+    #expect(text.footer == .earlierNotUndone)
+    #expect(!(await text.confirm(undoManager: nil)))
+    #expect(text.footer == .earlierListStored)
+    #expect(await dictated().map(\.minutes) == [60])
+  }
+
   /// Confirm never waits for a day that cannot be read: it is named, and the rows are stored.
   @Test func aDayThatCannotBeReadIsNamedAndStored() async throws {
     let (model, text) = try await loaded(Answers(.success(Self.sawn)))
@@ -666,7 +830,12 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(text.kept.count == 2)
     #expect(text.keptTotal == 2)
     text.windowClosed()
-    clock.set(DemoEnvironment.now + 8 * 24 * 3_600)
+    clock.set(DemoEnvironment.now + 7 * 24 * 3_600 - 60)
+    await text.windowOpened(locale: Helpers.english)
+    #expect(text.keptTotal == 2)
+    #expect(await captures().count == 2)
+    text.windowClosed()
+    clock.set(DemoEnvironment.now + 7 * 24 * 3_600 + 60)
     await text.windowOpened(locale: Helpers.english)
     #expect(text.keptTotal == 1)
     #expect(text.kept.count == 1)
@@ -697,6 +866,46 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     let id = try #require(text.kept.first?.id)
     text.choose(id)
     #expect(text.current.text == Self.sanding)
+  }
+
+  /// What he wrote over an answer that could not be used is only in memory: the seven days of the
+  /// text under it do not take it (PR #146 round 1).
+  @Test(arguments: [true, false])
+  func theSevenDaysLeaveWhatIsOnlyInMemory(isTooLong: Bool) async throws {
+    let clock = MovableClock(DemoEnvironment.now)
+    let (_, text) = try await loaded(
+      Answers(.success(Data("{}".utf8))), clock: clock.clock)
+    await read(text, Self.sawing)
+    let longer = isTooLong ? String(repeating: "a", count: 4_001) : Self.sanding
+    text.write(longer)
+    if !isTooLong { store.failSaves(true) }
+    text.windowClosed()
+    await text.settled()
+    clock.set(DemoEnvironment.now + 8 * 24 * 3_600)
+    await text.windowOpened(locale: Helpers.english)
+    #expect(text.kept.map(\.text?.text) == [longer])
+    #expect(await captures().isEmpty)
+  }
+
+  /// The newest twenty are listed and all are counted; one that does not read is listed too, and
+  /// can be discarded.
+  @Test func textsBeyondTheListAreCounted() async throws {
+    for index in 0..<23 {
+      let at = DemoEnvironment.now.addingTimeInterval(Double(index - 60) * 60)
+      try await store.inner.saveCapture(
+        Capture.new(text: "sweeping \(index)", at: at), replacing: nil)
+    }
+    store.addUnreadableCapture(.generate())
+    let (_, text) = try await loaded(Answers(.success(Self.sawn)))
+    #expect(text.kept.count == 21)
+    #expect(text.keptTotal == 24)
+    #expect(text.kept.first?.text?.text == "sweeping 3")
+    let last = try #require(text.kept.last)
+    #expect(last.text == nil)
+    text.choose(last.id)
+    #expect(text.current.text.isEmpty)
+    text.discard(last.id)
+    #expect(text.keptTotal == 23)
   }
 
   @Test func discardDeletesWhenTheWindowCloses() async throws {
@@ -817,6 +1026,55 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     addTime.edit(row.id) { $0.time = "40" }
     #expect(addTime.footer == nil)
     #expect(!(await model.settleBeforeQuit()))
+  }
+
+  /// A held quit has changed nothing: a discarded text comes back with ⌘Z, and a read text whose
+  /// edit was open is still the one in the store (PR #146 round 1).
+  @Test func aHeldQuitDeletesAndReplacesNothing() async throws {
+    let answers = Answers(.success(Self.sawn))
+    let (model, text) = try await loaded(answers)
+    await read(text, Self.sawing)
+    text.editText()
+    text.write(Self.sanding)
+    text.startNew("sweeping from 15:00 to 15:30")
+    text.windowClosed()
+    await text.settled()
+    await text.windowOpened(locale: Helpers.english)
+    let swept = try #require(text.kept.first { $0.text?.text.hasPrefix("sweeping") == true }?.id)
+    text.discard(swept)
+    let addTime = try #require(model.addTime)
+    addTime.open(undoManager: nil)
+    let row = try #require(addTime.draft?.rows.first)
+    addTime.edit(row.id) { $0.activity = "sawing" }
+
+    #expect(!(await model.settleBeforeQuit()))
+    #expect(await captures().count == 2)
+    #expect(await captures().contains { $0.text == Self.sawing && $0.state == .interpreted })
+    text.undoDiscard()
+    #expect(text.kept.first { $0.id == swept }?.isDiscarded == false)
+    text.discard(swept)
+    let edited = try #require(text.kept.first { $0.text?.text == Self.sanding }?.id)
+    text.choose(edited)
+    text.showRows()
+    #expect(await model.settleBeforeQuit())
+    #expect(await captures().map(\.text) == [Self.sawing])
+  }
+
+  /// A row deleted after a held quit: the footer no longer counts it or promises anything.
+  @Test func aRowDeletedAfterAHeldQuitClearsTheFooter() async throws {
+    let (model, _) = try await loaded(Answers(.success(Self.sawn)))
+    let addTime = try #require(model.addTime)
+    addTime.open(undoManager: nil)
+    let first = try #require(addTime.draft?.rows.first?.id)
+    addTime.edit(first) { $0.activity = "sawing" }
+    let second = try #require(addTime.insertRow(after: first))
+    addTime.edit(second) { $0.activity = "sanding" }
+    #expect(!(await model.settleBeforeQuit()))
+    #expect(addTime.footer == .quitHeld(2))
+    addTime.removeRow(second)
+    #expect(addTime.footer == nil)
+    #expect(!(await model.settleBeforeQuit()))
+    #expect(addTime.footer == .quitHeld(1))
   }
 
   /// Rows the next opening would drop as yesterday's hold nothing, unless they are on screen.
