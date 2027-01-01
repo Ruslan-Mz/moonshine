@@ -7,6 +7,8 @@ struct AddTimeView: View {
   @Bindable var model: AddTimeModel
   @Environment(\.locale) private var locale
   @FocusState private var focus: AddTimeFocus?
+  /// The last row field that had the keyboard, for the way back from the day's list.
+  @State private var rowFocus: AddTimeFocus?
   /// The completion list closed with Esc for this row, until its text changes.
   @State private var dismissed: AddTimeRowID?
   /// ↑↓'s choice in the open list; nil until then, so the list's default holds.
@@ -24,23 +26,42 @@ struct AddTimeView: View {
       header
       Divider()
       if let context = model.context, let draft = model.draft {
-        summary(context.stored)
-        Divider()
-        ScrollView {
-          rowsGrid(draft, check: check, context: context)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+        if let list = model.list {
+          // The day's list (⌘E, U-19a): the band tells its day, and the rows wait.
+          summary(listDay(list, context: context))
+          Divider()
+          DayListView(list: list, window: model)
+        } else {
+          summary(context.stored)
+          Divider()
+          ScrollView {
+            rowsGrid(draft, check: check, context: context)
+              .padding(.horizontal, 16)
+              .padding(.vertical, 10)
+          }
         }
       }
-      Divider()
-      footer(check)
+      if model.list == nil {
+        Divider()
+        footer(check)
+      }
     }
     .frame(width: Self.width, height: Self.height)
     .onAppear { focus = model.draft?.rows.first.map { AddTimeFocus(row: $0.id, field: .activity) } }
     .onChange(of: model.footer) { _, footer in focusRefused(footer) }
     // ↑↓'s choice belongs to one field's list: another field, or another row, starts with the
     // list's default again (PR #126 round 1).
-    .onChange(of: focus) { choice = nil }
+    .onChange(of: focus) { _, new in
+      choice = nil
+      if let new { rowFocus = new }
+    }
+    // Back from the day's list, the keyboard goes back to the row field that had it, or to the
+    // first row's Activity (PR #145 round 1).
+    .onChange(of: model.list == nil) { _, back in
+      guard back, let rows = model.draft?.rows, let first = rows.first else { return }
+      let kept = rowFocus.flatMap { kept in rows.contains { $0.id == kept.row } ? kept : nil }
+      focus = kept ?? AddTimeFocus(row: first.id, field: .activity)
+    }
   }
 
   // MARK: Header
@@ -50,28 +71,29 @@ struct AddTimeView: View {
       Image(systemName: "plus.circle").foregroundStyle(.secondary)
       Text("Add time").font(.headline)
       Spacer()
+      // With the day's list shown, ⌘[ ⌘] step the list and the rows keep their day (U-19a).
       Button {
-        model.step(by: -1)
+        if let list = model.list { list.step(by: -1) } else { model.step(by: -1) }
       } label: {
         Label("Previous Day", systemImage: "chevron.left")
       }
       .labelStyle(.iconOnly)
       .keyboardShortcut("[", modifiers: .command)
-      .disabled(!model.canStep(by: -1))
+      .disabled(!(model.list?.canStep(by: -1) ?? model.canStep(by: -1)))
       AddTimeDaySlot(
-        title: model.draft.map {
-          AddTimeWords.dayTitle($0.day, today: model.today, model.zone, locale)
+        title: (model.list?.day ?? model.draft?.day).map {
+          AddTimeWords.dayTitle($0, today: model.today, model.zone, locale)
         }, zone: model.zone, locale: locale
       )
       .equatable()
       Button {
-        model.step(by: 1)
+        if let list = model.list { list.step(by: 1) } else { model.step(by: 1) }
       } label: {
         Label("Next Day", systemImage: "chevron.right")
       }
       .labelStyle(.iconOnly)
       .keyboardShortcut("]", modifiers: .command)
-      .disabled(!model.canStep(by: 1))
+      .disabled(!(model.list?.canStep(by: 1) ?? model.canStep(by: 1)))
       Text(verbatim: "⌘[ ⌘]").font(.caption).foregroundStyle(.tertiary)
     }
     .buttonStyle(.borderless)
@@ -79,20 +101,36 @@ struct AddTimeView: View {
     .frame(height: 48)
   }
 
-  /// The day's stored time in one line (`add-time.md` § Layout 2). The strip, its legend, the
-  /// tail and ⌘E come with LT2c-4 (owner, 2026-12-22).
+  /// The day's stored time in one line (`add-time.md` § Layout 2), and ⌘E to the day's list
+  /// (U-19a). The strip comes with LT2c-4 (owner, 2026-12-22).
   private func summary(_ stored: AddTimeDay) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(verbatim: AddTimeWords.summary(stored, today: model.today, locale)).font(.callout)
-        .monospacedDigit()
-      if let note = AddTimeWords.readNote(stored.readState, locale) {
-        Text(verbatim: note).font(.caption).fontWeight(.medium)
+    HStack(alignment: .firstTextBaseline) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(verbatim: AddTimeWords.summary(stored, today: model.today, locale)).font(.callout)
+          .monospacedDigit()
+        if let note = AddTimeWords.readNote(stored.readState, locale) {
+          Text(verbatim: note).font(.caption).fontWeight(.medium)
+        }
+      }
+      Spacer()
+      if model.list == nil {
+        Button("Whole day ⌘E") { model.toggleList() }
+          .buttonStyle(.borderless)
+          .font(.caption)
+          .keyboardShortcut("e", modifiers: .command)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 16)
     .padding(.vertical, 10)
     .background(Tokens.track)
+  }
+
+  /// The band for the list's day, which ⌘[ ⌘] step apart from the rows' day.
+  private func listDay(_ list: DayListModel, context: AddTimeContext) -> AddTimeDay {
+    AddTimeDay(
+      day: list.day, zone: context.zone, entries: model.overview?.logged.entries ?? [],
+      readState: list.readState)
   }
 
   // MARK: Rows

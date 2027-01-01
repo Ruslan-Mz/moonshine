@@ -70,7 +70,7 @@ final class WeekCopier {
 }
 
 /// What ⇧⌘C copies: Time's shown week, built from the body's own screen on every update. Not
-/// `Equatable`, unlike `OpenAddTime`: SwiftUI never takes a new week or a new import for the old
+/// `Equatable`, unlike `HorizonsHome`: SwiftUI never takes a new week or a new import for the old
 /// one, so the menu never runs an older week's action (plan C1).
 struct CopyWeek {
   let screen: TimeWeekScreen

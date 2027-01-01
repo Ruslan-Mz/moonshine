@@ -21,7 +21,8 @@ public enum AddTimeStoreResult: Hashable, Sendable {
     case .failure(let error):
       switch error as? CommandRefused {
       case .contentDiffers, .idTaken, .unreadable: self = .earlierListStored
-      case .notFound, .change, nil: self = .notStored
+      // `notTyped` needs a removed row, which the window's ⌘↩ never has (U-19a).
+      case .notFound, .change, .notTyped, nil: self = .notStored
       }
     }
   }

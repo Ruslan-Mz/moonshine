@@ -301,6 +301,9 @@ final class AppModel {
   /// ⌃⌘1 / ⌃⌘2 from any screen or window (U-8): the main window shows the review in this mode,
   /// comes to the front and clears it.
   var reviewModeRequest: ReviewMode?
+  /// ⌘L from any screen or window (U-19a): the main window shows Time, comes to the front and
+  /// opens the add-time window there, the same way.
+  var addTimeRequest = false
   private(set) var source: Source
   private var feeds: [Source: SourceFeed] = [:]
   private let environments: @MainActor (Source) -> AppEnvironment?
