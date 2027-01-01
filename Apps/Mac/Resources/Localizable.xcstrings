@@ -865,6 +865,38 @@
         }
       }
     },
+    "%@’s bedtime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@’s bedtime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "отбой, %@"
+          }
+        }
+      }
+    },
+    "%@’s wake": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@’s wake"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "пробуждение, %@"
+          }
+        }
+      }
+    },
     "%lld ISO weeks": {
       "localizations": {
         "en": {
@@ -2149,6 +2181,58 @@
         }
       }
     },
+    "%lld sentences gave no row": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sentence gave no row"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sentences gave no row"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld предложение без строки"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld предложения без строки"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld предложений без строки"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld предложения без строки"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld sessions": {
       "localizations": {
         "en": {
@@ -2373,6 +2457,110 @@
         }
       }
     },
+    "%lld to answer": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld to answer"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld to answer"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ждёт ответа"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ждут ответа"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ждут ответа"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ждут ответа"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld to look at": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld to look at"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld to look at"
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld с допущением"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld с допущением"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld с допущением"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld с допущением"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld to settle": {
       "localizations": {
         "en": {
@@ -2541,6 +2729,22 @@
         }
       }
     },
+    "Bedtime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedtime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отбой"
+          }
+        }
+      }
+    },
     "Choose Lines…": {
       "localizations": {
         "en": {
@@ -2553,6 +2757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выбрать линии…"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
           }
         }
       }
@@ -2589,6 +2809,22 @@
         }
       }
     },
+    "Discard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить текст"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "en": {
@@ -2617,6 +2853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не закрывать"
+          }
+        }
+      }
+    },
+    "Edit Text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Text"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить текст"
           }
         }
       }
@@ -2685,6 +2937,22 @@
         }
       }
     },
+    "it follows the rows around it: change %@ or %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "it follows the rows around it: change %1$@ or %2$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "она следует за соседними строками: измените %1$@ или %2$@"
+          }
+        }
+      }
+    },
     "It Has a New Name…": {
       "localizations": {
         "en": {
@@ -2697,6 +2965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "У неё новое название…"
+          }
+        }
+      }
+    },
+    "Keep your words": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your words"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить свои слова"
           }
         }
       }
@@ -2929,6 +3213,58 @@
         }
       }
     },
+    "Nothing stored — %lld rows need an answer.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nothing stored — %lld row needs an answer."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nothing stored — %lld rows need an answer."
+                }
+              }
+            }
+          }
+        },
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ничего не сохранено — %lld строка ждёт ответа."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ничего не сохранено — %lld строки ждут ответа."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ничего не сохранено — %lld строк ждут ответа."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ничего не сохранено — %lld строки ждут ответа."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Nothing was sent. To read a text, the assistant needs:": {
       "localizations": {
         "en": {
@@ -2989,6 +3325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть"
+          }
+        }
+      }
+    },
+    "Read by the assistant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read by the assistant"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитал ассистент"
           }
         }
       }
@@ -3821,6 +4173,38 @@
         }
       }
     },
+    "to answer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to answer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ждёт ответа"
+          }
+        }
+      }
+    },
+    "to look at": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to look at"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "с допущением"
+          }
+        }
+      }
+    },
     "Two lines fit": {
       "localizations": {
         "en": {
@@ -3837,6 +4221,22 @@
         }
       }
     },
+    "Waking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waking"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробуждение"
+          }
+        }
+      }
+    },
     "What goes with a text": {
       "localizations": {
         "en": {
@@ -3849,6 +4249,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что уходит вместе с текстом"
+          }
+        }
+      }
+    },
+    "Which line?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which line?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Какая линия?"
+          }
+        }
+      }
+    },
+    "Which time?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which time?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Какое время?"
           }
         }
       }
@@ -3881,6 +4313,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Проблема с оплатой вашего аккаунта у провайдера, решается на его сайте. Текст сохранён на этом Mac."
+          }
+        }
+      }
+    },
+    "Your edit waits until you quit · ⌥⌘E": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your edit waits until you quit · ⌥⌘E"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правка ждёт до выхода из приложения · ⌥⌘E"
           }
         }
       }
@@ -4473,6 +4921,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "«%1$@»: утро или вечер, не сказано · взято %2$@"
+          }
+        }
+      }
+    },
+    "←→ choose · ↩ pick, then the next row to look at · ⌥⌘↓ ⌥⌘↑ next, previous": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "←→ choose · ↩ pick, then the next row to look at · ⌥⌘↓ ⌥⌘↑ next, previous"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "←→ выбор · ↩ принять и дальше · ⌥⌘↓ ⌥⌘↑ к вопросам"
           }
         }
       }
@@ -15517,6 +15981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "⌥⌘, что посмотреть"
+          }
+        }
+      }
+    },
+    "⌥⌘↓ ⌥⌘↑ rows to look at · ↑↓ row · ⌘⌫ delete row · ⌘↩ confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥⌘↓ ⌥⌘↑ rows to look at · ↑↓ row · ⌘⌫ delete row · ⌘↩ confirm"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥⌘↓ ⌥⌘↑ к вопросам · ↑↓ строка · ⌘⌫ удалить строку · ⌘↩ подтвердить"
           }
         }
       }

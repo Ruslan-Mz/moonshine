@@ -524,7 +524,7 @@ final class AppModel {
   /// 2027-01-01). A held quit has replaced no read text and deleted none (PR #146 round 1).
   func settleBeforeQuit(within limit: Duration = .seconds(2)) async -> Bool {
     guard let text = typed?.text else { return true }
-    let deadline = ContinuousClock.now + limit
+    var deadline = ContinuousClock.now + limit
     var agreed = false
     for edits in [false, true] {
       await Self.finish(Task { await text.saveForQuit(edits: edits) }, deadline)
@@ -535,6 +535,8 @@ final class AppModel {
         return false
       }
       agreed = true
+      // His answer may have taken longer than the limit, which is the store's alone.
+      deadline = ContinuousClock.now + limit
     }
     await Self.finish(Task { await text.deleteForQuit() }, deadline)
     return true

@@ -659,7 +659,7 @@ private struct CalendarBar: View {
 }
 
 /// Diagonal lines over a tentative event.
-private struct Hatch: Shape {
+struct Hatch: Shape {
   func path(in rect: CGRect) -> Path {
     var path = Path()
     var x = rect.minX - rect.height
