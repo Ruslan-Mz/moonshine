@@ -17,9 +17,9 @@ The second of LT4b's four PRs (`docs/specs/phase-2-plan.md`, LT4b), after § 5 o
 - **The model:** what stands typed in a Line field, and ⌘↩ refused while it names no line.
 - **Core:** `TextReading.sentencesWithoutRow`, for `1 sentence gave no row`.
 
-**Size.** The factor at `5757e4f`, as `node scripts/method/slices.mjs` printed it, is 1.49: the median of P2-LT4b-1 1.83, WD 1.61, U-17 0.94, P2-LT3d-2 1.03 and P2-HZ2 1.49. 545 raw, ≈ 812 factored. The first head is 1,131 net, 2.08 of the raw estimate, so past 1.4. It has more than 1,100 lines, so it is the third of the PRs that measure the new limit. Why it ran over:
+**Size.** The factor at `5757e4f`, as `node scripts/method/slices.mjs` printed it, is 1.49: the median of P2-LT4b-1 1.83, WD 1.61, U-17 0.94, P2-LT3d-2 1.03 and P2-HZ2 1.49. 545 raw, ≈ 812 factored. The first head is 1,153 net, 2.12 of the raw estimate, so past 1.4. It has more than 1,100 lines, so it is the third of the PRs that measure the new limit. Why it ran over:
 
-- the two views are 644 lines: every field is there at rest as well, so nothing moves when the keyboard comes, and the keyboard's way (Tab, the arrows, ↩, the completion list) is written out per part of a row;
+- the two views are 666 lines: every field is there at rest as well, so nothing moves when the keyboard comes, and the keyboard's way (Tab, the arrows, ↩, the completion list) is written out per part of a row;
 - the page is 228 lines, a file the plan did not name: it keeps the order of rows and the keyboard's way testable without a window;
 - the words of a row's columns, the footer and the answers are 150 lines net.
 
@@ -39,7 +39,9 @@ The second of LT4b's four PRs (`docs/specs/phase-2-plan.md`, LT4b), after § 5 o
 
 | Head  | Net  | Added | Removed |
 | ----- | ---- | ----- | ------- |
-| first | 1131 | 1166  | 35      |
+| first | 1153 | 1188  | 35      |
+
+Without what `main` brought: #147 (WD-2) was merged in before the review, with no conflict.
 
 Not counted: the tests (three new files, changes in two others), the documents, and the String Catalog: 21 new keys in EN and RU, +480 −0. A scratchpad script placed the keys; every older entry is unchanged.
 
@@ -50,9 +52,9 @@ Not counted: the tests (three new files, changes in two others), the documents, 
 - **The page, tests first,** against a stub: 11 of 11 failed with 15 issues, on assertions. The test of Tab's order was written with its code later and was not shown failing.
 - **The view's tests were written together with the view,** which breaks the rule of tests first. They are driven by key events in a window offscreen, and they found six defects before the review: after ⌥⌘E and back, nothing had the keyboard; no field took the keyboard as the rows appeared; the arrows' own modifier made them no plain keys; Tab lost the keyboard; ⇧⌘⌫ never matched its shortcut; and once it did, plain ⌘⌫ matched it too and discarded the whole text, so it is a key press now. Then eight rules were broken by hand, in two builds, since two of them could not be told apart in the first. All eight were caught, by 8 of the 9 tests; that ⌘↩ with an answer left stores nothing was not shown failing here. The files were restored byte for byte.
 - **CI's first run was red** on two of the view's tests, and the code was not the cause: the tests waited a fixed 120 ms after each key, and a field takes the keyboard after about 140 ms even on the owner's Mac. They now wait until the rows have the keyboard and the main thread is idle, at most 10 seconds.
-- **Green:** Core 1,281 and the fixtures package's 20; the app 774 of 774. The adapters were not changed.
+- **Green:** Core 1,281 and the fixtures package's 20, and 1,303 and 20 with #147 merged in; the app 774 of 774. The adapters were not changed.
 
-**Pictures before the review** (owner, 2027-01-01): the rows, the night and the Russian rows at 1440 and 1100, light and dark, beside the artboards, drawn by a temporary test that is not in the PR.
+**Pictures before the review** (owner, 2027-01-01): the rows, the night and the Russian rows at 1440 and 1100, light and dark, beside the artboards, drawn by a temporary test that is not in the PR. The architect accepted them with two fixes (`Claude outputs/next/pr148-look.md`), both in the first head: the dotted underline stands under the line's name and not its emoji, and the fields are 22 high, so the row with the keyboard has air. For that the fields draw their own edge; the system's bordered field is as high as the row.
 
 **What stays open:** the keys on Dvorak and with the Russian layout, VoiceOver on the marks, and ⌘Z after Discard are seen only in the live check, once LT4b-3 turns the window on.
 
@@ -63,7 +65,7 @@ Not counted: the tests (three new files, changes in two others), the documents, 
 | Date            | 2027-01-01                                                                          |
 | Agent           | Claude Code (Opus 5.6)                                                              |
 | Prompts         | 2 (the fix and the size; the new split, start LT4b-2)                               |
-| Δ lines         | first head: production +1166 −35 (net 1131); String Catalog +480 −0                 |
+| Δ lines         | first head: production +1188 −35 (net 1153); String Catalog +480 −0                 |
 | Accepted as-is  | n/a                                                                                 |
 | Review findings | n/a                                                                                 |
 | Owner time      | n/a                                                                                 |

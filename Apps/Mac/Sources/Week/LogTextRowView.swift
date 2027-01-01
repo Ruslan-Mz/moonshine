@@ -148,7 +148,9 @@ struct LogTextRowView: View {
     } else if place == .time, row.underlined.contains(.start), let dash = text.firstIndex(of: "–") {
       Text(dotted(String(text[..<dash])) + AttributedString(text[dash...]))
     } else if row.underlined.contains(place) {
-      Text(dotted(text))
+      // Under the name alone: the line's emoji stands apart.
+      let apart = place == .line ? emoji : ""
+      Text(AttributedString(apart) + dotted(String(text.dropFirst(apart.count))))
     } else if place == .line, case .lifeOps(_?) = row.row.subject,
       let suffix = text.range(of: " · ", options: .backwards)
     {
@@ -156,6 +158,14 @@ struct LogTextRowView: View {
     } else {
       Text(verbatim: text).foregroundStyle(ink(place))
     }
+  }
+
+  /// The line's emoji and the space after it, as the Line column begins.
+  private var emoji: String {
+    guard case .line(let id)? = row.row.subject,
+      let emoji = lines.first(where: { $0.id == id })?.emoji, row.line.hasPrefix(emoji + " ")
+    else { return "" }
+    return emoji + " "
   }
 
   private func dotted(_ text: String) -> AttributedString {
@@ -281,16 +291,28 @@ struct LogTextRowView: View {
     let binding = Binding(
       get: { text },
       set: { value in MainActor.assumeIsolated { if value != text { set(value) } } })
-    return TextField("", text: binding, prompt: Text(verbatim: prompt))
-      .textFieldStyle(.roundedBorder)
-      .frame(width: width)
-      .overlay {
-        if isAsked { RoundedRectangle(cornerRadius: 5).stroke(.primary, lineWidth: 1.5) }
+    return TextField(
+      "", text: binding, prompt: Text(verbatim: prompt).foregroundStyle(Tokens.secondary)
+    )
+    // The system's bordered field is as high as the row; this one leaves air around it.
+    .textFieldStyle(.plain)
+    .padding(.horizontal, 6)
+    .frame(width: width, height: 22)
+    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 5))
+    .overlay {
+      let edge = RoundedRectangle(cornerRadius: 5)
+      if isAsked {
+        edge.strokeBorder(.primary, lineWidth: 1.5)
+      } else if has(part) {
+        edge.strokeBorder(.tint, lineWidth: 2)
+      } else {
+        edge.strokeBorder(Tokens.cardBorder)
       }
-      .accessibilityLabel(part == .line ? Text("Line") : Text("Time"))
-      .focused(focus, equals: LogTextFocus(row: row.id, part: part))
-      .onKeyPress(phases: .down) { press in fieldKey(press, part) }
-      .onSubmit { submit() }
+    }
+    .accessibilityLabel(part == .line ? Text("Line") : Text("Time"))
+    .focused(focus, equals: LogTextFocus(row: row.id, part: part))
+    .onKeyPress(phases: .down) { press in fieldKey(press, part) }
+    .onSubmit { submit() }
   }
 
   private var matches: [TimeSubject] {
