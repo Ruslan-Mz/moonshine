@@ -82,6 +82,8 @@ The plan over the average week, one scale in hours over the full width. On `band
 - **Labels** over the plan and under the week, 13: the word in `secondary`, the hours semibold.
 - **The chosen line:** its piece in `accent`, and 3 pt of `accent` on the plan.
 
+**Without hours** the plan stands twice, for a week and for a day: the same ticks at the same places, `168 h` and `24 h` after the wall, the lines' emojis between the two. 118 high.
+
 ## LineWeeks (Line detail)
 
 The rows of a line over a period, on one axis: heads 21, then Rhythm, Progress, Hours and Hours' activities, a hairline (`separator`) under each, no card. Columns: names 142–204 · eight times 30–62 for the period · sums 86–96, 804 in all at most (`screens/line-activities.md` § Widths).
@@ -210,7 +212,7 @@ The compressed timeline of `screens/day-rail-dense.md` (direction 1, for every d
 - **DayRailRow** — one event, timed task or due task, the whole width right of the gutter, at least 22 pt. Event: `chipFill` + 3 pt calendar bar, the title; past = 50 % opacity over an opaque base; tentative hatched; no checkbox. Timed task: 1 pt outline (`checkboxStroke`), 10 pt checkbox (read-only in phase 1), title 11.5, line emoji at the trailing edge; done = `doneText` + strike-through; open after its time: unchanged. A block (a span with no row inside) is its duration at 30 pt/h. The time never truncates, the title does.
 - **DueMark** — a 22 pt row: 3 pt bar (`dueText` for a deadline, `checkboxStroke` otherwise) · checkbox · `Due 18:00` 11.5 semibold `dueText`, or `due 20:35` tertiary · title · line emoji. The only amber on the rail. Its gutter stays empty. One line in Today; two lines only under a 175-pt row.
 - **PinnedRow** — any of the three outside the day window: a 22 pt row above or below the timeline, its time in the gutter; one from an earlier day keeps `Wed 23:00–07:00` in the row and leaves the gutter empty.
-- **RailTimeGutter** — 40 pt at both widths: a row's start `HH:mm` 11 secondary, tabular; an end time 10 tertiary (under a block of 34 pt or more; at a duration line's end unless it ends at a gap or the window's end); `08:00` and `22:00` at the window's lines. A time the now label covers gives way.
+- **RailTimeGutter** — 40 pt at both widths: a row's start `HH:mm` 11 secondary, tabular; an end time 10 tertiary (under a block of 34 pt or more; at a duration line's end unless it ends at a gap or the window's end); `08:00` and `22:00` at the window's lines. A time the now label covers gives way. With checkpoints a set time is a ring of 7 (1.5, `secondary`) at the gutter's edge, full once it has been sent, its hour 10 `tertiary` beside it where nothing else stands.
 - **RailGap** — 18 pt, a dotted 1.5 pt `checkboxStroke` stub and the range `11:55–14:15` 10.5 tertiary, 6 pt below the row above (its 2-pt spacing and 4) and 4 pt above the next; 40 pt with now inside.
 - **DurationLine** — 2 pt at the gutter's edge, calendar colour (event) or secondary (task), 70 %; outer span only, down to the latest end of every span that starts inside it.
 - **Nested span range** — `17:45–18:15`, 10.5 secondary, before the emoji.
@@ -282,26 +284,38 @@ ADR-0016's surfaces. Artboards: `mockups/TimerStates.dc.html` (start points, not
 
 ### ActivityTile
 
+**Changed 2026-12-31** (`screens/overlay.md`, `screens/time.md` § Day): from now on the iPhone's alone.
+
 The palette's unit: a line (neither nested nor paused), a pinned project or task, or a Life ops category. Mac 82 × 56, radius 9, `chipFill`: emoji 18 · name 11 (one line, tail truncation) · today's tracked time 10 (`—` when none). iPhone 72 high, four per row, radius 14, `cell` fill: emoji 24 · name 11.5 · time 10.5; a lock glyph 10 when it is one of the four Lock Screen places. Running: 1.5 pt (iPhone 2 pt) accent outline, `selection` fill, a 6 pt accent dot. VoiceOver: "Research, 1 hour 59 minutes today, start timer".
 
 ### TimerButton and RunningPill
+
+**Changed 2026-12-31** (`screens/overlay.md`, `screens/time.md` § Day): on the wide Today the pill stands under `When`; ▶ stays at the end of the name.
 
 - **TimerButton:** an 18 pt circle, `field` fill, 1 pt `fieldBorder`, `play.fill` 8 in accent. At the trailing edge of a row's name or title cell, on hover and on the selected row. Click = start (switch); ⌥-click = start alongside. Label "Start timer (⌘T)".
 - **RunningPill:** replaces the button on the running subject: 18 high, radius 9, `selection` fill, a 6 pt accent dot and the elapsed `0:22` (11 semibold, tabular, accent). Paused: `chipFill`, `secondary` text and the pause glyph. A click pauses or resumes.
 
 ### RunningTimerRow
 
+**Changed 2026-12-31** (`screens/overlay.md`, `screens/time.md` § Day): the iPhone's; on the Mac `CurrentBlock`.
+
 Popover and iPhone Now: emoji badge (32 Mac, 40 iPhone) on the selection tint · title 13 semibold · subtitle 11 tertiary (`Workshop 2026 · since 14:38`, `· alongside`) · elapsed (20 Mac, 24 iPhone, semibold, tabular, accent) · pause and stop buttons (26 Mac, 36 iPhone). Up to three rows, earliest first. A marked session adds `clock.badge.questionmark` before the elapsed time.
 
 ### MenuBarTimerItem
+
+**Changed 2026-12-31** (`screens/overlay.md`, `screens/time.md` § Day): while the overlay is on the screen, the mark alone. A question about a long record: `?` after the time.
 
 MoonShine's mark (`screens/app-icon.md` § The menu bar mark), a template image of 18 × 18, stands first in every state: empty while nothing is counted, full with its light on the water while a timer runs. After it, 5 pt apart: emoji + `h:mm` (tabular) while one runs; + `+1` / `+2` with more; `clock.badge.questionmark` when marked. Paused: the empty mark, a pause glyph, emoji and time, all dimmed. The mark is one colour, never tinted, and never moves. Built with TM3, after a look on a real menu bar: on a notched screen, `emoji and time` without the mark is the way back (owner, 2026-12-25).
 
 ### SwitchNotice
 
+**Changed 2026-12-31** (`screens/overlay.md`, `screens/time.md` § Day): in the overlay it is the pill's second row, with `Undo`; in MoonShine's own window the capsule in the status bar, as below.
+
 Non-modal, about 8 s, never takes focus. Mac: a 22 pt capsule in the centre of the status bar, `band` fill, 1 pt `cardBorder`: `🤖 stopped` · a `Keep running` button · `⌘Z` hint; variants `🤖 🔬 stopped` (two stopped), `🤖 stopped (three at most)` (three ran and the start was alongside: the oldest stopped) and `🤖 🔬 🎻 stopped (three at most)` (three ran and the start was plain: all three stopped). Both "three at most" variants have no button: Keep running would need a fourth session (ADR-0016). iPhone: the Live Activity's bottom row, `🤖 stopped at 15:00 · 22 min` over `Keep running` and `Undo` (accent), Undo on the side away from the changing slot; taps ignored for its first 0.5 s; in the "three at most" cases only `Undo`. ⌘Z (Mac) and Undo (iPhone) undo the start in every variant.
 
 ### DayBalance
+
+**Changed 2026-12-31** (`screens/overlay.md`, `screens/time.md` § Day): on the Mac it comes to Today with the phone's records in 3b; until then its bar stands in Time's inspector.
 
 "Where did today go, so far." Rail card on Today (260 inner width, `card`, radius 10), compact in the menu bar popover (`band` fill, no card), and the summary strip of the Time view.
 
@@ -315,11 +329,15 @@ Non-modal, about 8 s, never takes focus. Mac: a 22 pt capsule in the centre of t
 
 ### TrackedBlock and SwitchCluster
 
+**Changed 2026-12-31** (`screens/overlay.md`, `screens/time.md` § Day): replaced on the Mac by `CoreColumn and RecordRow`.
+
 - **TrackedBlock:** on the Day rail (26 pt per hour, 100 wide) and in the Time view (42 pt per hour at 1×, 360 wide). Radius 3–4; fill `workSegment` or `loadSegment`; label text `segText`, on a work block `workSegmentText` (`tokens.json`). Label: emoji + name + duration from 24 pt, emoji + duration from 11 pt, nothing below. Parallel sessions split the lane in two or three. Running: 1.5 pt accent outline. Selected: 2 pt accent outline + edge handles. Edited: pencil glyph; from a calendar event: calendar glyph; marked: dashed outline + `clock.badge.questionmark`.
 - **SwitchCluster:** a run of 3 or more consecutive intervals, each under 20 min, gaps under 5 min, no parallel session: one block, one slice per interval with 1 pt between, one label on a `card` chip: the subjects' emoji by share and `15 intervals`. Selecting it lists the intervals; at 4× in the Time view it dissolves into blocks once every member is at least 11 pt.
 - **Gap:** hatched (`hatch`) between intervals after the day so far began.
 
 ### IntervalRow
+
+**Changed 2026-12-31** (`screens/overlay.md`, `screens/time.md` § Day): replaced on the Mac by `CoreColumn and RecordRow`.
 
 Time view inspector and iPhone Day. Mac 23 high: time range 12 tabular · emoji · subject · minutes (right). iPhone 56 high: start over end · emoji 20 · title over line · duration 14 semibold; swipe `Change` (accent) · `Split` · `Delete` (neutral fills, never red). Cluster row: `15 intervals` + the shares, a chevron. Gap row: hatched, `Not tracked · 20 min`, `Fill…`.
 
@@ -358,6 +376,142 @@ A note on the ladder: its name 11.5 (`horizonDate`) in the column of the lines' 
 ## HorizonRow (Horizons)
 
 A line across four columns on one baseline: emoji and name · its reason `tertiary` · the year's goals · the quarter's. 12 or 13 pt, 19.25, 22.5 or 26 from line to line, no hairline, 5 pt more between tiers (HZ-2). Name `text` with a goal, `secondary` without, `paused`. Goals: starred `text`, others `secondary`, up to three lines each. In the place of a goal that stands in another row: that line's emoji, `text`; without one the line's name, `tertiary`; for a goal without a line `•`, `tertiary` (owner, 2026-12-30). `in focus` `tertiary`. An empty cell is the only "nothing". Chosen: `selection` around the text of the cell, as on a rung.
+
+## Private mode
+
+`screens/private-mode.md`. The views draw what they are given: the names and numbers are masked in Core.
+
+### HiddenName
+
+A dot of 8, `checkboxStroke`, in the emoji's place · the shown name, regular, `secondary` (a name of his own: `text`). In Top 3 15 regular, without a second line. Struck through like any task when done.
+
+### HiddenNumber
+
+`•••` in `tertiary`, at the edge where the number stood; its column keeps its width. Tooltip `Hidden in private mode · ⇧⌘H`; a click opens the eye's question.
+
+### RhythmMarks
+
+In place of the bars of hours: a mark of the bars' width, 5 high, radius 1.5, `hoursMark`, centred in the row, for each week with something in it. Counts (sessions, tasks) keep their bars.
+
+### VeilBar
+
+9 high (7 on the timeline, 11 in Top 3), radius of half its height, `veil`. Its width comes from the place of the row on the page, six widths in turn, never from the text.
+
+### EyeButton
+
+A capsule of 28 like the toolbar's other groups, one glyph of 15 (SF Symbol `eye.slash`). Off: `secondary`. On: pressed, `control` with the glyph in accent. Beside a meeting: glyph in `text` and the word `Hide ⇧⌘H`.
+
+### PrivateBadge (status bar)
+
+The outline badge of "Demo data" with the glyph at 11 and `Private` 12 medium.
+
+### SwitchFact (Settings → Assistant)
+
+A fact under `What goes` with its switch at the end of its row, 26 high. Off, or while access is off, the sentence is `secondary`; the switch keeps its state at 45 % while access is off.
+
+## Coach components
+
+`screens/coach.md`, `screens/checkpoints.md`.
+
+### AgreedTime
+
+`16:10–17:00`, 12 medium `text`, tabular. Under it one state, 12: `● 0:12` semibold accent with a dot of 6 · the `DueBadge` · `overlaps 14:00` · `was 10:10` in `secondary`; the first that applies.
+
+### TopPlaceRow (Today's three places)
+
+TaskRow's _top three_ with an agreement: AgreedTime in `When`; the main thing 17 semibold, up to two lines, emoji 15; the others 15 medium. Padding 6 or 5 above and below, a second line 12 `secondary`, `from the chat` at its end.
+
+### AgreementBlock (day timeline)
+
+A `DayRailRow` with an outline of 1.5 `text`, radius 3, on `window`: checkbox 10 when it has a task · title 11.5 semibold · line emoji. Over like every row that has passed. Its height and its place are those of a timed task of the same length; the task's planned time is not drawn.
+
+### AgreeLine
+
+A row of the list. At rest 28 high: `plus` 13 · `Agree on a time…` in `tertiary` · `⌥⌘A` 11 under `When`. Open: a field of 26 in the Task column, the reading in the row's own columns (emoji, length, AgreedTime), facts 12 `secondary` under the field, a refusal in `text` medium with a ring of 1.5, as in Add time. A proposed time is `tertiary` until → takes it.
+
+### CoachQuestionView
+
+308 wide and up. Emoji and numbers in a column of 24, all text on the edge after it. The thing: title 13 semibold, up to two lines; AgreedTime and one fact 12; `next: …` 12. The question 17 or 15 semibold. Answers: rows of 28 (46 with a second line), number 12 `tertiary`, a fact at the end 12 `secondary`; the chosen one on `selection`, radius 6, 8 pt wider on both sides. A field: 26 high, label 62 wide. Foot: a hairline, `0 Not today` 12 `secondary`, `esc later` 11 `tertiary`.
+
+### CoachPanel
+
+CoachQuestionView in a panel: 340 wide, 400 with the month's numbers, padding 16, radius 14, `sheet`, the overlay's shadow; 12 from the right edge and the menu bar, where banners come.
+
+### HoursRow
+
+The hours from the day window's start to the quiet hour in one row of 21, over a hairline with every second hour 10 `tertiary`: events as `chipFill` with their calendar's bar, anchors in pencil, agreements in ink with their emoji from 40 minutes on, now in accent. Not compressed.
+
+### StillOpenBlock
+
+The first block of the day's column: header 13 semibold with the next hour 12 `secondary` at the end; up to four rows of 24: emoji 24 · name · one fact 12 `secondary` or a `DueBadge`. No frame.
+
+### MonthNumbers
+
+The facts of a month's last day, in the window of 400: a grid of emoji 24 · name · budget 52 · three months of 48, all numbers at the trailing edge and tabular. Header: title 13 semibold, `hours a week` under it, budget and months 11.5 `tertiary`, this month `text` semibold. A line: 13, its numbers 12.5 `secondary`, this month `text` medium; under it `days with 2 h` and its numbers 11.5. His own numbers under a hairline from the text's edge on. In private mode every number, the budget and the floor's length are `•••`.
+
+## The panel
+
+`screens/overlay.md`, `screens/focus.md`. One panel for the overlay, the menu bar and the coach's question; the coach's view in it is `CoachQuestionView`.
+
+### Pill
+
+36 high, radius 18, `sheet`, as wide as its words, 240 at most. Emoji 15 · name 12.5 medium, truncated · time 12.5 semibold, tabular, `text`. At its end one sign: a dot of 7 in accent · a background's emoji after a hairline · `+1` · `?` in accent. Grey and regular when nothing runs. A second row of 32 for eight seconds: 12 `secondary` and up to two `PillButton`s (22 high, `chipFill`, 12 medium). Its shadow is the window's own.
+
+### CurrentBlock
+
+Emoji in a column of 24 · title 14 semibold, up to two lines · time 17 semibold, tabular. Under the title, over the whole width: line · since · estimate 12 `secondary`; `next: …` 12. Buttons: `Focus` with its key, pause and stop as circles of 24. A second session or the background: a row of 30 on `band`.
+
+### PlaceRow
+
+28 high, radius 6: number 12 `tertiary` in 17 · emoji 13.5 in 23 · name 13. Two columns of five. Chosen: `selection`. A background activity has a thin line as its sign at the end. In the typed list the line's name stands at the end, 12 `secondary`.
+
+### FocusPanel
+
+340 wide, padding 14 × 16: title 14 semibold · time 17 semibold with `until 13:55` 11.5 `secondary` under it · `next:` and `then:` 12.5, their labels `secondary`. A deadline: a row of 36 under a hairline with the `DueBadge`.
+
+### CoreColumn and RecordRow (Time, Day)
+
+A column of 84 to scale: a layer for each record, `workSegment` or `loadSegment`, radius 2, 1 pt apart, at least 1.5 high. A background is a line of 5 at its leading side that takes the whole width where nothing lies on it. A gap is hatched. Beside it rows of 18: times 12.5 `secondary`, tabular · emoji · name 12.5, semibold from 30 minutes on · one fact in `secondary` · minutes. A leader of 1 pt in `checkboxStroke` from the middle of the layer to its row.
+
+## First steps
+
+`screens/first-setup.md`.
+
+### SortedTwice (the first window)
+
+700 wide: on the left eight tasks, rows of 29; at 400 the same under four names, rows of 25, heads 13 semibold. A thin line, `checkboxStroke`, joins each to itself, from the end of its title. Under it a week as a strip of 20: `loadSegment` for sleep and everything else, `hoursMark` for lines. One accessibility element.
+
+### FirstStepsList
+
+At the foot of the sidebar. Head 11.5 semibold `secondary`. A step 12.5; its answer under it 11.5 `secondary`, one line. The one he is at: 600, on the views' selection. The later ones `tertiary`, under a hairline with `when you like` 11. Folded: `First steps` 12.5, the next one 11.5 `secondary`, a chevron.
+
+### SetupPage
+
+The head of 56 with `Not Now` and the accent button; the question 21 regular in `text`, a sentence under it 13 `secondary`; answers under it; a rail of 320–420 for what they change.
+
+### FoundRow and Shelf
+
+FoundRow, 34: folder or project sign 14 `tertiary` · name 13 · open tasks 12 `secondary` · eight marks of 6 in `progress` · at the end the emoji of its line, or `Take` in accent on the chosen row. A taken name is `secondary`. Shelf: four groups, name 12.5 semibold with its meaning 12 `tertiary`; places of 34, name 13.5, the folder's name at the end 12 `tertiary`. The place a name would take: a dashed line in accent. A free place: a dashed line in `checkboxStroke`.
+
+### NameQuestion
+
+`What is it part of?` 21 · the name 30 semibold · its facts 13 `secondary`, the hours in `text` · ten places in two columns, rows of 38: the digit in a square of 20, emoji, name 13.5 · the field and `Not now` · what comes then, what was said, 12.5. Used for folders, for names in a time log and behind `Not mapped`.
+
+### MendRow
+
+The number 13 semibold `tertiary` in 26 · the title 13.5 semibold, file and line at its end 12 `secondary` · the sentence 12.5 `secondary` · on `field`, radius 7, two lines of SF Mono 12: as it stands `secondary`, as it has to be `text` after an arrow; at the end `Copy`. No colour says that something is wrong.
+
+### EmptyPage
+
+In the middle of the page, 420 wide: the view's sign 28 `tertiary`, one sentence 13 `secondary`, at most one button.
+
+## EveryDayTable (Add time)
+
+Heading 20: the name 12.5 semibold, the days 11 `tertiary`, the head's day semibold in `text`. Rows 25: names in 136 (a time has its sign: `sunrise`, `figure.stand`, `bed.double`; an activity its line's emoji), then three days of 184 each. A cell is a field of 92 × 21, radius 5; 6 pt beside it what follows, 11.5 `tertiary`, tabular, with a sign of 11 (`moon`, `bed.double`, `iphone`). Empty `field`, no outline · keyboard 2 pt accent ring on `window` · typed `selection` with 1 pt dashed accent · stored no box · refused 1.5 pt ring in `text` · the value that goes, struck. One line of 20 under the rows, 11.5 `secondary`, always there.
+
+## AddTimeStrip
+
+33 high: a lane of 13, radius 2.5, 1 pt between blocks; 2 pt under it a lane of 5 for what runs in parallel; the hours every three, 10 `tertiary`; now, a rule of 1.5 in accent with its time among the hours. The entry chosen in the list: 1.5 pt accent ring.
 
 ## Changed by the design rounds of 2026-12-24
 
