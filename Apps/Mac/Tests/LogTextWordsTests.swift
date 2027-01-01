@@ -81,7 +81,7 @@ import Testing
     for failure in Self.failures {
       #expect(Self.isSaid { LogTextWords.trouble(.assistant(failure), $0) }, "\(failure)")
     }
-    for trouble in [LogText.Trouble.reply(.notJSON), .notKept, .demo] {
+    for trouble in [LogText.Trouble.reply(.notJSON), .notKept, .choicesChanged, .demo] {
       #expect(Self.isSaid { LogTextWords.trouble(trouble, $0) })
     }
     #expect(

@@ -24,6 +24,9 @@ enum LogTextWords {
     case .assistant(let failure): self.failure(failure, locale)
     case .reply(let problem): extraction(problem, locale)
     case .notKept: localized("Couldn’t keep the text on this Mac, so nothing was sent.", locale)
+    case .choicesChanged:
+      localized(
+        "You changed what goes while macOS asked for the key, so nothing was sent.", locale)
     case .demo: localized("Demo never sends anything.", locale)
     }
   }
@@ -32,7 +35,7 @@ enum LogTextWords {
   static func next(_ trouble: LogText.Trouble) -> LogTextNext? {
     switch trouble {
     case .assistant(let failure): next(failure)
-    case .reply, .notKept: .readAgain
+    case .reply, .notKept, .choicesChanged: .readAgain
     case .demo: nil
     }
   }

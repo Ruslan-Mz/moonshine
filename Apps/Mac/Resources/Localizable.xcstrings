@@ -2605,6 +2605,22 @@
         }
       }
     },
+    "Don’t Quit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t Quit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не закрывать"
+          }
+        }
+      }
+    },
     "Hours updated %lld h ago": {
       "localizations": {
         "en": {
@@ -2961,6 +2977,22 @@
         }
       }
     },
+    "Quit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
+          }
+        }
+      }
+    },
     "Read two ways": {
       "localizations": {
         "en": {
@@ -3021,6 +3053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Части этих слов в тексте нет. Введите время или удалите строку."
+          }
+        }
+      }
+    },
+    "Something you typed in Live isn’t stored yet. Quitting loses it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something you typed in Live isn’t stored yet. Quitting loses it."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В живых данных есть введённое, но не сохранённое. При выходе оно пропадёт."
           }
         }
       }
@@ -3801,6 +3849,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что уходит вместе с текстом"
+          }
+        }
+      }
+    },
+    "You changed what goes while macOS asked for the key, so nothing was sent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You changed what goes while macOS asked for the key, so nothing was sent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока macOS спрашивала о ключе, вы изменили, что отправляется. Ничего не отправлено."
           }
         }
       }

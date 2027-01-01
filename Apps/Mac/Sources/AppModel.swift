@@ -505,36 +505,47 @@ final class AppModel {
   @ObservationIgnored private var heldFor: (texts: Set<LogTextModel.Unsaved>, rows: [AddTimeRow]) =
     ([], [])
 
-  /// Add time's rows typed in Live; Demo's are invented and quit at once.
-  private var typedRows: [AddTimeRow] { feeds[.live]?.addTime.typedRows ?? [] }
+  /// What is typed in Live. Demo's store ends with the app, so nothing of Demo's waits or holds.
+  private var typed: (text: LogTextModel, addTime: AddTimeModel)? {
+    feeds[.live].map { ($0.logText, $0.addTime) }
+  }
 
-  /// A text to keep or to delete is not written yet, in either source (LT4b, author 4), or rows
-  /// are typed and not stored (`lt4b-quit.md`).
-  var quitWaits: Bool { !typedRows.isEmpty || feeds.values.contains { $0.logText.hasWrites } }
+  /// A text to keep or to delete is not written yet, also while Demo is shown (LT4b, author 4), or
+  /// rows are typed and not stored (`lt4b-quit.md`).
+  var quitWaits: Bool { typed.map { $0.text.hasWrites || !$0.addTime.typedRows.isEmpty } ?? false }
+
+  /// Asks in a dialog while Demo is shown; true quits. Tests answer in its place.
+  @ObservationIgnored var asksToQuit: @MainActor () -> Bool = AppModel.askToQuit
+  /// Opens a main window; set by the first one.
+  @ObservationIgnored var openMainWindow: (@MainActor () -> Void)?
 
   /// Writes the texts before the stores close. False holds the quit: a text could not be kept in
   /// time, or typed rows wait. Only once for the same ones, so the next ⌘Q quits (owner,
   /// 2027-01-01). A held quit has replaced no read text and deleted none (PR #146 round 1).
   func settleBeforeQuit(within limit: Duration = .seconds(2)) async -> Bool {
-    let texts = feeds.values.map(\.logText)
+    guard let text = typed?.text else { return true }
     let deadline = ContinuousClock.now + limit
+    var agreed = false
     for edits in [false, true] {
-      let saves = texts.map { text in Task { await text.saveForQuit(edits: edits) } }
-      await Self.finish(saves, deadline)
-      if holdsQuit(texts, edits: edits) { return false }
+      await Self.finish(Task { await text.saveForQuit(edits: edits) }, deadline)
+      guard !agreed, wouldLose(edits: edits) else { continue }
+      // Nothing of Live's comes up by itself over Demo.
+      guard source == .demo, asksToQuit() else {
+        if source == .live { showWhatHolds(edits: edits) }
+        return false
+      }
+      agreed = true
     }
-    await Self.finish(texts.map { text in Task { await text.deleteForQuit() } }, deadline)
+    await Self.finish(Task { await text.deleteForQuit() }, deadline)
     return true
   }
 
-  /// Until every task has ended or the time is up. Not a task group, which would wait for a write
+  /// Until the task has ended or the time is up. Not a task group, which would wait for a write
   /// that never ends.
-  private static func finish(_ tasks: [Task<Void, Never>], _ deadline: ContinuousClock.Instant)
-    async
-  {
+  private static func finish(_ task: Task<Void, Never>, _ deadline: ContinuousClock.Instant) async {
     let (ended, end) = AsyncStream.makeStream(of: Void.self)
     Task {
-      for task in tasks { await task.value }
+      await task.value
       end.finish()
     }
     let timer = Task {
@@ -545,20 +556,42 @@ final class AppModel {
     timer.cancel()
   }
 
-  /// Something would be lost that no ⌘Q was held for yet: it is said where it waits.
-  private func holdsQuit(_ texts: [LogTextModel], edits: Bool) -> Bool {
-    let (left, rows) = (Set(texts.flatMap { $0.unsaved(edits: edits) }), typedRows)
-    guard !left.isSubset(of: heldFor.texts) || !(rows.isEmpty || rows == heldFor.rows) else {
-      return false
+  /// Something would be lost that no ⌘Q was held for yet.
+  private func wouldLose(edits: Bool) -> Bool {
+    guard let typed else { return false }
+    let rows = typed.addTime.typedRows
+    return !Set(typed.text.unsaved(edits: edits)).isSubset(of: heldFor.texts)
+      || !(rows.isEmpty || rows == heldFor.rows)
+  }
+
+  /// Said where it waits; the next ⌘Q quits.
+  private func showWhatHolds(edits: Bool) {
+    guard let typed else { return }
+    let texts = typed.text.unsaved(edits: edits)
+    heldFor = (Set(texts), typed.addTime.typedRows)
+    selection = .time
+    if !texts.isEmpty { typed.text.quitWasHeld() }
+    if !heldFor.rows.isEmpty { typed.addTime.quitWasHeld() }
+  }
+
+  /// The held quit's window comes forward, or a new one opens on what is not stored. Over Demo the
+  /// dialog has said it.
+  func comeForward(_ window: NSWindow?) {
+    if let window {
+      window.makeKeyAndOrderFront(nil)
+    } else if source == .live {
+      openMainWindow?()
     }
-    heldFor = (left, rows)
-    for text in texts where !text.unsaved(edits: edits).isEmpty { text.quitWasHeld() }
-    if !rows.isEmpty {
-      select(.live)
-      selection = .time
-      feeds[.live]?.addTime.quitWasHeld()
-    }
-    return true
+  }
+
+  private static func askToQuit() -> Bool {
+    let alert = NSAlert()
+    alert.messageText = String(
+      localized: "Something you typed in Live isn’t stored yet. Quitting loses it.")
+    // The first button is the default one.
+    alert.addButton(withTitle: String(localized: "Don’t Quit"))
+    alert.addButton(withTitle: String(localized: "Quit"))
+    return alert.runModal() == .alertSecondButtonReturn
   }
 
   /// Once; a source never selected is not built for it.

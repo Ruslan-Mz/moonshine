@@ -376,6 +376,36 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(text.kept.isEmpty)
   }
 
+  /// What goes was changed behind the key's dialog, and back again or not: nothing is sent, the
+  /// text is kept, and the next press goes by the new choice (owner, PR #146 round 1).
+  @Test(arguments: [true, false])
+  func aChoiceChangedDuringTheKeysDialogSendsNothing(names: Bool) async throws {
+    let answers = Answers(.success(Self.sawn))
+    let (model, text) = try await loaded(answers)
+    let gate = DispatchSemaphore(value: 0)
+    keys.readGate.withLock { $0 = gate }
+    text.write(Self.sawing)
+    text.read()
+    await waitFor { keys.calls.contains("read") }
+    if names {
+      model.assistant.setSendsNames(true)
+      model.assistant.setSendsNames(false)
+    } else {
+      model.assistant.leaveOut(["piano"], shown: Set(try #require(text.lines).map(\.key)))
+    }
+    keys.readGate.withLock { $0 = nil }
+    gate.signal()
+    await text.settled()
+    #expect(answers.calls == 0)
+    #expect(text.current.trouble == .choicesChanged)
+    #expect(await captures().map(\.text) == [Self.sawing])
+    #expect(text.readStop == nil)
+    text.read()
+    await text.settled()
+    #expect(answers.calls == 1)
+    #expect(text.current.showsRows)
+  }
+
   /// Author 2, B: discarded during the call and brought back, its rows are there: one call.
   @Test func aTextBroughtBackAfterItsAnswerCameIsRead() async throws {
     let answers = Answers(.success(Self.sawn))
@@ -557,8 +587,8 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
 
   // MARK: An edited text
 
-  /// Owner 2: a Read of the edited text that fails keeps the earlier rows; confirming them deletes
-  /// the capture that is in the store now.
+  /// A Read of the edited text that fails keeps the earlier rows, here and in the store; the edit
+  /// waits in memory (owner, PR #146 round 1). Confirming the rows deletes their capture.
   @Test func aFailedReadOfAnEditedTextKeepsTheEarlierRows() async throws {
     let answers = Answers(.success(Self.sawn))
     let (_, text) = try await loaded(answers)
@@ -571,12 +601,70 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     await text.settled()
     #expect(text.current.trouble == .assistant(.offline))
     #expect(!text.current.showsRows)
-    #expect(await captures().map(\.text) == [Self.sanding])
+    #expect(text.current.text == Self.sanding)
+    #expect(await captures().map(\.text) == [Self.sawing])
+    #expect(await captures().map(\.state) == [.interpreted])
+    #expect(text.keptTotal == 0)
     text.showRows()
     #expect(text.check?.rows.map(\.activity) == ["sawing"])
     #expect(await text.confirm(undoManager: nil))
     #expect(await dictated().map(\.activity) == ["sawing"])
     #expect(await captures().isEmpty)
+  }
+
+  /// The same after an answer that can't be used; the same edit can then be read again.
+  @Test func anEditWhoseAnswerCannotBeUsedIsReadAgain() async throws {
+    let answers = Answers(.success(Self.sawn))
+    let (_, text) = try await loaded(answers)
+    await read(text, Self.sawing)
+    answers.say(.success(Data("{}".utf8)))
+    text.editText()
+    await read(text, Self.sanding)
+    #expect(await captures().map(\.text) == [Self.sawing])
+    answers.say(.success(Self.sanded))
+    text.read()
+    await text.settled()
+    #expect(text.check?.rows.map(\.activity) == ["sanding"])
+    #expect(await captures().map(\.text) == [Self.sanding])
+    #expect(await captures().map(\.state) == [.interpreted])
+  }
+
+  /// At quitting after a Read that failed, too, the state he left is the one that is kept: the
+  /// rows, the open field, or the first text typed again.
+  @Test(arguments: ["rows", "field", "first"])
+  func quittingAfterAFailedReadKeepsTheStateHeLeft(left: String) async throws {
+    let answers = Answers(.success(Self.sawn))
+    let (model, text) = try await loaded(answers)
+    await read(text, Self.sawing)
+    answers.say(.failure(.offline))
+    text.editText()
+    await read(text, Self.sanding)
+    if left == "rows" { text.showRows() }
+    if left == "first" { text.write(Self.sawing) }
+    #expect(await model.settleBeforeQuit())
+    let kept = await captures()
+    #expect(kept.map(\.text) == [left == "field" ? Self.sanding : Self.sawing])
+    #expect(kept.map(\.state) == [left == "field" ? .new : .interpreted])
+  }
+
+  /// Quitting during the Read of an edit stores the edit in the read text's place; the failure
+  /// that comes after does not take it out again.
+  @Test func anEditStoredAtQuittingStays() async throws {
+    let answers = Answers(.success(Self.sawn))
+    let (model, text) = try await loaded(answers)
+    await read(text, Self.sawing)
+    answers.hold()
+    answers.say(.failure(.offline))
+    text.editText()
+    text.write(Self.sanding)
+    text.read()
+    await waitFor { answers.isHeld }
+    #expect(await captures().count == 2)
+    #expect(await model.settleBeforeQuit())
+    #expect(await captures().map(\.text) == [Self.sanding])
+    answers.release()
+    await text.settled()
+    #expect(await captures().map(\.text) == [Self.sanding])
   }
 
   @Test func aReadOfAnEditedTextLeavesOneCapture() async throws {
@@ -842,8 +930,9 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(await captures().map(\.text) == [Self.sanding])
   }
 
-  /// The seven days are the stored capture's: an edit whose Read failed is stored unread and
-  /// stays, offered once; an answer that could not be used goes with its text.
+  /// The seven days are the stored capture's: the read text under an edit goes, and the edit, whose
+  /// Read failed, stays in memory and is offered once; an answer that could not be used goes with
+  /// its text.
   @Test func theSevenDaysAreTheStoredCaptures() async throws {
     let clock = MovableClock(DemoEnvironment.now)
     let answers = Answers(.success(Self.sawn))
@@ -860,7 +949,7 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(await captures().count == 2)
     clock.set(DemoEnvironment.now + 8 * 24 * 3_600)
     await text.windowOpened(locale: Helpers.english)
-    #expect(await captures().map(\.text) == [Self.sanding])
+    #expect(await captures().isEmpty)
     #expect(text.kept.count == 1)
     #expect(text.keptTotal == 1)
     let id = try #require(text.kept.first?.id)
@@ -965,7 +1054,9 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     let (model, text) = try await loaded(Answers(.success(Self.sawn)))
     text.write(Self.sanding)
     if never { store.neverSave(true) } else { store.failSaves(true) }
+    model.selection = .today
     #expect(!(await model.settleBeforeQuit(within: .milliseconds(100))))
+    #expect(model.selection == .time)
     #expect(text.notice == .notKept)
     #expect(text.current.text == Self.sanding)
     #expect(await model.settleBeforeQuit(within: .milliseconds(100)))
@@ -988,12 +1079,17 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(await captures().map(\.text) == [Self.sanding])
   }
 
-  /// A text over the limit cannot be stored: it stays in memory and never holds a quit.
+  /// A text over the limit cannot be stored: it stays in memory, and holds the first ⌘Q as every
+  /// other one that is not kept (owner, PR #146 round 1).
   @Test func aTextTooLongToKeepStaysInMemory() async throws {
     let (model, text) = try await loaded(Answers(.success(Self.sawn)))
     let long = String(repeating: "a", count: 4_001)
     text.write(long)
-    #expect(!model.quitWaits)
+    #expect(model.quitWaits)
+    #expect(!(await model.settleBeforeQuit()))
+    #expect(text.notice == .tooLong)
+    #expect(await model.settleBeforeQuit())
+    await text.windowOpened(locale: Helpers.english)
     text.windowClosed()
     await text.settled()
     #expect(text.notice == nil)
@@ -1026,6 +1122,54 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     addTime.edit(row.id) { $0.time = "40" }
     #expect(addTime.footer == nil)
     #expect(!(await model.settleBeforeQuit()))
+  }
+
+  /// Something typed in Live while Demo is shown: a dialog asks, and nothing of Live's comes up
+  /// (owner, PR #146 round 1). It asks each time.
+  @Test(arguments: [true, false])
+  func overDemoADialogAsks(row: Bool) async throws {
+    let (model, text) = try await loaded(Answers(.success(Self.sawn)))
+    let live = try #require(model.addTime)
+    if row {
+      live.open(undoManager: nil)
+      let id = try #require(live.draft?.rows.first?.id)
+      live.edit(id) { $0.activity = "sawing" }
+      live.close()
+    } else {
+      store.failSaves(true)
+      text.write(Self.sanding)
+    }
+    model.select(.demo)
+    await model.load()
+    model.selection = .today
+    var (asked, quits) = (0, false)
+    model.asksToQuit = {
+      asked += 1
+      return quits
+    }
+    for times in 1...2 {
+      #expect(!(await model.settleBeforeQuit()))
+      #expect(asked == times)
+      #expect(model.source == .demo)
+      #expect(model.selection == .today)
+      #expect(!live.isPresented)
+    }
+    quits = true
+    #expect(await model.settleBeforeQuit())
+    #expect(asked == 3)
+  }
+
+  /// With no window open a held quit opens one on what is not stored; over Demo the dialog has
+  /// said it, and none opens.
+  @Test func aHeldQuitWithNoWindowOpensOne() async throws {
+    let (model, _) = try await loaded(Answers(.success(Self.sawn)))
+    var opened = 0
+    model.openMainWindow = { opened += 1 }
+    model.comeForward(nil)
+    #expect(opened == 1)
+    model.select(.demo)
+    model.comeForward(nil)
+    #expect(opened == 1)
   }
 
   /// A held quit has changed nothing: a discarded text comes back with ⌘Z, and a read text whose

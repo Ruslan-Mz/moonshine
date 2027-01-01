@@ -11,8 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     Task {
       let quits = await model.settleBeforeQuit()
       sender.reply(toApplicationShouldTerminate: quits)
-      // What holds the quit is said in the main window: it comes forward.
-      if !quits { RootView.reviewTarget()?.makeKeyAndOrderFront(nil) }
+      // What holds the quit is said in the main window.
+      if !quits { model.comeForward(RootView.reviewTarget()) }
     }
     return .terminateLater
   }

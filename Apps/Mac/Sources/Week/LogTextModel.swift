@@ -21,6 +21,8 @@ struct LogText: Identifiable, Redacted {
     case reply(ExtractionProblem)
     /// The store did not take the text, so nothing was sent.
     case notKept
+    /// The lines left out or the names switch changed while macOS asked for the key.
+    case choicesChanged
     /// Demo never sends anything.
     case demo
   }
@@ -63,6 +65,19 @@ struct LogText: Identifiable, Redacted {
     let new = Stored(id: .generate(), text: text)
     attempt = new
     return (new.id, stored?.id)
+  }
+
+  /// The text its rows were read from, as the store holds it.
+  fileprivate func asRead() -> LogText? {
+    guard let reading, let stored else { return nil }
+    var text = LogText()
+    text.text = stored.text
+    text.stored = stored
+    text.reading = reading
+    text.showsRows = true
+    text.writtenAt = writtenAt
+    text.readAt = readAt
+    return text
   }
 
   fileprivate mutating func wasStored(_ saved: Stored, at now: Date) {
@@ -131,26 +146,33 @@ struct KeptText: Identifiable, Redacted {
   }
 }
 
-/// One press of Read, seen from off the main actor: a text discarded meanwhile is not sent.
+/// One press of Read, seen from off the main actor: a text discarded meanwhile is not sent, nor
+/// one for which what goes has changed since the request was built.
 private final class ReadCall: Sendable {
+  enum Stop { case discarded, choicesChanged }
+
   let text: UUID
   let saved: LogText.Stored
   let replacing: CaptureID?
-  private let state = Mutex((isWanted: true, wasStopped: false))
+  /// The rows of the text before this edit stay, here and in the store, until new ones come.
+  let isEdit: Bool
+  private let state = Mutex((isWanted: true, stop: Stop?.none))
 
-  init(text: UUID, saved: LogText.Stored, replacing: CaptureID?) {
+  init(text: UUID, saved: LogText.Stored, replacing: CaptureID?, isEdit: Bool) {
     self.text = text
     self.saved = saved
     self.replacing = replacing
+    self.isEdit = isEdit
   }
 
   func want(_ wanted: Bool) { state.withLock { $0.isWanted = wanted } }
-  /// It ended before the call, because the text was discarded then.
-  var wasStopped: Bool { state.withLock { $0.wasStopped } }
-  func goesOn() -> Bool {
+  /// Why it ended before the call.
+  var stop: Stop? { state.withLock { $0.stop } }
+  func goesOn(unchanged: Bool = true) -> Bool {
     state.withLock { state in
-      if !state.isWanted { state.wasStopped = true }
-      return state.isWanted
+      if !unchanged { state.stop = .choicesChanged }
+      if !state.isWanted { state.stop = .discarded }
+      return state.stop == nil
     }
   }
 }
@@ -177,6 +199,8 @@ final class LogTextModel {
     case undoFailed
     /// A text stays in memory only: its save failed on closing or on quitting.
     case notKept
+    /// The same of one over the limit, which held a quit.
+    case tooLong
   }
 
   /// What ⌘↩ stored.
@@ -529,9 +553,10 @@ final class LogTextModel {
   func read() {
     guard readStop == nil, let source, let environment else { return }
     let target = current.target()
+    let isEdit = current.isEdited
     let call = ReadCall(
       text: current.id, saved: .init(id: target.id, text: current.text),
-      replacing: target.replacing)
+      replacing: isEdit ? nil : target.replacing, isEdit: isEdit)
     self.call = call
     current.trouble = nil
     notice = nil
@@ -545,6 +570,8 @@ final class LogTextModel {
     _ call: ReadCall, _ press: AssistantReading, _ source: LogTextSource, _ flow: LogByTextFlow
   ) async {
     await mapping?.value
+    // An edit taken out of the store again after a Read that failed.
+    await writes?.value
     // A file that did not read may have been corrected since: this press looks again.
     if case .failure(let failure)? = feed?.timeLogMapping,
       case .invalid = AddTimeModel.mappingState(.failure(failure))
@@ -563,17 +590,24 @@ final class LogTextModel {
     var names: [String] = []
     if case .names(let known)? = input.names { names = known }
     let provider = provider
+    // Counted in the turn the request's input is taken in, so a later change is seen.
+    let choices = source.assistant.choices
+    let counted = choices.count
     let outcome = try? await flow.read(
       call.saved.text, capture: call.saved.id, replacing: call.replacing,
       input: LogByTextInput(
         context: context, leftOut: input.leftOut, names: names, effort: press.effort),
       consent: press.consent,
-      makeProvider: { await press.makeProvider(isWanted: { call.goesOn() }).map(provider) })
+      makeProvider: {
+        await press.makeProvider(
+          isWanted: { call.goesOn(unchanged: choices.count == counted) }
+        ).map(provider)
+      })
     self.call = nil
     apply(outcome, of: call, isDemo: source.isDemo)
     // Only what the provider or the key said of this press; a store that failed says nothing of
     // either (LT4b, author 5).
-    guard !source.isDemo, !call.wasStopped else { return }
+    guard !source.isDemo, call.stop == nil else { return }
     switch outcome {
     case .read: await source.assistant.record(nil, of: press)
     case .failed(let failure): await source.assistant.record(failure, of: press)
@@ -583,28 +617,47 @@ final class LogTextModel {
 
   private func apply(_ outcome: LogByTextOutcome?, of call: ReadCall, isDemo: Bool) {
     let now = now
+    var before: LogText?
+    var isUnread = false
     let found = change(call.text) { text in
+      // Unless quitting has put the edit in the read text's place meanwhile.
+      let staysInMemory = call.isEdit && text.stored?.id != call.saved.id
       switch outcome {
       case nil:
         text.trouble = .notKept
         return
       case .busy: return
       case .failed(let failure):
-        if !call.wasStopped { text.trouble = isDemo ? .demo : .assistant(failure) }
+        switch call.stop {
+        case .discarded: break
+        case .choicesChanged: text.trouble = .choicesChanged
+        case nil: text.trouble = isDemo ? .demo : .assistant(failure)
+        }
+        isUnread = staysInMemory
       case .read(var reading):
         switch reading.extraction {
         // The rows there were stay, and Read is on again (LT4b, author 3).
-        case .failure(let problem): text.trouble = .reply(problem)
+        case .failure(let problem):
+          text.trouble = .reply(problem)
+          isUnread = staysInMemory
         case .success:
+          if staysInMemory { before = text.asRead() }
           reading.day = text.day
           text.reading = reading
           text.showsRows = true
           text.earlier = nil
         }
       }
+      guard !isUnread else { return }
       text.wasStored(call.saved, at: now)
       if case .read = outcome { text.readAt = now }
     }
+    if let before {
+      // The new rows are here: the text they replace goes. One that can't be deleted is offered.
+      removals.append(KeptText(before))
+      queueWrites(saves: [])
+    }
+    if isUnread { takeOut(call) }
     guard !found else { return }
     // Deleted while it was read: what this press stored goes too.
     var gone = LogText()
@@ -616,23 +669,40 @@ final class LogTextModel {
 
   // MARK: Writes
 
+  /// An edit whose Read brought no rows leaves the store and waits in memory, as one not read
+  /// (owner, 2027-01-01, PR #146 round 1). Unless a save put it in the read text's place first.
+  private func takeOut(_ call: ReadCall) {
+    let previous = writes
+    writing += 1
+    writes = Task {
+      await previous?.value
+      if text(call.text)?.stored?.id != call.saved.id {
+        try? await environment?.captures.deleteCapture(call.saved.id)
+      }
+      writing -= 1
+    }
+  }
+
   /// Texts only in memory that should be in the store. Quitting keeps the state he left: an edit
   /// in the open field takes the read text's place, one behind the rows goes (owner, 2027-01-01).
+  /// One over the limit is among them, though it can't be kept: it holds a quit too.
   func unsaved(edits: Bool) -> [Unsaved] {
-    toSave(edits: edits).map { Unsaved(id: $0.id, text: $0.text) }
+    onlyInMemory(edits: edits).map { Unsaved(id: $0.id, text: $0.text) }
+  }
+
+  private func onlyInMemory(edits: Bool) -> [LogText] {
+    ([current] + kept.filter { !$0.isDiscarded }.compactMap(\.text)).filter {
+      isOnlyInMemory($0, edits: edits)
+    }
+  }
+
+  private func isOnlyInMemory(_ text: LogText, edits: Bool) -> Bool {
+    guard text.isVisible, text.stored?.text != text.text else { return false }
+    return text.reading == nil || (edits && !text.showsRows && text.isEdited)
   }
 
   private func toSave(edits: Bool) -> [LogText] {
-    ([current] + kept.filter { !$0.isDiscarded }.compactMap(\.text)).filter {
-      needsSave($0, edits: edits)
-    }
-  }
-
-  private func needsSave(_ text: LogText, edits: Bool) -> Bool {
-    guard TextExtraction.checkText(text.text) == nil, text.stored?.text != text.text else {
-      return false
-    }
-    return text.reading == nil || (edits && !text.showsRows && text.isEdited)
+    onlyInMemory(edits: edits).filter { TextExtraction.checkText($0.text) == nil }
   }
 
   var hasWrites: Bool {
@@ -662,7 +732,7 @@ final class LogTextModel {
 
   private func save(_ id: UUID, edits: Bool) async {
     guard let store = environment?.captures, var text = text(id),
-      needsSave(text, edits: edits)
+      isOnlyInMemory(text, edits: edits), TextExtraction.checkText(text.text) == nil
     else { return }
     let target = text.target()
     let saved = LogText.Stored(id: target.id, text: text.text)
@@ -716,8 +786,10 @@ final class LogTextModel {
     await writes?.value
   }
 
-  /// The quit was held because a text could not be kept in time.
-  func quitWasHeld() { notice = .notKept }
+  /// The quit was held: a text could not be kept in time, or is too long to be.
+  func quitWasHeld() {
+    notice = toSave(edits: true).isEmpty ? .tooLong : .notKept
+  }
 
   // MARK: Confirm and undo
 

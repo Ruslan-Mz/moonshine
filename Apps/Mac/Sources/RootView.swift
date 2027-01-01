@@ -30,6 +30,7 @@ struct RootView: View {
   @State private var horizons = HorizonsWindowState()
   /// This window, brought forward when ⌃⌘1 / ⌃⌘2 come from Settings.
   @State private var window: NSWindow?
+  @Environment(\.openWindow) private var openWindow
 
   /// The sidebar's ideal width.
   static let sidebarWidth: CGFloat = 200
@@ -102,6 +103,8 @@ struct RootView: View {
         if let window = $0 { Self.mainWindows.add(window) }
       }
     )
+    // For a quit held when no window is open (PR #146 round 1).
+    .onAppear { model.openMainWindow = { openWindow(id: Self.windowID) } }
     // Every main window sees the request; only the one it is for applies it (U-8 round 1).
     // Demo and Live are other workspaces: Horizons starts again (owner, 2026-12-30, HZ-2).
     .onChange(of: model.source) { horizons = HorizonsWindowState() }
