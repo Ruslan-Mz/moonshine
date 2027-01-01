@@ -98,13 +98,14 @@ The stubs came first: `DayRef.weekday` gave nil, `partOnly` gave nil, and `day`,
 
 ## Review
 
-| Round | Mode | High | Medium | Low | Owner |
-| ----- | ---- | ---- | ------ | --- | ----- |
-| 1     | deep | 1    | 4      | 6   | 2     |
+| Round | Mode     | High | Medium | Low | Owner |
+| ----- | -------- | ---- | ------ | --- | ----- |
+| 1     | deep     | 1    | 4      | 6   | 2     |
+| 2     | standard | 0    | 3      | 6   | 0     |
 
 Round 1 was headless and `deep`, at `74f2352`. 17 findings were reported, 11 after merging. 6 went to verifiers, and all 6 were confirmed, one lowered from Medium to Low; the other 5 Low are unverified. The reviewers read and tested a `git archive` export of the head: Core passed 1,240 of 1,240.
 
-**The author's findings, fixed in the `round-1` head.** The tests that fail against the round-1 head's code were shown red there: 8 issues.
+**The author's findings, fixed in the `round-1` head.** The tests that fail against the `first` head's code (`74f2352`) were shown red there: 8 issues.
 
 - **High:** the text's part settled the row's end clock too, so «Вчера утром с 11 до 4» became a 17-hour row with nothing marked.
   - Now it settles the row's first clock only: the start, else the end.
@@ -143,16 +144,29 @@ Round 1 was headless and `deep`, at `74f2352`. 17 findings were reported, 11 aft
   - `aRowsOwnPartLeavesItsEndAlone` failed with 2 issues with the round-1 rule back; same run as the night rule off, 13 issues in all.
 - **Core:** 1,253 of 1,253.
 
+Round 2 was headless and `standard`, at `49bcb6e`, on `74f2352..8a3a62a` and the slice-file commits after it. The merges of `main` replay cleanly and were not reviewed.
+
+- **The findings:** 14 reported, 9 after merging. The 3 Medium were confirmed by verifiers, one of them first rated High by one reviewer; the 6 Low are unverified. No High and no owner finding, so no round 3.
+- **The three Medium are all edges of the night rule** (`nightAfterDay`). Each leaves a row 24 hours early or blocked, with nothing marked:
+  - the moved row's time corrected by hand;
+  - a moved night that ends after 04:00, still held to the next morning's limit;
+  - the moved row deleted, or given minutes only.
+- **Deferred to a follow-up slice before LT4b,** whose window is where a row is edited or deleted (owner, 2027-01-01: merged with 0 High and nothing for the owner). The follow-up takes:
+  - the three Medium;
+  - the Lows in code and tests: `nightAfterDay` from the end when the start waits for a pick, and the 06:00 boundary's test;
+  - the three spec lines: LT4a's offered half (`:299`), D's definition (`:200`), and the "no entry here yet" that #144 brought in (`:288`).
+- **Fixed here:** this file named the wrong head for round 1's red runs.
+
 ## Method log
 
 | Column          | Value                                                                                                                                            |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Date            | 2027-01-01                                                                                                                                       |
 | Agent           | Claude Code (Opus 5.5); plan-critic once                                                                                                         |
-| Prompts         | 3 (the message that gave WD and TD; the plan's approval; round 1's decisions)                                                                    |
+| Prompts         | 5 (the message that gave WD and TD; the plan's approval; round 1's decisions; #144 merged; the fix diff read and round 2's result)               |
 | Δ lines         | +103 −16 production (87 net) at `round-1 decisions`; tests +459 −15; fixtures +32; docs +12 −3 besides this file                                 |
 | Accepted as-is  | no: round 1's findings, all fixed or decided                                                                                                     |
-| Review findings | round 1 deep: 1 High, 4 Medium, 6 Low (2 owner: 1 fix, 1 keep)                                                                                   |
+| Review findings | round 1 deep: 1 High, 4 Medium, 6 Low (2 owner: 1 fix, 1 keep); round 2 standard: 3 Medium, 6 Low (1 fixed, 8 deferred)                          |
 | Owner time      | n/a                                                                                                                                              |
 | Wall time       | n/a                                                                                                                                              |
 | Tokens / cost   | the plan's critic 177,631; the session's cost n/a                                                                                                |
