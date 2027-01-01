@@ -66,19 +66,21 @@ Not counted: the tests (three new files, changes in six others), the documents, 
 - **Two defects found before the review:** an edited text could be listed twice after seven days (its test failed first, 2 issues); a clock time the zone skips was not recognised, which a words test showed.
 - **Green:** Core 1,244 and the fixtures package's 20; the adapters 739; the app 731 of 731. With `main` merged in: Core 1,274 and the 20, the adapters 739, the app 732 of 732.
 
+**The paid run with the names on**, by the owner, 2027-01-01, on `51ad4b3` (WD, with #144 in it): `claude-sonnet-5-6` at `low`, one run. 23 of 23 scored cases passed, with 44 of 44 rows; 43,017 tokens in and 4,943 out, $0.14; median 1.9 s, slowest 8.2 s. LT4b-2 waits for no other run.
+
 **What stays open:** ⌘Q with the sheet open, logging out, and the window coming forward are seen only in the live check.
 
 ## Method log
 
-| Column          | Value                                                                  |
-| --------------- | ---------------------------------------------------------------------- |
-| Date            | 2027-01-01                                                             |
-| Agent           | Claude Code (Opus 5.6)                                                 |
-| Prompts         | 1 (the plan approved, start LT4b-1)                                    |
-| Δ lines         | first head: production +1359 −28 (net 1331); String Catalog +944 −0    |
-| Accepted as-is  | n/a                                                                    |
-| Review findings | pending                                                                |
-| Owner time      | n/a                                                                    |
-| Wall time       | n/a                                                                    |
-| Tokens / cost   | plan-critic 299,403 tokens; the session n/a                            |
-| Notes           | 2027-01-01. No live model call and no real Keychain call in the slice. |
+| Column          | Value                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Date            | 2027-01-01                                                                                                                            |
+| Agent           | Claude Code (Opus 5.6)                                                                                                                |
+| Prompts         | 1 (the plan approved, start LT4b-1)                                                                                                   |
+| Δ lines         | first head: production +1359 −28 (net 1331); String Catalog +944 −0                                                                   |
+| Accepted as-is  | n/a                                                                                                                                   |
+| Review findings | pending                                                                                                                               |
+| Owner time      | n/a                                                                                                                                   |
+| Wall time       | n/a                                                                                                                                   |
+| Tokens / cost   | plan-critic 299,403 tokens; the session n/a                                                                                           |
+| Notes           | 2027-01-01. No live model call and no real Keychain call in the slice; the paid run above is the owner's, on `main`'s code before it. |
