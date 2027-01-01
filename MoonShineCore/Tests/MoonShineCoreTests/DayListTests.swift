@@ -37,12 +37,13 @@ import Testing
     StoredRow(id: .generate(), value: value, recordedAt: recorded)
   }
 
-  var violin: TimeSubject { .line(world.italian.id) }
+  var carving: TimeSubject { .line(world.italian.id) }
 
   /// Tue 23:20 – Wed 00:10, stored as two rows.
   func night() throws -> [StoredRow<TimeEntry>] {
     try Self.rows(
-      violin, "Scales", from: A.at(23, 20, day: Self.tuesday), to: A.at(0, 10, day: Self.wednesday))
+      carving, "Whittling", from: A.at(23, 20, day: Self.tuesday),
+      to: A.at(0, 10, day: Self.wednesday))
   }
 
   // MARK: The items
@@ -64,9 +65,10 @@ import Testing
 
   @Test func twoConfirmationsOrTwoSubjectsMeetingAtMidnightAreTwoItems() throws {
     let before = try Self.rows(
-      violin, "Scales", from: A.at(23, 30, day: Self.tuesday), to: A.at(0, 0, day: Self.wednesday))
+      carving, "Whittling", from: A.at(23, 30, day: Self.tuesday),
+      to: A.at(0, 0, day: Self.wednesday))
     let after = try Self.rows(
-      violin, "Scales", from: A.at(0, 0), to: A.at(0, 25), recorded: A.at(9, 0))
+      carving, "Whittling", from: A.at(0, 0), to: A.at(0, 25), recorded: A.at(9, 0))
     #expect(DayList.items(before + after, day: Self.wednesday).count == 1)
     #expect(DayList.items(before + after, day: Self.tuesday).count == 1)
     let other = try Self.rows(
@@ -75,7 +77,7 @@ import Testing
   }
 
   @Test func itemsGoByTimeWithTheUntimedLast() throws {
-    let late = try Self.rows(violin, "Scales", from: A.at(20, 0), to: A.at(20, 40))
+    let late = try Self.rows(carving, "Whittling", from: A.at(20, 0), to: A.at(20, 40))
     let early = try Self.rows(.line(world.core.id), "Breath", from: A.at(7, 5), to: A.at(7, 30))
     let untimed = Self.row(try A.typed(.line(world.ai.id), name: "Paper", minutes: 25))
     let items = DayList.items(late + [untimed] + early, day: Self.wednesday)
@@ -83,9 +85,9 @@ import Testing
   }
 
   @Test func eachItemSaysWhereItIsFromAndWhatMayBeDone() throws {
-    let typed = try Self.rows(violin, "Scales", from: A.at(18, 0), to: A.at(18, 20))
+    let typed = try Self.rows(carving, "Whittling", from: A.at(18, 0), to: A.at(18, 20))
     let told = try Self.rows(
-      violin, "Etude", from: A.at(18, 30), to: A.at(18, 50), source: .dictation)
+      carving, "Sanding", from: A.at(18, 30), to: A.at(18, 50), source: .dictation)
     let codesNight = try Self.rows(
       .lifeOps(.sleep), nil, from: A.at(1, 5), to: A.at(6, 35), source: .dictation)
     let phone = Self.row(try A.phone(.lifeOps(.food), 12, 0, 12, 30, name: "Lunch"))
@@ -105,7 +107,8 @@ import Testing
 
   @Test func anotherDaysRowsAndEstimatesAreNoItems() throws {
     let tuesday = try Self.rows(
-      violin, "Scales", from: A.at(18, 0, day: Self.tuesday), to: A.at(18, 20, day: Self.tuesday))
+      carving, "Whittling", from: A.at(18, 0, day: Self.tuesday),
+      to: A.at(18, 20, day: Self.tuesday))
     let estimate = Self.row(
       try TimeEntry.validated(
         day: Self.wednesday, clock: nil, minutes: 20, subject: .line(world.ai.id),
@@ -137,8 +140,8 @@ import Testing
   @Test func theFieldsOpenWithTheEntrysOwnValues() throws {
     let pair = try night()
     let edit = DayListEdit(item: try item(pair))
-    #expect(edit.activity == "Scales")
-    #expect(edit.line == .chosen(violin))
+    #expect(edit.activity == "Whittling")
+    #expect(edit.line == .chosen(carving))
     #expect(edit.time == "23:20–00:10")
     let untimed = Self.row(try A.typed(.line(world.ai.id), name: "Paper", minutes: 25))
     #expect(DayListEdit(item: try item([untimed])).time == "25")
@@ -180,7 +183,7 @@ import Testing
 
   /// A daytime entry's start stays on its day, whatever the clock says; no evening rule applies.
   @Test func aDaytimeEntryStaysOnItsDay() throws {
-    let walk = try Self.rows(.lifeOps(.transport), "Walk", from: A.at(14, 0), to: A.at(14, 30))
+    let walk = try Self.rows(.lifeOps(.transport), "Stroll", from: A.at(14, 0), to: A.at(14, 30))
     let (_, checked) = try opened(walk, time: "0105 0135")
     #expect(checked.span == DateInterval(start: A.at(1, 5), end: A.at(1, 35)))
     #expect(checked.refusal == nil)
@@ -199,17 +202,17 @@ import Testing
   /// F4: a dictated entry stays dictated, and every new row is `edited`.
   @Test func theSourceIsKeptAndTheRowIsEdited() throws {
     let told = try Self.rows(
-      violin, "Etude", from: A.at(18, 30), to: A.at(18, 50), source: .dictation)
+      carving, "Sanding", from: A.at(18, 30), to: A.at(18, 50), source: .dictation)
     let (_, checked) = try opened(told, time: "1830 1900")
     let entries = try #require(checked.command?.entries)
     #expect(entries.map(\.value.source) == [.dictation])
     #expect(entries.map(\.value.edited) == [true])
-    #expect(entries.map(\.value.activity) == ["Etude"])
+    #expect(entries.map(\.value.activity) == ["Sanding"])
   }
 
   /// F1: its own rows are never an overlap; another entry is.
   @Test func anEntryNeverOverlapsItself() throws {
-    let walk = try Self.rows(.lifeOps(.transport), "Walk", from: A.at(14, 0), to: A.at(14, 30))
+    let walk = try Self.rows(.lifeOps(.transport), "Stroll", from: A.at(14, 0), to: A.at(14, 30))
     let (_, alone) = try opened(walk, time: "1400 1440")
     #expect(!alone.facts.contains { if case .overlap = $0 { true } else { false } })
     let call = Self.row(try A.phone(.line(world.ai.id), 14, 20, 15, 0, name: "Call"))
@@ -220,7 +223,7 @@ import Testing
   }
 
   @Test func theRowsRefusalsHold() throws {
-    let walk = try Self.rows(.lifeOps(.transport), "Walk", from: A.at(14, 0), to: A.at(14, 30))
+    let walk = try Self.rows(.lifeOps(.transport), "Stroll", from: A.at(14, 0), to: A.at(14, 30))
     #expect(try opened(walk, time: "").1.refusal == .noTime)
     #expect(try opened(walk, time: "1400 1400").1.refusal == .zero)
     #expect(try opened(walk, time: "25:9").1.refusal == .unreadable)
@@ -236,7 +239,7 @@ import Testing
   }
 
   @Test func aNewCommandIdForEveryAction() throws {
-    let walk = try Self.rows(.lifeOps(.transport), "Walk", from: A.at(14, 0), to: A.at(14, 30))
+    let walk = try Self.rows(.lifeOps(.transport), "Stroll", from: A.at(14, 0), to: A.at(14, 30))
     let item = try item(walk)
     #expect(DayListEdit(item: item).commandID != DayListEdit(item: item).commandID)
     let one = try #require(DayListEdit.delete(item))
@@ -260,8 +263,8 @@ import Testing
   // MARK: The commands' rules
 
   @Test func aListThatReplacesIsAnEditOrADelete() throws {
-    let walk = try Self.rows(.lifeOps(.transport), "Walk", from: A.at(14, 0), to: A.at(14, 30))
-    let new = Identified(try A.typed(.lifeOps(.transport), name: "Walk", minutes: 20))
+    let walk = try Self.rows(.lifeOps(.transport), "Stroll", from: A.at(14, 0), to: A.at(14, 30))
+    let new = Identified(try A.typed(.lifeOps(.transport), name: "Stroll", minutes: 20))
     #expect(try LogEntries(id: .generate(), entries: [new], boundaries: []).run.kind == .logEntries)
     let edit = try LogEntries(id: .generate(), entries: [new], boundaries: [], replacing: walk)
     #expect(edit.run.kind == .editEntries)
@@ -290,7 +293,7 @@ import Testing
   /// The in-memory store, as the contract tests check both: a delete undone is the same row.
   @Test func anUndoBringsTheSameRowBack() async throws {
     let store = InMemoryStore(timeZone: A.zone)
-    let walk = try Self.rows(.lifeOps(.transport), "Walk", from: A.at(14, 0), to: A.at(14, 30))
+    let walk = try Self.rows(.lifeOps(.transport), "Stroll", from: A.at(14, 0), to: A.at(14, 30))
     try await store.apply(
       TimeChange(insertedEntries: walk.map { Identified($0.value, id: $0.id) }), at: A.now)
     let wednesday = Self.wednesday...Self.wednesday

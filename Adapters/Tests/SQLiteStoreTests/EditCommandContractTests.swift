@@ -18,7 +18,7 @@ import Testing
   {
     try TimeEntry.validated(
       day: tuesday, clock: nil, minutes: minutes, subject: .line(line), source: source,
-      edited: edited, activity: "Scales")
+      edited: edited, activity: "Whittling")
   }
 
   func phone() throws -> TimeEntry {
@@ -30,7 +30,7 @@ import Testing
       minutes: 30, subject: .unmapped, source: .atimelogger,
       sourceKey: SourceKey.atimelogger(
         day: day, start: SourceKey.Start(hour: parts.hour!, minute: parts.minute!),
-        activity: "Walk"))
+        activity: "Stroll"))
   }
 
   /// One entry stored by a command of its own, returned as the list would hold it.
