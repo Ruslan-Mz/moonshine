@@ -6,12 +6,16 @@ public struct TimeLogRule: Equatable, Sendable {
   public let activity: String
   public let target: WorkbookTarget
   public let also: [String]
+  /// It runs under the others (TD): Time's Day draws it as a line beside them.
+  public let background: Bool
 
-  /// `also` has no default, so the file's reader cannot leave it out (plan-critic, LT2c-5).
-  public init(activity: String, target: WorkbookTarget, also: [String]) {
+  /// `also` and `background` have no default, so the file's reader cannot leave them out
+  /// (plan-critic, LT2c-5 and TD).
+  public init(activity: String, target: WorkbookTarget, also: [String], background: Bool) {
     self.activity = activity
     self.target = target
     self.also = also
+    self.background = background
   }
 }
 
@@ -24,6 +28,8 @@ public enum TimeLogMappingProblem: String, Error, Equatable, Sendable, CaseItera
   /// `maxAlsoCharacters` (LT2c-5). A repeated word is dropped, not refused (PR #126 round 1,
   /// owner).
   case tooManyAlsoWords, invalidAlsoWord
+  /// `background` on an `ignore` rule: an ignored activity is stored nowhere (TD).
+  case backgroundIgnored
 }
 
 /// The owner's mapping of aTimeLogger's activities. Names match exactly as written: Swift compares
@@ -51,6 +57,7 @@ public struct TimeLogMapping: Equatable, Sendable {
     for rule in rules {
       guard !rule.activity.isEmpty else { throw .emptyActivity }
       guard rule.target != .lifeOps(nil) else { throw .uncategorisedLifeOps }
+      guard !rule.background || rule.target != .ignore else { throw .backgroundIgnored }
       guard rule.also.count <= maxAlsoWords else { throw .tooManyAlsoWords }
       var seen = Set<String>()
       var also: [String] = []
@@ -64,7 +71,9 @@ public struct TimeLogMapping: Equatable, Sendable {
       guard targets.updateValue(rule.target, forKey: rule.activity) == nil else {
         throw .duplicateRule
       }
-      kept.append(TimeLogRule(activity: rule.activity, target: rule.target, also: also))
+      kept.append(
+        TimeLogRule(
+          activity: rule.activity, target: rule.target, also: also, background: rule.background))
     }
     return TimeLogMapping(from: from, timeZone: timeZone, targets: targets, rules: kept)
   }
@@ -85,5 +94,15 @@ public struct TimeLogMapping: Equatable, Sendable {
   /// out. Completion only: the import and the line lookup never read them (LT2c-5).
   public var alsoWords: [(activity: String, words: [String])] {
     rules.filter { !$0.also.isEmpty }.map { ($0.activity, $0.also) }
+  }
+
+  /// The background activities' names as U-10 joins them, trimmed and in NFC (TD): a typed entry
+  /// of the same name is a background too.
+  public var backgroundNames: Set<String> {
+    Set(
+      rules.filter(\.background).map {
+        $0.activity.trimmingCharacters(in: .whitespacesAndNewlines)
+          .precomposedStringWithCanonicalMapping
+      })
   }
 }

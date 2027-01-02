@@ -663,7 +663,7 @@ import TimeLogAdapter
       var output = [
         "exports: read \(snapshot.exports.count) · not read \(kinds(snapshot.unread))"
           + " · older not read \(snapshot.olderNotRead)"
-          + " · records in the newest \(snapshot.exports.first?.count ?? 0)",
+          + " · records in the newest \(snapshot.exports.first?.records.count ?? 0)",
         "days: \(days.count) · with night pieces only \(days.count { !$0.isCovered })"
           + " · with problems \(days.count { !$0.problems.isEmpty })"
           + " · night pieces not used \(days.reduce(0) { $0 + $1.nightPiecesNotUsed })"

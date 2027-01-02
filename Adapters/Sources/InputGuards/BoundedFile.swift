@@ -10,6 +10,13 @@ public enum BoundedFile {
   /// its last path component; a link in a parent folder is followed), then every check on what
   /// was opened: nothing can be swapped in between a check and the read (as `MappingFile` reads).
   public static func read(_ file: URL, maxBytes: Int) throws(BoundedFileError) -> Data {
+    try readStamped(file, maxBytes: maxBytes).data
+  }
+
+  /// `read`, with the modification time of the file it opened, from the same `fstat` (TD).
+  public static func readStamped(_ file: URL, maxBytes: Int) throws(BoundedFileError) -> (
+    data: Data, modified: Date
+  ) {
     precondition(maxBytes > 0 && maxBytes <= maxLimit, "maxBytes")
     let path = file.path(percentEncoded: false)
     let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
@@ -34,7 +41,9 @@ public enum BoundedFile {
       throw .fileUnreadable
     }
     guard data.count <= maxBytes else { throw .fileTooLarge }
-    return data
+    let modified =
+      Double(info.st_mtimespec.tv_sec) + Double(info.st_mtimespec.tv_nsec) / 1_000_000_000
+    return (data, Date(timeIntervalSince1970: modified))
   }
 }
 

@@ -61,14 +61,28 @@ public enum TimeLogMappingFile {
   }
 
   private static func rule(_ node: FrontNode) throws(TimeLogMappingFileError) -> TimeLogRule {
-    let fields = try mapping(node, allowed: ["activity", "to", "also"], key: .activities)
+    let fields = try mapping(
+      node, allowed: ["activity", "to", "also", "background"], key: .activities)
     guard let activity = fields["activity"].flatMap(WorkbookMappingFile.label) else {
       throw .invalid(.invalidValue, key: .activity)
     }
     guard let target = fields["to"]?.scalar.flatMap(WorkbookMappingFile.target) else {
       throw .invalid(.invalidValue, key: .to)
     }
-    return TimeLogRule(activity: activity, target: target, also: try also(fields["also"]))
+    return TimeLogRule(
+      activity: activity, target: target, also: try also(fields["also"]),
+      background: try background(fields["background"]))
+  }
+
+  /// `background` (TD): absent, or exactly `true` or `false`, as the budget note's `foundation`
+  /// (`BudgetLines`).
+  private static func background(_ node: FrontNode?) throws(TimeLogMappingFileError) -> Bool {
+    guard let node else { return false }
+    switch node.scalar {
+    case "true": return true
+    case "false": return false
+    default: throw .invalid(.invalidValue, key: .background)
+    }
   }
 
   /// `also` (LT2c-5): absent, or a list of one or more labels; its bounds are Core's
@@ -96,7 +110,7 @@ public enum TimeLogMappingFile {
 /// Why the mapping file cannot be used: a kind and a fixed key, never a value or a name from it.
 public enum TimeLogMappingFileError: Error, Equatable, Sendable {
   public enum Key: String, Sendable {
-    case root, from, timeZone, activities, activity, to, also
+    case root, from, timeZone, activities, activity, to, also, background
   }
 
   case missing

@@ -78,15 +78,31 @@ public struct DayBoundaries: Hashable, Sendable {
     }
   }
 
-  /// The first Sleep entry's end on the day, so a nap later in the day never moves it. One that
-  /// ends with the day runs on past midnight, where the night's Sleep is split: no wake.
+  /// A Sleep entry wakes the day when no other record of the day, one that is no Sleep entry,
+  /// starts between 06:00 on its clock and it; of those that do, the latest end is the wake. So a
+  /// nap after the day began never moves it, and a night split before the alarm wakes at its last
+  /// piece (PR #149 round 1). One that ends with the day runs on past midnight, where the night's
+  /// Sleep is split: no wake.
   private static func sleepEnd(_ day: LocalDay, _ entries: [TimeEntry]) -> Boundary? {
-    entries.filter { $0.day == day && $0.subject == .lifeOps(.sleep) }
-      .compactMap(\.clock)
-      .filter { $0.end != day.interval(in: $0.timeZone)?.end }
-      .map(\.end).min()
+    let ofDay = entries.filter { $0.day == day }
+    let starts = ofDay.filter { $0.subject != .lifeOps(.sleep) }.compactMap(\.clock?.start)
+    return ofDay.filter { $0.subject == .lifeOps(.sleep) }.compactMap(\.clock)
+      .filter { sleep in
+        let interval = day.interval(in: sleep.timeZone)
+        guard sleep.end != interval?.end else { return false }
+        let six = interval.map {
+          fromSix.interval(on: $0.start, calendar: .iso8601(in: sleep.timeZone)).start
+        }
+        return !starts.contains { start in
+          (six.map { $0 <= start } ?? true) && start < sleep.start
+        }
+      }
+      .map(\.end).max()
       .map { Boundary(at: $0, source: .sleepEntry) }
   }
+
+  /// 06:00 to the day's end, on the wall clock.
+  private static let fromSix = DayWindow(startMinute: 6 * 60, endMinute: 24 * 60)!
 
   private static func windowStart(
     _ day: LocalDay, _ window: DayWindow, _ timeZone: TimeZone
@@ -94,6 +110,33 @@ public struct DayBoundaries: Hashable, Sendable {
     day.interval(in: timeZone).map {
       let span = window.interval(on: $0.start, calendar: .iso8601(in: timeZone))
       return Boundary(at: span.start, source: .dayWindow)
+    }
+  }
+}
+
+/// One read of the stored day boundaries, held on its own (TD; U-19b reads it too): its failure
+/// never marks the entries unread.
+public enum DayBoundariesRead: Hashable, Sendable {
+  case notRead
+  /// Every row read.
+  case read([StoredRow<DayBoundary>])
+  /// Some rows did not: the days they are stored on, nil when a row's day is unknown.
+  case partly([StoredRow<DayBoundary>], unreadDays: [LocalDay?])
+  case failed
+
+  public init(_ rows: TimeRows<DayBoundary>) {
+    self =
+      rows.problems.isEmpty
+      ? .read(rows.rows) : .partly(rows.rows, unreadDays: rows.problems.map(\.day))
+  }
+
+  /// The rows stored for `day`, or nil when the day's boundaries are not known whole.
+  public func rows(of day: LocalDay) -> [StoredRow<DayBoundary>]? {
+    switch self {
+    case .notRead, .failed: nil
+    case .read(let rows): rows.filter { $0.value.day == day }
+    case .partly(let rows, let unread):
+      unread.contains(nil) || unread.contains(day) ? nil : rows.filter { $0.value.day == day }
     }
   }
 }

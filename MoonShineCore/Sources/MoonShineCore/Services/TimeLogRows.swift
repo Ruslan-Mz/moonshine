@@ -49,6 +49,54 @@ public struct TimeLogImport: Equatable, Sendable {
   /// Every export was read. If not, an unread one may be the newest: only a day with nothing
   /// stored may be written.
   public let isComplete: Bool
+  public let exports: TimeLogExportDays
+}
+
+/// What the exports read say of the phone's days (TD): the import keeps it in memory only, from a
+/// step that stored a whole read.
+public struct TimeLogExportDays: Equatable, Sendable {
+  /// The mapping's cutover.
+  public let from: LocalDay
+  /// Each day's export: the one that gives the day, else the newest that holds a piece of it.
+  public let days: [LocalDay: Date]
+  /// The newest export read, and the last day it holds; nil with none.
+  public let newest: Date?
+  public let lastDay: LocalDay?
+  /// Days with a record that was not imported (`TimeLogDay.problems`): not whole.
+  public let problemDays: Set<LocalDay>
+  /// Days the import gave an entry, the phone's records.
+  public let recordDays: Set<LocalDay>
+  /// The newest export's records still running; nil with none (PR #149 round 1).
+  public let running: TimeLogRunning?
+
+  public init(
+    from: LocalDay, days: [LocalDay: Date], newest: Date?, lastDay: LocalDay?,
+    problemDays: Set<LocalDay>, recordDays: Set<LocalDay>, running: TimeLogRunning?
+  ) {
+    self.from = from
+    self.days = days
+    self.newest = newest
+    self.lastDay = lastDay
+    self.problemDays = problemDays
+    self.recordDays = recordDays
+    self.running = running
+  }
+}
+
+/// Records with an empty To in the newest export: the import stores none of them, and the phone
+/// was tracking from their start on (TD, PR #149 round 1).
+public struct TimeLogRunning: Equatable, Sendable {
+  /// The earliest start, and its day in the mapping's zone.
+  public let since: Date
+  public let day: LocalDay
+  /// The earliest start of one that is no background; nil when each is one.
+  public let notBackground: Date?
+
+  public init(since: Date, day: LocalDay, notBackground: Date?) {
+    self.since = since
+    self.day = day
+    self.notBackground = notBackground
+  }
 }
 
 /// The exports' records into time entries by day (spec AT): wall times into instants, the split at
@@ -63,8 +111,11 @@ public enum TimeLogRows {
   public static func read(
     _ snapshot: TimeLogSnapshot, mapping: TimeLogMapping, lines: [LineKey: LineID]
   ) -> TimeLogImport {
-    let exports = snapshot.exports.map { ExportDays($0, mapping: mapping, lines: lines) }
+    let exports = snapshot.exports.map {
+      ExportDays($0.records, modified: $0.modified, mapping: mapping, lines: lines)
+    }
     var days: [LocalDay: TimeLogDay] = [:]
+    var times: [LocalDay: Date] = [:]
     for day in Set(exports.flatMap(\.days.keys)) where day >= mapping.from {
       let giver = exports.first { $0.covered.contains(day) }
       let holder = giver ?? exports.first { $0.days[day] != nil }
@@ -101,10 +152,23 @@ public enum TimeLogRows {
       }
       result.nightPiecesNotUsed = refused.count
       days[day] = result
+      times[day] = holder?.modified
     }
     return TimeLogImport(
       days: days, beforeCutover: exports.first?.beforeCutover ?? 0,
-      isComplete: snapshot.unread.isEmpty)
+      isComplete: snapshot.unread.isEmpty,
+      exports: TimeLogExportDays(
+        from: mapping.from, days: times, newest: exports.first?.modified,
+        lastDay: exports.first?.days.keys.max(),
+        problemDays: Set(days.filter { !$0.value.problems.isEmpty }.keys),
+        recordDays: Set(days.filter { !$0.value.entries.isEmpty }.keys),
+        running: exports.first.flatMap { newest in
+          newest.running.flatMap { since in
+            LocalDay(containing: since, timeZone: mapping.timeZone).map {
+              TimeLogRunning(since: since, day: $0, notBackground: newest.runningNotBackground)
+            }
+          }
+        }))
   }
 
   /// The pieces' entries, without those whose key comes twice: neither is imported.
@@ -140,18 +204,39 @@ public enum TimeLogRows {
     private(set) var first: LocalDay?
     private(set) var last: LocalDay?
     private(set) var beforeCutover = 0
+    /// The earliest start of a record still running, and of one that is no background.
+    private(set) var running: Date?
+    private(set) var runningNotBackground: Date?
+    /// When the export was saved.
+    let modified: Date
     /// Per problem, how many records' days begin on a day, less those that ended the day before.
     private var touched: [TimeLogProblem: [LocalDay: Int]] = [:]
 
-    init(_ records: [TimeLogRecord], mapping: TimeLogMapping, lines: [LineKey: LineID]) {
+    init(
+      _ records: [TimeLogRecord], modified: Date, mapping: TimeLogMapping, lines: [LineKey: LineID]
+    ) {
+      self.modified = modified
       first = records.map(\.from.day).min()
       last = records.map(\.from.day).max()
       // Far enough before the cutover that no record of the longest length reaches it.
       let reach = mapping.from.adding(days: -9) ?? mapping.from
+      let background = mapping.backgroundNames
       for record in records {
         guard let to = record.to else {
           // It runs on into the cutover, whenever it began.
           note(.running, max(record.from.day, mapping.from))
+          // The earliest it can have begun: a start in the hour the zone skips is its day's start.
+          let zone = mapping.timeZone
+          guard
+            let start = TimeLogClock.instants(record.from, in: zone).first
+              ?? record.from.day.interval(in: zone)?.start
+          else { continue }
+          running = min(running ?? start, start)
+          let name = record.activity.trimmingCharacters(in: .whitespacesAndNewlines)
+            .precomposedStringWithCanonicalMapping
+          if !background.contains(name) {
+            runningNotBackground = min(runningNotBackground ?? start, start)
+          }
           continue
         }
         guard record.from.day >= reach || to.day >= mapping.from else {

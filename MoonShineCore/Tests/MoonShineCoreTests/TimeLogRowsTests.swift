@@ -12,11 +12,11 @@ import Testing
   let mapping = try! TimeLogMapping.validated(
     from: LocalDay(year: 2031, month: 2, day: 1)!, timeZone: riga,
     rules: [
-      TimeLogRule(activity: "Scales", target: .line("violin"), also: []),
-      TimeLogRule(activity: "Nap", target: .lifeOps(.sleep), also: []),
-      TimeLogRule(activity: "Tram", target: .lifeOps(.transport), also: []),
-      TimeLogRule(activity: "Pause", target: .ignore, also: []),
-      TimeLogRule(activity: "Etudes", target: .line("gone"), also: []),
+      TimeLogRule(activity: "Scales", target: .line("violin"), also: [], background: false),
+      TimeLogRule(activity: "Nap", target: .lifeOps(.sleep), also: [], background: false),
+      TimeLogRule(activity: "Tram", target: .lifeOps(.transport), also: [], background: false),
+      TimeLogRule(activity: "Pause", target: .ignore, also: [], background: false),
+      TimeLogRule(activity: "Etudes", target: .line("gone"), also: [], background: false),
     ])
 
   func day(_ month: Int, _ day: Int) -> LocalDay { LocalDay(year: 2031, month: month, day: day)! }
@@ -37,7 +37,7 @@ import Testing
 
   func read(_ exports: [[TimeLogRecord]], unread: [TimeLogUnread: Int] = [:]) -> TimeLogImport {
     TimeLogRows.read(
-      TimeLogSnapshot(exports: exports, unread: unread), mapping: mapping,
+      TimeLogSnapshot(records: exports, unread: unread), mapping: mapping,
       lines: ["violin": Self.violin])
   }
 
@@ -49,6 +49,93 @@ import Testing
         + String(format: "%02d:%02d", start.hour, start.minute) + (start.repeated ? "b" : "")
         + " \(entry.minutes)"
     }.sorted()
+  }
+
+  // MARK: The exports' times (TD)
+
+  @Test func eachDayKeepsTheTimeOfTheExportThatGivesIt() {
+    let (older, newer) = (
+      Date(timeIntervalSince1970: 1_930_000_000), Date(timeIntervalSince1970: 1_930_090_000)
+    )
+    let read = TimeLogRows.read(
+      TimeLogSnapshot(exports: [
+        TimeLogFile(
+          modified: newer,
+          records: [
+            record("Scales", day(3, 4), "09:00", "09:30", 30),
+            record("Etudes", day(3, 5), "10:00", "10:20", 20),
+            record("Tram", day(3, 5), "11:00", "11:20", 20),
+          ]),
+        TimeLogFile(
+          modified: older,
+          records: [
+            record("Nap", day(3, 1), "23:00", "01:00", 120, end: day(3, 2)),
+            record("Scales", day(3, 3), "09:00", "09:30", 30),
+            record("Scales", day(3, 4), "08:00", "08:30", 30),
+          ]),
+      ]), mapping: mapping, lines: ["violin": Self.violin])
+    #expect(
+      read.exports
+        == TimeLogExportDays(
+          from: day(2, 1),
+          days: [
+            day(3, 1): older, day(3, 2): older, day(3, 3): older, day(3, 4): newer,
+            day(3, 5): newer,
+          ], newest: newer, lastDay: day(3, 5), problemDays: [day(3, 5)],
+          recordDays: [day(3, 1), day(3, 2), day(3, 3), day(3, 4), day(3, 5)], running: nil))
+  }
+
+  @Test func noExportReadHasNoNewest() {
+    let read = read([])
+    #expect(
+      read.exports
+        == TimeLogExportDays(
+          from: day(2, 1), days: [:], newest: nil, lastDay: nil, problemDays: [], recordDays: [],
+          running: nil))
+  }
+
+  /// A record with an empty To is stored nowhere: the newest export keeps the earliest start, and
+  /// the earliest of one that is no background (PR #149 round 1).
+  @Test func theNewestExportKeepsItsRunningRecordsStarts() throws {
+    let mapping = try TimeLogMapping.validated(
+      from: day(2, 1), timeZone: Self.riga,
+      rules: [
+        TimeLogRule(activity: "Scales", target: .line("violin"), also: [], background: false),
+        TimeLogRule(activity: "Tram", target: .lifeOps(.transport), also: [], background: true),
+      ])
+    func running(_ activity: String, _ day: LocalDay, _ from: String) -> TimeLogRecord {
+      TimeLogRecord(activity: activity, duration: 0, from: wall(day, from), to: nil)
+    }
+    func read(_ newest: [TimeLogRecord], older: [TimeLogRecord] = []) -> TimeLogRunning? {
+      TimeLogRows.read(
+        TimeLogSnapshot(records: [newest, older]), mapping: mapping,
+        lines: ["violin": Self.violin]
+      ).exports.running
+    }
+    func at(_ day: LocalDay, _ time: String) -> Date {
+      TimeLogClock.instants(wall(day, time), in: Self.riga)[0]
+    }
+    let d = day(3, 4)
+    let scales = record("Scales", d, "08:00", "09:00", 60)
+    #expect(
+      read([scales, running("Scales", d, "15:00"), running("Tram", d, "07:54")])
+        == TimeLogRunning(since: at(d, "07:54"), day: d, notBackground: at(d, "15:00")))
+    #expect(
+      read([running("Tram", d, "07:54")])
+        == TimeLogRunning(since: at(d, "07:54"), day: d, notBackground: nil))
+    // Since the day before, in the mapping's zone.
+    #expect(
+      read([scales, running("Scales", day(3, 3), "22:10")])
+        == TimeLogRunning(
+          since: at(day(3, 3), "22:10"), day: day(3, 3), notBackground: at(day(3, 3), "22:10")))
+    // An older export's running record is the newest's to say.
+    #expect(read([scales], older: [running("Scales", d, "10:00")]) == nil)
+    // A start in the hour the zone skips counts from its day's start.
+    let skipped = day(3, 30)
+    let midnight = try #require(skipped.interval(in: Self.riga)).start
+    #expect(
+      read([running("Scales", skipped, "03:30")])
+        == TimeLogRunning(since: midnight, day: skipped, notBackground: midnight))
   }
 
   // MARK: Records
@@ -340,7 +427,11 @@ import Testing
       record("Nap \($0)", sunday, "23:00", "01:00", 120, end: monday)
     }
     let clock = ContinuousClock()
-    var read = TimeLogImport(days: [:], beforeCutover: 0, isComplete: false)
+    var read = TimeLogImport(
+      days: [:], beforeCutover: 0, isComplete: false,
+      exports: TimeLogExportDays(
+        from: sunday, days: [:], newest: nil, lastDay: nil, problemDays: [], recordDays: [],
+        running: nil))
     let time = clock.measure { read = self.read([nights, nights]) }
     print("1,000 nights in two exports: \(time)")
     #expect(read.days[sunday]?.entries.count == 1_000)
@@ -399,28 +490,58 @@ import Testing
         return error
       }
     }
-    #expect(refusal([TimeLogRule(activity: "", target: .ignore, also: [])]) == .emptyActivity)
     #expect(
-      refusal([TimeLogRule(activity: "Nap", target: .lifeOps(nil), also: [])])
+      refusal([TimeLogRule(activity: "", target: .ignore, also: [], background: false)])
+        == .emptyActivity)
+    #expect(
+      refusal([TimeLogRule(activity: "Nap", target: .lifeOps(nil), also: [], background: false)])
         == .uncategorisedLifeOps)
     #expect(
       refusal([
-        TimeLogRule(activity: "\u{E9}tude", target: .ignore, also: []),
-        TimeLogRule(activity: "e\u{301}tude", target: .line("violin"), also: []),
+        TimeLogRule(activity: "\u{E9}tude", target: .ignore, also: [], background: false),
+        TimeLogRule(activity: "e\u{301}tude", target: .line("violin"), also: [], background: false),
       ]) == .duplicateRule)
     let many = (0...TimeLogMapping.maxRules).map {
-      TimeLogRule(activity: "Activity \($0)", target: .ignore, also: [])
+      TimeLogRule(activity: "Activity \($0)", target: .ignore, also: [], background: false)
     }
     #expect(refusal(many) == .tooManyRules)
     #expect(refusal(Array(many.dropLast())) == nil)
+    #expect(
+      refusal([TimeLogRule(activity: "Pause", target: .ignore, also: [], background: true)])
+        == .backgroundIgnored)
+  }
+
+  /// TD: the background's names as U-10 joins them, and only the marked rules'.
+  @Test func aMappingNamesItsBackgroundActivities() throws {
+    let mapping = try TimeLogMapping.validated(
+      from: day(2, 1), timeZone: Self.riga,
+      rules: [
+        TimeLogRule(activity: "Tram ", target: .lifeOps(.transport), also: [], background: true),
+        TimeLogRule(activity: "e\u{301}tude", target: .line("violin"), also: [], background: true),
+        TimeLogRule(activity: "Nap", target: .lifeOps(.sleep), also: [], background: false),
+      ])
+    #expect(mapping.backgroundNames == ["Tram", "\u{E9}tude"])
+    func tram(_ background: Bool) throws -> TimeLogMapping {
+      try TimeLogMapping.validated(
+        from: day(2, 1), timeZone: Self.riga,
+        rules: [
+          TimeLogRule(
+            activity: "Tram", target: .lifeOps(.transport), also: [], background: background)
+        ])
+    }
+    #expect(try tram(false) != tram(true))
+    #expect(try tram(false).backgroundNames.isEmpty)
   }
 
   /// A rule's `also` (LT2c-5): at most 20 words, each 1–120 characters; the same word in two
   /// rules is allowed.
   @Test func aMappingBoundsEachRulesAlsoWords() {
     func refusal(_ also: [String], twice: Bool = false) -> TimeLogMappingProblem? {
-      var rules = [TimeLogRule(activity: "Scales", target: .ignore, also: also)]
-      if twice { rules.append(TimeLogRule(activity: "Etudes", target: .ignore, also: also)) }
+      var rules = [TimeLogRule(activity: "Scales", target: .ignore, also: also, background: false)]
+      if twice {
+        rules.append(
+          TimeLogRule(activity: "Etudes", target: .ignore, also: also, background: false))
+      }
       do {
         _ = try TimeLogMapping.validated(from: day(2, 1), timeZone: Self.riga, rules: rules)
         return nil
@@ -452,7 +573,7 @@ import Testing
           activity: "Scales", target: .ignore,
           also: [
             "Drill", "drill", "\u{E9}tude", "E\u{301}TUDE", " drill ", "бой", "бои", "всё", "все",
-          ])
+          ], background: false)
       ])
     #expect(mapping.alsoWords.map(\.words) == [["Drill", "\u{E9}tude", "бой", "всё"]])
   }
@@ -461,9 +582,10 @@ import Testing
     let mapping = try TimeLogMapping.validated(
       from: day(2, 1), timeZone: Self.riga,
       rules: [
-        TimeLogRule(activity: "Scales", target: .ignore, also: ["drill", "warm-up"]),
-        TimeLogRule(activity: "Pause", target: .ignore, also: []),
-        TimeLogRule(activity: "Etudes", target: .ignore, also: ["drill"]),
+        TimeLogRule(
+          activity: "Scales", target: .ignore, also: ["drill", "warm-up"], background: false),
+        TimeLogRule(activity: "Pause", target: .ignore, also: [], background: false),
+        TimeLogRule(activity: "Etudes", target: .ignore, also: ["drill"], background: false),
       ])
     #expect(mapping.alsoWords.map(\.activity) == ["Scales", "Etudes"])
     #expect(mapping.alsoWords.map(\.words) == [["drill", "warm-up"], ["drill"]])

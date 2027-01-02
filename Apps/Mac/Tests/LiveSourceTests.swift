@@ -335,7 +335,8 @@ private func live(
   source: (any ChangeSignalSource)? = nil, closes: Closes? = nil,
   mapping: Result<MappingFile.Read, MappingFileError> = .success(
     .groups(DemoMapping.metaTagGroups)),
-  workbookMapping: WorkbookMappingReader? = nil, timeLogMapping: TimeLogMappingReader? = nil
+  workbookMapping: WorkbookMappingReader? = nil, timeLogMapping: TimeLogMappingReader? = nil,
+  timeLog: (any TimeLogSource)? = nil
 ) -> AppEnvironment {
   let mapped = LiveMapping(mapping, tasks: tasks)
   var now: (@Sendable () -> OmniFocusState)?
@@ -345,9 +346,25 @@ private func live(
   return AppEnvironment.make(
     tasks: mapped.tasks, notes: notes, store: store, importer: mapped.importer,
     vaultTimeZone: { DemoVault.calendar.timeZone }, workbook: nil,
-    workbookMapping: workbookMapping, timeLog: nil, timeLogMapping: timeLogMapping,
+    workbookMapping: workbookMapping, timeLog: timeLog, timeLogMapping: timeLogMapping,
     mapping: mapped.state, clock: clock,
     source: source ?? OneState(state: state), omniFocusReading: now, close: close)
+}
+
+/// One invented export of one record, with its mapping (PR #149 round 1).
+struct OneExport: TimeLogSource {
+  let mapping: TimeLogMapping
+  let file: TimeLogFile
+
+  func stamps() async -> TimeLogStamps? {
+    TimeLogStamps(
+      exports: [FileStamp(modifiedNanoseconds: 1, size: 1, inode: 1)],
+      mapping: FileStamp(modifiedNanoseconds: 1, size: 1, inode: 2))
+  }
+
+  func read() async -> TimeLogInput {
+    .read(mapping: mapping, snapshot: TimeLogSnapshot(exports: [file]))
+  }
 }
 
 /// Demo's vault, with `dropped` left out of a clean read, or its lines unavailable.
@@ -1236,12 +1253,15 @@ final class EntriesFailingStore: Store, NoCaptures {
   private let flag = Mutex(false)
   private let unreadableRow = Mutex(false)
   private let namesFailing = Mutex(false)
+  private let boundariesFailing = Mutex(false)
   struct Unreadable: Error {}
 
   func setFailing(_ failing: Bool) { flag.withLock { $0 = failing } }
   /// `stored()` throws, as over a damaged entity row (BK).
   func setNamesFailing(_ failing: Bool) { namesFailing.withLock { $0 = failing } }
   func setUnreadableRow(_ on: Bool) { unreadableRow.withLock { $0 = on } }
+  /// `dayBoundaries(in:)` throws (TD).
+  func setBoundariesFailing(_ failing: Bool) { boundariesFailing.withLock { $0 = failing } }
 
   func identityMap() async throws -> VersionedIdentityMap { try await inner.identityMap() }
   func commit(
@@ -1271,7 +1291,8 @@ final class EntriesFailingStore: Store, NoCaptures {
     return TimeRows(rows: read.rows, problems: read.problems + [problem])
   }
   func dayBoundaries(in days: ClosedRange<LocalDay>) async throws -> TimeRows<DayBoundary> {
-    try await inner.dayBoundaries(in: days)
+    if boundariesFailing.withLock({ $0 }) { throw Unreadable() }
+    return try await inner.dayBoundaries(in: days)
   }
   func apply(_ change: TimeChange, at now: Date) async throws {
     try await inner.apply(change, at: now)
@@ -1386,6 +1407,57 @@ private func logItalian(_ store: any Store, daysBefore: Int) async throws {
     #expect(italianLast(model) == .quiet(days: 29))
     #expect(model.loggedTimeUnreadable)
     #expect(LiveNote.notes(model).contains(.loggedTimeUnreadable))
+  }
+
+  /// PR #149 round 1: the exports' days reach the model from the import, with the rows they describe.
+  @MainActor @Test func theExportsDaysReachTheModel() async throws {
+    let zone = DemoVault.calendar.timeZone
+    let today = try #require(LocalDay(containing: DemoEnvironment.now, timeZone: zone))
+    let mapping = try TimeLogMapping.validated(
+      from: today, timeZone: zone,
+      rules: [TimeLogRule(activity: "Tea", target: .lifeOps(.food), also: [], background: false)])
+    let record = TimeLogRecord(
+      activity: "Tea", duration: 30, from: try #require(WallMinute(day: today, hour: 8, minute: 0)),
+      to: try #require(WallMinute(day: today, hour: 8, minute: 30)))
+    let saved = DemoEnvironment.now.addingTimeInterval(-600)
+    let source = OneExport(mapping: mapping, file: TimeLogFile(modified: saved, records: [record]))
+    let model = liveModel(live(.background, store: try await storeWithAnImport(), timeLog: source))
+    #expect(model.timeLogDays == nil)
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    let days = try #require(model.timeLogDays)
+    #expect(days.newest == saved && days.lastDay == today && days.days == [today: saved])
+    #expect(model.timeLogStatus.map { if case .stored = $0 { true } else { false } } == true)
+  }
+
+  /// TD: the day boundaries are read with the entries, on their own: a failed read of them is
+  /// `failed` and leaves the entries read.
+  @MainActor @Test func theDayBoundariesAreReadOnTheirOwn() async throws {
+    let store = EntriesFailingStore()
+    try await AppEnvironment.demo(snapshot: trackedSnapshot, store: store).coordinator.service
+      .run(ImportRequest(trigger: .launch))
+    let zone = DemoVault.calendar.timeZone
+    let today = try #require(LocalDay(containing: DemoEnvironment.now, timeZone: zone))
+    let minute = (DemoEnvironment.now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60
+    let wake = try DayBoundary.validated(
+      kind: .wake, at: Date(timeIntervalSinceReferenceDate: minute - 3600), timeZone: zone,
+      day: today, source: .health)
+    try await store.apply(
+      TimeChange(insertedBoundaries: [Identified(wake)]), at: DemoEnvironment.now)
+    let model = liveModel(live(.background, store: store))
+    #expect(model.dayBoundaries == .notRead)
+    model.start()
+    await waitFor { model.importOutcomes == 1 }
+    guard case .read(let rows) = model.dayBoundaries else {
+      Issue.record("the boundaries read")
+      return
+    }
+    #expect(rows.map(\.value) == [wake])
+    store.setBoundariesFailing(true)
+    model.refresh()
+    await waitFor { model.importOutcomes == 2 }
+    #expect(model.dayBoundaries == .failed)
+    #expect(!model.loggedTimeUnreadable)
   }
 
   /// The names that go with a text are chosen from all the stored hours: before a read, after one

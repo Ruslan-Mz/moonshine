@@ -15,10 +15,10 @@ import Testing
 
   static let firstExport = TimeLogInput.read(
     mapping: Log.mapping(from: Log.day(2, 1)),
-    snapshot: TimeLogSnapshot(exports: [[Log.scales(Log.day(3, 4))]]))
+    snapshot: TimeLogSnapshot(records: [[Log.scales(Log.day(3, 4))]]))
   static let secondExport = TimeLogInput.read(
     mapping: Log.mapping(from: Log.day(2, 1)),
-    snapshot: TimeLogSnapshot(exports: [
+    snapshot: TimeLogSnapshot(records: [
       [Log.scales(Log.day(3, 4)), Log.scales(Log.day(3, 5), minutes: 40)]
     ]))
 

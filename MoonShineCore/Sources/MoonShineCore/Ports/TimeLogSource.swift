@@ -1,3 +1,5 @@
+import Foundation
+
 /// The owner's time tracker exports (aTimeLogger; spec slice AT) and their mapping file.
 /// Read-only: MoonShine never writes either.
 public protocol TimeLogSource: Sendable {
@@ -31,16 +33,29 @@ public enum TimeLogInput: Equatable, Sendable {
   case read(mapping: TimeLogMapping, snapshot: TimeLogSnapshot)
 }
 
+/// One export as read: when it was saved, from the same open as its records (TD), and its records
+/// in file order.
+public struct TimeLogFile: Equatable, Sendable {
+  public let modified: Date
+  public let records: [TimeLogRecord]
+
+  /// No default for the time: a reader that leaves it out does not build (TD, critic 5).
+  public init(modified: Date, records: [TimeLogRecord]) {
+    self.modified = modified
+    self.records = records
+  }
+}
+
 public struct TimeLogSnapshot: Equatable, Sendable {
-  /// The exports read, newest first; each one's records in file order.
-  public let exports: [[TimeLogRecord]]
+  /// The exports read, newest first.
+  public let exports: [TimeLogFile]
   /// Exports not read, by kind. Any of them may be newer than those read.
   public let unread: [TimeLogUnread: Int]
   /// Exports past the reader's count, all older than those read.
   public let olderNotRead: Int
 
   public init(
-    exports: [[TimeLogRecord]], unread: [TimeLogUnread: Int] = [:], olderNotRead: Int = 0
+    exports: [TimeLogFile], unread: [TimeLogUnread: Int] = [:], olderNotRead: Int = 0
   ) {
     self.exports = exports
     self.unread = unread

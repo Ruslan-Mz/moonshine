@@ -627,6 +627,10 @@ final class AppModel {
   var workbookStatus: WorkbookStatus? { feed?.workbookStatus }
   /// The last aTimeLogger step's outcome; nil before one, and in Demo, which has none (AT).
   var timeLogStatus: TimeLogStatus? { feed?.timeLogStatus }
+  /// The exports' times and days from the last step that stored a whole read; nil before one (TD).
+  var timeLogDays: TimeLogExportDays? { feed?.timeLogDays }
+  /// The stored day boundaries, read with the entries and on their own (TD).
+  var dayBoundaries: DayBoundariesRead { feed?.dayBoundaries ?? .notRead }
   /// The last pass over the hours, with or without a commit (U-17); nil before one.
   var hoursPass: HoursPass? { feed?.hoursPass }
   /// The last pass that read a source or found it as stored (PR #141 round 1).
@@ -849,6 +853,12 @@ final class AppModel {
     let feed = CalendarFeed(provider: calendarProviders(source))
     calendarFeeds[source] = feed
     return feed
+  }
+
+  /// A calendar of its own for one window's Day (TD): it reads the day that window shows, so two
+  /// windows on two days never show each other's events. The window resumes and pauses it.
+  func dayCalendar() -> CalendarFeed {
+    CalendarFeed(provider: calendarProviders(source))
   }
 
   /// Show and Counts as busy: Demo's invented ones, in memory only; Live's stored (owner,

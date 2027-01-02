@@ -157,17 +157,56 @@ import Testing
     #expect(!found.incomplete)
   }
 
-  @Test func aWakeFallsBackToTheFirstSleepThatEndsAndANapNeverMovesIt() throws {
+  @Test func aWakeFallsBackToASleepBeforeTheDayBeganAndANapNeverMovesIt() throws {
     let night = try sleep(day, at(day, 0), at(day, 6, 40))
+    let tea = try sleep(day, at(day, 7), at(day, 7, 20), subject: .lifeOps(.food))
     let nap = try sleep(day, at(day, 14), at(day, 14, 30))
     let evening = try sleep(day, at(day, 23), at(next, 0))
     let food = try sleep(day, at(day, 5), at(day, 5, 30), subject: .lifeOps(.food))
-    let found = resolve(entries: [nap, food, evening, night])
+    let found = resolve(entries: [nap, food, evening, tea, night])
     #expect(found.wake == .init(at: at(day, 6, 40), source: .sleepEntry))
     // No bed from a Sleep entry until P2-R2 (owner, 2026-12-21).
     #expect(found.bed == nil)
     let dictated = try row(.wake, at(day, 7), .dictation, on: day)
     #expect(resolve([dictated], entries: [night]).wake?.source == .dictation)
+  }
+
+  // MARK: - Which Sleep wakes the day (PR #149 round 1)
+
+  /// A Sleep entry wakes the day when no other record of the day starts from 06:00 to it.
+  @Test func aNapAfterARecordFromSixIsNoWake() throws {
+    let work = try sleep(day, at(day, 8), at(day, 12), subject: .lifeOps(.house))
+    let nap = try sleep(day, at(day, 14), at(day, 14, 30))
+    #expect(resolve(entries: [nap, work]).wake?.source == .dayWindow)
+    // A record from 06:00 sharp has begun the day.
+    let six = try sleep(day, at(day, 6), at(day, 6, 10), subject: .lifeOps(.hygiene))
+    let doze = try sleep(day, at(day, 6, 30), at(day, 7))
+    #expect(resolve(entries: [doze, six]).wake?.source == .dayWindow)
+  }
+
+  @Test func aNightSplitInTwoWakesAtTheSecondPiecesEnd() throws {
+    let first = try sleep(day, at(day, 0), at(day, 3))
+    let second = try sleep(day, at(day, 3, 20), at(day, 6, 30))
+    #expect(resolve(entries: [second, first]).wake?.at == at(day, 6, 30))
+  }
+
+  /// He slept on after the alarm.
+  @Test func aSleepAfterTheAlarmWithNothingBetweenWakesAtItsEnd() throws {
+    let night = try sleep(day, at(day, 0), at(day, 6, 20))
+    let after = try sleep(day, at(day, 6, 40), at(day, 7, 35))
+    #expect(resolve(entries: [night, after]).wake?.at == at(day, 7, 35))
+    // A Sleep entry between is no other record.
+    let doze = try sleep(day, at(day, 6, 10), at(day, 6, 20))
+    let more = try sleep(day, at(day, 6, 25), at(day, 6, 40))
+    #expect(resolve(entries: [more, doze, after]).wake?.at == at(day, 7, 35))
+  }
+
+  /// A late night, as LT1b has it: the records before 06:00 are the evening's.
+  @Test func aSleepAfterRecordsThatBeganBeforeSixWakesAtItsEnd() throws {
+    let late = try sleep(day, at(day, 1), at(day, 4), subject: .lifeOps(.house))
+    let later = try sleep(day, at(day, 4), at(day, 5, 50), subject: .lifeOps(.food))
+    let rest = try sleep(day, at(day, 6, 25), at(day, 12, 50))
+    #expect(resolve(entries: [rest, later, late]).wake?.at == at(day, 12, 50))
   }
 
   /// The night's Sleep is split at midnight: the part that ends there is no wake.

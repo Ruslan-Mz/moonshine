@@ -56,7 +56,7 @@ import Testing
   }
 
   func names(_ snapshot: TimeLogSnapshot) -> [String] {
-    snapshot.exports.flatMap { $0.map(\.activity) }
+    snapshot.exports.flatMap { $0.records.map(\.activity) }
   }
 
   @Test func everyExportIsReadNewestFirst() async throws {
@@ -67,6 +67,17 @@ import Testing
     let read = try await snapshot(source())
     #expect(names(read) == ["New", "Tied", "Middle", "Old"])
     #expect(read.unread.isEmpty)
+  }
+
+  /// TD: each export carries the time it was saved, from the open its records come from.
+  @Test func eachExportCarriesItsTime() async throws {
+    try write("a.csv", "Old", at: 1)
+    try write("b.csv", "New", at: 3)
+    let read = try await snapshot(source())
+    #expect(
+      read.exports.map(\.modified) == [
+        Date(timeIntervalSince1970: 1_950_000_003), Date(timeIntervalSince1970: 1_950_000_001),
+      ])
   }
 
   @Test func hiddenAndOtherFilesAreNoExports() async throws {

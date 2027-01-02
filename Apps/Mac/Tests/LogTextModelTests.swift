@@ -76,7 +76,7 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
       guard let line else { return .failure(.mappingMissing) }
       let mapping = try? TimeLogMapping.validated(
         from: LocalDay(year: 2026, month: 1, day: 1)!, timeZone: DemoVault.calendar.timeZone,
-        rules: [TimeLogRule(activity: activity, target: .line(line), also: [])])
+        rules: [TimeLogRule(activity: activity, target: .line(line), also: [], background: false)])
       return mapping.map { .success($0) } ?? .failure(.mappingInvalid)
     }
 
