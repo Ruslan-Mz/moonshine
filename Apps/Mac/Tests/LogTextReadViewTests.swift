@@ -102,6 +102,7 @@ import Testing
     case letterE = 14
     case `return` = 36
     case tab = 48
+    case space = 49
     case delete = 51
     case escape = 53
     case left = 123
@@ -114,6 +115,7 @@ import Testing
       case .letterE: "e"
       case .return: "\r"
       case .tab: "\t"
+      case .space: " "
       case .delete: "\u{7F}"
       case .escape: "\u{1B}"
       case .left: "\u{F702}"
@@ -317,6 +319,49 @@ import Testing
     await hosted.settle()
     #expect(text.page()?.rows.first?.id != first.id)
     #expect(hosted.field == "06:55")
+  }
+
+  /// Tab goes from the time to `Keep your words`, and ↩ there keeps them and goes to the next row
+  /// to look at (PR #148 round 1, owner).
+  @Test func returnOnKeepYourWordsKeepsThem() async throws {
+    let (_, text) = try await nights.read(.rows)
+    let hosted = Hosted(text)
+    await hosted.ready(.answers)
+    await hosted.press(.return)
+    #expect(hosted.field == "20:45–22:00")
+    await hosted.press(.tab)
+    #expect(hosted.field == nil)
+    await hosted.press(.tab, .shift)
+    #expect(hosted.field == "20:45–22:00")
+    await hosted.press(.tab)
+    await hosted.press(.return)
+    #expect(text.page()?.rows[2].name == "the Dante episode")
+    #expect(text.page()?.rows[2].canKeepWords == false)
+    #expect(hosted.field == "19:20–20:10")
+  }
+
+  /// Space presses it too. With no other row to look at the list has the keyboard, and ↓ goes on
+  /// from that row.
+  @Test func spaceOnKeepYourWordsKeepsThem() async throws {
+    let (_, text) = try await nights.read(
+      "February 4. The Boccaccio chapter from 19:00 to 19:40. Knitting from 20:20 to 20:40.",
+      LogTextNights.reply(
+        [
+          LogTextNights.activity(
+            "The Boccaccio chapter", "from 19:00", "to 19:40", known: "Italian podcast"),
+          LogTextNights.activity("Knitting", "from 20:20", "to 20:40"),
+        ], day: "February 4"), now: LogTextNights.at(5, 9, 0))
+    try #require(text.page()?.rows.map(\.mark) == [.toLookAt, nil])
+    let hosted = Hosted(text)
+    await hosted.ready(.time)
+    await hosted.press(.tab)
+    await hosted.press(.space)
+    #expect(text.page()?.rows[0].name == "The Boccaccio chapter")
+    // Its line is still the assistant's proposal, so the mark stays.
+    #expect(text.page()?.rows[0].mark == .toLookAt)
+    #expect(text.page()?.rows[0].canKeepWords == false)
+    await hosted.press(.down)
+    #expect(hosted.field == "20:20–20:40")
   }
 
   private func darning() async throws -> (AppModel, LogTextModel) {

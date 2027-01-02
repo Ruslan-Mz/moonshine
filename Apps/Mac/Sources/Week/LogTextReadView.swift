@@ -62,8 +62,9 @@ struct LogTextReadView: View {
 
   private func go(to row: LogTextPage.Row?, part: LogTextFocus.Part? = nil) {
     guard let row else {
-      // The answers are gone with the last question, and the keyboard with them.
-      if focus == nil || focus?.part == .answers { isListFocused = true }
+      // The answers are gone with the last question, as `Keep your words` is once it is pressed,
+      // and the keyboard with them.
+      if focus == nil || focus?.part == .answers || focus?.part == .words { isListFocused = true }
       return
     }
     chosen = row.id

@@ -9,7 +9,7 @@ at: 5757e4f75bea33c19d978835e8b6a7272fe00402
 
 # P2-LT4b-2 — Log by text: the rows
 
-The second of LT4b's four PRs (`docs/specs/phase-2-plan.md`, LT4b), after § 5 of plan `Claude outputs/next/p2-lt4b-plan.md` and the owner's fix for the start, `Claude outputs/next/lt4b2-first.md`. The window as planned came out at 1,125 raw, ≈ 1,676 factored, over the stop at about 1,500. The owner divided it anew on 2027-01-01: this PR is the fix and the rows, LT4b-3 is the field, the day, the kept texts and the lit words, and turns the window on. Nothing new can be seen in the app yet.
+The second of LT4b's PRs, four then and five since round 1 (`docs/specs/phase-2-plan.md`, LT4b), after § 5 of plan `Claude outputs/next/p2-lt4b-plan.md` and the owner's fix for the start, `Claude outputs/next/lt4b2-first.md`. The window as planned came out at 1,125 raw, ≈ 1,676 factored, over the stop at about 1,500. The owner divided it anew on 2027-01-01: this PR is the fix and the rows, LT4b-3 is the field, the day, the kept texts and the lit words, and turns the window on. Nothing new can be seen in the app yet.
 
 - **Quitting:** the store's two seconds start again after the owner has answered the dialog, so a slow answer no longer costs a save.
 - **The page** (`LogTextPage`): what Core checked, as rows with a mark, a question and its answers; and the way from row to row. It holds no rule of the reading.
@@ -27,20 +27,21 @@ The second of LT4b's four PRs (`docs/specs/phase-2-plan.md`, LT4b), after § 5 o
 
 **Decided while building**, for the review to look at:
 
-- The activity's name is not a field: Core has no rule for renaming a row. `Keep your words` is there.
+- The activity's name is not a field here: Core has no rule for renaming a row. `Keep your words` is there. The owner decided in round 1 that names can be edited, in P2-LT4b-2b.
 - Facts without a place of their own are said under the row only while it is chosen; `changed by you` is said always.
 - ↑ ↓ keep to the same field, as in Add time, in a row that asks too; ⌥⌘↓ and ⌥⌘↑ go to its answers, and round the end.
-- Tab has an order of its own, answers, line, time: the system's passes over fields that show nothing.
+- Tab has an order of its own, answers, line, time, and since round 1 `Keep your words`: the system's passes over fields that show nothing.
 - Words for the day that can't be read as one (`dayUnread`) are said in the footer until LT4b-3 brings the day's band. The days whose stored time did not read in full (`TextReadingCheck.unchecked`), so that their rows were compared with nothing, are said nowhere yet: LT4b-3 says them, and its entry in the spec now names it.
 - The buttons show no key, as in Add time today; the artboards draw `Esc` and `⌘↩` on them.
 - The artboards are older than the written design in two places, and the code follows the text: a proposed name or line has the dotted underline, and the Russian words are `пробуждение`, not `подъём`.
 
 ## Heads
 
-| Head    | Net  | Added | Removed |
-| ------- | ---- | ----- | ------- |
-| first   | 1153 | 1188  | 35      |
-| round-1 | 1272 | 1314  | 42      |
+| Head              | Net  | Added | Removed |
+| ----------------- | ---- | ----- | ------- |
+| first             | 1153 | 1188  | 35      |
+| round-1           | 1272 | 1314  | 42      |
+| round-1 decisions | 1301 | 1343  | 42      |
 
 Without what `main` brought: #147 (WD-2) and #145 (U-19a) were merged in before the review. #145 had one conflict, in the String Catalog, where both sides added keys: `main`'s file was kept and this PR's 21 keys added again.
 
@@ -73,7 +74,12 @@ Round 1 (headless, `deep`, at `cec28e2`; the reviewers read the code and ran pro
 - **Medium, tests:** an answer goes to the next `●` past a `○`; where the keyboard is after a refused ⌘↩; the completion list's keys and Esc; a sentence that opens with a digit.
 - **Low:** two dividers of the same day had one id; the Sleep row's answer to a key, a row deleted in the middle and `told` are tested; four statements in the documents are corrected.
 
-The three owner findings wait for the decision: how the keyboard reaches `Keep your words`; what settles a name that is not in the text; whether a name can be changed.
+The three owner findings, all Medium, decided on 2027-01-02 (`Claude outputs/next/pr148-round1.md`), each by its option 1:
+
+- **The keyboard's way to `Keep your words`:** a Tab stop after the time; ↩ or Space presses it, and the keyboard goes on as after an answer. In this PR, with its line in § Keys. A click now moves the keyboard on too.
+- **A name that is not in the text** is asked about as the name, and **names can be edited:** both in P2-LT4b-2b, a PR of its own before LT4b-3. Here only the spec and the design say so. Add time's held ⌘⌫ goes there too.
+
+Red first for the Tab stop: 3 tests with 11 issues, on assertions, against a stub. One of the 11 was wrong itself and was corrected with the code in: it expected the mark to go, while the line is still the assistant's proposal. The older test of Tab's order has the new stop. Green: the app 808 of 808; Core and the adapters are unchanged since round 1. The first red run did not build: an old scratch script of the session, named `nt.py`, was imported by Python's own library and added lines to `LogTextWordsTests.swift` each time another script ran. The lines were removed before the commit.
 
 **Red and green.** The tests of the new behaviour failed against the code as reviewed, on assertions: Core 1 test with 4 issues, the app 9 tests with 16. The tests of what worked already were shown failing with ten rules broken by hand: Tab's order, the next `●`, the keyboard after a refused ⌘↩, the key on Sleep, the list's ↓ and its Esc, the row after a deleted one, ⌥⌘↓, ⌘↩ with a line that names none, and the digit. Nine were caught at once. ⌥⌘↓ was not, since the next marked row was also the next row; its test now starts from a row with others between, and caught it. The files were restored byte for byte. Not shown failing: the two lines on `told`. Green: Core 1,331 and the fixtures package's 20, the app 805 of 805, the adapters 747.
 

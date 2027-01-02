@@ -189,11 +189,35 @@ struct LogTextRowView: View {
       Text(verbatim: said).foregroundStyle(wasTypedOn ? .primary : Tokens.secondary)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityHidden(true)
-      if row.canKeepWords {
-        Button("Keep your words") { model.correct { $0.keepWords(row.id) } }
-          .buttonStyle(.plain).foregroundStyle(.tint)
+      if row.canKeepWords { words }
+    }
+  }
+
+  /// A stop after the time, which ↩ or Space presses.
+  private var words: some View {
+    HStack {
+      Button("Keep your words", action: keepWords)
+        .buttonStyle(.plain).foregroundStyle(.tint).focusable(false)
+    }
+    .overlay {
+      if has(.words) {
+        RoundedRectangle(cornerRadius: 4).strokeBorder(.tint, lineWidth: 2)
+          .padding(EdgeInsets(top: -2, leading: -5, bottom: -2, trailing: -5))
       }
     }
+    .focusable()
+    .focusEffectDisabled()
+    .focused(focus, equals: LogTextFocus(row: row.id, part: .words))
+    .onKeyPress(phases: .down) { press in
+      guard press.isPlain, press.key == .return || press.key == .space else { return move(press) }
+      keepWords()
+      return .handled
+    }
+  }
+
+  private func keepWords() {
+    model.correct { $0.keepWords(row.id) }
+    go(model.page()?.afterAnswer(row.id), nil)
   }
 
   private func ask(_ question: String) -> some View {

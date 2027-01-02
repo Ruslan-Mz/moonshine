@@ -335,6 +335,24 @@ import Testing
     #expect(row.dotted(.time) == .init(before: "", text: row.time, after: ""))
   }
 
+  /// `Keep your words` is a stop after the time, in the rows that have it only (PR #148 round 1).
+  @Test func keepYourWordsIsAStopAfterTheTime() async throws {
+    let (_, text) = try await nights.read(.rows)
+    let page = try #require(text.page())
+    try #require(page.rows.count == 8)
+    #expect(page.rows[1].parts == [.answers, .line, .time])
+    #expect(page.rows[2].parts == [.line, .time, .words])
+    #expect(page.rows[2].part == .time)
+    let words = LogTextFocus(row: page.rows[2].id, part: .words)
+    #expect(page.tab(1, from: words) == LogTextFocus(row: page.rows[3].id, part: .line))
+    #expect(page.tab(-1, from: words) == LogTextFocus(row: page.rows[2].id, part: .time))
+    // ↑ ↓ from it: the next row has none.
+    #expect(page.rows[2].part(from: .words) == .words)
+    #expect(page.rows[3].part(from: .words) == page.rows[3].part)
+    text.correct { $0.keepWords(words.row) }
+    #expect(text.page()?.rows[2].parts == [.line, .time])
+  }
+
   @Test func withNothingMarkedNoRowIsChosen() async throws {
     let (_, text) = try await nights.read(
       "Darning from 19:10 to 19:40.",
@@ -529,8 +547,8 @@ import Testing
     }
     #expect(
       met == [
-        .line, .time, .answers, .line, .time, .line, .time, .line, .time, .time, .row, .time,
-        .line, .time,
+        .line, .time, .answers, .line, .time, .line, .time, .words, .line, .time, .time, .row,
+        .time, .line, .time,
       ])
     let second = LogTextFocus(row: page.rows[1].id, part: .answers)
     #expect(page.tab(-1, from: second) == LogTextFocus(row: page.rows[0].id, part: .time))

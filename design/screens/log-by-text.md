@@ -63,6 +63,7 @@ With no text the window is Add time: under `Every day`, or the line that offers 
 ## Rows
 
 - **Activity**: the owner's words as written. When the assistant chose a name he already uses, that name stands there with the dotted underline and the row says `your words: “the Dante episode”` with `Keep your words`.
+- **The name can be edited** (owner, 2027-01-02; built in P2-LT4b-2b, before LT4b-3). A typed name is looked up as Add time does it: the mapping, the history, the lines' names. The line it finds takes the place of the one the reading had, unless he picked the line himself: a pick stays. A name that is not in the text is asked about as the name, not as the time: the assistant's name is an answer, and another can be typed.
 - **Time**: `19:20–20:10`; `↳` before a start that is the end of the row above; minutes alone when there is no clock time before them.
 - **Bed and waking**: glyphs `bed.double` and `sunrise`, the word he used, one clock time and no duration. The Line column says what is stored: `Thursday’s bedtime`, `Friday’s wake`, or `in the night · not stored`, `back to bed · not stored`, `a nap · not stored`.
 - **Sleep** (`LogText-Night`): glyph `moon`, `from bedtime to waking`, its time in secondary text because it is not typed. It moves at once when a neighbour's time changes. Chosen, it says so: `1 h 10 min on Fri, 2 h 40 min on Sat · it follows the rows around it: change 22:50 or 02:40`. A key typed on its time goes nowhere silently: that line is shown in primary text. ⌘⌫ deletes the row, as any other.
@@ -89,6 +90,7 @@ For the night drawn in `LogText-Rows` the whole path is: ⌘L, ⌘V, ⇧⌘↩, 
 | ⇧⌘↩            | Read; after a failure, the one action offered (read again, open Settings, edit the text) |
 | ⌥⌘↓ / ⌥⌘↑      | next / previous row to answer or to look at                                              |
 | ← → then ↩     | among the open answers: choose, pick                                                     |
+| Tab, ↩ / Space | after the time, `Keep your words`: keep them, then the next row to look at               |
 | ⌥⌘E            | edit the text                                                                            |
 | ⇧⌘⌫            | discard the text and its rows; ⌘Z brings them back until the window closes               |
 | Tab            | in the text field: to the first row (it types no tab character)                          |

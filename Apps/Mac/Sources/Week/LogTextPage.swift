@@ -19,6 +19,8 @@ struct LogTextFocus: Hashable {
     /// The open answers, as one control.
     case answers
     case line, time
+    /// `Keep your words`, under a name the assistant chose.
+    case words
     /// Sleep, which has no field.
     case row
   }
@@ -96,7 +98,8 @@ struct LogTextPage: Redacted {
     var parts: [LogTextFocus.Part] {
       switch row.kind {
       case .sleep: [.row]
-      case .activity: (answers.isEmpty ? [] : [.answers]) + [.line, .time]
+      case .activity:
+        (answers.isEmpty ? [] : [.answers]) + [.line, .time] + (canKeepWords ? [.words] : [])
       case .bed, .wake: (answers.isEmpty ? [] : [.answers]) + [.time]
       }
     }
@@ -106,6 +109,7 @@ struct LogTextPage: Redacted {
       switch part {
       case .line where row.kind == .activity: .line
       case .time where row.kind != .sleep: .time
+      case .words where canKeepWords: .words
       default: self.part
       }
     }
