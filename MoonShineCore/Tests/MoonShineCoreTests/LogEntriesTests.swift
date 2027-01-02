@@ -73,6 +73,35 @@ import Testing
     #expect(problem([try entry()], [try wake(.health)]) == .sourceNotAllowed)
   }
 
+  /// U-19b: a typed boundary is confirmed as a dictated one is, and only these two are taken away.
+  @Test func onlyStatedBoundariesAreConfirmedAndReplaced() throws {
+    #expect(problem([], [try wake(.manual)]) == nil)
+    func replacing(_ source: DayBoundary.Source, with new: [DayBoundary] = []) throws -> LogEntries
+    {
+      try LogEntries(
+        id: .generate(), entries: [], boundaries: new.map { Identified($0) },
+        replacingBoundaries: [
+          StoredRow(id: .generate(), value: try wake(source), recordedAt: wakeAt)
+        ])
+    }
+    #expect(throws: LogEntriesProblem.sourceNotAllowed) { try replacing(.health) }
+    for source in [DayBoundary.Source.manual, .dictation] {
+      let cleared = try replacing(source)
+      #expect(cleared.run.kind == .deleteEntries)
+      #expect(cleared.run.change.removedBoundaries == cleared.replacingBoundaries.map(\.id))
+      #expect(cleared.run.undo.restoredBoundaries == cleared.replacingBoundaries.map(\.id))
+      #expect(try replacing(source, with: [try wake(.manual)]).run.kind == .editEntries)
+    }
+    let row = Identified(try entry())
+    let gone = StoredRow(
+      id: DayBoundaryID.generate(), value: try wake(.manual), recordedAt: wakeAt)
+    #expect(throws: LogEntriesProblem.tooMany) {
+      try LogEntries(
+        id: .generate(), entries: Array(repeating: row, count: 200), boundaries: [],
+        replacingBoundaries: [gone])
+    }
+  }
+
   /// `DayBoundary.validated` takes either day for a bed; a command takes only the rule's.
   @Test func aBoundaryIsConfirmedOnTheDayTheRuleGivesIt() throws {
     let before = try #require(day.previous)

@@ -34,19 +34,24 @@ public struct CommandUndo: Hashable, Sendable {
   public let boundaries: [DayBoundaryID]
   /// The entries the command removed, which its undo brings back by id (U-19a).
   public let restoredEntries: [TimeEntryID]
+  /// The boundaries it removed (U-19b).
+  public let restoredBoundaries: [DayBoundaryID]
 
   public init(
-    entries: [TimeEntryID], boundaries: [DayBoundaryID], restoredEntries: [TimeEntryID] = []
+    entries: [TimeEntryID], boundaries: [DayBoundaryID], restoredEntries: [TimeEntryID] = [],
+    restoredBoundaries: [DayBoundaryID] = []
   ) {
     self.entries = entries
     self.boundaries = boundaries
     self.restoredEntries = restoredEntries
+    self.restoredBoundaries = restoredBoundaries
   }
 
   /// Removes exactly the rows the command inserted, and restores the ones it removed.
   public var change: TimeChange {
     TimeChange(
-      removedEntries: entries, removedBoundaries: boundaries, restoredEntries: restoredEntries)
+      removedEntries: entries, removedBoundaries: boundaries, restoredEntries: restoredEntries,
+      restoredBoundaries: restoredBoundaries)
   }
 }
 
@@ -64,6 +69,8 @@ public struct CommandRun: Hashable, Sendable {
   /// The typed entries it removes, with the values they are removed as: the store refuses the
   /// command unless each is live with exactly that value and typed (U-19a).
   public let removed: [Identified<TimeEntry>]
+  /// The stated boundaries it removes, by the same rule (U-19b).
+  public let removedBoundaries: [Identified<DayBoundary>]
   /// The capture this command confirms: the store deletes it in the command's transaction, so a
   /// done command leaves none to offer again (plan revision 2 § 3.6). Not part of the undo.
   public let capture: CaptureID?
@@ -71,7 +78,8 @@ public struct CommandRun: Hashable, Sendable {
   init(
     id: CommandID, kind: CommandKind, origin: CommandOrigin, autonomy: CommandAutonomy,
     entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>],
-    removed: [Identified<TimeEntry>] = [], capture: CaptureID?
+    removed: [Identified<TimeEntry>] = [], removedBoundaries: [Identified<DayBoundary>] = [],
+    capture: CaptureID?
   ) {
     self.id = id
     self.kind = kind
@@ -80,18 +88,20 @@ public struct CommandRun: Hashable, Sendable {
     self.entries = entries
     self.boundaries = boundaries
     self.removed = removed
+    self.removedBoundaries = removedBoundaries
     self.capture = capture
   }
 
   public var change: TimeChange {
     TimeChange(
-      removedEntries: removed.map(\.id), insertedEntries: entries, insertedBoundaries: boundaries)
+      removedEntries: removed.map(\.id), removedBoundaries: removedBoundaries.map(\.id),
+      insertedEntries: entries, insertedBoundaries: boundaries)
   }
 
   public var undo: CommandUndo {
     CommandUndo(
       entries: entries.map(\.id), boundaries: boundaries.map(\.id),
-      restoredEntries: removed.map(\.id))
+      restoredEntries: removed.map(\.id), restoredBoundaries: removedBoundaries.map(\.id))
   }
 }
 
@@ -153,7 +163,7 @@ public enum CommandRefused: Error, Hashable, Sendable {
   case unreadable
   /// Its time rows were refused.
   case change(TimeChangeRefused)
-  /// A row it removes is not typed or dictated: the phone's and the workbook's are never touched
-  /// (U-19a).
+  /// A row it removes is not typed or dictated: the phone's, the workbook's and Health's are never
+  /// touched (U-19a, U-19b).
   case notTyped
 }

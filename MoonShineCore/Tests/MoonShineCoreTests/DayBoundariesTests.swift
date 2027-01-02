@@ -118,6 +118,30 @@ import Testing
     #expect(resolve([early]).wake?.at == at(day, 7, 10))
   }
 
+  /// U-19b: of what he said himself, typed or dictated, the one confirmed last; Health's before.
+  @Test func typedAndDictatedAreOneOrderAfterHealth() throws {
+    let typed = try row(.wake, at(day, 6, 30), .manual, on: day, recorded: 5)
+    let told = try row(.wake, at(day, 6, 55), .dictation, on: day, recorded: 8)
+    #expect(resolve([typed, told]).wake == .init(at: at(day, 6, 55), source: .dictation))
+    let later = try row(.wake, at(day, 7, 5), .manual, on: day, recorded: 9)
+    #expect(resolve([later, told, typed]).wake == .init(at: at(day, 7, 5), source: .manual))
+    let health = try row(.wake, at(day, 6, 41), .health, on: day, recorded: 1)
+    #expect(resolve([later, health]).wake?.source == .health)
+  }
+
+  /// A cell of `Every day` holds a stored time only, never a Sleep's end or the day window's start.
+  @Test func onlyAStoredBoundaryIsAStoredTime() throws {
+    #expect(resolve().storedWake == nil)
+    #expect(resolve(entries: [try sleep(day, at(day, 0), at(day, 6))]).storedWake == nil)
+    for source in [DayBoundary.Source.health, .dictation, .manual] {
+      let found = resolve([
+        try row(.wake, at(day, 7), source, on: day), try row(.bed, at(day, 23), source, on: day),
+      ])
+      #expect(found.storedWake == at(day, 7))
+      #expect(found.storedBed == at(day, 23))
+    }
+  }
+
   @Test func otherDaysAreLeftOut() throws {
     let found = resolve(
       [try row(.wake, at(next, 7), .health, on: next)],

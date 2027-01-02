@@ -1,11 +1,11 @@
 import Foundation
 
 /// A day's wake and bed, by the one rule every reader uses (spec LT2b; ADR-0022 § The day, ADR-0023
-/// § Adherence): Health's, then the dictated one, then for the wake a Sleep entry with clock times,
-/// then the day window's start. A bed has no Sleep fallback until P2-R2 (owner, 2026-12-21).
+/// § Adherence): Health's, then the one he typed or dictated last (U-19b), then for the wake a Sleep
+/// entry with clock times, then the day window's start. A bed has no Sleep fallback until P2-R2 (owner, 2026-12-21).
 public struct DayBoundaries: Hashable, Sendable {
   public enum Source: Hashable, Sendable {
-    case health, dictation, sleepEntry, dayWindow
+    case health, dictation, manual, sleepEntry, dayWindow
   }
 
   public struct Boundary: Hashable, Sendable {
@@ -21,6 +21,18 @@ public struct DayBoundaries: Hashable, Sendable {
   /// Nil only for a day the zone skipped, with nothing stored for it.
   public let wake: Boundary?
   public let bed: Boundary?
+  /// The wake and the bed when a stored boundary gave them: a Sleep's end and the day window's start
+  /// are not ones, and `Every day` shows its cell empty.
+  public var storedWake: Date? { Self.stored(wake) }
+  public var storedBed: Date? { Self.stored(bed) }
+
+  private static func stored(_ boundary: Boundary?) -> Date? {
+    switch boundary?.source {
+    case .health, .dictation, .manual: boundary?.at
+    case .sleepEntry, .dayWindow, nil: nil
+    }
+  }
+
   /// A stored row of the day does not read, or its day does not: a stronger or a later boundary may
   /// be missing from the answer.
   public let incomplete: Bool
@@ -40,11 +52,13 @@ public struct DayBoundaries: Hashable, Sendable {
   ) -> DayBoundaries {
     func stored(_ kind: DayBoundary.Kind) -> Boundary? {
       let rows = boundaries.rows.filter { $0.value.day == day && $0.value.kind == kind }
-      for (from, source) in [(DayBoundary.Source.health, Source.health), (.dictation, .dictation)] {
+      for sources in [[DayBoundary.Source.health], DayBoundary.Source.stated] {
         // The one recorded last; at one time, the later in the store's order.
-        let last = rows.filter { $0.value.source == from }.enumerated()
+        let last = rows.filter { sources.contains($0.value.source) }.enumerated()
           .max { ($0.element.recordedAt, $0.offset) < ($1.element.recordedAt, $1.offset) }
-        if let last { return Boundary(at: last.element.value.at, source: source) }
+        if let value = last?.element.value {
+          return Boundary(at: value.at, source: source(value.source))
+        }
       }
       return nil
     }
@@ -54,6 +68,14 @@ public struct DayBoundaries: Hashable, Sendable {
       bed: stored(.bed),
       incomplete: boundaries.problems.contains { $0.day == nil || $0.day == day }
         || entries.problems.contains { $0.day == nil || $0.day == day })
+  }
+
+  private static func source(_ source: DayBoundary.Source) -> Source {
+    switch source {
+    case .health: .health
+    case .dictation: .dictation
+    case .manual: .manual
+    }
   }
 
   /// A Sleep entry wakes the day when no other record of the day, one that is no Sleep entry,

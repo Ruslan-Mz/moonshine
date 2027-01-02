@@ -5,7 +5,7 @@ public enum LogEntriesProblem: String, Error, Hashable, Sendable {
   case empty
   /// More than `LogEntries.maxRows` entries and boundaries together.
   case tooMany
-  /// An entry neither typed nor dictated, or a boundary not dictated.
+  /// An entry or a boundary neither typed nor dictated.
   case sourceNotAllowed
   /// A boundary's day is not the one `DayBoundary.day(for:at:in:)` gives it.
   case boundaryOnOtherDay
@@ -26,23 +26,27 @@ public struct LogEntries: Hashable, Sendable {
   /// The stored typed entries this list takes away, in the same command: the day's list changes
   /// or deletes one this way (U-19a). With no inserts, it deletes.
   public let replacing: [StoredRow<TimeEntry>]
+  /// The stored boundaries it takes away: a time typed over or cleared in `Every day` (U-19b).
+  public let replacingBoundaries: [StoredRow<DayBoundary>]
   /// The capture a Log by text reading came from, deleted with the command (plan revision 2
   /// § 3.6); nil for typed rows.
   public let capture: CaptureID?
 
   public init(
     id: CommandID, entries: [Identified<TimeEntry>], boundaries: [Identified<DayBoundary>],
-    replacing: [StoredRow<TimeEntry>] = [], capture: CaptureID? = nil
+    replacing: [StoredRow<TimeEntry>] = [], replacingBoundaries: [StoredRow<DayBoundary>] = [],
+    capture: CaptureID? = nil
   ) throws(LogEntriesProblem) {
-    guard !entries.isEmpty || !boundaries.isEmpty || !replacing.isEmpty else { throw .empty }
-    guard entries.count + boundaries.count + replacing.count <= Self.maxRows else {
-      throw .tooMany
-    }
+    let count =
+      entries.count + boundaries.count + replacing.count + replacingBoundaries.count
+    guard count > 0 else { throw .empty }
+    guard count <= Self.maxRows else { throw .tooMany }
     // Only typed and dictated rows are stored here, or taken away: the phone's and the
     // workbook's never (U-19a; the store checks the rows it removes again).
     guard entries.allSatisfy({ TimeEntrySource.typed.contains($0.value.source) }),
       replacing.allSatisfy({ TimeEntrySource.typed.contains($0.value.source) }),
-      boundaries.allSatisfy({ $0.value.source == .dictation })
+      boundaries.allSatisfy({ DayBoundary.Source.stated.contains($0.value.source) }),
+      replacingBoundaries.allSatisfy({ DayBoundary.Source.stated.contains($0.value.source) })
     else { throw .sourceNotAllowed }
     guard
       boundaries.map(\.value).allSatisfy({
@@ -53,12 +57,13 @@ public struct LogEntries: Hashable, Sendable {
     self.entries = entries
     self.boundaries = boundaries
     self.replacing = replacing
+    self.replacingBoundaries = replacingBoundaries
     self.capture = capture
   }
 
   /// Inserts alone log entries; removals alone delete; both change (U-19a).
   public var kind: CommandKind {
-    guard !replacing.isEmpty else { return .logEntries }
+    guard !replacing.isEmpty || !replacingBoundaries.isEmpty else { return .logEntries }
     return entries.isEmpty && boundaries.isEmpty ? .deleteEntries : .editEntries
   }
 
@@ -68,6 +73,7 @@ public struct LogEntries: Hashable, Sendable {
     CommandRun(
       id: id, kind: kind, origin: .owner, autonomy: .confirm, entries: entries,
       boundaries: boundaries, removed: replacing.map { Identified($0.value, id: $0.id) },
+      removedBoundaries: replacingBoundaries.map { Identified($0.value, id: $0.id) },
       capture: capture)
   }
 }

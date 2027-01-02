@@ -262,6 +262,7 @@ public struct SQLiteStore: Store {
     try Self.remove(change.removedEntries, from: TimeRecords.entries, db, at: at)
     try Self.remove(change.removedBoundaries, from: TimeRecords.boundaries, db, at: at)
     try Self.restore(change.restoredEntries, in: TimeRecords.entries, db, at: at)
+    try Self.restore(change.restoredBoundaries, in: TimeRecords.boundaries, db, at: at)
     try Self.insert(change.insertedEntries, into: TimeRecords.entries, db, at: at) {
       TimeEntryRecord($0, seq: $1, recordedAt: at)
     }

@@ -442,14 +442,16 @@ extension TextReading.Walk {
     // (owner, PR #120 round 1).
     guard !reading.deleted.contains(ids.row) else { return [] }
     guard let start else { return anyRow ? [.sleepGapUnknown] : [] }
-    let minutes = Int(wake.timeIntervalSince(start) / 60)
-    guard minutes > 0 else { return [.endAfterWake] }
-    guard minutes <= TextReading.maxSleepMinutes else {
-      return [.sleepGapTooLong(minutes: minutes)]
+    let night: DateInterval
+    // No phone's Sleep is given: a told night over it is stored, with the overlap said (LT4a).
+    switch SleepNight.judge(from: start, to: wake, phone: []) {
+    case .wakingNotAfterBed: return [.endAfterWake]
+    case .tooLong(let minutes): return [.sleepGapTooLong(minutes: minutes)]
+    case .kept(let span), .phoneHas(let span): night = span
     }
     var placed = Placed(
-      span: DateInterval(start: start, end: wake), minutes: minutes, facts: [.derivedSleep])
-    if let span = placed.span, span.end > now { placed.problems.append(.endsAfterNow) }
+      span: night, minutes: Int(night.duration / 60), facts: [.derivedSleep])
+    if night.end > now { placed.problems.append(.endsAfterNow) }
     let subject =
       reading.picked[ids.row].map {
         TextReading.subject(
