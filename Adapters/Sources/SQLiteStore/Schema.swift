@@ -247,6 +247,22 @@ extension SQLiteStore {
         t.primaryKey(["day", "line_id"])
       }
     }
+    // The chosen rows of `Every day` (U-19b): kept in every backup copy, each write in `changes`.
+    // `v4`'s check on the id; the rest is checked when read, and a row that fails stays.
+    migrator.registerMigration("v8") { db in
+      try db.create(table: "every_day_row") { t in
+        t.primaryKey("id", .blob).check(sql: "typeof(id) = 'blob' AND length(id) = 16")
+        t.column("kind", .text).notNull()
+        t.column("name", .text)
+        t.column("earlier_names", .jsonText).notNull()
+        t.column("subject", .text)
+        t.column("line_id", .blob)
+        t.column("life_category", .text)
+        t.column("ordinal", .integer).notNull()
+        t.column("is_on", .boolean).notNull()
+        t.column("recorded_at", .integer).notNull()
+      }
+    }
     return migrator
   }
 }

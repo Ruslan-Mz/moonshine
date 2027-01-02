@@ -84,6 +84,16 @@ public protocol CaptureStore: Sendable {
   func purgeCaptures(interpretedBefore date: Date) async throws -> Int
 }
 
+/// The chosen rows of `Every day` (U-19b), beside `Store` as `CaptureStore` is: the store's own data,
+/// in every backup copy, each write in `changes`, which holds ids only.
+public protocol EveryDayStore: Sendable {
+  /// Every row, switched off too, by order, then id. One that does not read back is counted, never
+  /// thrown.
+  func everyDayRows() async throws -> EveryDayRows
+  /// Writes this row and no other; the same row again writes nothing.
+  func saveEveryDayRow(_ row: EveryDayRow, at now: Date) async throws
+}
+
 // MARK: - Time rows (spec LT2a)
 
 /// A value with the id its writer gave it: the caller owns the ids, so an undo can name exactly
@@ -153,24 +163,28 @@ public struct TimeChange: Hashable, Sendable {
   public var removedBoundaries: [DayBoundaryID]
   /// Removed entries brought back, with their ids and values (U-19a).
   public var restoredEntries: [TimeEntryID]
+  /// Removed boundaries brought back the same way (U-19b).
+  public var restoredBoundaries: [DayBoundaryID]
   public var insertedEntries: [Identified<TimeEntry>]
   public var insertedBoundaries: [Identified<DayBoundary>]
 
   public init(
     removedEntries: [TimeEntryID] = [], removedBoundaries: [DayBoundaryID] = [],
-    restoredEntries: [TimeEntryID] = [], insertedEntries: [Identified<TimeEntry>] = [],
+    restoredEntries: [TimeEntryID] = [], restoredBoundaries: [DayBoundaryID] = [],
+    insertedEntries: [Identified<TimeEntry>] = [],
     insertedBoundaries: [Identified<DayBoundary>] = []
   ) {
     self.removedEntries = removedEntries
     self.removedBoundaries = removedBoundaries
     self.restoredEntries = restoredEntries
+    self.restoredBoundaries = restoredBoundaries
     self.insertedEntries = insertedEntries
     self.insertedBoundaries = insertedBoundaries
   }
 
   public var isEmpty: Bool {
     removedEntries.isEmpty && removedBoundaries.isEmpty && restoredEntries.isEmpty
-      && insertedEntries.isEmpty && insertedBoundaries.isEmpty
+      && restoredBoundaries.isEmpty && insertedEntries.isEmpty && insertedBoundaries.isEmpty
   }
 
   /// What the change refuses on its own, before the stored rows are looked at: a derived entry,
@@ -183,7 +197,9 @@ public struct TimeChange: Hashable, Sendable {
       return .derivedEntry
     }
     if repeats(removedEntries) || repeats(removedBoundaries) || repeats(restoredEntries)
+      || repeats(restoredBoundaries)
       || !Set(removedEntries).isDisjoint(with: restoredEntries)
+      || !Set(removedBoundaries).isDisjoint(with: restoredBoundaries)
     {
       return .notStored
     }
