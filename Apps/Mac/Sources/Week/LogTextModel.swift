@@ -44,6 +44,8 @@ struct LogText: Identifiable, Redacted {
   var trouble: Trouble?
   /// The day the owner chose before Read.
   var day: LocalDay?
+  /// What stands in a Line field until it is left, and after that only what names no line.
+  fileprivate(set) var lineTexts: [TextRowID: String] = [:]
   var writtenAt: Date?
   /// When the stored capture was read; nil while it is not. Its seven days count from here.
   var readAt: Date?
@@ -65,6 +67,13 @@ struct LogText: Identifiable, Redacted {
     let new = Stored(id: .generate(), text: text)
     attempt = new
     return (new.id, stored?.id)
+  }
+
+  /// New ids for the rows, and what stands typed in them goes along.
+  fileprivate mutating func renewIDs() {
+    guard let moved = reading?.renewIDs() else { return }
+    lineTexts = Dictionary(
+      uniqueKeysWithValues: lineTexts.compactMap { id, text in moved[id].map { ($0, text) } })
   }
 
   /// The text its rows were read from, as the store holds it.
@@ -261,6 +270,7 @@ final class LogTextModel {
   private var now: Date { feed?.clock.wall() ?? Date() }
 
   var lines: [Line]? { overview?.workspace.lines }
+  var zone: TimeZone { overview?.workspace.timeZone ?? .current }
   /// The open text is being read.
   var isReading: Bool { call?.text == current.id }
   /// The mapping file or the stored hours are being read: ⌘↩ and Read wait.
@@ -284,7 +294,7 @@ final class LogTextModel {
 
   /// The rows checked at this moment; nil while the field is open.
   var check: TextReadingCheck? {
-    guard current.showsRows, let reading = current.reading else { return nil }
+    guard current.showsRows, let reading = withTypedLines(current) else { return nil }
     return check(reading)
   }
 
@@ -518,6 +528,65 @@ final class LogTextModel {
     change(&reading)
     current.reading = reading
     clearRefusal()
+  }
+
+  /// One of a row's open answers.
+  func answer(_ id: TextRowID, _ answer: LogTextAnswer) {
+    correct { reading in
+      switch answer {
+      case .line(let subject): reading.pick(id, subject: subject)
+      case .value(let field, let value): reading.settle(id, field, to: value)
+      case .boundary(let boundary): reading.answer(id, boundary: boundary)
+      }
+    }
+    if isOpen { current.lineTexts[id] = nil }
+  }
+
+  /// A Line field's text. One that names a line counts as his pick while it stands there, and is
+  /// one when the field is left; another names none, and stored without it the row would say what
+  /// he did not mean: it blocks ⌘↩.
+  func typeLine(_ id: TextRowID, _ text: String) {
+    guard isOpen, current.showsRows else { return }
+    current.lineTexts[id] = text
+    clearRefusal()
+  }
+
+  /// The reading with the lines that stand typed: what the rows show and ⌘↩ stores.
+  private func withTypedLines(_ text: LogText) -> TextReading? {
+    guard var reading = text.reading else { return nil }
+    for (id, typed) in text.lineTexts {
+      if case .chosen(let subject) = lineChoice(typed) { reading.pick(id, subject: subject) }
+    }
+    return reading
+  }
+
+  private func lineChoice(_ text: String) -> LineChoice {
+    AddTimeLineText.choice(text, lines: lines ?? [], locale)
+  }
+
+  /// The keyboard left the field: only a text that names no line stays in it.
+  func leaveLine(_ id: TextRowID) {
+    guard isOpen, let text = current.lineTexts[id] else { return }
+    switch lineChoice(text) {
+    case .unknown: return
+    case .chosen(let subject): current.reading?.pick(id, subject: subject)
+    case .fromActivity: break
+    }
+    current.lineTexts[id] = nil
+  }
+
+  /// The rows in words; `typing` is the row whose fields are typed in. After a refused ⌘↩ it
+  /// says what it asks all the same.
+  func page(typing: TextRowID? = nil) -> LogTextPage? {
+    guard let check, let reading = withTypedLines(current), let overview else { return nil }
+    return LogTextPage(
+      check, of: reading, lineTexts: unknownLines(current), typing: footer == nil ? typing : nil,
+      lines: overview.workspace.lines, zone: overview.workspace.timeZone, now: now, locale: locale)
+  }
+
+  /// By row, the Line fields' texts that name no line.
+  private func unknownLines(_ text: LogText) -> [TextRowID: String] {
+    text.lineTexts.filter { if case .unknown = lineChoice($0.value) { true } else { false } }
   }
 
   /// "Undo the earlier list" stays until it is done.
@@ -809,11 +878,12 @@ final class LogTextModel {
     }
     // The open text stays the open one meanwhile, unless the window closes: then it is in the list.
     let id = current.id
-    while let text = text(id), var reading = text.reading {
+    while let text = text(id), var reading = withTypedLines(text) {
       reading.confirms(text.stored?.id)
       guard let check = check(reading) else { return false }
-      guard let command = check.command else {
-        let count = check.rows.count { !$0.problems.isEmpty }
+      let unknown = unknownLines(text)
+      let count = check.rows.count { !$0.problems.isEmpty || unknown[$0.id] != nil }
+      guard let command = check.command, count == 0 else {
         footer = count > 0 ? .toAnswer(count) : nil
         return false
       }
@@ -828,7 +898,7 @@ final class LogTextModel {
         return false
       case .earlierListUndone:
         // Undone before: the same list is stored again under new ids (LT2b).
-        _ = change(id) { $0.reading?.renewIDs() }
+        _ = change(id) { $0.renewIDs() }
       case .notStored:
         footer = .notStored
         // A store that failed may still have written: Time shows what it holds.
@@ -868,7 +938,7 @@ final class LogTextModel {
     case .undone:
       _ = change(text) {
         $0.earlier = nil
-        $0.reading?.renewIDs()
+        $0.renewIDs()
       }
       footer = nil
     case .notUndone: footer = .earlierNotUndone
@@ -887,7 +957,7 @@ final class LogTextModel {
     var back = text
     back.stored = nil
     back.attempt = nil
-    back.reading?.renewIDs()
+    back.renewIDs()
     notice = nil
     if !current.isVisible, current.captures.isEmpty, !isStoring {
       current = back

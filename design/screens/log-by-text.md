@@ -47,7 +47,7 @@ It relies on LT3a (PR #123): the capture and its kept reply, `LogByTextFlow`, `A
 
 With no text the window is Add time: under `Every day`, or the line that offers it, the text field is one line, and the typed rows follow. With the keyboard it opens downwards over the empty rows, three lines, then as many as the text needs: about twelve without the table, eight beside two activities, three beside six; then it scrolls inside itself. Nothing above it moves. Without the keyboard it is one line again, also with a text in it. Kept texts stand there as one line, `2 kept texts`, and open with the keyboard too.
 
-**From Read on the rows need the height, and `Every day` folds to its name.** What was typed in it or as rows waits, and the name says so: `Every day · 2 typed, not stored yet`. ⌘↩ stores the list of the text. With something waiting the window stays and the table opens again: what the text gave stands in it, what he typed stands there as typed over it, and the next ⌘↩ stores that. A value the text gave too waits no longer. While the window stays, its footer says what was stored, in the status's words. (Owner, 2027-01-01. The table, its fold and its cells come with LT4b-4, after U-19b. LT4b-2 builds the same for typed rows: they wait, and the second ⌘↩ stores them.)
+**From Read on the rows need the height, and `Every day` folds to its name.** What was typed in it or as rows waits, and the name says so: `Every day · 2 typed, not stored yet`. ⌘↩ stores the list of the text. With something waiting the window stays and the table opens again: what the text gave stands in it, what he typed stands there as typed over it, and the next ⌘↩ stores that. A value the text gave too waits no longer. While the window stays, its footer says what was stored, in the status's words. (Owner, 2027-01-01. The table, its fold and its cells come with LT4b-4, after U-19b. LT4b-3 builds the same for typed rows: they wait, and the second ⌘↩ stores them.)
 
 **⌘L puts the keyboard in the text field**, or on the first kept text. With `Every day` on, ⌘L again goes to its table, then to the rows, and round; ⇧Tab from the text goes up into the table (owner, 2027-01-01). Until Log by text is set up (no consent or no key) it starts in the table, or without rows chosen in the first typed row, as Add time does, with the text field one ⇧Tab before the rows. A paste or a dictation in a cell that is no time goes to the text field.
 
@@ -63,6 +63,7 @@ With no text the window is Add time: under `Every day`, or the line that offers 
 ## Rows
 
 - **Activity**: the owner's words as written. When the assistant chose a name he already uses, that name stands there with the dotted underline and the row says `your words: “the Dante episode”` with `Keep your words`.
+- **The name can be edited** (owner, 2027-01-02; built in P2-LT4b-2b, before LT4b-3). A typed name is looked up as Add time does it: the mapping, the history, the lines' names. The line it finds takes the place of the one the reading had, unless he picked the line himself: a pick stays. A name that is not in the text is asked about as the name, not as the time: the assistant's name is an answer, and another can be typed.
 - **Time**: `19:20–20:10`; `↳` before a start that is the end of the row above; minutes alone when there is no clock time before them.
 - **Bed and waking**: glyphs `bed.double` and `sunrise`, the word he used, one clock time and no duration. The Line column says what is stored: `Thursday’s bedtime`, `Friday’s wake`, or `in the night · not stored`, `back to bed · not stored`, `a nap · not stored`.
 - **Sleep** (`LogText-Night`): glyph `moon`, `from bedtime to waking`, its time in secondary text because it is not typed. It moves at once when a neighbour's time changes. Chosen, it says so: `1 h 10 min on Fri, 2 h 40 min on Sat · it follows the rows around it: change 22:50 or 02:40`. A key typed on its time goes nowhere silently: that line is shown in primary text. ⌘⌫ deletes the row, as any other.
@@ -89,6 +90,7 @@ For the night drawn in `LogText-Rows` the whole path is: ⌘L, ⌘V, ⇧⌘↩, 
 | ⇧⌘↩            | Read; after a failure, the one action offered (read again, open Settings, edit the text) |
 | ⌥⌘↓ / ⌥⌘↑      | next / previous row to answer or to look at                                              |
 | ← → then ↩     | among the open answers: choose, pick                                                     |
+| Tab, ↩ / Space | after the time, `Keep your words`: keep them, then the next row to look at               |
 | ⌥⌘E            | edit the text                                                                            |
 | ⇧⌘⌫            | discard the text and its rows; ⌘Z brings them back until the window closes               |
 | Tab            | in the text field: to the first row (it types no tab character)                          |
@@ -245,8 +247,8 @@ Read from the code on 2026-12-24 (`TextReading`, `TextReadingChecks`, `LogByText
 - The strip: `Text(AttributedString)` in a `ScrollViewReader`, one identifier per line fragment, or an `NSTextView` when the click on a word needs it; read-only and selectable.
 - Dotted underline: `.underline(true, pattern: .dot, color: .primary)`. Marks: `Circle` filled or stroked, 8 pt, each with a VoiceOver label (`to answer`, `to look at`), so the shape is never the only carrier.
 - A row at rest: `Text`s. The row with the keyboard: the shipped `TextField`s in the same column widths, so nothing moves.
-- Answers: a row of `Button`s with one focus; ← → through `onMoveCommand`, ↩ through the focused button.
-- Shortcuts are `keyboardShortcut` on buttons, never `onKeyPress` with a character: with the Russian layout on, `onKeyPress` receives the Cyrillic letter. `Read`, `Read again`, `Open Settings` and `Edit Text` in a failure are one button with one shortcut.
+- Answers: a row of `Button`s with one focus; ← → ↩ through `onKeyPress` on the row that holds them (LT4b-2).
+- Shortcuts are `keyboardShortcut` on buttons, never `onKeyPress` with a character: with the Russian layout on, `onKeyPress` receives the Cyrillic letter. ⇧⌘⌫ is no letter and is an `onKeyPress`: the Mac’s Backspace is U+007F, which `.keyboardShortcut(.delete)` never matches, and declared as that character the shortcut matches plain ⌘⌫ too, which deletes one row (LT4b-2). `Read`, `Read again`, `Open Settings` and `Edit Text` in a failure are one button with one shortcut.
 
 ## Narrow window (1100 × 700, Time's inspector shown): `LogText-Rows-RU`, `LogText-Failed-RU`
 

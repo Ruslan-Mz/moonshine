@@ -171,7 +171,7 @@ import Testing
     }
     #expect(words(Self.english) == "the night after Sun 31 Jan · taken as Mon 1 Feb")
     #expect(words(Self.russian) == "ночь после вс, 31 янв. · взято пн, 1 февр.")
-    #expect(LogTextWords.isMarked(.nightAfterDay(named)))
+    #expect(LogTextWords.place(.nightAfterDay(named)) == .start)
   }
 
   /// Each value only the model read, and none that code read too.
@@ -309,8 +309,9 @@ import Testing
       .notMapped, .ignoredByMapping, .mappingLineMissing, .proposalUnknown, .knownNameUnknown,
       .edited,
     ]
-    #expect(marked.filter { !LogTextWords.isMarked($0) }.isEmpty)
-    #expect(quiet.filter(LogTextWords.isMarked).isEmpty)
+    #expect(marked.filter { LogTextWords.place($0) == nil }.isEmpty)
+    #expect(quiet.filter { LogTextWords.place($0) != nil }.isEmpty)
+    #expect(marked.filter(LogTextWords.isQuiet).isEmpty)
   }
 
   /// No press in Demo would read a text, so none is offered.

@@ -155,25 +155,7 @@ struct AddTimeView: View {
       }
     }
     .overlayPreferenceValue(AddTimeListKey.self) { open in
-      if let open { openList(open) }
-    }
-  }
-
-  /// The open completion list, drawn once over every row at its field: below it, or above it
-  /// from the fourth row on (PR #119 round 1: a row's overlay drew under the rows after it).
-  private func openList(_ open: AddTimeOpenList) -> some View {
-    GeometryReader { proxy in
-      let field = proxy[open.anchor]
-      ZStack(alignment: .topLeading) {
-        Color.clear
-        AddTimeCompletionList(
-          sections: open.sections, choice: open.selected, hint: open.hint, accept: open.accept
-        )
-        .alignmentGuide(.leading) { _ in -field.minX }
-        .alignmentGuide(.top) { list in
-          open.upward ? list.height - field.minY + 2 : -(field.maxY + 2)
-        }
-      }
+      if let open { AddTimeOpenListView(open: open) }
     }
   }
 
@@ -319,7 +301,29 @@ struct AddTimeOpenList {
   let accept: @MainActor (Int) -> Void
 }
 
-private struct AddTimeListKey: PreferenceKey {
+/// The open completion list, drawn once over every row at its field: below it, or above it
+/// from the fourth row on (PR #119 round 1: a row's overlay drew under the rows after it).
+struct AddTimeOpenListView: View {
+  let open: AddTimeOpenList
+
+  var body: some View {
+    GeometryReader { proxy in
+      let field = proxy[open.anchor]
+      ZStack(alignment: .topLeading) {
+        Color.clear
+        AddTimeCompletionList(
+          sections: open.sections, choice: open.selected, hint: open.hint, accept: open.accept
+        )
+        .alignmentGuide(.leading) { _ in -field.minX }
+        .alignmentGuide(.top) { list in
+          open.upward ? list.height - field.minY + 2 : -(field.maxY + 2)
+        }
+      }
+    }
+  }
+}
+
+struct AddTimeListKey: PreferenceKey {
   static var defaultValue: AddTimeOpenList? { nil }
   static func reduce(value: inout AddTimeOpenList?, nextValue: () -> AddTimeOpenList?) {
     value = value ?? nextValue()

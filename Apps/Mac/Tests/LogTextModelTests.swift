@@ -1159,6 +1159,43 @@ private let trackedSnapshot = URL(fileURLWithPath: #filePath)
     #expect(asked == 3)
   }
 
+  /// The dialog's wait is not the store's: after an answer that took longer than the limit, the
+  /// edit in the open field is stored and the discarded text deleted (LT4b-2, the architect).
+  @Test func aSlowAnswerLeavesTimeToWrite() async throws {
+    let (model, text) = try await loaded(Answers(.success(Self.sawn)))
+    await read(text, Self.sawing)
+    text.startNew(Self.sanding)
+    await text.saveForQuit(edits: false)
+    #expect(Set(await captures().map(\.text)) == [Self.sawing, Self.sanding])
+    let sawing = try #require(text.kept.first?.id)
+    text.discard()
+    text.choose(sawing)
+    text.editText()
+    text.write(Self.sawing + " And swept the floor.")
+    let live = try #require(model.addTime)
+    live.open(undoManager: nil)
+    let id = try #require(live.draft?.rows.first?.id)
+    live.edit(id) { $0.activity = "sawing" }
+    live.close()
+    model.select(.demo)
+    await model.load()
+    model.asksToQuit = {
+      Thread.sleep(forTimeInterval: 2.2)
+      return true
+    }
+    // The store takes a moment too, so the save can't land after a quit that did not wait.
+    store.holdNextSave()
+    let slow = Task {
+      await waitFor { store.isHoldingSave }
+      try? await Task.sleep(for: .milliseconds(100))
+      store.releaseSave()
+    }
+    #expect(await model.settleBeforeQuit())
+    #expect(await captures().map(\.text) == [Self.sawing + " And swept the floor."])
+    await slow.value
+    await text.settled()
+  }
+
   /// With no window open a held quit opens one on what is not stored; over Demo the dialog has
   /// said it, and none opens.
   @Test func aHeldQuitWithNoWindowOpensOne() async throws {

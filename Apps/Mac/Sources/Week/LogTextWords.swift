@@ -127,17 +127,103 @@ enum LogTextWords {
     }
   }
 
-  /// `○`: to look at, with the dotted underline under the value; the rest are quiet.
-  static func isMarked(_ fact: TextRowFact) -> Bool {
+  /// The value a fact marked `○` is about, with the dotted underline under it; nil for the quiet
+  /// ones.
+  static func place(_ fact: TextRowFact) -> LogTextPlace? {
     switch fact {
-    case .halfAssumed, .nightAfterDay, .modelRead, .proposed, .proposedName, .spansOutOfOrder,
-      .overlap, .overlapsStored, .bedBeforeEnd, .sleepGapUnknown, .sleepGapTooLong, .endAfterWake:
-      true
+    case .proposedName: .activity
+    case .proposed: .line
+    case .halfAssumed, .nightAfterDay: .start
+    case .modelRead, .spansOutOfOrder, .overlap, .overlapsStored, .bedBeforeEnd, .sleepGapUnknown,
+      .sleepGapTooLong, .endAfterWake:
+      .time
     case .chained, .noAnchor, .gap, .splitsAtMidnight, .derivedSleep, .nightWaking, .laterBed,
       .daytimeSleep, .riseNotBoundary, .fromHistory, .notMapped, .ignoredByMapping,
       .mappingLineMissing, .proposalUnknown, .knownNameUnknown, .edited:
+      nil
+    }
+  }
+
+  /// Quiet with no place of its own: said while the row is chosen. `changed by you` is always
+  /// said; the others stand in a column, between the rows or as `↳`.
+  static func isQuiet(_ fact: TextRowFact) -> Bool {
+    switch fact {
+    case .noAnchor, .splitsAtMidnight, .riseNotBoundary, .fromHistory, .notMapped,
+      .ignoredByMapping, .mappingLineMissing, .proposalUnknown, .knownNameUnknown:
+      true
+    case .halfAssumed, .nightAfterDay, .modelRead, .proposed, .proposedName, .spansOutOfOrder,
+      .overlap, .overlapsStored, .bedBeforeEnd, .sleepGapUnknown, .sleepGapTooLong, .endAfterWake,
+      .chained, .gap, .derivedSleep, .nightWaking, .laterBed, .daytimeSleep, .edited:
       false
     }
+  }
+
+  /// The value a problem asks about, which gets the ring.
+  static func place(_ problem: TextRowProblem) -> LogTextPlace {
+    switch problem {
+    case .subjectAmbiguous, .unknownLine: .line
+    case .nameNotStorable, .boundaryWordUnread, .boundaryWordMismatch: .activity
+    case .spanNotInText, .valueUnread, .valuesDisagree, .clockNotOnDay, .boundaryWithoutTime,
+      .noTime, .zero, .endBeforeStart, .overADay, .endsAfterNextMorning, .endsAfterNow, .entry,
+      .boundary:
+      .time
+    }
+  }
+
+  static func answer(_ answer: LogTextAnswer, lines: [Line], _ locale: Locale) -> String {
+    switch answer {
+    case .line(let subject): AddTimeWords.subject(subject, lines: lines, locale)
+    case .value(_, .clock(let clock)): AddTimeWords.clock(clock)
+    case .value(_, .minutes(let minutes)): AddTimeWords.length(minutes, locale)
+    case .boundary(.bed): localized("Bedtime", locale)
+    case .boundary(.wake): localized("Waking", locale)
+    }
+  }
+
+  // MARK: Above and under the rows
+
+  /// `Read by the assistant · api.anthropic.com · 1 sentence gave no row`.
+  static func source(sentencesWithoutRow count: Int, _ locale: Locale) -> String {
+    ([localized("Read by the assistant", locale), AssistantProvider.host]
+      + (count > 0 ? [localized("\(count) sentences gave no row", locale)] : []))
+      .joined(separator: " · ")
+  }
+
+  /// `8 rows · 11 h 35 min`, `1 to answer`, `2 to look at`.
+  static func totals(_ page: LogTextPage, _ locale: Locale) -> (
+    rows: String, toAnswer: String?, toLookAt: String?
+  ) {
+    let rows = [
+      localized("\(page.rows.count) rows", locale), AddTimeWords.length(page.minutes, locale),
+    ]
+    return (
+      rows.joined(separator: " · "),
+      page.toAnswer > 0 ? localized("\(page.toAnswer) to answer", locale) : nil,
+      page.toLookAt > 0 ? localized("\(page.toLookAt) to look at", locale) : nil
+    )
+  }
+
+  static func footer(_ footer: LogTextModel.Footer, _ locale: Locale) -> String {
+    switch footer {
+    case .toAnswer(let count):
+      localized("Nothing stored — \(count) rows need an answer.", locale)
+    case .notStored: AddTimeWords.footer(.notStored, locale)
+    case .earlierListStored: AddTimeWords.footer(.earlierListStored, locale)
+    case .earlierNotUndone: AddTimeWords.footer(.earlierNotUndone, locale)
+    }
+  }
+
+  static func mark(_ mark: LogTextPage.Mark, _ locale: Locale) -> String {
+    switch mark {
+    case .toAnswer: localized("to answer", locale)
+    case .toLookAt: localized("to look at", locale)
+    }
+  }
+
+  /// `Sun 7 Feb`, `вс, 7 февр.`: Russian writes it lowercase, as `WeekFormat.weekdayInText` does.
+  static func day(_ day: LocalDay, _ zone: TimeZone, _ locale: Locale) -> String {
+    let text = AddTimeWords.day(day, zone, locale)
+    return locale.language.languageCode == .russian ? text.lowercased(with: locale) : text
   }
 }
 
@@ -156,13 +242,83 @@ struct LogTextRowWords: Redacted {
     TodayFormat.localized(value, locale)
   }
   private func clock(_ date: Date) -> String { AddTimeWords.clock(date, zone) }
-  /// `Sun 7 Feb`, `вс, 7 февр.`: inside a sentence Russian writes it lowercase, as
-  /// `WeekFormat.weekdayInText` does.
-  private func dayInText(_ day: LocalDay) -> String {
-    let text = AddTimeWords.day(day, zone, locale)
-    return locale.language.languageCode == .russian ? text.lowercased(with: locale) : text
-  }
+  private func dayInText(_ day: LocalDay) -> String { LogTextWords.day(day, zone, locale) }
   private func length(_ minutes: Int) -> String { AddTimeWords.length(minutes, locale) }
+
+  // MARK: The columns
+
+  /// An activity as it will be stored; a wake's or a bed's word, which opens its row.
+  var name: String {
+    switch row.kind {
+    case .activity: row.activity ?? word
+    case .sleep: TimeWeekScreen.category(.sleep, locale)
+    case .bed, .wake:
+      word.isEmpty
+        ? LogTextWords.answer(.boundary(row.kind == .bed ? .bed : .wake), lines: [], locale)
+        : word.prefix(1).uppercased(with: locale) + word.dropFirst()
+    }
+  }
+
+  /// The line, or what is stored of a boundary: `Thursday’s bedtime`, `in the night · not stored`.
+  var line: String {
+    switch row.kind {
+    case .activity:
+      if row.problems.first == .subjectAmbiguous { return localized("Which line?") }
+      return row.subject.map { AddTimeWords.subject($0, lines: lines, locale) } ?? ""
+    case .sleep: return row.facts.contains(.derivedSleep) ? fact(.derivedSleep) ?? "" : ""
+    case .bed, .wake:
+      let notStored: [TextRowFact] = [.nightWaking, .laterBed, .daytimeSleep]
+      if let why = notStored.first(where: row.facts.contains) { return fact(why) ?? "" }
+      guard row.problems.isEmpty, let day = row.day else { return "" }
+      return row.kind == .bed
+        ? localized("\(ownerOfNight(day))’s bedtime") : localized("\(ownerOfNight(day))’s wake")
+    }
+  }
+
+  /// The line's emoji and the space after it.
+  var emoji: String {
+    guard row.kind == .activity, row.problems.first != .subjectAmbiguous,
+      case .line(let id)? = row.subject, let emoji = lines.first(where: { $0.id == id })?.emoji
+    else { return "" }
+    return emoji + " "
+  }
+
+  /// `Thursday`; Russian says `отбой, чт`.
+  private func ownerOfNight(_ day: LocalDay) -> String {
+    guard locale.language.languageCode != .russian, let start = day.interval(in: zone)?.start
+    else { return AddTimeWords.weekday(day, zone, locale) }
+    return start.formatted(
+      Date.FormatStyle(locale: locale, calendar: TodayFormat.calendar(zone), timeZone: zone)
+        .weekday(.wide))
+  }
+
+  /// `19:20–20:10`, a boundary's one time, or minutes alone.
+  var time: String {
+    if case .valuesDisagree? = row.problems.first { return localized("Which time?") }
+    if let typed, !row.problems.isEmpty { return typed }
+    return row.span == nil && row.at == nil ? row.minutes.map(length) ?? "" : timeField
+  }
+
+  /// The same as Add time's Time field reads it.
+  var timeField: String {
+    if let span = row.span { return "\(clock(span.start))–\(clock(span.end))" }
+    return row.at.map(clock) ?? row.minutes.map(String.init) ?? ""
+  }
+
+  /// Beside minutes alone it would say them twice.
+  var length: String { row.span == nil ? "" : row.minutes.map(length) ?? "" }
+
+  /// On a chosen Sleep row, whose time is not typed.
+  var sleepFollows: String? {
+    guard row.kind == .sleep, let span = row.span else { return nil }
+    return localized(
+      "it follows the rows around it: change \(clock(span.start)) or \(clock(span.end))")
+  }
+
+  /// A Line field's text that names no line.
+  func unknownLine(_ text: String) -> String {
+    AddTimeWords.refusal(.unknownLine, time: "", line: .unknown(text), now: now, zone, locale)
+  }
 
   // MARK: What is named
 
@@ -365,6 +521,8 @@ struct LogTextRowWords: Redacted {
     case .spanNotInText:
       return localized(
         "Some of these words aren’t in the text. Type the time, or delete the row.")
+    // A time he emptied has no words to quote.
+    case .valueUnread where unreadWords.isEmpty: return self.problem(.boundaryWithoutTime)
     case .valueUnread: return localized("“\(unreadWords)” can’t be read as a time. Type it.")
     case .clockNotOnDay:
       guard let skipped else { return notStorable }
