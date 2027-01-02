@@ -100,7 +100,7 @@ The few things he writes down every day stand in a table over the text and the r
 | `Woke up` and `Got up` of one day | and one entry from the one to the other, under the name and the line he chose with the rows. Getting up is no boundary (owner, PR #117 round 1): it is the end of this entry                    |
 | an activity                       | one entry under its name and its line; over midnight two                                                                                                                                        |
 
-**Typing over moves what follows.** A new waking moves the end of the night's last stretch and the start of the time before getting up; a new bed moves the start of the first stretch. A night told in a text, with a waking in the middle, keeps its gap; a Sleep typed as a row is moved to the two times, never doubled. Clearing `Woke up` clears `Got up` with it, in sight.
+**Typing over moves what follows.** A new waking moves the end of the night's last stretch and the start of the time before getting up; a new bed moves the start of the first stretch. A night told in a text, with a waking in the middle, keeps its gap; a Sleep typed as a row with a from–to is moved to the two times, never doubled. One typed in minutes alone may be the night or a nap, so both stay and count, and the line says so: `7 h of Sleep typed without a time counts as well` · `7 ч сна, введённые без времени, тоже считаются` (owner, 2027-01-02, PR #150 round 1). Clearing `Woke up` clears `Got up` with it, in sight.
 
 Cells and rows are one list: one ⌘↩, one command, one ⌘Z, and until then they wait in memory by the same rule. A from–to typed for the rows' day moves the rows' ghost start, as a row above does. What Log by text stored stands in the cells like anything typed.
 
@@ -302,7 +302,7 @@ Facts only. No scores, streaks, "missed", "forgot", "only". A gap is `no entry �
 - [ ] ⌘L, the five values of `demo-data.md`'s Thursday morning, four Tabs and ⌘↩ store yesterday evening, the night and the time before getting up. No other key is needed. With Log by text set up, one more ⌘L before them.
 - [ ] The keyboard starts after the last filled cell: in the morning, in the evening, after two days away.
 - [ ] After ⌘↩ each cell shows what was typed in it. ⌘Z brings back the same rows, also after typing over and clearing.
-- [ ] A night is Sleep once, as long as from bed to waking, split at midnight, also where a Sleep row was typed before; there is none over the phone's own, and none over 14 hours.
+- [ ] A night is Sleep once, as long as from bed to waking, split at midnight, also where a Sleep row with a from–to was typed before; beside one typed in minutes alone, which stays, the line says so; there is none over the phone's own, and none over 14 hours.
 - [ ] A new waking moves the end of the last stretch and the start of the time before getting up, and nothing else.
 - [ ] `0010` under Wed is Wednesday's bed on Thu.
 - [ ] No key in the table or the list changes an entry of the phone's.

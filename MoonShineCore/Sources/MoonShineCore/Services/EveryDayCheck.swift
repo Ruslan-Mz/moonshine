@@ -67,6 +67,9 @@ public enum EveryDayFact: Hashable, Sendable, Redacted {
   case nightTooLong(minutes: Int)
   /// No Sleep kept: the phone has it.
   case nightOnPhone(DateInterval)
+  /// Sleep typed in minutes alone on either day of a stored night: it may be the night or a nap,
+  /// so both stay and count (PR #150 round 1, owner).
+  case sleepWithoutTime(minutes: Int)
   case beforeGettingUp(DateInterval)
   /// An activity's, in the rows' words.
   case row(AddTimeFact)
@@ -152,6 +155,8 @@ extension EveryDayTable {
     private var out = EveryDayCheck()
     private var newTimes: [EveryDayCellID: NewTime] = [:]
     private var made: [Made] = []
+    /// The nights to be stored, with the cells that say so.
+    private var nights: [(days: [LocalDay], cells: [EveryDayCellID])] = []
 
     init(table: EveryDayTable, now: Date) {
       self.table = table
@@ -186,6 +191,7 @@ extension EveryDayTable {
       for day in days { morning(day) }
       for cell in cells where cell.row.kind == .activity && !isRefused(cell.id) { activity(cell) }
       overlaps()
+      sleepWithoutTime()
       // Two cells may take the same row away: a Sleep typed as an activity, moved by the night.
       var seen: Set<TimeEntryID> = []
       out.replacing = out.replacing.filter { seen.insert($0.id).inserted }
@@ -390,7 +396,9 @@ extension EveryDayTable {
         out.replacing += old.flatMap(\.rows)
         return
       }
-      for cell in typed where !cell.text.isEmpty { out.cells[cell.id]?.facts.append(fact) }
+      let shown = typed.filter { !$0.text.isEmpty }.map(\.id)
+      for id in shown { out.cells[id]?.facts.append(fact) }
+      if !spans.isEmpty { nights.append((days: [evening, next], cells: shown)) }
       if spans.isEmpty {
         out.replacing += stored.flatMap(\.rows)
       } else if spans != old.compactMap(\.span) {
@@ -464,8 +472,9 @@ extension EveryDayTable {
         out.replacing += old.flatMap(\.rows)
         return
       }
-      let starts = table.start(of: id.day, wake: time(.wokeUp, id.day))
-      let ends = id.day.adding(days: 1).flatMap { table.start(of: $0, wake: time(.wokeUp, $0)) }
+      let next = id.day.adding(days: 1)
+      let starts = table.start(of: id.day, wake: self.time(.wokeUp, id.day))
+      let ends = next.flatMap { table.start(of: $0, wake: self.time(.wokeUp, $0)) }
       let time: TypedTime
       switch TypedTime.parse(cell.text, ghost: nil, nextDayEnd: TypedTime.latestNextDayEnd) {
       case .success(let typed): time = typed
@@ -594,6 +603,21 @@ extension EveryDayTable {
         {
           out.cells[cell]?.facts.append(.row(.overlap(overlap)))
         }
+      }
+    }
+
+    /// Sleep in minutes alone beside a night, as it will stand: read after the activities.
+    private mutating func sleepWithoutTime() {
+      let gone = Set(out.replacing.map(\.id))
+      let stays = table.entries.filter { !gone.contains($0.id) }.map(\.value)
+      let untimed = (stays + out.entries.map(\.value)).filter {
+        $0.subject == EveryDayTable.sleep && $0.clock == nil
+          && TimeEntrySource.typed.contains($0.source)
+      }
+      for night in nights {
+        let minutes = untimed.filter { night.days.contains($0.day) }.map(\.minutes).reduce(0, +)
+        guard minutes > 0 else { continue }
+        for id in night.cells { out.cells[id]?.facts.append(.sleepWithoutTime(minutes: minutes)) }
       }
     }
 

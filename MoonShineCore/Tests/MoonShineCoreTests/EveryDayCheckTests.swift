@@ -424,6 +424,34 @@ import Testing
     #expect(overlap(both, w.juggling) == 15 && overlap(both, w.ukulele) == 15)
   }
 
+  /// A Sleep without clock times may be the night or a nap: it stays, and the night's cells say it.
+  @Test func aSleepTypedInMinutesStaysAndIsSaid() async throws {
+    let doze = try EveryDayRow.validated(
+      kind: .activity, name: "Doze", line: World.sleep, order: 5)
+    try await w.put(minutes: 35, on: 1, World.sleep, name: "Doze")
+    try await w.put(minutes: 395, on: 2, World.sleep, name: "Zzz")
+    try await w.put(minutes: 50, on: 3, World.sleep, name: "Zzz")
+    try await w.put(minutes: 15, on: 2, .unmapped, name: "Juggling")
+    let table = await w.table(rows: [w.woke, w.bed, doze])
+    func said(_ cells: [(Int, EveryDayRow, String)]) -> [Int] {
+      let check = table.check(w.typed(cells), now: now)
+      #expect(check.refusedCount == 0)
+      let facts = [(1, w.bed), (2, w.woke)].map { check.cells[w.id($0.0, $0.1)]?.facts ?? [] }
+      #expect(facts[0] == facts[1])
+      return facts[0].compactMap {
+        if case .sleepWithoutTime(let minutes) = $0 { minutes } else { nil }
+      }
+    }
+    let night = [(1, w.bed, "2325"), (2, w.woke, "0640")]
+    #expect(table.check(w.typed(night), now: now).replacing.isEmpty)
+    #expect(said(night) == [430])
+    // What the same ⌘↩ takes away or adds is counted as it will be.
+    #expect(said(night + [(1, doze, "")]) == [395])
+    #expect(said(night + [(1, doze, "20")]) == [415])
+    // No night is stored: nothing counts as well.
+    #expect(said([(1, w.bed, "1605"), (2, w.woke, "0640")]) == [])
+  }
+
   // MARK: - Refusals
 
   /// It would stand in the next day's column, and typed again there be stored twice.
