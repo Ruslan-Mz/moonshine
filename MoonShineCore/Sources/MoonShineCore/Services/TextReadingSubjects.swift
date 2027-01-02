@@ -58,15 +58,16 @@ extension TextReading {
       return found(resolved.subject)
     }
     guard case .read = context.lines else { return result }
-    let folded = Self.folded(name)
+    let folded = TimeEntry.foldedName(name)
     if let line = lines.first(where: {
-      Self.folded($0.key.rawValue) == folded || Self.folded($0.name) == folded
+      TimeEntry.foldedName($0.key.rawValue) == folded || TimeEntry.foldedName($0.name) == folded
     }) {
       return found(.line(line.id))
     }
     let categories = Self.categories(context)
     if let key = categories.first(where: {
-      Self.folded($0.key.rawValue) == folded || $0.title.map(Self.folded) == folded
+      TimeEntry.foldedName($0.key.rawValue) == folded
+        || $0.title.map(TimeEntry.foldedName) == folded
     })?.key {
       return found(.lifeOps(key))
     }
@@ -122,11 +123,5 @@ extension TextReading {
     let extra = context.categoryNames.keys.filter { !LifeCategoryKey.defaults.contains($0) }
       .sorted { $0.rawValue < $1.rawValue }
     return (LifeCategoryKey.defaults + extra).map { ($0, context.categoryNames[$0]) }
-  }
-
-  /// Trimmed, in NFC, case-folded (plan revision 2 §4.4, step 3).
-  private static func folded(_ text: String) -> String {
-    text.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
-      .folding(options: .caseInsensitive, locale: nil)
   }
 }

@@ -2,7 +2,7 @@ import Foundation
 import MoonShineCore
 
 /// A `Store` kept in memory, for tests and Demo mode; same retention rule as the SQLite store.
-public actor InMemoryStore: Store, CaptureStore, PlanStore {
+public actor InMemoryStore: Store, CaptureStore, PlanStore, EveryDayStore {
   private var identities = IdentityMap()
   private var current: StoredWorkspace
   private var version = 0
@@ -15,6 +15,8 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
   private var captures: [Capture] = []
   /// The records of the plan, oldest first (BH).
   private var plans: [PlanRecord] = []
+  /// The chosen rows of `Every day` (U-19b).
+  private var everyDay: [EveryDayRowID: EveryDayRow] = [:]
 
   /// A time row in the order written, kept after its removal.
   private struct TimeRow<Value: Hashable & Sendable> {
@@ -68,6 +70,15 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
     StoredPlans(records: plans, newestDay: plans.last?.day, unreadable: 0, unreadableDays: [])
   }
 
+  public func everyDayRows() -> EveryDayRows {
+    EveryDayRows(
+      rows: everyDay.values.sorted {
+        ($0.order, $0.id.uuid.uuidString) < ($1.order, $1.id.uuid.uuidString)
+      })
+  }
+
+  public func saveEveryDayRow(_ row: EveryDayRow, at now: Date) { everyDay[row.id] = row }
+
   public func workspace() -> Workspace { current.workspace }
 
   public func stored() -> StoredWorkspace { current }
@@ -89,6 +100,7 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
     try Self.remove(change.removedEntries, from: &entries, at: now)
     try Self.remove(change.removedBoundaries, from: &boundaries, at: now)
     try Self.restore(change.restoredEntries, in: &entries, key: \.sourceKey)
+    try Self.restore(change.restoredBoundaries, in: &boundaries, key: \.sourceKey)
     try Self.insert(change.insertedEntries, into: &entries, at: now, key: \.sourceKey)
     try Self.insert(change.insertedBoundaries, into: &boundaries, at: now, key: \.sourceKey)
     self.entries = entries
@@ -108,7 +120,10 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
       // A replay deletes no capture: the one it names was never confirmed by this command.
       return .alreadyDone
     }
-    try Self.checkRemoved(command.removed, entries)
+    try Self.checkRemoved(command.removed, entries) { TimeEntrySource.typed.contains($0.source) }
+    try Self.checkRemoved(command.removedBoundaries, boundaries) {
+      DayBoundary.Source.stated.contains($0.source)
+    }
     try applyCommand(command.change, at: now)
     captures.removeAll { $0.id == command.capture }
     commands.append(
@@ -223,15 +238,15 @@ public actor InMemoryStore: Store, CaptureStore, PlanStore {
   }
 
   /// The same check as `SQLiteStore.run`: each row a command removes is live, typed, and as the
-  /// command saw it (U-19a).
-  private static func checkRemoved(
-    _ removed: [Identified<TimeEntry>], _ rows: [TimeRow<TimeEntry>]
+  /// command saw it (U-19a; boundaries: U-19b).
+  private static func checkRemoved<Value>(
+    _ removed: [Identified<Value>], _ rows: [TimeRow<Value>], isTyped: (Value) -> Bool
   ) throws(CommandRefused) {
     for row in removed {
       guard let stored = rows.first(where: { $0.row.id == row.id && $0.removedAt == nil }) else {
         throw .contentDiffers
       }
-      guard TimeEntrySource.typed.contains(stored.row.value.source) else { throw .notTyped }
+      guard isTyped(stored.row.value) else { throw .notTyped }
       guard stored.row.value == row.value else { throw .contentDiffers }
     }
   }

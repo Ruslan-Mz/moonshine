@@ -73,16 +73,7 @@ enum TimeRecords {
         start: Date(millis: start), end: Date(millis: end), timeZone: try columns.zone(zone))
     default: throw .unreadable(column: columns.name("start_at"))
     }
-    let line: UUID? = try columns.optional("line_id")
-    let category: String? = try columns.optional("life_category")
-    let subject: TimeSubject
-    switch (try columns.required("subject") as String, line, category) {
-    case ("line", let line?, nil): subject = .line(LineID(uuid: line))
-    case ("lifeOps", nil, let category):
-      subject = .lifeOps(category.map { LifeCategoryKey(rawValue: $0) })
-    case ("unmapped", nil, nil): subject = .unmapped
-    default: throw .unreadable(column: columns.name("subject"))
-    }
+    let subject = try columns.subject()
     let source: TimeEntrySource = try columns.known("source")
     let key = try columns.sourceKey()
     let minutes: Int = try columns.required("minutes")
@@ -113,6 +104,15 @@ enum TimeRecords {
         sourceKey: key)
     } catch {
       throw .boundary(error)
+    }
+  }
+
+  /// A subject as its three columns.
+  static func columns(_ subject: TimeSubject) -> (subject: String, line: UUID?, category: String?) {
+    switch subject {
+    case .line(let line): ("line", line.uuid, nil)
+    case .lifeOps(let category): ("lifeOps", nil, category?.rawValue)
+    case .unmapped: ("unmapped", nil, nil)
     }
   }
 
@@ -155,6 +155,19 @@ enum TimeRecords {
         throw .unreadable(column: name(column))
       }
       return value
+    }
+
+    /// `subject`, `line_id` and `life_category`, as `TimeRecords.columns` writes them.
+    func subject() throws(TimeRowProblem) -> TimeSubject {
+      let line: UUID? = try optional("line_id")
+      let category: String? = try optional("life_category")
+      switch (try required("subject") as String, line, category) {
+      case ("line", let line?, nil): return .line(LineID(uuid: line))
+      case ("lifeOps", nil, let category):
+        return .lifeOps(category.map { LifeCategoryKey(rawValue: $0) })
+      case ("unmapped", nil, nil): return .unmapped
+      default: throw .unreadable(column: name("subject"))
+      }
     }
 
     func day() throws(TimeRowProblem) -> LocalDay {
@@ -278,15 +291,7 @@ struct TimeEntryRecord: Codable, PersistableRecord {
     endAt = value.clock?.end.millis
     timeZone = value.clock?.timeZone.identifier
     minutes = value.minutes
-    switch value.subject {
-    case .line(let line):
-      subject = "line"
-      lineId = line.uuid
-    case .lifeOps(let category):
-      subject = "lifeOps"
-      lifeCategory = category?.rawValue
-    case .unmapped: subject = "unmapped"
-    }
+    (subject, lineId, lifeCategory) = TimeRecords.columns(value.subject)
     projectId = value.project?.uuid
     taskId = value.task?.uuid
     source = value.source.rawValue

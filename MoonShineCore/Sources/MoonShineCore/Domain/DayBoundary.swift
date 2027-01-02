@@ -22,8 +22,12 @@ public struct DayBoundary: Hashable, Sendable {
     case wake, bed
   }
 
+  /// `manual` is a time typed in `Every day` (U-19b).
   public enum Source: String, Hashable, Sendable {
-    case health, dictation
+    case health, dictation, manual
+
+    /// What the owner said himself, typed or dictated: a command replaces only these.
+    public static let stated: Set<Source> = [.dictation, .manual]
   }
 
   public let kind: Kind

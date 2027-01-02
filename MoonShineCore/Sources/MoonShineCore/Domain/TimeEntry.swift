@@ -296,9 +296,19 @@ public struct TimeEntry: Hashable, Sendable, CustomStringConvertible,
 
   /// Whether `validated` would store this typed or dictated name: the add-time window offers no
   /// completion it would refuse (LT2c, PR #115 round 1).
-  static func storesActivity(_ text: String) -> Bool {
-    !text.unicodeScalars.contains(where: \.properties.isBidiControl)
-      && (try? activityName(text)) != nil
+  static func storesActivity(_ text: String) -> Bool { storedActivity(text) != nil }
+
+  /// The name as `validated` would store it; nil when it would not.
+  static func storedActivity(_ text: String) -> String? {
+    guard !text.unicodeScalars.contains(where: \.properties.isBidiControl) else { return nil }
+    return try? activityName(text)
+  }
+
+  /// A name as two are compared: trimmed, in NFC, case-folded. Diacritics stay, so «й» is never «и»
+  /// (u19b1-decisions, 1). Log by text's names and the cells of `Every day`.
+  static func foldedName(_ text: String) -> String {
+    text.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+      .folding(options: .caseInsensitive, locale: nil)
   }
 
   /// Trimmed and in NFC. Counted in Unicode scalars, so both stores agree on the limit. Format
