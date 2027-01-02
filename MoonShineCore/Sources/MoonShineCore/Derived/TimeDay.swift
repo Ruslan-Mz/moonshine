@@ -7,9 +7,10 @@ public struct TimeDay: Sendable {
   /// What the phone's exports say of the day.
   public enum Phone: Hashable, Sendable {
     /// Read whole, the day from the cutover through the newest export's last day: the export that
-    /// holds it, and on that last day the newest export's time.
-    case given(exported: Date, newest: Date?)
-    /// After the newest export's last day; nil with no export.
+    /// holds it, and how far the newest one knows the phone.
+    case given(exported: Date, known: Known)
+    /// After the newest export's last day, or without the phone's records after the day a record
+    /// still running in it began; nil with no export.
     case notGivenYet(lastExport: Date?)
     /// Before the cutover, or no phone set up: nothing is said of it.
     case notThePhones
@@ -18,6 +19,16 @@ public struct TimeDay: Sendable {
     case unreadable
     /// Before the first import after a launch.
     case notKnownYet
+  }
+
+  /// How far the newest export knows the phone (PR #149 round 1).
+  public struct Known: Hashable, Sendable {
+    /// From it on, a gap is plain and in no part of the bar: the export's time, or the earliest
+    /// start of a record still running in it.
+    public let plainFrom: Date
+    /// The time the page names: the earliest running record that is no background, else the
+    /// export's time. It lies on an earlier day when a record has run since then.
+    public let until: Date
   }
 
   public struct Record: Hashable, Sendable {
@@ -99,8 +110,8 @@ public struct TimeDay: Sendable {
   public let facts: [TimeEntryID: Fact]
   /// `Not tracked`: the span's stretches that no record lies on; none when not shown.
   public let gaps: [DateInterval]
-  /// On the newest export's last day, when a record lies after the export: what is later and
-  /// lies under no record is a plain gap.
+  /// `Known.until`, when a record lies after it: from `Known.plainFrom` on, what lies under no
+  /// record is a plain gap.
   public let knownUntil: Date?
   public let slots: [Slot]
   /// Minutes without clock times, on the counted side, most minutes first.
@@ -193,21 +204,23 @@ public struct TimeDay: Sendable {
       return names.contains(name)
     }
     let others = column.filter { !isBackground($0.row.value) }
+    var plain: Date?
     var known: Date?
-    if case .given(_, let newest?) = self.phone {
-      let minute = Self.minute(newest)
+    if case .given(_, let reach) = self.phone {
+      plain = Self.minute(reach.plainFrom)
+      let minute = Self.minute(reach.until)
       if column.contains(where: { $0.clock.end > minute }) { known = minute }
     }
     knownUntil = known
     records = Self.lay(column, others: others, isBackground: isBackground)
 
     // Each stretch of the span goes to what lies on top; with nothing on it, to Not tracked, or
-    // after the export on its last day to no part.
+    // from what the newest export knows on to no part.
     var parts: [Part: TimeInterval] = [:]
     var gaps: [DateInterval] = []
     if let span {
       let cuts = Set(
-        [span.start, span.end] + (known.map { [$0] } ?? [])
+        [span.start, span.end] + (plain.map { [$0] } ?? [])
           + column.flatMap { [$0.clock.start, $0.clock.end] }
       ).filter { span.start <= $0 && $0 <= span.end }.sorted()
       for (start, end) in zip(cuts, cuts.dropFirst()) {
@@ -215,7 +228,7 @@ public struct TimeDay: Sendable {
         let top = covering.last { !isBackground($0.row.value) } ?? covering.last
         if let top {
           parts[Part(top.row.value.subject), default: 0] += end.timeIntervalSince(start)
-        } else if known.map({ start < $0 }) ?? true {
+        } else if plain.map({ start < $0 }) ?? true {
           parts[.notTracked, default: 0] += end.timeIntervalSince(start)
           if let last = gaps.last, last.end == start {
             gaps[gaps.count - 1] = DateInterval(start: last.start, end: end)
@@ -270,7 +283,15 @@ public struct TimeDay: Sendable {
         return .notGivenYet(lastExport: exports.newest)
       }
       guard !exports.problemDays.contains(day) else { return .unreadable }
-      return .given(exported: exports.days[day] ?? newest, newest: day == last ? newest : nil)
+      // Something running since an earlier day: a day after it without the phone's records is
+      // not given yet (PR #149 round 1).
+      if let running = exports.running, running.day < day, !exports.recordDays.contains(day) {
+        return .notGivenYet(lastExport: newest)
+      }
+      let known = Known(
+        plainFrom: min(newest, exports.running?.since ?? newest),
+        until: min(newest, exports.running?.notBackground ?? newest))
+      return .given(exported: exports.days[day] ?? newest, known: known)
     }
   }
 

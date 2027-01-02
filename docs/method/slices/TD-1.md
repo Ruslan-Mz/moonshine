@@ -19,7 +19,8 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 - **`TimeLogExportDays`**, from `TimeLogRows.read`:
   - each day's export;
   - the newest export's time and last day;
-  - the days with a record not imported.
+  - the days with a record not imported;
+  - since round 1's decisions, the days with the phone's records and the newest export's records still running.
   - `ImportService.timeLogDays` is set only by a step that stored a whole read; `HoursState`, `SourceFeed` and `AppModel` carry it.
 - **`DayBoundariesRead`** (decisions, addition 2): read, partly, not read, failed. `SourceFeed` reads the boundaries for the days of its entries, on their own.
 - **`AppModel.dayCalendar()`**: a calendar feed per window.
@@ -41,10 +42,11 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 
 ## Heads
 
-| Head    | Net | Added | Removed |
-| ------- | --- | ----- | ------- |
-| first   | 626 | 649   | 23      |
-| round-1 | 648 | 672   | 24      |
+| Head              | Net | Added | Removed |
+| ----------------- | --- | ----- | ------- |
+| first             | 626 | 649   | 23      |
+| round-1           | 648 | 672   | 24      |
+| round-1 decisions | 731 | 761   | 30      |
 
 `first`: 626 net, 1.03 × the estimate of 605.
 
@@ -96,6 +98,13 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 - Locally `scripts/check-calendar-isolation.test.mjs` fails in the sandbox, because swiftc can't write its module cache there. CI's `swift` job runs it and passed.
 
 `round-1`: 648 net, +22 for round 1's author fixes, counted against `origin/main` after the merge. `TimeDay.swift` +26 −12 (the night across a stored wake, its start marked unknown, the cutover's precedence) and `SourceFeed.swift` +10 −2 (the days published with their rows). Tests +153 −5; the spec +6 −4, the design +4 −4.
+
+`round-1 decisions`: 731 net, +83 for the owner's two decisions, counted against `origin/main` as above:
+
+- `TimeLogRows.swift` +48 −2: the running records' starts and the days with records;
+- `TimeDay.swift` +32 −11: the phone's reach and the plain gaps;
+- `DayBoundaries.swift` +22 −6: which Sleep wakes the day.
+- Not counted: tests +220 −16; the spec +5 −5, ADR-0022 and ADR-0023 +1 −1 each, the design and the contract +1 −1 each.
 
 ## Main brought in
 
@@ -149,7 +158,29 @@ Round 1 (headless, `deep`, at `db38cd2`): 28 findings reported, 18 after merging
 
 At `round-1`: Core 1,368 of 1,368, and the app 775 tests in 864 runs.
 
-**The owner's findings** (`Claude outputs/next/pr149-owner-findings.md`): which Sleep entry may wake the Day (`TimeDay.swift:159`), and a record still running at the export (`:205`). They wait for the owner's decisions.
+**The owner's findings** are in `Claude outputs/next/pr149-owner-findings.md`. Their decisions are in `Claude outputs/next/pr149-round1.md` (the architect for the owner, 2027-01-02), and the `round-1 decisions` head applies them.
+
+- **`TimeDay.swift:159`, which Sleep entry wakes the Day: (b), with a simpler rule.** It lives in `DayBoundaries.resolve`: a Sleep entry wakes the day when no other record of the day starts between 06:00 and it, and of those that do, the latest end is the wake.
+  - One reading, said in the PR: another record is one that is no Sleep entry. So Sleep entries with nothing else between them wake the day at the last one's end.
+  - Each row of the decision's table is a test in `DayBoundariesTests`: `aNapAfterARecordFromSixIsNoWake`, `aNightSplitInTwoWakesAtTheSecondPiecesEnd`, `aSleepAfterTheAlarmWithNothingBetweenWakesAtItsEnd` and `aSleepAfterRecordsThatBeganBeforeSixWakesAtItsEnd`.
+  - The review's two cases run through the Day: `aNapAfterTheDayBeganIsARecord` and `aNightSplitBeforeTheAlarmWakesAtItsLastPiece`.
+  - LT2b's line says the rule, and so do ADR-0022 § The day and ADR-0023 § Adherence, which state it in the same words.
+  - LT2b's nap test had no record between the night and the nap, so under this rule the nap would wake the day. It gains one, and its name says the rule.
+- **`:205`, a record running at the export: (a), with the two refinements.**
+  - `TimeLogExportDays.running` holds the newest export's earliest running start, its day in the mapping's zone, and the earliest start of one that is no background. A start in the hour the zone skips counts from its day's start.
+  - `TimeLogExportDays.recordDays` holds the days with the phone's records.
+  - `TimeDay.Phone.given` carries `Known`. From `plainFrom`, the earlier of the export's time and the running start, a gap is plain. `until`, the time the page names, is the earliest running record that is no background, else the export's time.
+  - A day after the running start's day stays given when it has the phone's records, and is not given yet when it has none.
+  - Tests: `TimeLogRowsTests.theNewestExportKeepsItsRunningRecordsStarts`, and in `TimeDayTests`: `aRecordRunningAtTheExport`, `aBackgroundRunningIsNoKnownUntil` and `aRecordRunningAtTheExportIsNoGap`, the review's case through the import.
+- **Red first:**
+  - Against a stub (the new types with the old behaviour), 11 tests failed with 29 issues, all on assertions, out of 91 in their three suites.
+  - Two rules passed on the stub, and were shown red with the rule broken by hand, in one run:
+    - records before 06:00 counted: `aSleepAfterRecordsThatBeganBeforeSixWakesAtItsEnd`, 1 issue;
+    - the oldest export's running records taken: `theNewestExportKeepsItsRunningRecordsStarts`, 5 issues.
+  - Nothing else failed, and the sources were restored from copies.
+- **#150 (U-19b-1)** changes the same sentence of the spec and both ADRs, and the same function. Whichever merges second resolves the conflict.
+
+At `round-1 decisions`: Core 1,378 of 1,378, Adapters all, and the app 775 tests in 864 runs.
 
 ## Method log
 
@@ -157,10 +188,10 @@ At `round-1`: Core 1,368 of 1,368, and the app 775 tests in 864 runs.
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Date            | 2027-01-01                                                                                                                                                          |
 | Agent           | Claude Code (Opus 5.5); TD's plan-critic once, on revision 1 (the plan covers TD-1, TD-2 and TD-3)                                                                  |
-| Prompts         | 1 (the message that started TD-1 after #147's merge; TD's approval is counted in WD-2's file)                                                                       |
+| Prompts         | 3 (the message that started TD-1 after #147's merge, a "continue" after the usage limit reset, and round 1's decisions; TD's approval is counted in WD-2's file)    |
 | Δ lines         | +649 −23 production (626 net) at `first`; tests +1,033 −81; docs +23 −3 besides this file                                                                           |
 | Accepted as-is  | n/a until the review                                                                                                                                                |
-| Review findings | n/a until the review                                                                                                                                                |
+| Review findings | Round 1 (`deep`): 0 High, 5 Medium (2 the owner's), 12 Low; each one fixed, the owner's two by his decisions                                                        |
 | Owner time      | n/a                                                                                                                                                                 |
 | Wall time       | n/a                                                                                                                                                                 |
 | Tokens / cost   | TD's plan-critic 300,683 and its code inventory (Explore) 216,768, for the three PRs; the session's cost n/a                                                        |

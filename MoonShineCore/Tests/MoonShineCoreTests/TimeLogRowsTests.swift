@@ -81,15 +81,61 @@ import Testing
           days: [
             day(3, 1): older, day(3, 2): older, day(3, 3): older, day(3, 4): newer,
             day(3, 5): newer,
-          ], newest: newer, lastDay: day(3, 5), problemDays: [day(3, 5)]))
+          ], newest: newer, lastDay: day(3, 5), problemDays: [day(3, 5)],
+          recordDays: [day(3, 1), day(3, 2), day(3, 3), day(3, 4), day(3, 5)], running: nil))
   }
 
   @Test func noExportReadHasNoNewest() {
     let read = read([])
     #expect(
       read.exports
-        == TimeLogExportDays(from: day(2, 1), days: [:], newest: nil, lastDay: nil, problemDays: [])
-    )
+        == TimeLogExportDays(
+          from: day(2, 1), days: [:], newest: nil, lastDay: nil, problemDays: [], recordDays: [],
+          running: nil))
+  }
+
+  /// A record with an empty To is stored nowhere: the newest export keeps the earliest start, and
+  /// the earliest of one that is no background (PR #149 round 1).
+  @Test func theNewestExportKeepsItsRunningRecordsStarts() throws {
+    let mapping = try TimeLogMapping.validated(
+      from: day(2, 1), timeZone: Self.riga,
+      rules: [
+        TimeLogRule(activity: "Scales", target: .line("violin"), also: [], background: false),
+        TimeLogRule(activity: "Tram", target: .lifeOps(.transport), also: [], background: true),
+      ])
+    func running(_ activity: String, _ day: LocalDay, _ from: String) -> TimeLogRecord {
+      TimeLogRecord(activity: activity, duration: 0, from: wall(day, from), to: nil)
+    }
+    func read(_ newest: [TimeLogRecord], older: [TimeLogRecord] = []) -> TimeLogRunning? {
+      TimeLogRows.read(
+        TimeLogSnapshot(records: [newest, older]), mapping: mapping,
+        lines: ["violin": Self.violin]
+      ).exports.running
+    }
+    func at(_ day: LocalDay, _ time: String) -> Date {
+      TimeLogClock.instants(wall(day, time), in: Self.riga)[0]
+    }
+    let d = day(3, 4)
+    let scales = record("Scales", d, "08:00", "09:00", 60)
+    #expect(
+      read([scales, running("Scales", d, "15:00"), running("Tram", d, "07:54")])
+        == TimeLogRunning(since: at(d, "07:54"), day: d, notBackground: at(d, "15:00")))
+    #expect(
+      read([running("Tram", d, "07:54")])
+        == TimeLogRunning(since: at(d, "07:54"), day: d, notBackground: nil))
+    // Since the day before, in the mapping's zone.
+    #expect(
+      read([scales, running("Scales", day(3, 3), "22:10")])
+        == TimeLogRunning(
+          since: at(day(3, 3), "22:10"), day: day(3, 3), notBackground: at(day(3, 3), "22:10")))
+    // An older export's running record is the newest's to say.
+    #expect(read([scales], older: [running("Scales", d, "10:00")]) == nil)
+    // A start in the hour the zone skips counts from its day's start.
+    let skipped = day(3, 30)
+    let midnight = try #require(skipped.interval(in: Self.riga)).start
+    #expect(
+      read([running("Scales", skipped, "03:30")])
+        == TimeLogRunning(since: midnight, day: skipped, notBackground: midnight))
   }
 
   // MARK: Records
@@ -384,7 +430,8 @@ import Testing
     var read = TimeLogImport(
       days: [:], beforeCutover: 0, isComplete: false,
       exports: TimeLogExportDays(
-        from: sunday, days: [:], newest: nil, lastDay: nil, problemDays: []))
+        from: sunday, days: [:], newest: nil, lastDay: nil, problemDays: [], recordDays: [],
+        running: nil))
     let time = clock.measure { read = self.read([nights, nights]) }
     print("1,000 nights in two exports: \(time)")
     #expect(read.days[sunday]?.entries.count == 1_000)

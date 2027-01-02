@@ -105,8 +105,16 @@ import Testing
       recordedAt: Date(timeIntervalSince1970: 0))
   }
 
-  static let given = TimeDay.Phone.given(
-    exported: at(thursdayDay, "21:41"), newest: at(thursdayDay, "21:41"))
+  /// Given, from an export at `exported` with nothing running unless `plainFrom` and `until` say.
+  static func exported(_ exported: Date, plainFrom: Date? = nil, until: Date? = nil)
+    -> TimeDay.Phone
+  {
+    .given(
+      exported: exported,
+      known: TimeDay.Known(plainFrom: plainFrom ?? exported, until: until ?? exported))
+  }
+
+  static let given = exported(at(thursdayDay, "21:41"))
 
   static func make(
     _ rows: [StoredRow<TimeEntry>], day: LocalDay = thursdayDay,
@@ -314,6 +322,37 @@ import Testing
     #expect(day.bar.map(\.notTracked) == 38)
   }
 
+  /// The review's nap: the day began at 08:00, so the nap is a record and the morning stays
+  /// (PR #149 round 1).
+  @Test func aNapAfterTheDayBeganIsARecord() {
+    let rows = [
+      Self.phone(Self.thursdayDay, "08:00", "12:00", "Archive", Self.l("archive")),
+      Self.phone(Self.thursdayDay, "14:00", "14:30", "Nap", .lifeOps(.sleep)),
+      Self.phone(Self.thursdayDay, "15:00", "16:00", "Tea", .lifeOps(.food)),
+    ]
+    let day = Self.make(rows)
+    #expect(day.span == Self.interval(Self.thursdayDay, "08:00", "16:00"))
+    #expect(day.night == nil && day.beforeWaking.isEmpty)
+    #expect(day.records.map(\.row.id) == rows.map(\.id))
+    #expect(day.bar == TimeDay.Bar(lines: 240, lifeOps: 90, notMapped: 0, notTracked: 150))
+  }
+
+  /// The review's night split before the alarm: it wakes at the second piece's end, which is pinned
+  /// under the night with no layer.
+  @Test func aNightSplitBeforeTheAlarmWakesAtItsLastPiece() {
+    let rows = [
+      Self.phone(Self.thursdayDay, "00:00", "03:00", "Sleep", .lifeOps(.sleep)),
+      Self.phone(Self.thursdayDay, "03:20", "06:30", "Sleep", .lifeOps(.sleep)),
+      Self.phone(Self.thursdayDay, "07:00", "07:30", "Breakfast", .lifeOps(.food)),
+    ]
+    let day = Self.make(rows)
+    #expect(day.night.map(\.row.id) == rows[0].id)
+    #expect(day.beforeWaking.map(\.row.id) == [rows[1].id])
+    #expect(day.records.map(\.row.id) == [rows[2].id])
+    #expect(day.span == Self.interval(Self.thursdayDay, "06:30", "07:30"))
+    #expect(day.gaps == [Self.interval(Self.thursdayDay, "06:30", "07:00")])
+  }
+
   @Test func theDayWindowNeverWakes() {
     // No wake stored and no Sleep: the day window's 08:00 would cut the day.
     let day = Self.make([Self.phone(Self.thursdayDay, "06:50", "07:30", "Walk", .unmapped)])
@@ -365,7 +404,8 @@ import Testing
     TimeLogExportDays(
       from: from,
       days: [wednesday: at(thursdayDay, "07:00"), thursdayDay: at(thursdayDay, "21:41")],
-      newest: at(thursdayDay, "21:41"), lastDay: thursdayDay, problemDays: problems)
+      newest: at(thursdayDay, "21:41"), lastDay: thursdayDay, problemDays: problems,
+      recordDays: [wednesday, thursdayDay], running: nil)
   }
 
   @Test func thePhonesStates() {
@@ -379,10 +419,10 @@ import Testing
     var short = TimeLogStoreCounts()
     short.notRead = 1
     let (newest, older) = (Self.at(Self.thursdayDay, "21:41"), Self.at(Self.thursdayDay, "07:00"))
-    #expect(phone(Self.thursdayDay, stored) == .given(exported: newest, newest: newest))
-    #expect(phone(Self.wednesday, stored) == .given(exported: older, newest: nil))
+    #expect(phone(Self.thursdayDay, stored) == Self.exported(newest))
+    #expect(phone(Self.wednesday, stored) == Self.exported(older, plainFrom: newest, until: newest))
     let quiet = LocalDay(year: 2027, month: 2, day: 2)!
-    #expect(phone(quiet, stored) == .given(exported: newest, newest: nil))
+    #expect(phone(quiet, stored) == Self.exported(newest))
     #expect(phone(Self.friday, stored) == .notGivenYet(lastExport: newest))
     #expect(phone(LocalDay(year: 2026, month: 12, day: 31)!, stored) == .notThePhones)
     #expect(phone(Self.thursdayDay, stored, setUp: false) == .notThePhones)
@@ -399,8 +439,36 @@ import Testing
     #expect(phone(december, .notStored) == .notThePhones)
     #expect(phone(december, .unavailable(.folderMissing)) == .notThePhones)
     let none = TimeLogExportDays(
-      from: Self.from, days: [:], newest: nil, lastDay: nil, problemDays: [])
+      from: Self.from, days: [:], newest: nil, lastDay: nil, problemDays: [], recordDays: [],
+      running: nil)
     #expect(phone(Self.thursdayDay, stored, none) == .notGivenYet(lastExport: nil))
+  }
+
+  /// A record still running at the export: from its start on a gap is plain; the page names the
+  /// earliest that is no background. A day after its start stays given with records of the
+  /// phone's, and is not given yet without any (PR #149 round 1).
+  @Test func aRecordRunningAtTheExport() {
+    let stored = TimeLogStatus.stored(TimeLogStoreCounts())
+    let saturday = LocalDay(year: 2027, month: 3, day: 6)!
+    let newest = Self.at(saturday, "09:00")
+    let (train, scales) = (Self.at(Self.thursdayDay, "07:54"), Self.at(Self.thursdayDay, "15:00"))
+    func phone(_ day: LocalDay, _ running: TimeLogRunning) -> TimeDay.Phone {
+      TimeDay.phone(
+        day: day, status: stored,
+        exports: TimeLogExportDays(
+          from: Self.from, days: [Self.thursdayDay: newest, saturday: newest], newest: newest,
+          lastDay: saturday, problemDays: [], recordDays: [Self.thursdayDay, saturday],
+          running: running),
+        setUp: true)
+    }
+    let both = TimeLogRunning(since: train, day: Self.thursdayDay, notBackground: scales)
+    #expect(phone(Self.thursdayDay, both) == Self.exported(newest, plainFrom: train, until: scales))
+    #expect(phone(saturday, both) == Self.exported(newest, plainFrom: train, until: scales))
+    #expect(phone(Self.friday, both) == .notGivenYet(lastExport: newest))
+    #expect(phone(Self.wednesday, both) == Self.exported(newest, plainFrom: train, until: scales))
+    let background = TimeLogRunning(since: train, day: Self.thursdayDay, notBackground: nil)
+    #expect(
+      phone(Self.thursdayDay, background) == Self.exported(newest, plainFrom: train, until: newest))
   }
 
   @Test func whatEachStateShows() {
@@ -462,7 +530,7 @@ import Testing
       Self.typed(Self.thursdayDay, "21:05", "21:35", Self.l("violin")),
     ]
     let newest = Self.at(Self.thursdayDay, "18:00").addingTimeInterval(40)
-    let day = Self.make(rows, phone: .given(exported: newest, newest: newest))
+    let day = Self.make(rows, phone: Self.exported(newest))
     #expect(day.knownUntil == Self.at(Self.thursdayDay, "18:00"))
     #expect(
       day.gaps == [
@@ -473,9 +541,59 @@ import Testing
     #expect(bar == TimeDay.Bar(lines: 710, lifeOps: 0, notMapped: 0, notTracked: 40))
     #expect(day.slots.count == 5)
     // A last day with nothing after the export says nothing of it.
-    let plain = Self.make(Array(rows.prefix(2)), phone: .given(exported: newest, newest: newest))
+    let plain = Self.make(Array(rows.prefix(2)), phone: Self.exported(newest))
     #expect(plain.knownUntil == nil)
     #expect(plain.gaps.count == 1)
+  }
+
+  /// The review's export at 18:00 with a record running since 15:00, through the import: the
+  /// phone was tracking, so 15:00–21:00 is a plain gap (PR #149 round 1).
+  @Test func aRecordRunningAtTheExportIsNoGap() throws {
+    let mapping = try TimeLogMapping.validated(
+      from: Self.from, timeZone: Self.zone,
+      rules: [
+        TimeLogRule(activity: "Tea", target: .lifeOps(.food), also: [], background: false),
+        TimeLogRule(activity: "Scales", target: .line("violin"), also: [], background: false),
+      ])
+    let day = Self.thursdayDay
+    func wall(_ hour: Int) -> WallMinute { WallMinute(day: day, hour: hour, minute: 0)! }
+    let read = TimeLogRows.read(
+      TimeLogSnapshot(exports: [
+        TimeLogFile(
+          modified: Self.at(day, "18:00"),
+          records: [
+            TimeLogRecord(activity: "Tea", duration: 420, from: wall(8), to: wall(15)),
+            TimeLogRecord(activity: "Scales", duration: 0, from: wall(15), to: nil),
+          ])
+      ]), mapping: mapping, lines: [LineKey("violin"): Self.lines["violin"]!.id])
+    let rows =
+      (read.days[day]?.entries ?? []).map { Self.stored($0) }
+      + [Self.typed(day, "21:00", "21:30", Self.l("maths"))]
+    let phone = TimeDay.phone(
+      day: day, status: .stored(TimeLogStoreCounts()), exports: read.exports, setUp: true)
+    let shown = Self.make(rows, phone: phone)
+    #expect(shown.span == Self.interval(day, "08:00", "21:30"))
+    #expect(shown.gaps.isEmpty)
+    #expect(shown.bar == TimeDay.Bar(lines: 30, lifeOps: 420, notMapped: 0, notTracked: 0))
+    #expect(shown.knownUntil == Self.at(day, "15:00"))
+  }
+
+  /// A background running since 07:54 under a full day: its gaps are plain, and the page names the
+  /// export's time, once a record lies after it.
+  @Test func aBackgroundRunningIsNoKnownUntil() throws {
+    let rows = [
+      Self.phone(Self.thursdayDay, "08:00", "12:00", "Archive", Self.l("archive")),
+      Self.phone(Self.thursdayDay, "13:00", "17:00", "Archive", Self.l("archive")),
+    ]
+    let (newest, train) = (Self.at(Self.thursdayDay, "18:00"), Self.at(Self.thursdayDay, "07:54"))
+    let day = Self.make(rows, phone: Self.exported(newest, plainFrom: train))
+    #expect(day.gaps.isEmpty && day.knownUntil == nil)
+    #expect(day.bar.map(\.notTracked) == 0)
+    let later = Self.make(
+      rows + [Self.typed(Self.thursdayDay, "19:00", "19:30", Self.l("maths"))],
+      phone: Self.exported(newest, plainFrom: train))
+    #expect(later.knownUntil == newest)
+    #expect(later.bar == TimeDay.Bar(lines: 510, lifeOps: 0, notMapped: 0, notTracked: 0))
   }
 
   // MARK: Minutes without a time
@@ -549,7 +667,7 @@ import Testing
       Self.phone(sunday, "04:00", "05:00", "Tea", .lifeOps(.food)),
     ]
     let day = Self.make(
-      rows, day: sunday, phone: .given(exported: Self.at(sunday, "12:00"), newest: nil))
+      rows, day: sunday, phone: Self.exported(Self.at(sunday, "12:00")))
     let length: TimeInterval = 150 * 60
     #expect(day.span.map(\.duration) == length)
     #expect(day.gaps == [Self.interval(sunday, "03:30", "04:00")])

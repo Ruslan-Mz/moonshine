@@ -56,15 +56,31 @@ public struct DayBoundaries: Hashable, Sendable {
         || entries.problems.contains { $0.day == nil || $0.day == day })
   }
 
-  /// The first Sleep entry's end on the day, so a nap later in the day never moves it. One that
-  /// ends with the day runs on past midnight, where the night's Sleep is split: no wake.
+  /// A Sleep entry wakes the day when no other record of the day, one that is no Sleep entry,
+  /// starts between 06:00 on its clock and it; of those that do, the latest end is the wake. So a
+  /// nap after the day began never moves it, and a night split before the alarm wakes at its last
+  /// piece (PR #149 round 1). One that ends with the day runs on past midnight, where the night's
+  /// Sleep is split: no wake.
   private static func sleepEnd(_ day: LocalDay, _ entries: [TimeEntry]) -> Boundary? {
-    entries.filter { $0.day == day && $0.subject == .lifeOps(.sleep) }
-      .compactMap(\.clock)
-      .filter { $0.end != day.interval(in: $0.timeZone)?.end }
-      .map(\.end).min()
+    let ofDay = entries.filter { $0.day == day }
+    let starts = ofDay.filter { $0.subject != .lifeOps(.sleep) }.compactMap(\.clock?.start)
+    return ofDay.filter { $0.subject == .lifeOps(.sleep) }.compactMap(\.clock)
+      .filter { sleep in
+        let interval = day.interval(in: sleep.timeZone)
+        guard sleep.end != interval?.end else { return false }
+        let six = interval.map {
+          fromSix.interval(on: $0.start, calendar: .iso8601(in: sleep.timeZone)).start
+        }
+        return !starts.contains { start in
+          (six.map { $0 <= start } ?? true) && start < sleep.start
+        }
+      }
+      .map(\.end).max()
       .map { Boundary(at: $0, source: .sleepEntry) }
   }
+
+  /// 06:00 to the day's end, on the wall clock.
+  private static let fromSix = DayWindow(startMinute: 6 * 60, endMinute: 24 * 60)!
 
   private static func windowStart(
     _ day: LocalDay, _ window: DayWindow, _ timeZone: TimeZone

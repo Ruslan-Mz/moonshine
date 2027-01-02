@@ -20,7 +20,7 @@ Scales,00:31,"мар. 5, 2031, 08:03 AM","мар. 5, 2031, 08:35 AM",,
 
 - **Activity type:** the leaf name only; groups appear in the summary alone and are not used. Kept exactly as written, a trailing space included; at most 1,024 bytes, without a control character.
 - **Duration:** `H:MM`, the elapsed time.
-- **From, To:** month, day, year and a 12-hour clock, in whole minutes, without a zone. Month names: `янв.` `февр.` `марта` (or `мар.`) `апр.` `мая` `июня` `июля` `авг.` `сент.` `окт.` `нояб.` `дек.`, or `Jan` … `Dec`. They are Apple's short names; some of the Russian ones, March among them, have not been seen in an export yet. An empty To is an activity still running.
+- **From, To:** month, day, year and a 12-hour clock, in whole minutes, without a zone. Month names: `янв.` `февр.` `марта` (or `мар.`) `апр.` `мая` `июня` `июля` `авг.` `сент.` `окт.` `нояб.` `дек.`, or `Jan` … `Dec`. They are Apple's short names; some of the Russian ones, March among them, have not been seen in an export yet. An empty To is an activity still running: it is stored nowhere, and of the newest export's the import keeps in memory the earliest start, and the earliest of one that is no background, in the mapping's zone; a start in the hour the zone skips counts from its day's start. From it on, Time's Day calls no gap `Not tracked` (TD, PR #149 round 1).
 - **Комментарий, Tags:** never kept.
 
 A file that breaks any of this is not read as a whole, by kind (`TimeLogUnread`), never naming a value.

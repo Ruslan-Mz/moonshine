@@ -150,7 +150,7 @@ Day: a `ScrollView` with a fixed-height `ZStack` timeline, blocks placed with to
 - [ ] Every number on `TimeDay2` derives from `design/demo-data.md` § A timer at the desk (Thursday 4 March: 40 records, `14 h 35 min by the clock · 2 h 3 min in parallel`), and every number on `TimeWeek` from its § Draft-5 (`90 h 45 min · 90 h · 45 min` for the week so far). X5 (2026-12-12): the Week artboard's line, Life ops and per-day Tracked figures come from Demo's workbook (Tuesday and the week add Woodwork's 30 min); the clock totals and the two-sources cell wait for TM1's Demo timer entries.
 - [ ] On `demo-data.md`'s Thursday every one of the forty records shows its name and both times at 1440 × 900 without scrolling.
 - [ ] Rows keep the order of their beginnings, never touch, and none is farther from its layer than its neighbours force it to be.
-- [ ] The bar's parts add up to the time from waking to the last record, with a background and with two at once, less the plain gap after the phone's export on its last day (TD).
+- [ ] The bar's parts add up to the time from waking to the last record, with a background and with two at once, less the plain gaps from the phone's export, or from a record still running in it (TD).
 - [ ] A day without the phone's export shows no `Not tracked`.
 - [ ] Without a timer on this Mac the Thursday of `demo-data.md` has the phone's sums, and no `Count it`.
 - [ ] In the first version no record can be changed here, a typed one either: no fields, no `Split…`, no `Delete`, no handles.
