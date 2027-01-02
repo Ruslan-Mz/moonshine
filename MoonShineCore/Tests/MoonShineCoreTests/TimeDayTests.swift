@@ -708,6 +708,23 @@ import Testing
     #expect(day.bar == TimeDay.Bar(lines: 0, lifeOps: 60, notMapped: 0, notTracked: 30))
   }
 
+  /// A waking typed in `Every day` (#150) inside the phone's Sleep gives the same night as a
+  /// dictated one: every stated source is a stored waking.
+  @Test func aTypedWakingJoinsTheNightAsADictatedOne() {
+    let rows = [
+      Self.phone(Self.thursdayDay, "00:40", "06:30", "Sleep", .lifeOps(.sleep)),
+      Self.phone(Self.thursdayDay, "07:00", "08:00", "Breakfast", .lifeOps(.food)),
+    ]
+    func day(_ source: DayBoundary.Source) -> TimeDay {
+      Self.make(rows, boundaries: .read([Self.wake(Self.thursdayDay, "06:20", source: source)]))
+    }
+    let (typed, dictated) = (day(.manual), day(.dictation))
+    #expect(dictated.night.map(\.row.id) == rows[0].id)
+    #expect(typed.night == dictated.night)
+    #expect(typed.records.map(\.row.id) == [rows[1].id])
+    #expect(typed.span == Self.interval(Self.thursdayDay, "06:30", "08:00"))
+  }
+
   /// The rows' order, kinds and aims: a background's start, every other row's middle.
   @Test func theSlotsGoInOrderAndAimRight() {
     let rows = [

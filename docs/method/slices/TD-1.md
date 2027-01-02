@@ -47,6 +47,7 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 | first             | 626 | 649   | 23      |
 | round-1           | 648 | 672   | 24      |
 | round-1 decisions | 731 | 761   | 30      |
+| main merged       | 731 | 761   | 30      |
 
 `first`: 626 net, 1.03 × the estimate of 605.
 
@@ -106,6 +107,8 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 - `DayBoundaries.swift` +22 −6: which Sleep wakes the day.
 - Not counted: tests +220 −16; the spec +5 −5, ADR-0022 and ADR-0023 +1 −1 each, the design and the contract +1 −1 each.
 
+`main merged`: 731 net, counted against `origin/main` after #150. The stored-wake fix swaps six lines of `TimeDay.swift` for six (§ Main brought in); tests +17.
+
 ## Main brought in
 
 `1159b7a` merges origin/main (#145, U-19a) after the first push. It is not part of this PR's change. The PR had no CI run: it conflicted with `main` in one place, `docs/specs/phase-2-plan.md`'s TM5.
@@ -114,6 +117,17 @@ The first of TD's three PRs (`docs/specs/phase-2-plan.md` § TD), from the archi
 - `main`'s last bullet, "TM5 keeps the Day view", now reads "TM5 keeps editing in the Day view", since the view comes with TD.
 - `AppModel.swift` merged without a conflict. No code of `main`'s builds a `TimeLogRule` or a snapshot.
 - On the merged head: Core 1,360 of 1,360, Adapters all, and the app 774 tests in 863 runs.
+
+`e61c6a6` merges origin/main (#150, U-19b-1) after the architect read `pr149-fix.diff` (`Claude outputs/next/pr149-merge.md`, 2027-01-02). It is not part of this PR's change. It conflicted where #150 and this PR changed the same rule:
+
+- **`DayBoundaries.swift`:** `main`'s `source(_:)` and this PR's Sleep rule are both kept.
+- **The spec's LT2b line, ADR-0022 § The day and ADR-0023 § Adherence:** `main`'s sentence, with this PR's Sleep clause in place of the old one, the same in all three. A script in the session scratchpad resolved all three, refusing unless it found the clause exactly once.
+- **What git did not show** (the architect's note): #150 gives a typed waking the source `.manual`, and `TimeDay` took only Health and dictation as a stored waking, so a typed one would not join the night it lies in.
+  - The commit after the merge is this PR's own: `TimeDay` takes #150's `DayBoundaries.storedWake`, every stated source.
+  - `aTypedWakingJoinsTheNightAsADictatedOne` failed on the merged code, with 3 issues, and was the only test that failed in its two suites.
+  - TD's waking bullet names the typed wake.
+- **#148** is still open, so it is not in this merge.
+- On the head: Core 1,438 of 1,438, Adapters all, and the app 775 tests in 864 runs.
 
 ## Review
 

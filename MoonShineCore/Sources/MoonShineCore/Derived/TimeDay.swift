@@ -153,14 +153,14 @@ public struct TimeDay: Sendable {
     recordCount = clocked.count + untimed.count
     clock = TimeWeek.clockTotals(clocked.map(\.clock))
 
-    // Waking: Health's, a dictated one or a Sleep entry's end, never the day window's; else the
-    // first record that is no night's piece.
+    // Waking: Health's, a typed or dictated one or a Sleep entry's end, never the day window's;
+    // else the first record that is no night's piece.
     let resolved = DayBoundaries.resolve(
       day: day, boundaries: TimeRows(rows: boundaries.rows(of: day) ?? []),
-      entries: TimeRows(rows: mine), window: .standard, timeZone: timeZone
-    ).wake
-    let wake = resolved.flatMap { $0.source == .dayWindow ? nil : Self.minute($0.at) }
-    let stored = resolved.flatMap { [.health, .dictation].contains($0.source) ? $0.at : nil }
+      entries: TimeRows(rows: mine), window: .standard, timeZone: timeZone)
+    let wake = resolved.wake.flatMap { $0.source == .dayWindow ? nil : Self.minute($0.at) }
+    // Every stated source is a stored waking (#150).
+    let stored = resolved.storedWake
     // The night: today's Sleep from midnight, joined to yesterday's that ends there, or one across
     // a stored wake (PR #149 round 1).
     func fromMidnight(_ timed: Timed) -> Bool {
